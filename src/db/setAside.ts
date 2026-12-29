@@ -73,13 +73,16 @@ function readOlderMoney(excludeSensitive: boolean) {
     // Without older money, or anything moved into savings, every month pays for its own.
     if (!olderMinor || !saved.some((r) => r.total > 0))
       return { olderMinor, used: new Map<string, number>() };
+    // By day first: the date index holds every column asked for in that order, so a long ledger is summed in one pass
+    // without sorting it. (The pluses keep SQLite on that index.)
     const kept = await db.getAllAsync<{ month: string; total: number }>(
-      `SELECT substr(t.date, 1, 7) AS month,
-         SUM(CASE WHEN t.type = 'expense' THEN -t.amount_minor ELSE t.amount_minor END) AS total
-       FROM transactions t JOIN accounts a ON a.id = t.account_id
-       WHERE t.type IN ('income', 'expense') AND a.currency = ?${
-         excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''
-       }
+      `SELECT substr(date, 1, 7) AS month, SUM(net) AS total FROM (
+         SELECT t.date, SUM(CASE WHEN t.type = 'expense' THEN -t.amount_minor ELSE t.amount_minor END) AS net
+         FROM transactions t
+         WHERE t.type IN ('income', 'expense') AND +t.account_id IN (SELECT id FROM accounts WHERE currency = ?)${
+           excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''
+         }
+         GROUP BY t.date)
        GROUP BY month`,
       [currency]
     );
