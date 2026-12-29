@@ -31,6 +31,7 @@ export function useAddEntryData(input: Input) {
     mountedRef,
     seededRef,
     editingAccountIdsRef,
+    editingCategoryIdsRef,
     setAccounts,
     setCategories,
     setPeople,
@@ -90,9 +91,9 @@ export function useAddEntryData(input: Input) {
     const request = ++loadRequestRef.current;
     const current = () => mountedRef.current && request === loadRequestRef.current;
     try {
-      const [allAccs, cats, ppl, tx, defaults] = await Promise.all([
+      const [allAccs, allCats, ppl, tx, defaults] = await Promise.all([
         listAccounts(!!editingId),
-        listCategories(),
+        listCategories(!!editingId),
         listPeople(),
         editingId && !seededRef.current ? getTransactionById(editingId) : null,
         !editingId && !seededRef.current ? getAddDefaults().catch(() => ({})) : null,
@@ -124,6 +125,7 @@ export function useAddEntryData(input: Input) {
           tx.splitId ? getSplitParts(tx.splitId) : null,
         ]);
         if (!current()) return;
+        editingCategoryIdsRef.current = [tx, ...(parts ?? [])].flatMap((p) => p.categoryId ?? []);
         let loadedParts: DraftPart[] | null = null;
         let loadedExpr = exprFromMinor(tx.amountMinor);
         if (parts) {
@@ -175,7 +177,7 @@ export function useAddEntryData(input: Input) {
         // Wins over the remembered default — but only if it can actually take
         // this entry (a savings account can only be a transfer's "from").
         if (refundParam === '1') {
-          if (categoryParam && cats.some((c) => c.id === categoryParam && c.kind === 'expense')) {
+          if (categoryParam && allCats.some((c) => c.id === categoryParam && c.kind === 'expense')) {
             setCategoryId(categoryParam);
           }
         }
@@ -186,7 +188,7 @@ export function useAddEntryData(input: Input) {
         if (
           refundParam !== '1' &&
           categoryParam &&
-          cats.some((c) => c.id === categoryParam && c.kind === startType && !c.archived)
+          allCats.some((c) => c.id === categoryParam && c.kind === startType && !c.archived)
         ) {
           setCategoryId(categoryParam);
         }
@@ -208,6 +210,11 @@ export function useAddEntryData(input: Input) {
           );
         }
       }
+      // As with accounts: an edit still names, and keeps, a category since archived (with the parent it sits under).
+      const own = allCats.filter((c) => editingCategoryIdsRef.current.includes(c.id));
+      const cats = allCats.filter(
+        (c) => !c.archived || own.some((k) => k.id === c.id || k.parentId === c.id)
+      );
       // Commit picker data in the same render as the final amount, type and linked status.
       setAccounts(accs);
       setCategories(cats);
@@ -226,6 +233,7 @@ export function useAddEntryData(input: Input) {
     editingId,
     seededRef,
     editingAccountIdsRef,
+    editingCategoryIdsRef,
     setAccounts,
     setCategories,
     setPeople,
