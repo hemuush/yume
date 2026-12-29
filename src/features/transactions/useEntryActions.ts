@@ -74,6 +74,7 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           paymentMode: tx.paymentMode,
         };
         const due = await askIfScheduled(entry);
+        if (due === 'cancelled') return;
         const again = await createTransaction({ ...entry, ...(due ? { settles: due } : {}) });
         haptics.confirm();
         emitTransactionsChanged();

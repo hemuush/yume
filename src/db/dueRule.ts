@@ -33,6 +33,8 @@ export interface DueRule {
 
 /** How far from its due date an entry can be and still be that payment. */
 const NEAR_DAYS = 7;
+/** A yearly bill (insurance, a subscription) is often paid weeks ahead, and nothing else that amount is likely. */
+const NEAR_DAYS_YEARLY = 30;
 const CADENCE_DAYS = { daily: 1, weekly: 7, monthly: 30, yearly: 365 } as const;
 
 const followingRun = (row: RecurringRuleRow): string => {
@@ -46,22 +48,30 @@ const followingRun = (row: RecurringRuleRow): string => {
 };
 
 /**
- * The running schedule this entry looks like: same type and amount, the same account or category (both accounts, for a
- * transfer), due within a week. A schedule that repeats often only matches nearer its date, so one coffee is not the
- * next one. Null when there is none. It only finds; the person says whether it is the same payment.
+ * The running schedule this entry looks like: same type, currency and amount (or the schedule's own note, when the price
+ * has changed), the same account or category (both accounts, for a transfer), due within a week, or a month for a yearly
+ * one. A schedule that repeats often only matches nearer its date, so one coffee is not the next one. `except` leaves out
+ * schedules already spoken for. Null when there is none. It only finds; the person says whether it is the same payment.
  */
-export async function findDueRule(entry: {
-  type: TransactionType;
-  accountId: string;
-  toAccountId?: string | null;
-  categoryId?: string | null;
-  amountMinor: number;
-  date: string;
-}): Promise<DueRule | null> {
+export async function findDueRule(
+  entry: {
+    type: TransactionType;
+    accountId: string;
+    toAccountId?: string | null;
+    categoryId?: string | null;
+    amountMinor: number;
+    date: string;
+    note?: string;
+  },
+  except: ReadonlySet<string> = new Set()
+): Promise<DueRule | null> {
   const db = await getDb();
+  const note = (entry.note ?? '').trim();
   const rows = await db.getAllAsync<RecurringRuleRow & { category_name: string | null }>(
     `SELECT r.*, c.name AS category_name FROM recurring_rules r LEFT JOIN categories c ON c.id = r.category_id
-     WHERE r.active = 1 AND r.type = ? AND COALESCE(r.next_amount_minor, r.amount_minor) = ?
+     JOIN accounts own ON own.id = r.account_id JOIN accounts paid ON paid.id = ?
+     WHERE r.active = 1 AND r.type = ? AND own.currency = paid.currency
+       AND (COALESCE(r.next_amount_minor, r.amount_minor) = ? OR (? != '' AND lower(trim(r.note)) = lower(?)))
        AND r.next_run_date BETWEEN ? AND ? AND (r.end_date IS NULL OR r.next_run_date <= r.end_date)
        AND (${
          entry.type === 'transfer'
@@ -69,20 +79,31 @@ export async function findDueRule(entry: {
            : 'r.account_id = ? OR r.category_id = ?'
        })`,
     [
+      entry.accountId,
       entry.type,
       entry.amountMinor,
-      addDaysToIsoDate(entry.date, -NEAR_DAYS),
-      addDaysToIsoDate(entry.date, NEAR_DAYS),
+      note,
+      note,
+      addDaysToIsoDate(entry.date, -NEAR_DAYS_YEARLY),
+      addDaysToIsoDate(entry.date, NEAR_DAYS_YEARLY),
       entry.accountId,
       (entry.type === 'transfer' ? entry.toAccountId : entry.categoryId) ?? '',
     ]
   );
   const away = (r: RecurringRuleRow) => Math.abs(wholeDaysBetween(entry.date, r.next_run_date));
+  // The same amount first, then the same account and category, then the nearest date.
+  const amount = (r: RecurringRuleRow) =>
+    Number((r.next_amount_minor ?? r.amount_minor) === entry.amountMinor);
   const both = (r: RecurringRuleRow) =>
     Number(r.account_id === entry.accountId && (r.category_id ?? null) === (entry.categoryId ?? null));
   const [best] = rows
-    .filter((r) => away(r) * 2 < CADENCE_DAYS[r.frequency] * Math.max(1, r.interval_count))
-    .sort((a, b) => both(b) - both(a) || away(a) - away(b));
+    .filter(
+      (r) =>
+        !except.has(r.id) &&
+        away(r) <= (r.frequency === 'yearly' ? NEAR_DAYS_YEARLY : NEAR_DAYS) &&
+        away(r) * 2 < CADENCE_DAYS[r.frequency] * Math.max(1, r.interval_count)
+    )
+    .sort((a, b) => amount(b) - amount(a) || both(b) - both(a) || away(a) - away(b));
   if (!best) return null;
   const nextDate = followingRun(best);
   return {
