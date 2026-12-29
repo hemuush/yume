@@ -8,7 +8,8 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { DateField } from '@/components/DateField';
 import { FormError } from '@/components/FormError';
-import { changeNextOccurrence } from '@/db/recurringOccurrence';
+import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurrence';
+import { useUndoToast } from '@/components/UndoToast';
 import type { RecurringRule } from '@/types';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { addDaysToIsoDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
@@ -42,11 +43,12 @@ export function NextOccurrenceSheet({
   const [paid, setPaid] = useState(toLocalIsoDate(new Date()));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const { show: showUndo } = useUndoToast();
   const save = useSaveOnce(async () => {
     setBusy(true);
     setError('');
     try {
-      await changeNextOccurrence(
+      const undo = await changeNextOccurrence(
         rule.id,
         rule.nextRunDate,
         action === 'skip'
@@ -62,6 +64,12 @@ export function NextOccurrenceSheet({
       );
       haptics.confirm();
       onSaved();
+      if (action !== 'change')
+        // The page behind reloads by itself after an undo (UndoToast says the data changed).
+        showUndo(
+          action === 'skip' ? 'Skipped' : rule.type === 'income' ? 'Income recorded' : 'Payment recorded',
+          () => undoOccurrenceChange(undo)
+        );
     } catch (e) {
       setError(errorMessage(e));
     } finally {

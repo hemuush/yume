@@ -36,6 +36,8 @@ interface SaveSplitInput {
   parts: SplitPart[];
   paymentMode?: PaymentMode | null;
   afterWrite?: (tx: AppDb) => Promise<void>;
+  /** Gets the rows an edit replaced (the old parts, or the entry that was split), for undoSplitEdit. */
+  onReplaced?: (rows: RowSnapshot[]) => void;
 }
 
 /** Checks the parts, before anything is written. */
@@ -89,12 +91,18 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
       for (const part of current) await assertEditableTransactionOn(tx, part.id, true);
     }
     for (const entry of entries) await assertValidTransactionInput(entry, tx);
+    const replaced = input.splitId
+      ? await captureRows(tx, 'transactions', 'split_id = ?', [input.splitId])
+      : input.replacesEntryId
+        ? await captureRows(tx, 'transactions', 'id = ?', [input.replacesEntryId])
+        : [];
     // Editing replaces the parts outright; the old ones aren't "deleted" in the sense of Recently deleted.
     if (input.splitId) await tx.runAsync('DELETE FROM transactions WHERE split_id = ?', [input.splitId]);
     if (input.replacesEntryId)
       await tx.runAsync('DELETE FROM transactions WHERE id = ?', [input.replacesEntryId]);
     for (const e of entries) await insertTransactionRow(tx, { ...e, ruleId });
     await input.afterWrite?.(tx);
+    if (replaced.length) input.onReplaced?.(replaced);
   });
   // Check each category in order so parts under the same parent share the saved alert suppression.
   if (input.date.slice(0, 7) === toLocalIsoDate(new Date()).slice(0, 7)) {
@@ -104,6 +112,22 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     await rebuildNotificationsAfterCommit();
   }
   return splitId;
+}
+
+/** Undoes an edit of a split (or splitting an entry): the parts it saved go, and the rows it replaced come back. */
+export async function undoSplitEdit(splitId: string, replaced: RowSnapshot[]): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async (tx) => {
+    const parts = await tx.getAllAsync<{ id: string }>('SELECT id FROM transactions WHERE split_id = ?', [
+      splitId,
+    ]);
+    if (!parts.length) throw new Error('This split was deleted since.');
+    for (const part of parts) await assertEditableTransactionOn(tx, part.id, true);
+    for (const row of replaced) await assertRestorableEntry(tx, row.row);
+    await tx.runAsync('DELETE FROM transactions WHERE split_id = ?', [splitId]);
+    await restoreRows(tx, replaced);
+  });
+  await rebuildNotificationsAfterCommit();
 }
 
 /** A split's parts, biggest first. */

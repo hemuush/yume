@@ -19,6 +19,7 @@ jest.mock('@/db/loans', () => ({
   getLoanById: (...a: unknown[]) => mockGetLoanById(...a),
   getLoanSchedule: (...a: unknown[]) => mockGetSchedule(...a),
   getLoanRateHistory: async () => [],
+  getLastLoanChange: async () => null,
   deleteLoan: jest.fn(),
   restoreLoan: jest.fn(),
 }));
@@ -63,6 +64,7 @@ jest.mock('@/components/ActionSheet', () => ({
     }),
 }));
 jest.mock('./AssetModal', () => ({ AssetModal: () => null }));
+jest.mock('./EditLoanModal', () => ({ EditLoanModal: () => null }));
 jest.mock('./AccountModal', () => ({ AccountModal: () => null }));
 jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
 jest.mock('./RateChangeModal', () => ({ RateChangeModal: () => null }));

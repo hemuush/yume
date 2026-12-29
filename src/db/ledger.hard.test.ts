@@ -126,6 +126,13 @@ describe('random ledger operation sequences match an independent model', () => {
       const spendable = () => [...accts].filter(([, a]) => a.type !== 'savings').map(([id]) => id);
       const catOf = (kind: string) => [...catsLive].filter(([, k]) => k === kind).map(([id]) => id);
       const used = (acct: string) => [...txs.values()].some((t) => t.acct === acct || t.to === acct);
+      // An entry still in Recently deleted counts as use too: it could not be restored without them.
+      const waiting = async (id: string) =>
+        ((
+          await one<{ n: number }>('SELECT COUNT(*) AS n FROM deleted_entries WHERE instr(snapshot, ?) > 0', [
+            id,
+          ])
+        )?.n ?? 0) > 0;
       const live = (id: string) => accts.has(id);
 
       const expected = (id: string) => {
@@ -305,6 +312,7 @@ describe('random ledger operation sequences match an independent model', () => {
           } else {
             const [id, a] = pick([...accts]);
             if (used(id)) await expect(deleteAccount(id)).rejects.toThrow(/against it/);
+            else if (await waiting(id)) await expect(deleteAccount(id)).rejects.toThrow(/Recently deleted/);
             else {
               const snap = await deleteAccount(id);
               accts.delete(id);
@@ -326,6 +334,7 @@ describe('random ledger operation sequences match an independent model', () => {
           const [id, kind] = pick([...catsLive]);
           const inUse = [...txs.values()].some((t) => t.cat === id);
           if (inUse) await expect(deleteCategory(id)).rejects.toThrow(/against it/);
+          else if (await waiting(id)) await expect(deleteCategory(id)).rejects.toThrow(/Recently deleted/);
           else {
             const snaps = await deleteCategory(id);
             catsLive.delete(id);

@@ -12,6 +12,7 @@ import {
   recordMoneyReceivedFromPerson,
   deleteLedgerEntry,
   restoreLedgerEntry,
+  undoLedgerEntryEdit,
   renamePerson,
   removePerson,
   restorePerson,
@@ -34,6 +35,8 @@ import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { PersonHistory } from './PersonHistory';
+import { EditLedgerEntrySheet } from './EditLedgerEntrySheet';
+import type { RowSnapshot } from '@/db/undoSnapshot';
 import { friendCategory } from './people.helpers';
 import { SettleForm } from './SettleForm';
 import { createSettleForm } from './settleFormStore';
@@ -85,6 +88,8 @@ export function PersonDetailModal({
   const [name, setName] = useState(person.name);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
+  // The history entry open in the edit sheet.
+  const [editing, setEditing] = useState<PersonLedgerEntry | null>(null);
   const detailsLoaded = loadedPersonId === person.id;
 
   // Latest load wins, and closing the sheet voids any in flight, so a slow earlier fetch can't overwrite
@@ -243,6 +248,22 @@ export function PersonDetailModal({
       setSaving(false);
       running.current = false;
     }
+  };
+
+  const onEdited = async (before: RowSnapshot[]) => {
+    setEditing(null);
+    haptics.confirm();
+    try {
+      await onChanged();
+    } catch {
+      // The parent refreshes again on focus.
+    }
+    // As after a delete: the Undo is drawn on the screen behind this sheet.
+    onClose();
+    showUndo('Entry updated', async () => {
+      await undoLedgerEntryEdit(before);
+      await onChanged();
+    });
   };
 
   const openLoan = (loan: Loan) => {
@@ -458,6 +479,7 @@ export function PersonDetailModal({
           loaded={detailsLoaded}
           loadError={loadError}
           saving={saving}
+          onEdit={setEditing}
           onDelete={onDelete}
         />
       )}
@@ -494,6 +516,9 @@ export function PersonDetailModal({
       )}
       {detailsLoaded && !loadError && allSquare && draftName === null && (
         <SheetLink label={`Remove ${name}`} disabled={saving} onPress={confirmRemove} />
+      )}
+      {editing && (
+        <EditLedgerEntrySheet entry={editing} onClose={() => setEditing(null)} onSaved={onEdited} />
       )}
     </ModalSheet>
   );

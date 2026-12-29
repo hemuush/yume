@@ -14,7 +14,8 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { toLocalIsoDate } from '@/lib/date';
 import { showAlert } from '@/components/AppDialog';
 import { styles } from './loans.styles';
-import { shortMonthYear } from '@/lib/dateLabels';
+import { dayMonthYear, shortMonthYear } from '@/lib/dateLabels';
+import { DateField } from '@/components/DateField';
 import { errorMessage } from '@/lib/errorMessage';
 import { plural } from '@/lib/plural';
 import { CompletionCard } from '@/components/CompletionCard';
@@ -49,9 +50,7 @@ function PrepaymentPreview({
   const closes = preview.newRemainingCount === 0;
   return (
     <View style={previewStyles.card}>
-      <Text style={previewStyles.head}>
-        {lent ? 'If they prepay this today' : 'If you prepay this today'}
-      </Text>
+      <Text style={previewStyles.head}>{lent ? 'If they prepay this' : 'If you prepay this'}</Text>
       <PreviewRow
         label={lent ? 'Interest you won’t receive' : 'Interest saved'}
         value={formatMoney(preview.interestSavedMinor)}
@@ -59,7 +58,7 @@ function PrepaymentPreview({
       />
       <PreviewRow
         label="Loan ends"
-        value={closes ? 'Closed today' : shortMonthYear(preview.newPayoffDate)}
+        value={closes ? 'Closed' : shortMonthYear(preview.newPayoffDate)}
         was={closes || preview.monthsShaved > 0 ? shortMonthYear(preview.oldPayoffDate) : undefined}
       />
       <PreviewRow label="Fewer EMIs" value={String(preview.monthsShaved)} />
@@ -185,6 +184,8 @@ export function PrepayModal({
   // loan agreement and local law, which Yume can't know. Starts blank; the hint below says what to check.
   const [chargePercent, setChargePercent] = useState('');
   const [taxPercent, setTaxPercent] = useState('');
+  const todayIso = toLocalIsoDate(new Date());
+  const [paidOn, setPaidOn] = useState(todayIso);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Set once the prepayment succeeds: swaps the form for a reveal of what it bought (interest saved, months
@@ -217,7 +218,7 @@ export function PrepayModal({
     if (!Number.isFinite(amountMinor) || amountMinor <= 0 || tooMuch) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      previewPrepayment(loan.id, payMinor, toLocalIsoDate(new Date()))
+      previewPrepayment(loan.id, payMinor, paidOn)
         .then((p) => {
           if (!cancelled) setPreview(p);
         })
@@ -229,7 +230,7 @@ export function PrepayModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [amountMinor, payMinor, tooMuch, loan.id]);
+  }, [amountMinor, payMinor, tooMuch, loan.id, paidOn]);
 
   const submit = () =>
     runAction(async () => {
@@ -254,7 +255,7 @@ export function PrepayModal({
       }
       showAlert(
         lent ? 'Record this prepayment?' : 'Make this prepayment?',
-        `${formatMoney(payMinor)} from today’s balance. A prepayment has no undo.`,
+        `${formatMoney(payMinor)} ${lent ? 'received' : 'paid'} on ${dayMonthYear(paidOn)}. You can undo it from the loan’s ⋯ menu while it’s the latest change.`,
         [
           { text: 'Cancel', style: 'cancel' },
           { text: lent ? 'Record' : 'Apply', onPress: () => void apply() },
@@ -270,7 +271,7 @@ export function PrepayModal({
           amountMinor: payMinor,
           accountId: account.id,
           categoryId,
-          date: toLocalIsoDate(new Date()),
+          date: paidOn,
           chargeAmountMinor: chargeMinor > 0 ? chargeMinor : undefined,
         });
         setResult(summary);
@@ -327,6 +328,14 @@ export function PrepayModal({
         the loan ends sooner.
       </Text>
       {preview && <PrepaymentPreview preview={preview} lent={lent} />}
+      <DateField
+        label={lent ? 'Received on' : 'Paid on'}
+        value={paidOn}
+        onChange={setPaidOn}
+        minDate={loan.startDate}
+        maxDate={todayIso}
+        pastFacing
+      />
 
       <AmountField
         label={lent ? 'Charge they paid you, if any (%)' : 'Prepayment charge, if any (%)'}

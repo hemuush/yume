@@ -39,7 +39,7 @@ const CURRENT_WINS_SETTINGS = ['app_lock_enabled', 'hide_widget_values'];
 
 const PHONE_SETTINGS = [...DEVICE_BOUND_SETTINGS, ...CURRENT_WINS_SETTINGS];
 
-export const BACKUP_FORMAT_VERSION = 7;
+export const BACKUP_FORMAT_VERSION = 8;
 
 /** Amounts the app adds up or works out itself, so they can pass the most one typed amount can be. */
 const DERIVED_MINOR = new Set([
@@ -59,10 +59,12 @@ const isDerivedAmount = (table: string, column: string) =>
 const TABLES = [
   'accounts',
   'account_valuations',
+  'balance_corrections',
   'categories',
   'loans',
   'loan_payments',
   'loan_rate_changes',
+  'loan_changes',
   'transactions',
   'refund_expectations',
   'refund_receipts',

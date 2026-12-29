@@ -243,8 +243,21 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
        FROM accounts gone CROSS JOIN transactions t ON t.to_account_id = gone.id
        JOIN accounts a ON a.id = t.account_id
        WHERE gone.archived = 1 AND a.currency = ? AND a.archived = 0 AND t.type = 'transfer' AND +t.date <= ?
+       UNION ALL
+       SELECT substr(b.date, 1, 7), b.amount_minor
+       FROM balance_corrections b JOIN accounts a ON a.id = b.account_id
+       WHERE a.currency = ? AND a.archived = 0 AND b.date <= ?
      ) GROUP BY ym`,
-    [currency, toIso(reference), currency, toIso(reference), currency, toIso(reference)]
+    [
+      currency,
+      toIso(reference),
+      currency,
+      toIso(reference),
+      currency,
+      toIso(reference),
+      currency,
+      toIso(reference),
+    ]
   );
   const openingRow = await db.getFirstAsync<{ total: number | null }>(
     'SELECT COALESCE(SUM(opening_balance_minor), 0) AS total FROM accounts WHERE currency = ? AND archived = 0',
@@ -275,13 +288,16 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
     asset_value_minor: number | null;
   }>(
     // A prepayment reduces principal but isn't a loan_payments row; without the second SUM its cash left
-    // the accounts total while the debt never dropped (phantom debt forever).
+    // the accounts total while the debt never dropped (phantom debt forever). Correcting a loan to the bank's
+    // figure moves what is owed from the day it was corrected.
     `WITH ${monthEnds}
      SELECT m.k AS k, l.direction as direction, l.principal_minor as principal_minor, l.asset_value_minor as asset_value_minor,
        (SELECT COALESCE(SUM(lp.principal_component_minor), 0) FROM loan_payments lp
          WHERE lp.loan_id = l.id AND lp.status = 'paid' AND COALESCE(lp.paid_date, lp.due_date) <= m.day) +
        (SELECT COALESCE(SUM(pt.amount_minor), 0) FROM transactions pt
-         WHERE pt.loan_id = l.id AND pt.loan_tx_kind = 'prepayment' AND pt.date <= m.day) as paid_principal
+         WHERE pt.loan_id = l.id AND pt.loan_tx_kind = 'prepayment' AND pt.date <= m.day) -
+       (SELECT COALESCE(SUM(lc.owed_change_minor), 0) FROM loan_changes lc
+         WHERE lc.loan_id = l.id AND lc.date <= m.day) as paid_principal
      FROM month_ends m JOIN loans l ON l.start_date <= m.day`,
     cutoffIsos
   );

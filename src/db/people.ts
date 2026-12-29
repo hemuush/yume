@@ -5,6 +5,7 @@ import { newId } from '@/lib/id';
 import { Person, PersonLedgerEntry } from '@/types';
 import { checkOverspendForNewTransaction, assertValidTransactionInput } from './ledger';
 import { assertValidIsoDate } from '@/lib/date';
+import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { captureRow, restoreRows, RowSnapshot } from './undoSnapshot';
 import { assertDefaultCurrencyAccount } from './currencyInvariant';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
@@ -288,25 +289,91 @@ export async function recordMoneyReceivedFromPerson(input: {
 }
 
 /**
- * Reverses recordMoneyGivenToPerson / recordMoneyReceivedFromPerson: deletes the ledger entry and its linked
- * transaction together (editing would mean keeping amount and sign in sync by hand).
+ * Changes an entry's amount, date and note, on both sides at once: the person's balance and, when it moved money, its
+ * entry in the account. Which way the money went, the person and the account stay. Returns the rows as they were.
  */
-export async function undoPersonTransaction(transactionId: string): Promise<void> {
+export async function updateLedgerEntry(
+  entryId: string,
+  input: { amountMinor: number; date: string; note: string }
+): Promise<RowSnapshot[]> {
+  assertValidIsoDate(input.date);
+  if (
+    !Number.isSafeInteger(input.amountMinor) ||
+    input.amountMinor <= 0 ||
+    input.amountMinor > MAX_AMOUNT_MINOR
+  )
+    throw new Error('Enter a valid amount');
   const db = await getDb();
+  const note = input.note.trim();
+  const before: RowSnapshot[] = [];
+  await db.withTransactionAsync(async (tx) => {
+    const entry = await captureRow(tx, 'person_ledger_entries', entryId);
+    if (!entry) throw new Error('Entry not found');
+    const linkedId = entry.row.transaction_id as string | null;
+    const linked = linkedId ? await captureRow(tx, 'transactions', linkedId) : null;
+    if (linkedId && linked) {
+      await tx.runAsync(
+        'UPDATE transactions SET amount_minor = ?, date = ?, note = ?, day_rank = CASE WHEN date = ? THEN day_rank END WHERE id = ?',
+        [input.amountMinor, input.date, note, input.date, linkedId]
+      );
+      before.push(linked);
+    }
+    await tx.runAsync('UPDATE person_ledger_entries SET amount_minor = ?, date = ?, note = ? WHERE id = ?', [
+      Number(entry.row.amount_minor) < 0 ? -input.amountMinor : input.amountMinor,
+      input.date,
+      note,
+      entryId,
+    ]);
+    before.push(entry);
+    await bringBackIfOwed(tx, String(entry.row.person_id));
+  });
+  if (before.length > 1) await rebuildNotificationsAfterCommit();
+  return before;
+}
+
+/** Undoes `updateLedgerEntry`: both rows get back the amount, date and note they had. */
+export async function undoLedgerEntryEdit(before: RowSnapshot[]): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async (tx) => {
+    for (const { table, row } of before) {
+      if (!(await captureRow(tx, table, String(row.id)))) throw new Error('This entry was deleted since.');
+      if (table === 'transactions')
+        await tx.runAsync(
+          'UPDATE transactions SET amount_minor = ?, date = ?, note = ?, day_rank = ? WHERE id = ?',
+          [row.amount_minor, row.date, row.note, row.day_rank ?? null, row.id]
+        );
+      else {
+        await tx.runAsync(
+          'UPDATE person_ledger_entries SET amount_minor = ?, date = ?, note = ? WHERE id = ?',
+          [row.amount_minor, row.date, row.note, row.id]
+        );
+        await bringBackIfOwed(tx, String(row.person_id));
+      }
+    }
+  });
+  if (before.length > 1) await rebuildNotificationsAfterCommit();
+}
+
+/**
+ * Reverses recordMoneyGivenToPerson / recordMoneyReceivedFromPerson: deletes the ledger entry and its linked
+ * transaction together. Returns both rows, for restoreLedgerEntry.
+ */
+export async function undoPersonTransaction(transactionId: string): Promise<RowSnapshot[]> {
+  const db = await getDb();
+  let snapshots: RowSnapshot[] = [];
   await db.withTransactionAsync(async (tx) => {
     // Looked up inside the transaction that deletes it, so a concurrent undo can't leave this one deleting a
     // transaction whose ledger entry it never saw.
-    const entry = await tx.getFirstAsync<{ id: string; person_id: string }>(
-      'SELECT id, person_id FROM person_ledger_entries WHERE transaction_id = ?',
+    const entry = await tx.getFirstAsync<{ id: string }>(
+      'SELECT id FROM person_ledger_entries WHERE transaction_id = ?',
       [transactionId]
     );
     // Any other transaction has its own undo or delete path, which this must not bypass.
     if (!entry) throw new Error('That isn’t a Friends & family entry');
-    await tx.runAsync('DELETE FROM person_ledger_entries WHERE id = ?', [entry.id]);
-    await tx.runAsync('DELETE FROM transactions WHERE id = ?', [transactionId]);
-    await bringBackIfOwed(tx, entry.person_id);
+    snapshots = await deleteLedgerEntryOn(tx, entry.id);
   });
   await rebuildNotificationsAfterCommit();
+  return snapshots;
 }
 
 /**
@@ -316,23 +383,27 @@ export async function undoPersonTransaction(transactionId: string): Promise<void
 export async function deleteLedgerEntry(entryId: string): Promise<RowSnapshot[]> {
   const db = await getDb();
   let snapshots: RowSnapshot[] = [];
-  // Snapshots are captured in the transaction that deletes the rows, so they are exactly what was removed.
   await db.withTransactionAsync(async (tx) => {
-    const entrySnapshot = await captureRow(tx, 'person_ledger_entries', entryId);
-    if (!entrySnapshot) throw new Error('Entry not found');
-    const linkedTxId = entrySnapshot.row.transaction_id as string | null;
-    const txSnapshot = linkedTxId ? await captureRow(tx, 'transactions', linkedTxId) : null;
-    await tx.runAsync('DELETE FROM person_ledger_entries WHERE id = ?', [entryId]);
-    if (linkedTxId) {
-      await tx.runAsync('DELETE FROM transactions WHERE id = ?', [linkedTxId]);
-    }
-    await bringBackIfOwed(tx, String(entrySnapshot.row.person_id));
-    // Transaction first (if any) — the entry's own `transaction_id` foreign
-    // key needs it to already exist.
-    snapshots = txSnapshot ? [txSnapshot, entrySnapshot] : [entrySnapshot];
+    snapshots = await deleteLedgerEntryOn(tx, entryId);
   });
   if (snapshots.some((s) => s.table === 'transactions')) await rebuildNotificationsAfterCommit();
   return snapshots;
+}
+
+/** Snapshots are captured in the transaction that deletes the rows, so they are exactly what was removed. */
+async function deleteLedgerEntryOn(tx: AppDb, entryId: string): Promise<RowSnapshot[]> {
+  const entrySnapshot = await captureRow(tx, 'person_ledger_entries', entryId);
+  if (!entrySnapshot) throw new Error('Entry not found');
+  const linkedTxId = entrySnapshot.row.transaction_id as string | null;
+  const txSnapshot = linkedTxId ? await captureRow(tx, 'transactions', linkedTxId) : null;
+  await tx.runAsync('DELETE FROM person_ledger_entries WHERE id = ?', [entryId]);
+  if (linkedTxId) {
+    await tx.runAsync('DELETE FROM transactions WHERE id = ?', [linkedTxId]);
+  }
+  await bringBackIfOwed(tx, String(entrySnapshot.row.person_id));
+  // Transaction first (if any) — the entry's own `transaction_id` foreign
+  // key needs it to already exist.
+  return txSnapshot ? [txSnapshot, entrySnapshot] : [entrySnapshot];
 }
 
 /** Undoes `deleteLedgerEntry` — re-inserts the entry (and its linked transaction, if it had one), in the same order they were captured. */

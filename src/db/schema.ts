@@ -49,6 +49,17 @@ CREATE TABLE IF NOT EXISTS account_valuations (
   saved_at TEXT
 );
 
+-- "Set actual balance": the signed difference between what an account really held and what its entries added up
+-- to, on the day it was set. Part of the balance from that day on, never spending or income, and not an entry.
+CREATE TABLE IF NOT EXISTS balance_corrections (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor != 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_balance_corrections_account ON balance_corrections(account_id, date);
+
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -161,6 +172,24 @@ CREATE TABLE IF NOT EXISTS transactions (
   CHECK (type != 'transfer' OR to_account_id IS NOT NULL),
   CHECK (type = 'transfer' OR category_id IS NOT NULL)
 );
+
+-- What a loan looked like just before a prepayment or a correction to the bank's figures, so the latest one can be
+-- undone exactly (db/loanChanges.ts). Changes made before this table existed have no row and can't be undone.
+CREATE TABLE IF NOT EXISTS loan_changes (
+  id TEXT PRIMARY KEY,
+  loan_id TEXT NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('prepayment','correction')),
+  date TEXT NOT NULL,
+  -- The entries it recorded (JSON list of ids): the prepayment and its charge. None for a correction.
+  transaction_ids TEXT NOT NULL DEFAULT '[]',
+  -- A correction's effect on what is owed (new less old); 0 for a prepayment, whose own entry says it.
+  owed_change_minor INTEGER NOT NULL DEFAULT 0,
+  -- The loan's figures and its unpaid EMIs before (JSON), and a key of the state it left.
+  before_state TEXT NOT NULL,
+  after_key TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_loan_changes_loan ON loan_changes(loan_id);
 
 CREATE TABLE IF NOT EXISTS savings_goals (
   id TEXT PRIMARY KEY,

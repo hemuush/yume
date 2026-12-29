@@ -204,9 +204,9 @@ describe('older installs and backups', () => {
   });
 
   it('round-trips the links and the marker through the current backup format', async () => {
-    expect(BACKUP_FORMAT_VERSION).toBe(7);
+    expect(BACKUP_FORMAT_VERSION).toBe(8);
     const snapshot = await buildBackupSnapshot();
-    expect(snapshot.formatVersion).toBe(7);
+    expect(snapshot.formatVersion).toBe(8);
     const linked = async () => {
       const fund = (await listAccounts(true)).find((a) => a.name === 'Nifty 50')!;
       const posted = (await listTransactions({})).filter((t) => t.ruleId).map((t) => [t.id, t.ruleId]);

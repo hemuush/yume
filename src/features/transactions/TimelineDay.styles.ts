@@ -58,6 +58,18 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.edge,
     },
     lead: { width: MARK, alignItems: 'center', justifyContent: 'center' },
+    // While selecting, in the icon's slot; its height keeps the line as tall as with the icon.
+    tick: {
+      width: 24,
+      height: 24,
+      marginVertical: (MARK - 24) / 2,
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderColor: theme.colors.home.secondaryText,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    tickOn: { borderColor: theme.colors.action, backgroundColor: theme.colors.action },
     line: {
       ...h.row,
       minHeight: ROW_H,

@@ -2,6 +2,7 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { DeletedEntryRow } from './DeletedEntryRow';
+import { RestoreElsewhereSheet } from './RestoreElsewhereSheet';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -98,22 +99,27 @@ export default function RecentlyDeletedScreen() {
     };
   }, [entries, shown, filter]);
 
-  const restore = useStableCallback(
-    (entry: DeletedEntry) =>
-      void runAction(async () => {
-        setBusyId(entry.id);
-        try {
-          await restoreDeletedEntry(entry.id);
-          haptics.confirm();
-          await reload();
-          emitTransactionsChanged();
-        } catch (e) {
-          showAlert('Couldn’t restore it', errorMessage(e));
-        } finally {
-          setBusyId(null);
-        }
-      })
-  );
+  // The entry whose account or category is gone, while another is picked for it.
+  const [elsewhere, setElsewhere] = useState<DeletedEntry | null>(null);
+  const restore = useStableCallback((entry: DeletedEntry) => {
+    if (entry.blockedReason) {
+      setElsewhere(entry);
+      return;
+    }
+    void runAction(async () => {
+      setBusyId(entry.id);
+      try {
+        await restoreDeletedEntry(entry.id);
+        haptics.confirm();
+        await reload();
+        emitTransactionsChanged();
+      } catch (e) {
+        showAlert('Couldn’t restore it', errorMessage(e));
+      } finally {
+        setBusyId(null);
+      }
+    });
+  });
 
   const emptyAll = () => {
     showAlert(
@@ -287,6 +293,22 @@ export default function RecentlyDeletedScreen() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
+      {elsewhere && (
+        <RestoreElsewhereSheet
+          key={elsewhere.id}
+          entry={elsewhere}
+          accounts={accounts}
+          categories={categories}
+          onClose={() => setElsewhere(null)}
+          onRestore={async (choice) => {
+            await restoreDeletedEntry(elsewhere.id, new Date(), choice);
+            setElsewhere(null);
+            haptics.confirm();
+            await reload();
+            emitTransactionsChanged();
+          }}
+        />
+      )}
     </View>
   );
 }

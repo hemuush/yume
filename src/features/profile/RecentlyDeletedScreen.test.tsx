@@ -50,6 +50,7 @@ const entry = (over: Record<string, unknown>) => ({
   deletedAt: new Date().toISOString(),
   daysLeft: 30,
   blockedReason: null,
+  needs: { account: false, toAccount: false, category: false },
   ...over,
 });
 
@@ -143,16 +144,16 @@ describe('Recently deleted screen', () => {
     act(() => r.unmount());
   });
 
-  it('shows why an entry can’t come back, with no Restore button', async () => {
-    mockEntries.current = [entry({ blockedReason: 'Its account no longer exists' })];
+  it('says why an entry can’t simply come back, and offers to restore it somewhere else', async () => {
+    mockEntries.current = [
+      entry({
+        blockedReason: 'Its account no longer exists',
+        needs: { account: true, toAccount: false, category: false },
+      }),
+    ];
     const r = await render();
     expect(texts(r)).toContain('Its account no longer exists');
-    expect(
-      r.root.findAll(
-        (n) =>
-          typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Restore')
-      )
-    ).toHaveLength(0);
+    expect(texts(r)).toContain('Restore to…');
     act(() => r.unmount());
   });
 

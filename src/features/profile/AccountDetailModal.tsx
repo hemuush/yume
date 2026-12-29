@@ -38,6 +38,8 @@ import { AccountTypeChips } from './AccountTypeChips';
 import { readAccountForm } from './accountForm';
 import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
+import { removeBalanceCorrection, restoreBalanceCorrection } from '@/db/balanceCorrections';
+import { SetBalanceSheet } from './SetBalanceSheet';
 
 /** What the form opens on: the account as the fields hold it. */
 function savedFields(account: Account) {
@@ -105,8 +107,10 @@ export function AccountDetailModal({
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [balanceOpen, setBalanceOpen] = useState(false);
 
   useEffect(() => {
+    setBalanceOpen(false);
     if (!account) return;
     const fields = savedFields(account);
     setName(fields.name);
@@ -143,7 +147,7 @@ export function AccountDetailModal({
     };
   }, [account]);
 
-  const askThenClose = useConfirmClose(() => {
+  const hasEntered = () => {
     if (!account) return false;
     const entered: ReturnType<typeof savedFields> = {
       name,
@@ -162,7 +166,8 @@ export function AccountDetailModal({
     };
     const opened = savedFields(account);
     return (Object.keys(opened) as (keyof typeof opened)[]).some((key) => entered[key] !== opened[key]);
-  }, onClose);
+  };
+  const askThenClose = useConfirmClose(hasEntered, onClose);
 
   if (!account) return null;
 
@@ -230,6 +235,16 @@ export function AccountDetailModal({
         setSaving(false);
       }
     });
+
+  /** Saving a correction closes this form, so what was typed in it is saved or dropped first. */
+  const openSetBalance = async () => {
+    if (hasEntered()) {
+      showAlert('Save your changes first', 'Then set the balance.');
+      return;
+    }
+    if (hideSavings && !(await reveal())) return;
+    setBalanceOpen(true);
+  };
 
   const confirmArchive = async () => {
     // Archiving pauses the recurring entries on the account and unarchiving does not resume them, so the
@@ -352,6 +367,15 @@ export function AccountDetailModal({
                 : `Opened with ${formatMoney(openingMinor || 0, account.currency)}`
         }
       />
+      {/* An investment’s worth is set with Update value; hidden amounts are unlocked first, or not offered. */}
+      {!account.archived && !account.investment && (!hideSavings || guarded) && (
+        <SheetLink
+          label="Set actual balance"
+          danger={false}
+          disabled={busy || saving}
+          onPress={() => void openSetBalance()}
+        />
+      )}
       <AccountReservations account={account} onNavigate={askThenClose} />
       <AccountTypeChips
         value={choice}
@@ -450,6 +474,30 @@ export function AccountDetailModal({
           label={busy ? 'Working…' : 'Delete account'}
           onPress={confirmDelete}
           disabled={busy || saving}
+        />
+      )}
+      {balanceOpen && (
+        <SetBalanceSheet
+          account={account}
+          onClose={() => setBalanceOpen(false)}
+          onSaved={(correction) => {
+            setBalanceOpen(false);
+            haptics.confirm();
+            onChanged();
+            showUndo(`Set the balance of “${account.name}”`, async () => {
+              await removeBalanceCorrection(correction.id);
+              onChanged();
+            });
+          }}
+          onRemoved={(removed) => {
+            setBalanceOpen(false);
+            haptics.warn();
+            onChanged();
+            showUndo('Correction removed', async () => {
+              await restoreBalanceCorrection(removed);
+              onChanged();
+            });
+          }}
         />
       )}
     </ModalSheet>

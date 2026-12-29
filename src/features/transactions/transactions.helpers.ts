@@ -300,6 +300,13 @@ export function buildDayLane(
   return { transfers, lines };
 }
 
+/** Every entry on a line of its own, in the same order: what the list shows while entries are being selected. */
+export function unstacked(lines: LaneLine[]): LaneLine[] {
+  return lines.flatMap((line) =>
+    line.kind === 'stack' ? line.items.map((tx) => ({ kind: 'single' as const, tx })) : [line]
+  );
+}
+
 /** The lines with one dragged from `from` to `to` (a new array; out-of-range moves change nothing). */
 export function moveLine(lines: LaneLine[], from: number, to: number): LaneLine[] {
   if (from === to || from < 0 || to < 0 || from >= lines.length || to >= lines.length) return lines;

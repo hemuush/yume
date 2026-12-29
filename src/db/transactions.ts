@@ -169,6 +169,41 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
 }
 
 /**
+ * Undoes `updateTransaction`: the entry gets back every field the edit form can change, its place in the day included.
+ * Refused once the entry is no longer what that save left (edited or linked again since), or is gone.
+ */
+export async function undoTransactionEdit(before: Transaction, saved: Transaction): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async (tx) => {
+    const now = rowToTransaction(await assertEditableTransactionOn(tx, saved.id));
+    const fields = ['type', 'accountId', 'toAccountId', 'categoryId', 'amountMinor', 'date', 'note'] as const;
+    if (
+      fields.some((key) => now[key] !== saved[key]) ||
+      !!now.isRefund !== !!saved.isRefund ||
+      now.paymentMode !== saved.paymentMode
+    )
+      throw new Error('This entry has changed again since.');
+    await tx.runAsync(
+      'UPDATE transactions SET type = ?, account_id = ?, to_account_id = ?, category_id = ?, amount_minor = ?, date = ?, note = ?, is_refund = ?, payment_mode = ?, day_rank = ? WHERE id = ?',
+      [
+        before.type,
+        before.accountId,
+        before.toAccountId ?? null,
+        before.categoryId ?? null,
+        before.amountMinor,
+        before.date,
+        before.note,
+        before.isRefund ? 1 : 0,
+        before.paymentMode ?? null,
+        before.dayRank ?? null,
+        saved.id,
+      ]
+    );
+  });
+  await rebuildNotificationsAfterCommit();
+}
+
+/**
  * Saves a hand-arranged day: `orderedIds` are that day's entries top to bottom.
  * Only rows really dated `date` are touched, so a stale id can't rank another day.
  */
@@ -202,7 +237,7 @@ export async function getTransactionLink(id: string): Promise<TransactionLink> {
 }
 
 /** getTransactionLink on a given handle, so deleteTransaction can run it inside its own transaction (reads run one at a time: a transaction handle can't take parallel ones). */
-async function transactionLinkOn(db: AppDb, id: string): Promise<TransactionLink> {
+export async function transactionLinkOn(db: AppDb, id: string): Promise<TransactionLink> {
   const loanRow = await db.getFirstAsync<{ id: string }>(
     'SELECT id FROM loan_payments WHERE transaction_id = ?',
     [id]

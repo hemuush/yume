@@ -4,7 +4,10 @@ import { Text } from '@/components/Text';
 import { payInstallment, undoInstallmentPayment } from '@/db/loans';
 import { LoanDirection, LoanPayment } from '@/types';
 import { DURATIONS } from '@/lib/motionTimings';
-import { formatMoneyDisplay } from '@/lib/money';
+import { formatMoneyDisplay, toMinor } from '@/lib/money';
+import { AmountField } from '@/components/AmountField';
+import { Chip } from '@/components/Chip';
+import { SheetLink } from '@/components/SheetActions';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -29,8 +32,10 @@ import { asSentence } from '@/lib/sentence';
 export function PayInstallmentSheet({
   installment,
   direction = 'borrowed',
-  account,
+  account: usualAccount,
+  accounts = [],
   categoryId,
+  feeCategoryId = null,
   linkedAccountMissing = false,
   balanceMinor,
   onClose,
@@ -39,8 +44,13 @@ export function PayInstallmentSheet({
 }: {
   installment: LoanPayment;
   direction?: LoanDirection;
+  /** The loan's own account: what this EMI goes on unless another is picked here. */
   account: { id: string; name: string } | null;
+  /** The accounts this one EMI can go on instead. */
+  accounts?: { id: string; name: string }[];
   categoryId: string | null;
+  /** Where a late fee is filed; without it none can be added. */
+  feeCategoryId?: string | null;
   /** The loan's own account is archived or gone: say which account pays instead. */
   linkedAccountMissing?: boolean;
   /** What the paying account holds now, to show what it'll hold after (Plan knows it; omitted elsewhere). */
@@ -56,6 +66,10 @@ export function PayInstallmentSheet({
   const todayIso = toLocalIsoDate(new Date());
   const early = installment.dueDate > todayIso;
   const [paidDateIso, setPaidDateIso] = useState(todayIso);
+  const [accountId, setAccountId] = useState(usualAccount?.id ?? null);
+  const account = accounts.find((a) => a.id === accountId) ?? usualAccount;
+  const [lateFee, setLateFee] = useState('');
+  const [feeOpen, setFeeOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Read once: Plan reloads (with the EMI already taken off) before the sheet closes.
@@ -74,12 +88,15 @@ export function PayInstallmentSheet({
     };
   }, []);
 
+  const feeMinor = lateFee.trim() ? toMinor(Number(lateFee)) : 0;
+
   const pay = async () => {
     if (!account || !categoryId || submitting.current) return;
     setError(null);
     try {
       assertValidIsoDate(paidDateIso);
       if (paidDateIso > toLocalIsoDate(new Date())) throw new Error('Pick today or an earlier date');
+      if (lateFee.trim() && !(feeMinor > 0)) throw new Error('Enter a valid late fee, or leave it blank');
     } catch (e) {
       setError(errorMessage(e));
       return;
@@ -88,7 +105,14 @@ export function PayInstallmentSheet({
     setSubmittedDate(paidDateIso);
     setBusy(true);
     try {
-      await payInstallment(installment.id, { accountId: account.id, categoryId, paidDate: paidDateIso });
+      await payInstallment(installment.id, {
+        accountId: account.id,
+        categoryId,
+        paidDate: paidDateIso,
+        ...(feeMinor > 0 && feeCategoryId
+          ? { lateFee: { amountMinor: feeMinor, categoryId: feeCategoryId } }
+          : {}),
+      });
     } catch (e) {
       if (!mounted.current) return;
       setError(errorMessage(e));
@@ -176,15 +200,15 @@ export function PayInstallmentSheet({
         figure={formatMoneyDisplay(installment.emiAmountMinor)}
         per="this EMI"
         meta={
-          account && balanceBefore != null
-            ? `${account.name} after ${lent ? 'receiving' : 'paying'}: ${formatMoneyDisplay(balanceBefore + (lent ? 1 : -1) * installment.emiAmountMinor)}`
+          account && account.id === usualAccount?.id && balanceBefore != null
+            ? `${account.name} after ${lent ? 'receiving' : 'paying'}: ${formatMoneyDisplay(balanceBefore + (lent ? 1 : -1) * (installment.emiAmountMinor + (feeMinor > 0 ? feeMinor : 0)))}`
             : undefined
         }
       />
       {!account && (
         <Text style={styles.hintText}>Add an account first to record payments against this loan.</Text>
       )}
-      {account && linkedAccountMissing && (
+      {account && linkedAccountMissing && account.id === usualAccount?.id && (
         <Text style={styles.hintText}>
           This loan’s own account is unavailable, so this {lent ? 'receives into' : 'pays from'}{' '}
           {account.name}. Change the loan’s account if that’s not right.
@@ -208,6 +232,32 @@ export function PayInstallmentSheet({
           pastFacing
         />
       )}
+      {!busy && accounts.length > 1 && (
+        <>
+          <Text style={styles.fieldLabel}>{lent ? 'Into, this time' : 'From, this time'}</Text>
+          <View style={styles.chipRow}>
+            {accounts.map((a) => (
+              <Chip
+                key={a.id}
+                label={a.name}
+                active={account?.id === a.id}
+                onPress={() => setAccountId(a.id)}
+              />
+            ))}
+          </View>
+        </>
+      )}
+      {!busy &&
+        !lent &&
+        !!feeCategoryId &&
+        (feeOpen ? (
+          <>
+            <AmountField label="Late fee" value={lateFee} onChangeText={setLateFee} placeholder="0" />
+            <Text style={styles.hintText}>Saved as its own expense. The EMI and the loan stay the same.</Text>
+          </>
+        ) : (
+          <SheetLink label="Add a late fee" danger={false} onPress={() => setFeeOpen(true)} />
+        ))}
     </ModalSheet>
   );
 }
