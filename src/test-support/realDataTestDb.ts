@@ -49,3 +49,22 @@ export function createRealDataTestDb(): AsyncDb {
   };
   return asyncDb;
 }
+
+/** The same with calls queued one at a time, as db/client.ts hands it out, for tests where several things save at once. */
+export function createQueuedTestDb(): AsyncDb {
+  const raw = createRealDataTestDb();
+  let queue: Promise<unknown> = Promise.resolve();
+  const queued = <T>(task: () => Promise<T>): Promise<T> => {
+    const result = queue.then(task, task);
+    queue = result.catch(() => undefined);
+    return result;
+  };
+  return {
+    getFirstAsync: (sql, params) => queued(() => raw.getFirstAsync(sql, params)),
+    getAllAsync: (sql, params) => queued(() => raw.getAllAsync(sql, params)),
+    runAsync: (sql, params) => queued(() => raw.runAsync(sql, params)),
+    execAsync: (sql) => queued(() => raw.execAsync(sql)),
+    withTransactionAsync: (fn) => queued(() => raw.withTransactionAsync(fn)),
+    exclusiveAsync: (fn) => queued(() => raw.exclusiveAsync(fn)),
+  };
+}
