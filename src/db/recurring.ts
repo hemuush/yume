@@ -16,7 +16,7 @@ import { toLocalIsoDate, addMonthsToIsoDate, dayOfIsoDate, assertValidIsoDate } 
 import { advanceDate, keptSchedule } from '@/lib/recurrence';
 import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
 
-function rowToRule(row: RecurringRuleRow): RecurringRule {
+export function rowToRule(row: RecurringRuleRow): RecurringRule {
   return {
     id: row.id,
     type: row.type,

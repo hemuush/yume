@@ -47,6 +47,7 @@ const mockRule = {
   current: null as null | {
     visible: boolean;
     onClose: () => void;
+    editing?: object | null;
     onSaved: (saved?: { nextRunDate: string }) => void;
     prefill?: { nextRunDate: string; amountMinor: number };
   },
@@ -58,6 +59,8 @@ jest.mock('@/features/recurring/RuleModal', () => ({
   },
 }));
 const mockLink = { current: null as null | { kind: string; loanPaymentId?: string }, fail: false };
+const mockFrom = { current: null as null | { name: string; rule: object } };
+jest.mock('@/db/entryRule', () => ({ getEntryRule: jest.fn(async () => mockFrom.current) }));
 jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   createTransaction: jest.fn(async () => ({ id: 'again' })),
@@ -471,5 +474,27 @@ describe('an entry that moves money into or out of an investment', () => {
   });
   it('stays a Transfer between ordinary accounts', async () => {
     expect(await kickerOf(transfer({ accountId: 'bank', toAccountId: 'cash' }))).toBe('Transfer');
+  });
+});
+
+describe('an entry a schedule recorded', () => {
+  const rent = { ...lunch, note: 'Rent', ruleId: 'r1' };
+  afterEach(() => {
+    mockFrom.current = null;
+  });
+
+  it('names its schedule, opens it, and does not offer a second one', async () => {
+    mockFrom.current = { name: 'Rent', rule: { id: 'r1' } };
+    const tree = await render(rent);
+    expect(rows(tree, 'Schedule it')).toHaveLength(0);
+    expect(rows(tree, 'Log again today').length).toBeGreaterThan(0);
+    act(() => rows(tree, 'From Scheduled')[0].props.onPress());
+    expect(mockRule.current).toMatchObject({ visible: true, editing: { id: 'r1' } });
+  });
+
+  it('can be scheduled again once that schedule is deleted', async () => {
+    const tree = await render(rent);
+    expect(rows(tree, 'From Scheduled')).toHaveLength(0);
+    expect(rows(tree, 'Schedule it').length).toBeGreaterThan(0);
   });
 });

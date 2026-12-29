@@ -10,6 +10,7 @@ import { splitProblem, splitProblemText, toSplitParts } from '@/features/add/spl
 import { persistStaged } from '@/features/add/saveEntry';
 import { showAlert } from '@/components/AppDialog';
 import type { Staged } from '@/types/entry';
+import { askFutureOnes } from '@/features/recurring/askFutureOnes';
 import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
 import type { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
 import type { createAddEntrySaveCompletion } from '@/features/add/api/createAddEntrySaveCompletion';
@@ -124,6 +125,8 @@ export function createAddEntrySaveActions(input: Input) {
       });
       markJustAdded([editing.id]);
       goBackAfterSave();
+      // A price rise or a new account on a scheduled entry: the ones to come may need it too.
+      void askFutureOnes(editing, r);
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
