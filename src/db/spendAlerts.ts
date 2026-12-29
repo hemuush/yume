@@ -11,6 +11,7 @@ import {
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 import { budgetAlertCopy, spikeCopy } from '@/lib/notificationCopy';
 import type { QueuedAlert } from '@/lib/notificationPlan';
+import { carryBudgetsForward } from './budgetCarry';
 import { listBudgetsForMonth, dueBudgetNudge, BudgetNudgeLevel } from './budgets';
 import { formatMoney } from '@/lib/money';
 import { formatPctChange } from '@/lib/format';
@@ -70,6 +71,7 @@ async function budgetAlertFor(
   topLevelCategoryId: string,
   queuedAt: string
 ): Promise<{ alert: QueuedAlert; nudgeKeys: string[] } | null> {
+  await carryBudgetsForward().catch(() => 0);
   // A notification shows on the lock screen, so with privacy on it never speaks of a savings category.
   const budgets = await listBudgetsForMonth(undefined, getCachedHideSensitiveAmounts());
   const budget =

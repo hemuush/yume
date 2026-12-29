@@ -1,3 +1,4 @@
+import { carryBudgetsForward } from '@/db/budgetCarry';
 import { runDueRecurringRules } from '@/db/recurring';
 import { convertLoansToWholeRupees, loansNeedWholeRupees } from '@/db/loanWholeRupees';
 import { keepCopyBeforeLoanRounding } from './safetyCopy';
@@ -29,6 +30,12 @@ async function maintain(): Promise<void> {
     }
   } catch (error) {
     console.error('Loan rounding failed:', error);
+  }
+  try {
+    // Before the catch-up, so a bill it posts is checked against this month's budgets.
+    if ((await carryBudgetsForward()) > 0) emitTransactionsChanged();
+  } catch (error) {
+    console.error('Budgets could not be carried over:', error);
   }
   try {
     posted = await runDueRecurringRules();
