@@ -2,7 +2,7 @@ import { getDb, type AppDb } from './client';
 import { setHoldingUnits } from './accounts';
 import { newId } from '@/lib/id';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
-import { recordedAfterValueSql } from './valuationSql';
+import { correctionsSql, recordedAfterValueSql } from './valuationSql';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 
 /** What a tracked account was worth on a date, as you entered it. */
@@ -42,7 +42,7 @@ function rowToValuation(r: ValuationRow): Valuation {
 }
 
 const VALUATION_SELECT = `SELECT v.id, v.account_id, v.date, v.value_minor,
-    a.opening_balance_minor + COALESCE((
+    a.opening_balance_minor + ${correctionsSql('a', 'v.date')} + COALESCE((
       SELECT SUM(t.amount_minor) FROM transactions t
       WHERE t.type = 'transfer' AND t.to_account_id = v.account_id AND t.date <= v.date
         AND NOT COALESCE(${recordedAfterValueSql}, 0)

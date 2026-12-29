@@ -81,6 +81,7 @@ export function AccountDetailModal({
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const hideSavings = hideAmounts && account?.type === 'savings';
+  const putInEarlier = (account?.openingBalanceMinor ?? 0) + (account?.correctedMinor ?? 0);
   const { reveal, guarded } = useUnlockToReveal();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -431,7 +432,7 @@ export function AccountDetailModal({
         <Text style={styles.hintText}>
           Only money put in earlier. Transfers you make in Yume are added on their own.
           {account.investment && !hideSavings
-            ? ` Total invested: ${formatMoney(account.investment.investedMinor, account.currency)} (${formatMoney(account.openingBalanceMinor, account.currency)} earlier + ${formatMoney(account.investment.investedMinor - account.openingBalanceMinor, account.currency)} transferred in).`
+            ? ` Total invested: ${formatMoney(account.investment.investedMinor, account.currency)} (${formatMoney(putInEarlier, account.currency)} earlier + ${formatMoney(account.investment.investedMinor - putInEarlier, account.currency)} transferred in).`
             : ''}
         </Text>
       )}

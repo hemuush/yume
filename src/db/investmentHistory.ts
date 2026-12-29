@@ -17,7 +17,10 @@ export interface InvestmentValuation {
   valueMinor: number;
 }
 
-/** Everything the portfolio's chart and yearly rate need, for every tracked account, oldest first. */
+/**
+ * Everything the portfolio's chart and yearly rate need, for every tracked account, oldest first. What "Set actual
+ * balance" added before an account became an investment is money put in, as in listAccounts.
+ */
 export async function listInvestmentHistory(): Promise<{
   flows: InvestmentFlow[];
   valuations: InvestmentValuation[];
@@ -38,6 +41,10 @@ export async function listInvestmentHistory(): Promise<{
      SELECT t.account_id AS account_id, t.date AS date, -t.amount_minor AS amount, ${afterValue('t.account_id')} AS after_value
        FROM transactions t JOIN accounts a ON a.id = t.account_id
       WHERE t.type = 'transfer' AND a.tracked = 1
+     UNION ALL
+     SELECT b.account_id AS account_id, b.date AS date, b.amount_minor AS amount, 0 AS after_value
+       FROM balance_corrections b JOIN accounts a ON a.id = b.account_id
+      WHERE a.tracked = 1
      ORDER BY date ASC`
   );
   const valuations = await db.getAllAsync<{ account_id: string; date: string; value_minor: number }>(
