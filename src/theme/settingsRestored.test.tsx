@@ -16,6 +16,7 @@ jest.mock('@/db/settings', () => ({
 }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: jest.fn(async () => true) }));
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
+jest.mock('@/lib/scheduledCatchUp', () => ({ catchUpScheduledEntries: jest.fn(async () => 0) }));
 
 import { PrivacyProvider, usePrivacy } from './PrivacyContext';
 import { AppLockProvider, useAppLock } from '@/lib/AppLockContext';
