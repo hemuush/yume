@@ -92,3 +92,12 @@ it('leaves a reminder alone while the phone holds it word for word, and sets eve
   jest.setSystemTime(new Date(2026, 9, 21, 7));
   expect((await rebuild()).length).toBe(alarms.size);
 });
+
+it.each([
+  ['Morning', { morningEnabled: true, eveningEnabled: false }, 'morning'],
+  ['Evening', { morningEnabled: false, eveningEnabled: true }, 'evening'],
+])('reminds of a bill with only the %s time on', async (_name, times, slot) => {
+  await updateNotificationPrefs({ recurringAlerts: true, ...times });
+  expect(await rebuildNotifications()).toBe(true);
+  expect(JSON.stringify(alarms.get(`yume-2026-11-04-${slot}`))).toContain('Rent');
+});
