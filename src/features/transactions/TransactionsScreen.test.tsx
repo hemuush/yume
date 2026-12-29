@@ -85,6 +85,7 @@ jest.mock('@/db/reports', () => ({
     return { period: 'week', current: empty, previous: empty, incomeChangePct: null, expenseChangePct: null };
   },
 }));
+jest.mock('./useLastEntryDay', () => ({ useLastEntryDay: () => null }));
 jest.mock('@/db/ledger', () => ({
   listTransactions: jest.fn(async () => mockLedger.transactions),
   listAccounts: async () => mockLedger.accounts,

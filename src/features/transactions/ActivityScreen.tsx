@@ -60,6 +60,7 @@ import { useActivityPeriod } from './useActivityPeriod';
 import { useActivityRefresh } from './useActivityRefresh';
 import { useActivitySearch } from './useActivitySearch';
 import { useDayPick } from './useDayPick';
+import { useLastEntryDay } from './useLastEntryDay';
 import { useListTurn } from './useListTurn';
 import { useValueNotes } from './useValueNotes';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -102,8 +103,9 @@ export default function TransactionsScreen() {
   } = useActivityLedger();
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
   const linkParams = useActivityRoute();
-  const period = useActivityPeriod(linkParams.monthAnchor);
-  const { todayDate, today, anchor, week, viewScope, direction, atCurrent } = period;
+  const lastEntry = useLastEntryDay();
+  const period = useActivityPeriod(linkParams.monthAnchor, lastEntry);
+  const { todayDate, today, anchor, week, viewScope, direction, atLast } = period;
   const { fromDate: rangeFromDate, toDate: rangeToDate, stepBack, stepForward } = period;
   const filters = useActivityFilters();
   const { categoryIds: filterCategoryIds, accountIds: filterAccountIds, label: filterLabel } = filters;
@@ -148,11 +150,12 @@ export default function TransactionsScreen() {
   });
 
   // A drag on the period pill or the spent figure moves it with the finger and steps the period like the
-  // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
+  // chevrons; `atLast` mirrors the forward button's guard, so swiping past the last week/month with anything bounces
+  // back.
   const periodSwipeKey = `${viewScope}:${toLocalIsoDate(anchor)}:${searching}`;
   const periodSwipe = useSwipeDrag(
     (dir) => (dir < 0 ? stepBack(false) : stepForward(false)),
-    !atCurrent,
+    !atLast,
     true,
     periodSwipeKey
   );
@@ -357,6 +360,7 @@ export default function TransactionsScreen() {
           compareLabel={compareLabel}
           viewScope={loadedPeriod.scope}
           current={periodIsCurrent}
+          coming={loadedPeriod.fromDate > today}
           narrowedTo={narrowedTo}
           calendarOpen={calendarOpen}
           selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
@@ -382,7 +386,7 @@ export default function TransactionsScreen() {
               setCalendarOpen(false);
             }}
             onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
-            canForward={!atCurrent}
+            canForward={!atLast}
           />
         </ActivityHero>
       ),
@@ -404,7 +408,7 @@ export default function TransactionsScreen() {
       hideAmounts,
       stepBack,
       stepForward,
-      atCurrent,
+      atLast,
       billDays,
     ]
   );
@@ -418,6 +422,7 @@ export default function TransactionsScreen() {
         visible={monthPickerVisible}
         onClose={() => setMonthPickerVisible(false)}
         today={todayDate}
+        lastDay={period.lastDay}
         selected={{ kind: 'month', year: anchor.getFullYear(), month: anchor.getMonth() }}
         onPickMonth={(y, m) => {
           period.pickMonth(y, m);
@@ -493,7 +498,7 @@ export default function TransactionsScreen() {
             heading={heading}
             updating={!firstLoad && periodPending && !loadError}
             scope={viewScope}
-            atCurrent={atCurrent}
+            atLast={atLast}
             swipe={periodSwipe}
             onStepBack={() => stepBack()}
             onStepForward={() => stepForward()}

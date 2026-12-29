@@ -29,6 +29,7 @@ export function ActivityHero({
   compareLabel,
   viewScope,
   current,
+  coming = false,
   narrowedTo,
   calendarOpen = false,
   onToggleCalendar,
@@ -48,6 +49,8 @@ export function ActivityHero({
   viewScope: 'week' | 'month';
   /** The period shown is this week or month. */
   current: boolean;
+  /** The whole period is still to come: its entries are dated ahead. */
+  coming?: boolean;
   /** The category the list is narrowed to; the figure then counts only that, and the comparison steps aside. */
   narrowedTo: string | null;
   calendarOpen?: boolean;
@@ -66,7 +69,9 @@ export function ActivityHero({
     ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
     : current
       ? `Spent this ${viewScope}`
-      : 'Spent';
+      : coming
+        ? 'Spending to come'
+        : 'Spent';
   const change = narrowedTo ? null : expenseChangeMinor;
   const more = change != null && change > 0;
   return (

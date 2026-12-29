@@ -28,7 +28,7 @@ export function ActivityPeriodBar({
   heading,
   updating,
   scope,
-  atCurrent,
+  atLast,
   swipe,
   onStepBack,
   onStepForward,
@@ -39,8 +39,8 @@ export function ActivityPeriodBar({
   /** The period was just stepped and its entries are still loading. */
   updating: boolean;
   scope: ViewScope;
-  /** The period shown is this week or month: there is nothing later to step to. */
-  atCurrent: boolean;
+  /** Nothing later to step to: the period holds today, or the entry dated furthest ahead. */
+  atLast: boolean;
   swipe: ReturnType<typeof useSwipeDrag>;
   onStepBack: () => void;
   onStepForward: () => void;
@@ -94,11 +94,11 @@ export function ActivityPeriodBar({
             onPressIn={stepForwardPress.onPressIn}
             onPressOut={stepForwardPress.onPressOut}
             hitSlop={2}
-            disabled={atCurrent}
-            style={[styles.periodNav, stepForwardPress.animatedStyle, atCurrent && styles.periodNavOff]}
+            disabled={atLast}
+            style={[styles.periodNav, stepForwardPress.animatedStyle, atLast && styles.periodNavOff]}
             accessibilityRole="button"
             accessibilityLabel={scope === 'month' ? 'Next month' : 'Next week'}
-            accessibilityState={{ disabled: atCurrent }}
+            accessibilityState={{ disabled: atLast }}
           >
             <Feather name="chevron-right" size={16} color={theme.colors.textPrimary} />
           </AnimatedPressable>
