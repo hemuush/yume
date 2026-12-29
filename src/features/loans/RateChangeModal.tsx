@@ -19,7 +19,7 @@ import { errorMessage } from '@/lib/errorMessage';
 import { rateProblem } from '@/lib/loanLimits';
 import { plural } from '@/lib/plural';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
-import { pastDueBefore, recordFirstMessage } from './installmentStatus';
+import { pastDueBefore, recordAllTitle, recordFirstMessage } from './installmentStatus';
 
 const RATE_CHANGE_MODES: { label: string; value: 'keepEmi' | 'keepTenure' }[] = [
   { label: 'Keep EMI', value: 'keepEmi' },
@@ -31,6 +31,8 @@ export function RateChangeModal({
   remainingMonths,
   unpaid = [],
   onRecordEmi,
+  onRecordAll,
+  onAddAccount,
   onClose,
   backLabel,
   onDone,
@@ -41,6 +43,10 @@ export function RateChangeModal({
   unpaid?: LoanPayment[];
   /** Opens the next EMI to record, when past ones have to be recorded first. */
   onRecordEmi?: () => void;
+  /** Records all of these together, when there is more than one. */
+  onRecordAll?: (missing: LoanPayment[]) => void;
+  /** With no account to record them in, that comes first. */
+  onAddAccount?: () => void;
   onClose: () => void;
   backLabel?: string;
   onDone: () => void;
@@ -59,6 +65,17 @@ export function RateChangeModal({
   const [error, setError] = useState<string | null>(null);
 
   const missing = pastDueBefore(unpaid, effectiveDate, toLocalIsoDate(new Date()));
+  const record =
+    missing.length > 1 && onRecordAll
+      ? {
+          title: recordAllTitle(missing.length, loan.direction === 'lent'),
+          onPress: () => onRecordAll(missing),
+        }
+      : onRecordEmi
+        ? { title: 'Record EMI', onPress: onRecordEmi }
+        : onAddAccount
+          ? { title: 'Add an account', onPress: onAddAccount }
+          : null;
   const firstChanged = unpaid.find((p) => p.dueDate >= effectiveDate);
   const rateBp = Math.round(parseFloat(newRate || '0') * 100);
   const previewNewEmi =
@@ -132,7 +149,11 @@ export function RateChangeModal({
       <DateField
         label="Effective from"
         value={effectiveDate}
-        onChange={setEffectiveDate}
+        onChange={(date) => {
+          setEffectiveDate(date);
+          // What was wrong may have been the date.
+          setError(null);
+        }}
         minDate={loan.startDate}
         maxDate={toLocalIsoDate(new Date())}
         pastFacing
@@ -140,8 +161,8 @@ export function RateChangeModal({
       {missing.length > 0 ? (
         <View style={styles.loadError}>
           <Text style={styles.errorText}>{recordFirstMessage(missing, 'A new rate')}</Text>
-          {onRecordEmi && (
-            <PrimaryButton title="Record EMI" compact variant="secondary" onPress={onRecordEmi} />
+          {record && (
+            <PrimaryButton title={record.title} compact variant="secondary" onPress={record.onPress} />
           )}
         </View>
       ) : (

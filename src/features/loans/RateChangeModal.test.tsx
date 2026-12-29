@@ -174,4 +174,66 @@ describe('rate change', () => {
     await act(async () => buttons.find((b) => b.props.title === 'Record EMI')!.props.onPress());
     expect(onRecordEmi).toHaveBeenCalledTimes(1);
   });
+
+  const missed = (n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => ({ id: `m${i + 1}`, status: 'pending', dueDate: `2026-0${i + 1}-05` }) as LoanPayment
+    );
+  async function blocked(props: Partial<React.ComponentProps<typeof RateChangeModal>>) {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <RateChangeModal
+          loan={loan}
+          remainingMonths={9}
+          unpaid={missed(3)}
+          onClose={jest.fn()}
+          onDone={jest.fn()}
+          {...props}
+        />
+      );
+    });
+    mounted.push(tree);
+    return tree;
+  }
+  const titles = (t: ReactTestRenderer) => t.root.findAllByType(PrimaryButton).map((b) => b.props.title);
+  const tap = (t: ReactTestRenderer, title: string) =>
+    act(async () => {
+      await t.root
+        .findAllByType(PrimaryButton)
+        .find((b) => b.props.title === title)!
+        .props.onPress();
+    });
+
+  it('offers to record all past EMIs together, only those due before the new rate’s date', async () => {
+    const onRecordAll = jest.fn();
+    const tree = await blocked({ onRecordEmi: jest.fn(), onRecordAll });
+    expect(titles(tree)).toContain('Mark all 3 paid');
+    await act(async () => byId(tree, 'date').props.onChange('2026-02-20'));
+    await tap(tree, 'Mark all 2 paid');
+    expect(onRecordAll.mock.calls[0][0].map((p: LoanPayment) => p.id)).toEqual(['m1', 'm2']);
+    // One that is due on the day itself gets the new rate.
+    await act(async () => byId(tree, 'date').props.onChange('2026-02-05'));
+    expect(titles(tree)).toContain('Record EMI');
+  });
+
+  it('speaks of a loan you gave, and asks for an account when there is none to record in', async () => {
+    const lent = await blocked({ loan: { ...loan, direction: 'lent' }, onRecordAll: jest.fn() });
+    expect(titles(lent)).toContain('Record all 3');
+    const onAddAccount = jest.fn();
+    const none = await blocked({ onAddAccount });
+    await tap(none, 'Add an account');
+    expect(onAddAccount).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets go of the message once the date is moved, and names the EMI the rate starts with', async () => {
+    const tree = await blocked({});
+    await tap(tree, 'Update rate');
+    const told = () => texts(tree).filter((t) => t.includes('recorded yet'));
+    expect(told().length).toBeGreaterThan(1);
+    await act(async () => byId(tree, 'date').props.onChange('2026-01-02'));
+    expect(told()).toHaveLength(0);
+    expect(texts(tree).some((t) => t.includes('starts with the EMI due'))).toBe(true);
+  });
 });

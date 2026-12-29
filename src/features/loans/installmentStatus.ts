@@ -27,6 +27,11 @@ export function recordFirstMessage(missing: LoanPayment[], change: string): stri
     : `${missing.length} EMIs due since ${since} aren’t recorded yet. ${change} now would change what they were.`;
 }
 
+/** The button that records several past EMIs together. */
+export function recordAllTitle(count: number, lent: boolean): string {
+  return lent ? `Record all ${count}` : `Mark all ${count} paid`;
+}
+
 /** The lowest-numbered unpaid EMI, whether or not it is overdue yet: the one to pay next. */
 export function nextUnpaidInstallment(schedule: LoanPayment[]): LoanPayment | undefined {
   return schedule
