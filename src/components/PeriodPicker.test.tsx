@@ -166,6 +166,16 @@ describe('period picker', () => {
     act(() => r.unmount());
   });
 
+  it('keeps the year of an entry dated far off, without every year on the way', async () => {
+    const r = await render({ lastDay: '2206-10-08' });
+    expect(button(r, '2031')).toBeTruthy();
+    expect(texts(r)).not.toContain('2032');
+    act(() => button(r, '2206').props.onPress());
+    expect(button(r, 'October 2206').props.disabled).toBe(false);
+    expect(button(r, 'November 2206').props.disabled).toBe(true);
+    act(() => r.unmount());
+  });
+
   it('lists the shown month’s weeks, the future ones off', async () => {
     const onPick = jest.fn();
     const r = await render({

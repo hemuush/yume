@@ -25,17 +25,20 @@ interface StripDay {
   totalMinor: number;
   /** Not here yet, or a day of the neighbouring month: faint, and cannot be picked. */
   future: boolean;
+  /** What an entry dated ahead on this future day comes to: it can be picked, but fills no bar. */
+  comingMinor?: number;
   today: boolean;
 }
 
 /** A week's bars as strip days (an 'outside' or 'future' bar cannot be picked). */
-export function stripDaysOf(bars: SpendBar[]): StripDay[] {
+export function stripDaysOf(bars: SpendBar[], daily?: ReadonlyMap<string, number>): StripDay[] {
   const now = bars.find((b) => b.isCurrent)?.key;
   return bars.map((b) => ({
     key: b.key,
     totalMinor: b.totalMinor,
     future: b.state === 'future' || b.state === 'outside' || (now != null && b.key > now),
     today: b.isCurrent,
+    ...(b.state === 'future' && daily?.get(b.key) ? { comingMinor: daily.get(b.key) } : {}),
   }));
 }
 
@@ -73,7 +76,8 @@ export function ActivityWeekStrip({
         {days.map((day) => {
           const dt = parseLocalIsoDate(day.key);
           const isSelected = day.key === selected;
-          const disabled = day.future || !!inert;
+          const coming = !!day.comingMinor;
+          const disabled = (day.future && !coming) || !!inert;
           const height = hideAmounts
             ? 28
             : day.totalMinor > 0
@@ -94,7 +98,11 @@ export function ActivityWeekStrip({
               accessibilityState={{ selected: isSelected, disabled }}
               accessibilityHint={isSelected ? 'Show the full week' : undefined}
               accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${day.today ? ', today' : ''}${
-                day.future || hideAmounts ? '' : `, ${formatMoneyDisplay(day.totalMinor)}`
+                coming ? ', coming' : ''
+              }${
+                (day.future && !coming) || hideAmounts
+                  ? ''
+                  : `, ${formatMoneyDisplay(day.comingMinor ?? day.totalMinor)}`
               }`}
             >
               <View style={styles.area}>
@@ -103,7 +111,7 @@ export function ActivityWeekStrip({
                     styles.track,
                     { backgroundColor: hexToRgba(accent, 0.2) },
                     isSelected && styles.trackOn,
-                    day.future && styles.trackFuture,
+                    day.future && !coming && styles.trackFuture,
                   ]}
                 />
                 {!day.future && height > 0 && (
@@ -129,7 +137,7 @@ export function ActivityWeekStrip({
                 )}
               </View>
               <Text
-                style={[styles.name, isTagged && styles.labelOn, day.future && styles.faint]}
+                style={[styles.name, isTagged && styles.labelOn, day.future && !coming && styles.faint]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -137,7 +145,7 @@ export function ActivityWeekStrip({
               >
                 {day.today ? 'Today' : SHORT_DAY[dt.getDay()]}
               </Text>
-              <Text style={[styles.numText, day.future && styles.faint]}>{dt.getDate()}</Text>
+              <Text style={[styles.numText, day.future && !coming && styles.faint]}>{dt.getDate()}</Text>
             </Pressable>
           );
         })}
