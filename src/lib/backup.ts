@@ -36,9 +36,10 @@ const DEVICE_BOUND_SETTINGS = [
 
 /**
  * Preferences where the phone's value wins if set, else the backup's returns: an older backup must not
- * flip the app lock, but a fresh install/new phone should get the user's preference back.
+ * flip the app lock or show hidden amounts again (which otherwise takes the phone's unlock), but a fresh
+ * install/new phone should get the user's preference back.
  */
-const CURRENT_WINS_SETTINGS = ['app_lock_enabled', 'hide_widget_values'];
+const CURRENT_WINS_SETTINGS = ['app_lock_enabled', 'hide_widget_values', 'hide_sensitive_amounts'];
 
 const PHONE_SETTINGS = [...DEVICE_BOUND_SETTINGS, ...CURRENT_WINS_SETTINGS];
 
@@ -58,6 +59,20 @@ const DERIVED_MINOR = new Set([
 /** Releasing a goal's whole reservation records it as one step in its history. */
 const isDerivedAmount = (table: string, column: string) =>
   DERIVED_MINOR.has(column) || (table === 'goal_activity' && column === 'amount_minor');
+
+/** Plain numbers that aren't amounts. SQLite would store text here as it is, and every figure worked out from it is NaN. */
+const NUMBER_COLUMNS = [
+  'interest_rate_annual_bp',
+  'old_rate_annual_bp',
+  'new_rate_annual_bp',
+  'min_due_bp',
+  'tenure_months',
+  'installment_number',
+  'statement_day',
+  'due_day',
+  'anchor_day',
+  'units',
+];
 
 const TABLES = [
   'accounts',
@@ -232,9 +247,12 @@ function validateRows(snapshot: BackupSnapshot) {
             (!isDerivedAmount(table, key) && Math.abs(value as number) > MAX_AMOUNT_MINOR))
       )
     );
-    if (badAmount) {
+    const badNumber = rows.some((r) =>
+      NUMBER_COLUMNS.some((column) => r[column] != null && typeof r[column] !== 'number')
+    );
+    if (badAmount || badNumber) {
       throw new Error(
-        `This backup file is damaged (an amount in “${table}” isn’t a number). Nothing was changed.`
+        `This backup file is damaged (${badAmount ? 'an amount' : 'a figure'} in “${table}” isn’t a number). Nothing was changed.`
       );
     }
   }
