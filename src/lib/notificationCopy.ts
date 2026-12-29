@@ -129,7 +129,7 @@ export function cardBillCopy(
   return {
     title: line,
     body: amount
-      ? 'Paid in full by then, it costs no interest.'
+      ? 'Record the payment here once you’ve made it.'
       : 'Check the amount on your statement, and record the payment here.',
     extra: line,
   };

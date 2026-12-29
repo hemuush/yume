@@ -292,7 +292,11 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
   if (!top) return null;
   const { sortDate: _sortDate, ...item } = top;
   const late = candidates.filter((c) => c !== top && c.sortDate < today).length;
-  return late > 0 ? { ...item, subtitle: `${item.subtitle} · ${late} overdue` } : item;
+  if (late === 0) return item;
+  return {
+    ...item,
+    subtitle: `${item.subtitle} · ${late} ${top.sortDate < today ? 'more overdue' : 'overdue'}`,
+  };
 }
 
 interface AccountWidgetRow {
