@@ -44,7 +44,9 @@ export function useBudgetsData(periodMonth: string, hideAmounts: boolean) {
   const loadBudgets = useCallback(async () => {
     const id = ++request.current;
     // The month can turn while Yume is open. A failure only leaves last month's budgets on the Continue card.
-    await carryBudgetsForward(periodMonth).catch((e) => console.warn('Budgets could not be carried over:', e));
+    await carryBudgetsForward(periodMonth).catch((e) =>
+      console.warn('Budgets could not be carried over:', e)
+    );
     const [budgets, lapsed, categories, accounts] = await Promise.all([
       listBudgetsForMonth(periodMonth, hideAmounts),
       listLapsedBudgets(periodMonth, hideAmounts),

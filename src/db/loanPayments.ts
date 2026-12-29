@@ -600,7 +600,8 @@ export async function applyPrepayment(
     if (opts.amountMinor > loan.outstanding_principal_minor) {
       throw new Error('Prepayment can’t exceed the outstanding balance');
     }
-    if (opts.date < loan.start_date) {
+    // A backdated prepayment can't predate the loan; today's always goes, whatever the loan's start.
+    if (opts.date < loan.start_date && opts.date < toLocalIsoDate(new Date())) {
       throw new Error('The prepayment date can’t be before the loan itself started.');
     }
     await assertEarlierEmisRecorded(tx, loanId, opts.date);

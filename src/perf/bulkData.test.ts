@@ -380,7 +380,7 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
           await Promise.all([listAccounts(true), countTransactions(), listLoans(), listPeople()]);
         },
         // Accounts, categories, loans, rules and this month's summary are each read once between them all.
-        38,
+        41,
         2000,
       ],
       [

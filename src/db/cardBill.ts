@@ -1,5 +1,5 @@
 import { getAccountFlow } from './accountFlow';
-import { getCorrectedMinor } from './balanceCorrections';
+import { getCorrectedMinor } from './correctedMinor';
 import {
   buildCardCycle,
   cycleDates,

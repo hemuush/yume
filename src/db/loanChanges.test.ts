@@ -69,14 +69,18 @@ const homeLoan = () =>
     rateType: 'floating',
     linkedAccountId: bank,
   });
+/** A prepayment waits for the EMIs already due, so these start with them recorded. */
+async function paidUpLoan() {
+  const loan = await homeLoan();
+  await payDueInstallments(loan.id, { accountId: bank, categoryId: emi });
+  return (await getLoanById(loan.id))!;
+}
 const prepay = (loanId: string, amountMinor: number, date = today, chargeAmountMinor?: number) =>
   applyPrepayment(loanId, { amountMinor, accountId: bank, categoryId: emi, date, chargeAmountMinor });
 
 describe('undoing a prepayment', () => {
   it('puts back the schedule, the balance and the account, one prepayment at a time, after a backup too', async () => {
-    const loan = await homeLoan();
-    const [first] = await getLoanSchedule(loan.id);
-    await payInstallment(first.id, { accountId: bank, categoryId: emi, paidDate: first.dueDate });
+    const loan = await paidUpLoan();
     const before = await ledger();
     const date = addDaysToIsoDate(today, -20);
     await prepay(loan.id, 5_000_000, date, 10_000);
@@ -100,7 +104,7 @@ describe('undoing a prepayment', () => {
   });
 
   it('reopens a loan the prepayment closed', async () => {
-    const loan = await homeLoan();
+    const loan = await paidUpLoan();
     const before = await ledger();
     await prepay(loan.id, loan.outstandingPrincipalMinor);
     expect((await getLoanById(loan.id))?.status).toBe('closed');
@@ -109,10 +113,10 @@ describe('undoing a prepayment', () => {
   });
 
   it('waits for EMIs recorded after it, and refuses once the rate changed', async () => {
-    const loan = await homeLoan();
+    const loan = await paidUpLoan();
     await prepay(loan.id, 5_000_000);
     const change = (await getLastLoanChange(loan.id))!;
-    const [next] = await getLoanSchedule(loan.id);
+    const next = (await getLoanSchedule(loan.id)).find((p) => p.status !== 'paid')!;
     await payInstallment(next.id, { accountId: bank, categoryId: emi, paidDate: today });
     await expect(undoLoanChange(loan.id, change.id)).rejects.toThrow('Undo those first');
     await undoInstallmentPayment(next.id);
@@ -124,7 +128,18 @@ describe('undoing a prepayment', () => {
   });
 
   it('offers nothing for a prepayment saved before this was kept', async () => {
-    const loan = await homeLoan();
+    // New today, so nothing is due: the prepayment alone is what stops the delete.
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'HDFC',
+      principalMinor: 60_000_000,
+      interestRateAnnualBp: 900,
+      tenureMonths: 60,
+      startDate: today,
+      emiStartDate: addMonthsToIsoDate(today, 1),
+      rateType: 'floating',
+      linkedAccountId: bank,
+    });
     await prepay(loan.id, 5_000_000);
     await mockTestDb.runAsync('DELETE FROM loan_changes WHERE loan_id = ?', [loan.id]);
     expect(await getLastLoanChange(loan.id)).toBeNull();
@@ -132,7 +147,7 @@ describe('undoing a prepayment', () => {
   });
 
   it('won’t date one before the loan started', async () => {
-    const loan = await homeLoan();
+    const loan = await paidUpLoan();
     await expect(prepay(loan.id, 100_000, addDaysToIsoDate(start, -1))).rejects.toThrow('before the loan');
   });
 });

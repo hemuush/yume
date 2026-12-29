@@ -67,7 +67,7 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     splitId,
   }));
   const db = await getDb();
-  const replaced: TransactionRow[] = [];
+  const was: TransactionRow[] = [];
   await db.withTransactionAsync(async (tx) => {
     // A bill a repeating rule posted stays that rule's once split: it isn't everyday spending.
     let ruleId: string | null = null;
@@ -76,7 +76,7 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
       const current = await assertEditableTransactionOn(tx, input.replacesEntryId);
       if (current.type !== 'expense' || current.is_refund) throw new Error('Only an expense can be split');
       ruleId = current.rule_id ?? null;
-      replaced.push(current);
+      was.push(current);
       // The parts get new ids, so the wish would be left pointing at an entry that no longer exists.
       if (
         await tx.getFirstAsync('SELECT 1 FROM wishlist_items WHERE purchase_id = ?', [input.replacesEntryId])
@@ -90,7 +90,7 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
       );
       if (!current.length) throw new Error('This split no longer exists');
       ruleId = current[0].rule_id;
-      for (const part of current) replaced.push(await assertEditableTransactionOn(tx, part.id, true));
+      for (const part of current) was.push(await assertEditableTransactionOn(tx, part.id, true));
     }
     for (const entry of entries) await assertValidTransactionInput(entry, tx);
     const replaced = input.splitId
@@ -106,7 +106,7 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     await input.afterWrite?.(tx);
     if (replaced.length) input.onReplaced?.(replaced);
   });
-  if (replaced.length > 0) await rearmBudgetAlerts(replaced);
+  if (was.length > 0) await rearmBudgetAlerts(was);
   // Check each category in order so parts under the same parent share the saved alert suppression.
   if (input.date.slice(0, 7) === toLocalIsoDate(new Date()).slice(0, 7)) {
     for (const categoryId of new Set(input.parts.map((part) => part.categoryId))) {
@@ -130,7 +130,10 @@ export async function undoSplitEdit(splitId: string, replaced: RowSnapshot[]): P
     await tx.runAsync('DELETE FROM transactions WHERE split_id = ?', [splitId]);
     await restoreRows(tx, replaced);
   });
-  await rebuildNotificationsAfterCommit();
+  await recheckAfterUndo(
+    replaced,
+    replaced.map((s) => s.row)
+  );
 }
 
 /** A split's parts, biggest first. */
