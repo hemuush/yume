@@ -120,6 +120,8 @@ interface Entry {
   discreet?: boolean;
   /** What its title says with app lock on, when the route's own line doesn't fit. */
   lockedTitle?: string;
+  /** Only a heads-up for tomorrow: what is due today or late goes before it. */
+  ahead?: boolean;
 }
 
 /** What a notification says instead with app lock on: it can be read on the lock screen. */
@@ -250,6 +252,7 @@ export function planNotifications(input: {
             : billCopy(item.label, amount)),
         route: item.kind === 'bill' ? '/recurring' : '/(tabs)/plan',
         reminderKeys: [key],
+        ...(item.kind === 'bill' && { ahead: true }),
       });
     }
   }
@@ -432,7 +435,7 @@ export function planNotifications(input: {
   const notifications = [...due.entries()]
     .map(([id, { day, slot, entries: found }]): PlannedNotification => {
       const entries = input.hideDetails ? found.map(withoutDetails) : found;
-      // EMIs lead, then bills/spending alerts, refunds and the logging nudge.
+      // EMIs lead, then what is due or late today and spending alerts, tomorrow's bills, refunds and the logging nudge.
       const lead = [...entries].sort((a, b) => priority(a) - priority(b))[0];
       const rest = entries.filter((e) => e !== lead).sort((a, b) => priority(a) - priority(b));
       const loanIds = new Set(entries.flatMap((entry) => entry.loanIds ?? []));
@@ -461,7 +464,7 @@ function priority(entry: Entry): number {
     case '/recurring':
     case '/budgets':
     case '/reports':
-      return 1;
+      return entry.ahead ? 1.5 : 1;
     case '/(tabs)/plan':
       return 2;
     case '/savings-goals?view=wishlist':

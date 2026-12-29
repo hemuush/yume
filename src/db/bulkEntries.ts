@@ -139,11 +139,13 @@ export async function deleteEntries(ids: string[]): Promise<BulkResult> {
       await keepDeletedEntry(tx, snapshot);
     }
   });
-  if (rows.length)
+  if (rows.length) {
     await rearmAfterDelete(
       rows,
       rows.map((snapshot) => snapshot.row)
     );
+    await rebuildNotificationsAfterCommit();
+  }
   return { changed: rows.length, skipped, undo: { kind: 'delete', rows } };
 }
 
