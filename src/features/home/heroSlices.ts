@@ -46,19 +46,37 @@ export interface AfterSetAside {
   olderMinor: number;
 }
 
+/** This month's bills and savings, which are paid for from the month's own money before older money is. */
+export interface MonthSoFar {
+  /** Bills still to pay this month. */
+  dueMinor?: number;
+  /** Already moved into savings this month. */
+  savedMinor?: number;
+  /** How much of that came from older money; `surplusMinor` counts it. */
+  olderUsedMinor?: number;
+}
+
 /**
  * Takes money spoken for off what is free. Like savings already moved, it can use up no more than the month has while
- * there is older money (`olderLeftMinor`) to cover the rest.
+ * there is older money (`olderLeftMinor`) to cover the rest. The bills still due are the month's to pay first, so
+ * recording one changes nothing about what is left after bills.
  */
 export function takeSetAside(
   surplusMinor: number,
   setAsideMinor: number,
-  olderLeftMinor: number
+  olderLeftMinor: number,
+  { dueMinor = 0, savedMinor = 0, olderUsedMinor = 0 }: MonthSoFar = {}
 ): AfterSetAside {
-  const olderMinor = Math.max(
-    0,
-    Math.min(setAsideMinor - Math.max(0, surplusMinor), olderLeftMinor + Math.min(0, surplusMinor))
+  if (dueMinor <= 0 && setAsideMinor <= 0) return { surplusMinor, olderMinor: 0 };
+  const saved = Math.max(0, savedMinor);
+  const used = Math.max(0, olderUsedMinor);
+  const own = surplusMinor + saved - used - dueMinor;
+  const covered = Math.min(
+    saved + setAsideMinor - Math.max(0, own),
+    olderLeftMinor + used + Math.min(0, own)
   );
+  // Below what savings used so far when the bills will need some of the older money themselves.
+  const olderMinor = Math.max(0, covered) - used;
   return { surplusMinor: surplusMinor - setAsideMinor + olderMinor, olderMinor };
 }
 

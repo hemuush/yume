@@ -101,6 +101,26 @@ describe('takeSetAside', () => {
     expect(takeSetAside(1_000_000, 3_000_000, 500_000).surplusMinor).toBe(-1_500_000);
   });
 
+  it('lets bills have the month’s own money, so recording one does not change what is left after bills', () => {
+    // ₹12,000 left, a ₹12,000 bill due, ₹20,000 kept for goals and plenty of older money: nothing is short.
+    const before = takeSetAside(1_200_000, 2_000_000, 90_000_000, { dueMinor: 1_200_000 });
+    expect(before).toEqual({ surplusMinor: 1_200_000, olderMinor: 2_000_000 });
+    const after = takeSetAside(0, 2_000_000, 90_000_000);
+    expect(after.surplusMinor).toBe(before.surplusMinor - 1_200_000);
+    // The same with ₹30,000 already moved into savings, ₹18,000 of it older money.
+    const moved = { savedMinor: 3_000_000, olderUsedMinor: 1_800_000 };
+    expect(takeSetAside(0, 0, 90_000_000, { ...moved, dueMinor: 1_200_000 }).surplusMinor).toBe(1_200_000);
+    expect(takeSetAside(0, 0, 90_000_000, moved)).toEqual({ surplusMinor: 0, olderMinor: 0 });
+    // Older money the bill itself will need is not counted as covering savings: ₹50,000 of it, ₹19,100 spent,
+    // ₹30,000 saved, and ₹12,000 due is the same before and after the bill is recorded.
+    const tight = { savedMinor: 3_000_000, olderUsedMinor: 3_000_000 };
+    const due =
+      takeSetAside(-1_910_000, 0, 2_000_000, { ...tight, dueMinor: 1_200_000 }).surplusMinor - 1_200_000;
+    expect(due).toBe(-3_110_000 - 3_000_000 + 1_890_000);
+    // Without older money the bill still leaves the month short.
+    expect(takeSetAside(1_200_000, 2_000_000, 0, { dueMinor: 1_200_000 }).surplusMinor).toBe(-800_000);
+  });
+
   it('leaves less free, and calls a shortfall short rather than all overspent', () => {
     const slices = heroSlices(100, 40, 0, 0, 50);
     expect(slices.free).toBeCloseTo(0.1);

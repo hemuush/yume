@@ -254,7 +254,14 @@ export default function DashboardScreen() {
   const afterSetAside = takeSetAside(
     carryIn + dispIncome - dispExpense - savingsInPeriod + olderUsed,
     goalsKept + comingSavings,
-    roundedMinor(olderMoney.leftMinor)
+    roundedMinor(olderMoney.leftMinor),
+    isThisMonth
+      ? {
+          dueMinor: roundedMinor(stillToPayMinor),
+          savedMinor: savingsInPeriod,
+          olderUsedMinor: olderUsed,
+        }
+      : undefined
   );
   const surplusInPeriod = afterSetAside.surplusMinor;
 
