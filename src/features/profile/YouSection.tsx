@@ -14,6 +14,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { Skeleton } from '@/components/Skeleton';
 import { ListCard } from '@/components/SummaryCard';
+import { SettingsRow } from '@/components/SettingsRow';
 import { Section } from '@/components/Section';
 import { styles } from './profile.styles';
 import { trackedSumLines, groupAccountsByType } from './trackedSum';
@@ -30,6 +31,7 @@ import { withPressedTint } from '@/lib/pressed';
 const goEntries = () => router.navigate('/transactions');
 const goLoans = () => pushOnce('/loans');
 const goFriends = () => pushOnce('/people');
+const goFamilySheet = () => pushOnce('/family-sheet');
 
 /**
  * Account balances and management, followed by the tracked balance and shortcuts.
@@ -235,6 +237,18 @@ export function YouSection({
           onLoans={goLoans}
           onFriends={goFriends}
         />
+      </View>
+
+      <View style={{ marginTop: 8 }}>
+        <ListCard style={styles.settingsCard}>
+          <SettingsRow
+            icon="file-account-outline"
+            tone="sky"
+            label="Family sheet"
+            sub="One page for your family"
+            onPress={goFamilySheet}
+          />
+        </ListCard>
       </View>
 
       <YouSheets sheets={sheets} reload={load} />

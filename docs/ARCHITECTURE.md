@@ -675,6 +675,15 @@ Export is opened from the share icon in the Reports header (`ReportsHeader`), no
 
 `src/features/export/ExportScreen.tsx` opens with a washed period card: the Month / Year / All time control, the large period title with earlier/later steppers, a strip of the six newest months with entries (month mode only), and two facts, entries and spent, from `previewFor` (while amounts are hidden, spent leaves out savings and investments, as Reports does; the file still holds every entry). All time names the months it covers. PDF report and Excel file are side-by-side selectable tiles. The entry limit applies to the chosen period. PDF comparisons read prior-period totals separately. The Create button is pinned at the bottom; with no entries it is disabled and the footer says so. Generation, the app-lock check and sharing are unchanged.
 
+### Family sheet
+
+You › Family sheet (`features/familySheet`) makes one page someone else could use: accounts, what is owed (cards,
+loans, people), what is owed to you, and a free note. `lib/familySheet.ts` decides what goes in and
+`lib/familySheetPdf.ts` prints it; no account or card numbers are added, only the names already typed. The switches
+and the note are one `family_sheet` setting, so a backup carries them. With app lock on, the phone’s unlock comes
+before the PDF. Hide amounts masks savings and investments in the preview; the PDF follows the screen’s own Amounts
+switch, and the screen says so.
+
 ### Tidy up
 
 `src/features/tidyUp/TidyUpScreen.tsx` opens with a washed card: "To look at" over the count of things to check (or "All tidy / Nothing to fix"), and the two checks as rows, flagged amber with their group count or ticked with "None". Each repeat group and each old-balance group is a slim row with its fix pills (the recommended fix is the coral one); an old-balance row shows two small panes, the income it removes and "balance stays the same". Tracked refunds are excluded from repeat suggestions. Moving old balances rechecks the original category and entry eligibility before writing. Fixes, undo toasts and the remembered "keep" choices are unchanged.
