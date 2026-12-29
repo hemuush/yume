@@ -56,6 +56,7 @@ jest.mock('@/lib/safetyCopy', () => ({
   ...jest.requireActual('@/lib/safetyCopy'),
   restoreKeepingSafetyCopy: jest.fn(async () => ({ skippedColumns: [], undoAvailable: true })),
 }));
+jest.mock('@/lib/pushOnce', () => ({ pushOnce: jest.fn() }));
 jest.mock('@/lib/restoreSync', () => ({ resyncAfterRestore: jest.fn(async () => {}) }));
 jest.mock('@/db/settings', () => ({
   ...jest.requireActual('@/db/settings'),
@@ -395,6 +396,11 @@ describe('Onboarding restore from a backup', () => {
     expect(setHasOnboarded).toHaveBeenCalledWith(true);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(createAccountMock).not.toHaveBeenCalled();
+    // The old phone's backup folder doesn't come along: ask for one here.
+    const [, message, buttons] = jest.mocked(showAlert).mock.calls.find((c) => c[0] === 'Restore complete')!;
+    expect(message).toContain('no backup folder yet');
+    buttons!.find((b) => b.text === 'Choose folder')!.onPress!();
+    expect(require('@/lib/pushOnce').pushOnce).toHaveBeenCalledWith('/backup');
   });
 
   it('says when part of the backup could not come over', async () => {
@@ -406,7 +412,11 @@ describe('Onboarding restore from a backup', () => {
     const tree = await render();
     await press(byLabel(tree, 'I have a Yume backup'));
     await press(titled(tree, 'Restore this backup'));
-    expect(showAlert).toHaveBeenCalledWith('Restore complete', expect.stringContaining('transactions.mood'));
+    expect(showAlert).toHaveBeenCalledWith(
+      'Restore complete',
+      expect.stringContaining('transactions.mood'),
+      expect.any(Array)
+    );
   });
 
   it('still finishes onboarding when the post-restore resync throws', async () => {

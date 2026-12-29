@@ -31,6 +31,8 @@ import {
   getBackupFrequency,
   setBackupFrequency,
   getLastLocalBackupResult,
+  getLastOffPhoneCopyAt,
+  setLastOffPhoneCopyAt,
   setLastLocalBackupResult,
   BackupFrequency,
   BackupOutcome,
@@ -40,7 +42,7 @@ import { authenticate } from '@/lib/appLock';
 import { errorMessage } from '@/lib/errorMessage';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { showAlert } from '@/components/AppDialog';
-import { skippedNote } from './restoreNotes';
+import { NO_FOLDER_AFTER_RESTORE, skippedNote } from './restoreNotes';
 import { backupStatus, formatWhen } from './backupStatus';
 import { useAppLock } from '@/lib/AppLockContext';
 
@@ -56,6 +58,7 @@ export function useBackup() {
   const [localFolderUri, setLocalFolderUri] = useState<string | null>(null);
   const [lastLocalBackup, setLastLocalBackup] = useState<string | null>(null);
   const [localResult, setLocalResult] = useState<BackupOutcome | null>(null);
+  const [offPhoneCopyAt, setOffPhoneCopyAt] = useState<string | null>(null);
   const [folderNeedsReview, setFolderNeedsReview] = useState(false);
   const [folderError, setFolderError] = useState<string | null>(null);
   const [frequency, setFrequency] = useState<BackupFrequency>('daily');
@@ -75,7 +78,7 @@ export function useBackup() {
   } | null>(null);
   const [restoring, setRestoring] = useState(false);
   const loadData = useCallback(async () => {
-    const [safety, folder, lastAt, result, freq] = await Promise.all([
+    const [safety, folder, lastAt, result, freq, offPhone] = await Promise.all([
       getSafetyCopyInfo().then(
         (info) => ({ info, unavailable: false }),
         () => ({ info: null, unavailable: true })
@@ -84,7 +87,9 @@ export function useBackup() {
       getLastLocalBackupAt(),
       getLastLocalBackupResult(),
       getBackupFrequency(),
+      getLastOffPhoneCopyAt(),
     ]);
+    setOffPhoneCopyAt(offPhone);
     let list: LocalBackupFile[] | null = null;
     let scanError: string | null = null;
     if (folder) {
@@ -152,6 +157,22 @@ export function useBackup() {
       await shareTempFile(`yume-backup-${Date.now()}.json`, json, {
         mimeType: 'application/json',
       });
+      // Android doesn't say where a shared file went, or whether it went at all, so only the person can.
+      showAlert(
+        'Is the copy off this phone?',
+        'Say yes if you sent it somewhere else, like Drive, email or a computer. Yume then knows your data would survive losing this phone.',
+        [
+          { text: 'No', style: 'cancel' },
+          {
+            text: 'Yes',
+            onPress: () => {
+              setLastOffPhoneCopyAt(snapshot.exportedAt)
+                .then(load)
+                .catch((e) => showAlert('Couldn’t note the copy', errorMessage(e)));
+            },
+          },
+        ]
+      );
     });
 
   const restoreFromFile = () =>
@@ -206,7 +227,8 @@ export function useBackup() {
     emptiedTables = [],
     undoAvailable,
     folderSaved = true,
-  }: RestoreResult & { undoAvailable: boolean; folderSaved?: boolean }) => {
+    hasFolder = true,
+  }: RestoreResult & { undoAvailable: boolean; folderSaved?: boolean; hasFolder?: boolean }) => {
     // Everything scheduled outside the DB still describes pre-restore data: loan due reminders, the
     // reminder schedule, and home-screen widgets. Best-effort; the restore already succeeded.
     void resyncAfterRestore();
@@ -223,17 +245,17 @@ export function useBackup() {
     const folderNote = folderSaved
       ? ''
       : '\n\nYour data is restored, but backup folder settings couldn’t be saved. Choose the folder again in Backup & restore.';
+    const chooseNote = hasFolder ? '' : `\n\n${NO_FOLDER_AFTER_RESTORE}`;
     showAlert(
       'Restore complete',
       undoAvailable
-        ? `Your data has been restored.${note}${emptiedNote}${folderNote}\n\nNot what you expected? You can put back your data from before this restore.`
-        : `Your data has been restored.${note}${emptiedNote}${folderNote}`,
-      undoAvailable
-        ? [
-            { text: 'Undo restore', onPress: confirmUndo },
-            { text: 'OK', onPress: goHome },
-          ]
-        : [{ text: 'OK', onPress: goHome }]
+        ? `Your data has been restored.${note}${emptiedNote}${folderNote}${chooseNote}\n\nNot what you expected? You can put back your data from before this restore.`
+        : `Your data has been restored.${note}${emptiedNote}${folderNote}${chooseNote}`,
+      [
+        ...(undoAvailable ? [{ text: 'Undo restore', onPress: confirmUndo }] : []),
+        ...(hasFolder ? [] : [{ text: 'Choose folder', onPress: () => void choosePickFolder() }]),
+        { text: 'OK', onPress: goHome },
+      ]
     );
   };
 
@@ -262,7 +284,7 @@ export function useBackup() {
         const result = await restoreKeepingSafetyCopy(snapshot);
         const folderSaved = await adoptFolder();
         setPending(null);
-        finishRestore({ ...result, folderSaved });
+        finishRestore({ ...result, folderSaved, hasFolder: !!(folderUri || localFolderUri) });
         // Not awaited: reading a big folder again must not hold the lock and drop a tap on the dialog just shown.
         void load();
       } catch (e) {
@@ -289,7 +311,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
                   try {
                     const result = await restoreKeepingSafetyCopy(snapshot, { withoutCopy: true });
                     const folderSaved = await adoptFolder();
-                    finishRestore({ ...result, folderSaved });
+                    finishRestore({ ...result, folderSaved, hasFolder: !!(folderUri || localFolderUri) });
                     void load();
                   } catch (err) {
                     showAlert('Something went wrong', errorMessage(err));
@@ -405,6 +427,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
   });
   return {
     status,
+    offPhoneCopyAt,
     files: files ?? [],
     hasFolder: !!localFolderUri,
     folderError,

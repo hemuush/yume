@@ -8,3 +8,7 @@ export function skippedNote(columns: string[]): string {
     ', '
   )}). Everything else was restored.`;
 }
+
+/** Said after a restore on a phone with no backup folder: the source phone's folder and schedule don't come along. */
+export const NO_FOLDER_AFTER_RESTORE =
+  'This phone has no backup folder yet, so new entries aren’t backed up. Choose one to turn automatic backup on.';

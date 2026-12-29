@@ -7,6 +7,7 @@ import {
   setDefaultCurrency,
   getNotificationPrefs,
   getLastLocalBackupResult,
+  getLastOffPhoneCopyAt,
   isDefaultCurrencyLocked,
   NotificationPrefs,
 } from '@/db/settings';
@@ -15,6 +16,7 @@ import { countDeletedEntries } from '@/db/recentlyDeleted';
 import { getNotificationDeliveryStatus } from '@/lib/notifications';
 import { authenticate, isDeviceSecured } from '@/lib/appLock';
 import { useAppLock } from '@/lib/AppLockContext';
+import { hasRecentOffPhoneCopy } from '@/lib/offPhoneCopy';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { SettingsRow } from '@/components/SettingsRow';
@@ -90,6 +92,8 @@ export function SettingsSection() {
   // A backup a week old or more is worth a nudge: losing the phone then loses a week of entries. Worked out when it is read,
   // not on every render.
   const [backupStale, setBackupStale] = useState(false);
+  // The last copy kept outside this phone, and whether it is recent; undefined until read.
+  const [offPhone, setOffPhone] = useState<{ at: string | null; recent: boolean }>();
   // The backup note waits for the first read, so it doesn't flash on every visit.
   const [backupLoaded, setBackupLoaded] = useState(false);
   const [currencyLoaded, setCurrencyLoaded] = useState(false);
@@ -100,13 +104,14 @@ export function SettingsSection() {
   const request = useRef(0);
   const load = useCallback(async () => {
     const id = ++request.current;
-    const [cur, tidy, deleted, prefs, lastBackup, widgets] = await Promise.all([
+    const [cur, tidy, deleted, prefs, lastBackup, widgets, offPhoneAt] = await Promise.all([
       orUnavailable(() => getDefaultCurrency()),
       orUnavailable(async () => tidyUpCount(await getTidyUpReport())),
       orUnavailable(() => countDeletedEntries()),
       orUnavailable(() => getNotificationPrefs()),
       orUnavailable(() => getLastLocalBackupResult()),
       orUnavailable(() => getHideWidgetValues()),
+      orUnavailable(() => getLastOffPhoneCopyAt()),
     ]);
     // Extras for two rows: a failed check leaves them as before and raises no banner.
     const [delivery, locked] = await Promise.all([
@@ -116,7 +121,9 @@ export function SettingsSection() {
     if (id !== request.current) return;
     if (delivery !== undefined) setNotifBlocked(!delivery.permitted || delivery.channelBlocked);
     if (locked !== undefined) setCurrencyLocked(locked);
-    setReadFailed([cur, tidy, deleted, prefs, lastBackup, widgets].some((value) => value === undefined));
+    setReadFailed(
+      [cur, tidy, deleted, prefs, lastBackup, widgets, offPhoneAt].some((value) => value === undefined)
+    );
     if (widgets !== undefined) setHideWidgets(widgets);
     if (cur !== undefined) {
       setCurrency(cur);
@@ -125,6 +132,7 @@ export function SettingsSection() {
     if (tidy !== undefined) setTidyCount(tidy);
     if (deleted !== undefined) setDeletedCount(deleted);
     if (prefs !== undefined) setNotifPrefs(prefs);
+    if (offPhoneAt !== undefined) setOffPhone({ at: offPhoneAt, recent: hasRecentOffPhoneCopy(offPhoneAt) });
     if (lastBackup !== undefined) {
       setLastBackupAt(lastBackup?.ok ? lastBackup.at : null);
       setLastBackupFailed(lastBackup?.ok === false);
@@ -235,8 +243,14 @@ export function SettingsSection() {
     : lastBackupFailed
       ? 'Last backup failed · tap to check'
       : lastBackupAt
-        ? `Last backup ${daysAgoLabel(lastBackupAt)}${backupStale ? ' · back up soon' : ''}`
-        : 'Never backed up';
+        ? `Last backup ${daysAgoLabel(lastBackupAt)}${backupStale ? ' · back up soon' : ''}${
+            offPhone
+              ? ` · ${offPhone.at ? `copy elsewhere ${daysAgoLabel(offPhone.at)}` : 'no copy elsewhere yet'}`
+              : ''
+          }`
+        : offPhone?.at
+          ? `Copy elsewhere ${daysAgoLabel(offPhone.at)} · no automatic backup`
+          : 'Never backed up';
 
   return (
     <>
@@ -252,6 +266,7 @@ export function SettingsSection() {
         backupLoaded={backupLoaded}
         attention={!backupOk}
         failed={lastBackupFailed}
+        offPhone={!!offPhone?.recent}
         sub={backupSub}
       />
       <Section compact title="Privacy">

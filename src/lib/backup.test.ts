@@ -231,3 +231,24 @@ it('exports retryable alerts and ignores scheduling acceptance from another phon
   expect(receipts?.value).toContain('local-topic');
   expect(receipts?.value).not.toContain('other-phone');
 });
+
+it('leaves the source phone’s backup reminders and records behind', async () => {
+  const snapshot = await buildBackupSnapshot();
+  const settings = snapshot.tables.settings.filter((row) => !/backup|needs_you/.test(String(row.key)));
+  settings.push(
+    { key: 'backup_nudge_snoozed_until', value: '2099-01-01T00:00:00Z' },
+    { key: 'last_off_phone_copy_at', value: '2026-01-01T00:00:00Z' },
+    {
+      key: 'needs_you_dismissed',
+      value: JSON.stringify(['backup-none', 'backup-failed', 'budget-food-near']),
+    }
+  );
+  await mockTestDb.runAsync("DELETE FROM settings WHERE key LIKE '%backup%'");
+  await restoreFromSnapshot({ ...snapshot, tables: { ...snapshot.tables, settings } });
+  const read = async (key: string) =>
+    (await mockTestDb.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [key]))
+      ?.value;
+  expect(await read('backup_nudge_snoozed_until')).toBeUndefined();
+  expect(await read('last_off_phone_copy_at')).toBeUndefined();
+  expect(await read('needs_you_dismissed')).toBe('["budget-food-near"]');
+});

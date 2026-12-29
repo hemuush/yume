@@ -46,6 +46,7 @@ jest.mock('@/db/settings', () => ({
     suuCheckins: true,
   }),
   getLastLocalBackupResult: async () => ({ at: new Date().toISOString(), ok: true, sizeBytes: 1000 }),
+  getLastOffPhoneCopyAt: async () => null,
 }));
 jest.mock('@/db/tidyUp', () => ({ getTidyUpReport: async () => ({}), tidyUpCount: () => 0 }));
 jest.mock('@/lib/appLock', () => ({ isDeviceSecured: async () => true }));

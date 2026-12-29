@@ -1,8 +1,9 @@
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { dayMonth } from '@/lib/dateLabels';
 import { categorySentence } from '@/lib/categoryLabel';
-import { wholeDaysBetween } from '@/lib/date';
+import { toLocalIsoDate, wholeDaysBetween } from '@/lib/date';
 import { budgetPace } from '@/lib/pace';
+import { hasRecentOffPhoneCopy } from '@/lib/offPhoneCopy';
 import { formatPctChange } from '@/lib/format';
 
 /**
@@ -45,8 +46,10 @@ export interface NeedsYouInput {
   }[];
   backup: {
     folderUri: string | null;
-    lastResult: { ok: boolean } | null;
+    lastResult: { ok: boolean; at?: string } | null;
     snoozedUntil: string | null;
+    /** When a copy was last kept outside this phone. */
+    offPhoneCopyAt?: string | null;
   };
   /** How many transactions exist at all — the "no backup yet" reminder waits until there's data worth losing. */
   transactionCount: number;
@@ -160,10 +163,11 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
 
   // A backup that was set up and then failed: the user believes they're
   // protected and aren't.
-  const { folderUri, lastResult, snoozedUntil } = input.backup;
+  const { folderUri, lastResult, snoozedUntil, offPhoneCopyAt } = input.backup;
   if (folderUri && lastResult && !lastResult.ok) {
     items.push({
-      key: 'backup-failed',
+      // By day: put away, it comes back if the backup still fails on another one.
+      key: lastResult.at ? `backup-failed-${toLocalIsoDate(new Date(lastResult.at))}` : 'backup-failed',
       tone: 'urgent',
       title: 'Last backup failed',
       detail: 'Check your backup folder',
@@ -229,12 +233,19 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
 
   // No backup ever set up, once there's real data to lose. Snoozable.
   const snoozed = snoozedUntil != null && input.now.getTime() < new Date(snoozedUntil).getTime();
-  if (!folderUri && input.transactionCount >= BACKUP_NUDGE_MIN_TRANSACTIONS && !snoozed) {
+  if (
+    !folderUri &&
+    input.transactionCount >= BACKUP_NUDGE_MIN_TRANSACTIONS &&
+    !snoozed &&
+    !hasRecentOffPhoneCopy(offPhoneCopyAt, input.now)
+  ) {
     items.push({
       key: 'backup-none',
       tone: 'info',
-      title: 'No backup yet',
-      detail: 'Your data only lives on this phone',
+      title: offPhoneCopyAt ? 'Back up soon' : 'No backup yet',
+      detail: offPhoneCopyAt
+        ? `Your last copy is from ${dayMonth(toLocalIsoDate(new Date(offPhoneCopyAt)))}`
+        : 'Your data only lives on this phone',
       action: 'backup',
       snoozable: true,
     });
