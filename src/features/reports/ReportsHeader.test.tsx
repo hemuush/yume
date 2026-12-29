@@ -12,15 +12,23 @@ jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8', onAccent: '#12130F' }),
 }));
 
-it('opens Export from an icon in the header', () => {
+it('opens Export from an icon in the header, on the period shown', () => {
   let tree!: ReturnType<typeof create>;
   act(() => {
-    tree = create(<ReportsHeader cursor={{} as never} onChange={() => {}} />);
+    tree = create(
+      <ReportsHeader
+        cursor={{ granularity: 'custom', start: '2026-04-01', end: '2027-03-31' }}
+        onChange={() => {}}
+      />
+    );
   });
   const icon = tree.root.find(
     (n) => n.props.accessibilityLabel === 'Export reports' && typeof n.props.onPress === 'function'
   );
   act(() => icon.props.onPress());
-  expect(router.push).toHaveBeenCalledWith('/export');
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/export',
+    params: { from: '2026-04-01', to: '2027-03-31' },
+  });
   act(() => tree.unmount());
 });

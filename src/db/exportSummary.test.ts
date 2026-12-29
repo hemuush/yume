@@ -6,7 +6,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
-import { listEntryMonths, readExportComparison } from '@/db/exportSummary';
+import { listEntryMonths, readExportComparison, readRangePreview } from '@/db/exportSummary';
 import { previewFor } from '@/features/export/exportChoice';
 
 beforeAll(async () => {
@@ -70,6 +70,10 @@ it('lists months with entries, newest first, with spending in the default curren
   await spend(inr, 2500, '2026-09-20');
   await spend(usd, 9999, '2026-09-21');
   await spend(inr, 700, '2026-07-01');
+  expect(await readRangePreview('INR', { from: '2026-09-03', to: '2026-09-20' })).toEqual({
+    count: 2,
+    spentMinor: 7500,
+  });
   expect(await listEntryMonths('INR')).toEqual([
     { month: '2026-09', count: 3, spentMinor: 7500 },
     { month: '2026-07', count: 1, spentMinor: 700 },

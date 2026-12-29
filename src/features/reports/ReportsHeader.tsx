@@ -1,7 +1,7 @@
 import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader } from '@/components/SkyHeader';
-import type { ReportWindow } from '@/lib/period';
+import { windowRange, type ReportWindow } from '@/lib/period';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GranularityTray, PeriodStepper } from './PeriodRow';
@@ -16,6 +16,11 @@ export function ReportsHeader({
   const { width, fontScale } = useWindowDimensions();
   const inline = width >= 380 && fontScale <= 1.05 && cursor.granularity !== 'custom';
   const [expanded, setExpanded] = useState(false);
+  // Export opens on the period shown here.
+  const openExport = () => {
+    const { start, end } = windowRange(cursor);
+    pushOnce({ pathname: '/export', params: { from: start, to: end } });
+  };
   const stepper = (
     <View style={inline ? { width: 174 } : undefined}>
       <PeriodStepper
@@ -34,7 +39,7 @@ export function ReportsHeader({
       actions={
         <>
           {inline && stepper}
-          <HeaderIconButton icon="share" glass onPress={() => pushOnce('/export')} label="Export reports" />
+          <HeaderIconButton icon="share" glass onPress={openExport} label="Export reports" />
         </>
       }
     >

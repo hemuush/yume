@@ -11,7 +11,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 const mockFocusCallbacks = new Set<() => (() => void) | void>();
+let mockParams: { from?: string; to?: string } = {};
 jest.mock('expo-router', () => ({
+  useLocalSearchParams: () => mockParams,
   router: { replace: jest.fn(), push: jest.fn() },
   useFocusEffect: (cb: () => (() => void) | void) =>
     require('react').useEffect(() => {
@@ -35,7 +37,11 @@ jest.mock('@/lib/appLock', () => ({ authenticate: () => mockAuth() }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/db/settings', () => ({ getDefaultCurrency: async () => 'INR', getCachedCurrency: () => 'INR' }));
 const mockMonths = jest.fn();
-jest.mock('@/db/exportSummary', () => ({ listEntryMonths: (...a: unknown[]) => mockMonths(...a) }));
+const mockRange = jest.fn(async (..._a: unknown[]) => ({ count: 7, spentMinor: 90000 }));
+jest.mock('@/db/exportSummary', () => ({
+  listEntryMonths: (...a: unknown[]) => mockMonths(...a),
+  readRangePreview: (...a: unknown[]) => mockRange(...a),
+}));
 const mockPdf = jest.fn();
 jest.mock('@/lib/exportPdf', () => ({ generateReportPdf: (...a: unknown[]) => mockPdf(...a) }));
 const mockXlsx = jest.fn();
@@ -75,6 +81,7 @@ const createButton = (tree: ReactTestRenderer) =>
   tree.root.find((n) => /^Create /.test(n.props.title ?? '') && typeof n.props.onPress === 'function');
 
 beforeEach(() => {
+  mockParams = {};
   mockFocusCallbacks.clear();
   mockMonths.mockResolvedValue(MONTHS);
   mockPdf.mockResolvedValue({ bytes: new Uint8Array([1]), pageCount: 3 });
@@ -196,6 +203,39 @@ describe('Reports & exports', () => {
     });
     expect(mockXlsx).toHaveBeenCalledWith({ kind: 'year', year: 2026 });
     expect(mockShare.mock.calls[0][0]).toBe('yume-2026.xlsx');
+  });
+
+  it('covers an April to March year, and steps to the one before', async () => {
+    const tree = await render();
+    act(() => segmented(tree, 'month').props.onChange('fy'));
+    expect(texts(tree)).toContain('FY 2026–27');
+    expect(texts(tree)).toContain('352');
+    await pressLabel(tree, 'Earlier');
+    expect(texts(tree)).toContain('FY 2025–26');
+    await act(async () => {
+      await createButton(tree).props.onPress();
+    });
+    expect(mockPdf.mock.calls[0][0]).toEqual({ kind: 'fy', year: 2025 });
+    expect(mockShare.mock.calls[0][0]).toBe('yume-fy-2025-26-report.pdf');
+  });
+
+  it('opens on what Reports was showing: a whole period, or the picked days', async () => {
+    mockParams = { from: '2026-07-01', to: '2026-07-31' };
+    expect(texts(await render())).toContain('July 2026');
+    mockParams = { from: '2026-09-05', to: '2026-09-12' };
+    const tree = await render();
+    expect(mockRange).toHaveBeenCalledWith('INR', expect.objectContaining(mockParams), false);
+    expect(texts(tree)).toContain('7');
+    expect(segmented(tree, 'month').props.value).toBeNull();
+    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Earlier')).toHaveLength(0);
+    // Another choice is one tap away, and so is the way back.
+    act(() => segmented(tree, 'month').props.onChange('month'));
+    expect(texts(tree).some((t) => t.startsWith('Back to '))).toBe(true);
+  });
+
+  it('falls back to the latest month when Reports was on one with no entries', async () => {
+    mockParams = { from: '2026-10-01', to: '2026-10-31' };
+    expect(texts(await render())).toContain('September 2026');
   });
 
   it('asks for the phone unlock first with app lock on, and stops if it is refused', async () => {
