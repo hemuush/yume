@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import {
   getHideWidgetValues,
+  setHideWidgetValues,
   getDefaultCurrency,
   setDefaultCurrency,
   getNotificationPrefs,
@@ -34,6 +35,7 @@ import { CurrencySetting } from './CurrencySetting';
 import { ManageTiles, type ManageTile } from './ManageTiles';
 import { SettingsSafety } from './SettingsSafety';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
+import { refreshAllWidgets } from '@/widgets/notifyWidgets';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { showAlert } from '@/components/AppDialog';
 
@@ -163,6 +165,18 @@ export function SettingsSection() {
     }
   });
 
+  /** The lock goes on whatever happens to the widgets: it is what was asked for. */
+  const lockAndHideWidgets = async () => {
+    try {
+      await setHideWidgetValues(true);
+      setHideWidgets(true);
+      refreshAllWidgets();
+    } catch (e) {
+      showAlert('Couldn’t change widget privacy', errorMessage(e));
+    }
+    setLockEnabled(true);
+  };
+
   const onToggleLock = async (enabled: boolean) => {
     try {
       if (enabled) {
@@ -171,6 +185,18 @@ export function SettingsSection() {
           showAlert(
             'No screen lock found',
             'Yume locks with your phone’s own fingerprint, face or PIN. Set one up in the phone’s settings first.'
+          );
+          return;
+        }
+        // Widgets are outside the lock. Asked first: turning the lock on takes this screen away for a moment.
+        if (hideWidgets === false) {
+          showAlert(
+            'Hide widget details too?',
+            'Yume’s home screen widgets show amounts without unlocking. You can change this any time under Hide widget details.',
+            [
+              { text: 'Keep showing', style: 'cancel', onPress: () => setLockEnabled(true) },
+              { text: 'Hide details', onPress: () => void lockAndHideWidgets() },
+            ]
           );
           return;
         }

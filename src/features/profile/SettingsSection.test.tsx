@@ -194,7 +194,24 @@ describe('Profile · Settings section', () => {
     await act(async () => {
       await toggle.props.onChange(true);
     });
+    // Asked before the lock, which takes this screen away for a moment; either answer turns it on.
+    expect(mockLock.setLockEnabled).not.toHaveBeenCalled();
+    const [title, , answers] = jest.mocked(showAlert).mock.calls.at(-1)!;
+    expect(title).toBe('Hide widget details too?');
+    act(() => answers!.find((b) => b.text === 'Keep showing')!.onPress!());
     expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
+    expect(mockSetWidgets).not.toHaveBeenCalled();
+
+    mockLock.setLockEnabled.mockClear();
+    await act(async () => answers!.find((b) => b.text === 'Hide details')!.onPress!());
+    expect(mockSetWidgets).toHaveBeenCalledWith(true);
+    expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
+    // Hidden already: nothing to ask.
+    jest.mocked(showAlert).mockClear();
+    await act(async () => {
+      await toggle.props.onChange(true);
+    });
+    expect(showAlert).not.toHaveBeenCalled();
   });
 
   it('leads with privacy, then the places to manage and the look', async () => {
