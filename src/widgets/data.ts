@@ -8,6 +8,7 @@ import {
   getCarryInMinor,
   getOlderMoney,
   getStillToPayThisMonth,
+  getSetAside,
 } from '@/db/reports';
 import { getNextDueInstallment } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
@@ -23,7 +24,7 @@ import { dueDateLabel } from '@/lib/dueDate';
 import { accountIcon, savingsAccountIdsOf } from '@/lib/account';
 import { toLocalIsoDate } from '@/lib/date';
 import { monthPace } from '@/lib/pace';
-import { heroSlices, withoutSavings, HeroSlices } from '@/features/home/heroSlices';
+import { heroSlices, takeSetAside, withoutSavings, HeroSlices } from '@/features/home/heroSlices';
 import type { Account } from '@/types';
 import { suuLine } from './suuLine';
 import { widgetColor } from './widgetTheme';
@@ -79,6 +80,8 @@ export interface ThisMonthWidgetData {
   hideSavings: boolean;
   /** Home's "after bills": carried over + income − spent − moved to savings − bills still due; can be negative. */
   freeMinor: number;
+  /** Something is kept for goals or goes to savings later this month; already off freeMinor. */
+  hasSetAside?: boolean;
   /** Actual outstanding bills, before the month line caps their share. */
   dueMinor: number;
   slices: HeroSlices;
@@ -97,10 +100,11 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
   ]);
   // What earlier months left over, and bills still due this month: Home's card counts both, so the widget does.
   const range = periodRange(CURRENT_PERIOD, now);
-  const [carryRaw, dueRaw, older] = await Promise.all([
+  const [carryRaw, dueRaw, older, aside] = await Promise.all([
     getCarryInMinor(range.start, hideSavings),
     getStillToPayThisMonth(today, hideSavings),
     getOlderMoney(range, hideSavings),
+    getSetAside(today, hideSavings),
   ]);
   const carryMinor = roundedMinor(carryRaw);
   const dueMinor = roundedMinor(dueRaw);
@@ -110,6 +114,14 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
   const incomeMinor = roundedMinor(cmp.current.incomeMinor);
   const spentMinor = roundedMinor(cmp.current.expenseMinor);
   const savedMinor = roundedMinor(cmp.current.savingsContributionMinor ?? 0);
+  const setAsideMinor = roundedMinor(aside.goalsMinor) + roundedMinor(aside.comingMinor);
+  const afterSetAside = takeSetAside(
+    carryMinor + incomeMinor - spentMinor - savedMinor + roundedMinor(older.usedMinor),
+    setAsideMinor,
+    roundedMinor(older.leftMinor)
+  );
+  const pool = incomeMinor + Math.max(0, carryMinor);
+  const slices = heroSlices(pool, spentMinor, savedMinor, dueMinor, setAsideMinor);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
   const paceMinor = monthPace({ spentMinor: cmp.current.expenseMinor, ...paceIn, today });
   return {
@@ -119,12 +131,11 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
     savedMinor: hideSavings ? 0 : savedMinor,
     hideSavings,
     // Home's "after bills": what's free to use (carried over + income − spent − saved, but for savings from older money)
-    // less bills still due.
+    // less what is set aside and bills still due.
     dueMinor,
-    freeMinor: carryMinor + incomeMinor - spentMinor - savedMinor + roundedMinor(older.usedMinor) - dueMinor,
-    slices: hideSavings
-      ? withoutSavings(heroSlices(incomeMinor + Math.max(0, carryMinor), spentMinor, savedMinor, dueMinor))
-      : heroSlices(incomeMinor + Math.max(0, carryMinor), spentMinor, savedMinor, dueMinor),
+    hasSetAside: setAsideMinor > 0,
+    freeMinor: afterSetAside.surplusMinor - dueMinor,
+    slices: hideSavings ? withoutSavings(slices) : slices,
     pace:
       paceMinor != null
         ? {

@@ -10,7 +10,16 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
-import { getCarryInMinor, getOlderMoney, getPeriodSummary } from '@/db/reports';
+import {
+  getCarryInMinor,
+  getOlderMoney,
+  getPeriodSummary,
+  getSetAside,
+  getStillToPayThisMonth,
+} from '@/db/reports';
+import { prepareAnnualBill } from '@/db/annualBills';
+import { createRecurringRule } from '@/db/recurring';
+import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
 import { runOlderMoney } from '@/db/setAside';
 import { setDefaultCurrency } from '@/db/settings';
 
@@ -103,5 +112,90 @@ describe('opening balances moved into savings', () => {
     await move(bank, deposit, 16000000, '2026-12-05');
     expect(await leftToSpend('2026-12')).toBe(-1000000);
     expect((await getOlderMoney(month('2026-12'))).leftMinor).toBe(0);
+  });
+});
+
+describe('money still in the account but spoken for', () => {
+  const TODAY = '2028-11-10';
+  let bank: string;
+  let fund: string;
+  let rent: string;
+
+  beforeAll(async () => {
+    await mockTestDb.execAsync('DELETE FROM transactions; DELETE FROM accounts;');
+    bank = (await createAccount({ name: 'Salary bank', type: 'bank', openingBalanceMinor: 5000000 })).id;
+    fund = (await createAccount({ name: 'Fund', type: 'savings', tracked: true, openingBalanceMinor: 0 })).id;
+    rent = (await createCategory({ name: 'Insurance', kind: 'expense' })).id;
+  });
+
+  const goal = async (accountId: string, amountMinor: number) => {
+    const g = await createSavingsGoal({
+      name: 'Trip',
+      targetAmountMinor: 4000000,
+      targetDate: null,
+      linkedAccountId: accountId,
+      reservesAccount: true,
+    });
+    await contributeToGoal(g.id, amountMinor);
+    return g.id;
+  };
+
+  it('counts what goals keep in everyday accounts, not in savings, and no more than is there', async () => {
+    expect(await getSetAside(TODAY)).toEqual({ goalsMinor: 0, comingMinor: 0 });
+    await goal(bank, 2000000);
+    const pot = (await createAccount({ name: 'Pot', type: 'savings', openingBalanceMinor: 900000 })).id;
+    await goal(pot, 900000);
+    expect((await getSetAside(TODAY)).goalsMinor).toBe(2000000);
+
+    const spent = await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: rent,
+      amountMinor: 4000000,
+      date: '2028-11-02',
+    });
+    expect((await getSetAside(TODAY)).goalsMinor).toBe(1000000);
+    await mockTestDb.runAsync('DELETE FROM transactions WHERE id = ?', [spent.id]);
+  });
+
+  it('counts SIPs still to come this month, every run, until they are recorded', async () => {
+    const rule = {
+      type: 'transfer' as const,
+      accountId: bank,
+      toAccountId: fund,
+      amountMinor: 1000000,
+      intervalCount: 1,
+    };
+    await createRecurringRule({ ...rule, frequency: 'monthly', nextRunDate: '2028-11-25' });
+    await createRecurringRule({ ...rule, frequency: 'monthly', nextRunDate: '2028-12-05' });
+    expect((await getSetAside(TODAY)).comingMinor).toBe(1000000);
+    await createRecurringRule({
+      ...rule,
+      amountMinor: 1000,
+      frequency: 'weekly',
+      nextRunDate: '2028-11-14',
+    });
+    expect((await getSetAside(TODAY)).comingMinor).toBe(1003000);
+    // Moving on past the month (recorded or skipped) stops it being taken off again.
+    await mockTestDb.runAsync(`UPDATE recurring_rules SET next_run_date = '2028-12-25'`);
+    expect((await getSetAside(TODAY)).comingMinor).toBe(0);
+  });
+
+  it('does not take a yearly bill off twice in the month it falls due', async () => {
+    const before = (await getSetAside(TODAY)).goalsMinor;
+    const bill = await createRecurringRule({
+      type: 'expense',
+      accountId: bank,
+      categoryId: rent,
+      amountMinor: 1200000,
+      frequency: 'yearly',
+      intervalCount: 1,
+      nextRunDate: '2028-11-20',
+    });
+    await contributeToGoal(await prepareAnnualBill(bill.id, { accountId: bank }), 1200000);
+    expect((await getSetAside(TODAY)).goalsMinor).toBe(before);
+    expect(await getStillToPayThisMonth(TODAY)).toBe(1200000);
+    // In the months before, it is money being kept.
+    expect((await getSetAside('2028-10-10')).goalsMinor).toBe(before + 1200000);
   });
 });
