@@ -202,8 +202,8 @@ interface NextDueInstallment {
   dueDate: string;
 }
 
-/** The nearest unpaid installment across non-closed borrowed loans, for a Home-screen reminder. */
-export async function getNextDueInstallment(): Promise<NextDueInstallment | null> {
+/** The nearest unpaid installment across non-closed borrowed loans (due on or after `from`, when given), for a Home-screen reminder. */
+export async function getNextDueInstallment(from?: string): Promise<NextDueInstallment | null> {
   const db = await getDb();
   const row = await db.getFirstAsync<{
     emi_amount_minor: number;
@@ -214,9 +214,10 @@ export async function getNextDueInstallment(): Promise<NextDueInstallment | null
     `SELECT lp.emi_amount_minor as emi_amount_minor, lp.due_date as due_date, l.id as loan_id, l.counterparty as counterparty
      FROM loan_payments lp
      JOIN loans l ON l.id = lp.loan_id
-     WHERE lp.status IN ('pending', 'overdue') AND l.direction = 'borrowed' AND l.status != 'closed'
+     WHERE lp.status IN ('pending', 'overdue') AND l.direction = 'borrowed' AND l.status != 'closed'${from ? ' AND lp.due_date >= ?' : ''}
      ORDER BY lp.due_date ASC
-     LIMIT 1`
+     LIMIT 1`,
+    from ? [from] : []
   );
   if (!row) return null;
   return {

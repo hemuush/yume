@@ -69,7 +69,7 @@ database, and nothing is sent anywhere unless you export or back up.
 | **Friends & family**      | Money owed in either direction, settlement history, and a choice between balance adjustments and actual account movements.                          |
 | **Suu** | Daily spending goals, streaks and spending nudges. |
 | **Personalization**       | One theme in a light, dark or follow-the-phone mode, app amount hiding, a separate widget-privacy setting, and app lock using the phone's authentication.                                   |
-| **Reminders**             | Morning and evening check-ins, bill, overspend and recurring-payment alerts, all scheduled on the phone for the next 14 days and rebuilt whenever Yume opens. |
+| **Reminders**             | Morning and evening check-ins, bill, overspend and recurring-payment alerts, all scheduled on the phone and rebuilt whenever Yume opens: daily ones for the next 14 days, payments for 90. |
 | **Everyday housekeeping** | Needs you alerts, duplicate/starting-balance checks, undoable tidy-up actions and recently deleted entries.                                         |
 
 </details>
@@ -116,7 +116,7 @@ app data. See [Backup & restore](BACKUP.md) for folder selection, restore valida
 
 Reminders are local notifications with best-effort timing. Android can deliver them after the selected time, especially when the phone is idle. Yume only asks for standard notification permission.
 
-Because the plan covers 14 days, a closing reminder asks you to open Yume before it runs out.
+Because the daily plan covers 14 days, a closing reminder asks you to open Yume before it runs out.
 
 ## Quick start
 

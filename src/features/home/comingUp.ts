@@ -1,7 +1,7 @@
 import { daysUntilIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { DUE_SOON_DAYS, type Upcoming, type UpcomingItem } from './upcomingItems';
 
-/** Home's Upcoming: the payments due in the next 10 days (and any overdue), the most pressing first. */
+/** Home's Upcoming: the payments due in the next 10 days (and any overdue), and pay due but not recorded, the most pressing first. */
 export type ComingUpItem = { key: string; rank: number; item: UpcomingItem };
 
 /** Outgoing payments further away than this stay out of Home; Scheduled lists them all. */
@@ -20,8 +20,10 @@ export function buildComingUp(input: { upcoming: Upcoming; today: string }): Com
     ...input.upcoming.items,
     ...(input.upcoming.next ? [input.upcoming.next] : []),
   ]) {
-    if (item.sign !== '-' || item.amountMinor <= 0) continue;
+    if (item.amountMinor <= 0) continue;
     const days = daysUntilIsoDate(item.sortDate, reference);
+    // Money coming in is listed only once it is due and waits to be recorded, such as pay that is late.
+    if (item.sign !== '-' && !(item.sign === '+' && item.toRecord && days <= 0)) continue;
     if (days > PAYMENT_WINDOW_DAYS) continue;
     items.push({ key: item.key, rank: paymentRank(days), item });
   }

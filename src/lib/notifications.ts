@@ -10,13 +10,24 @@ import {
   setNotificationPermissionAsked,
   setScheduledReminders,
 } from '@/db/settings';
-import { hasLoggedOn, listLoansDue, listReminderAttention } from '@/db/notificationData';
+import {
+  hasLoggedOn,
+  listCardBillsDue,
+  listEntriesToRecord,
+  listLoansDue,
+  listReminderAttention,
+} from '@/db/notificationData';
 import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { theme } from '@/constants/theme';
 import { toLocalIsoDate } from './date';
 import { recordRebuild } from './rebuildState';
 import { errorMessage } from './errorMessage';
-import { NOTIFICATION_ROUTES, NotificationRoute, planNotifications } from './notificationPlan';
+import {
+  NOTIFICATION_ROUTES,
+  NotificationRoute,
+  planNotifications,
+  type AttentionItem,
+} from './notificationPlan';
 import { logCopy } from './notificationCopy';
 
 export { NOTIFICATION_ROUTES };
@@ -260,18 +271,25 @@ async function doRebuild(): Promise<boolean> {
     ]);
     const alerts = await resolveQueuedSpendAlerts(queuedAlerts);
     let attentionFailed = false;
-    const attention =
-      prefs.morningEnabled || prefs.eveningEnabled
-        ? await listReminderAttention(
-            toLocalIsoDate(new Date()),
-            !!prefs.recurringAlerts,
-            !!prefs.refundAlerts
-          ).catch((err) => {
-            attentionFailed = true;
-            console.error('Reading planned reminders failed:', err);
-            return [];
-          })
-        : [];
+    // Each is read on its own, so one that fails leaves the others' reminders in place.
+    const orNone = (read: Promise<AttentionItem[]>): Promise<AttentionItem[]> =>
+      read.catch((err) => {
+        attentionFailed = true;
+        console.error('Reading planned reminders failed:', err);
+        return [];
+      });
+    const attention: AttentionItem[] = [];
+    if (prefs.morningEnabled || prefs.eveningEnabled) {
+      const today = toLocalIsoDate(new Date());
+      attention.push(
+        ...(await orNone(listReminderAttention(today, !!prefs.recurringAlerts, !!prefs.refundAlerts)))
+      );
+      if (prefs.billAlerts)
+        attention.push(
+          ...(await orNone(listCardBillsDue(today))),
+          ...(await orNone(listEntriesToRecord(today)))
+        );
+    }
     const now = new Date();
     const loggedToday =
       toLocalIsoDate(now) === logDate ? initiallyLogged : await hasLoggedOn(toLocalIsoDate(now));

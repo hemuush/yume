@@ -10,6 +10,7 @@ import {
   getStillToPayThisMonth,
   getSetAside,
 } from '@/db/reports';
+import { listCardCycles } from '@/db/cardCycles';
 import { getNextDueInstallment } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { getDefaultCurrency, getHideSensitiveAmounts } from '@/db/settings';
@@ -18,14 +19,16 @@ import { formatMaskableMoney, formatMoneyDisplay } from '@/lib/money';
 import { BRAND } from '@/theme/brand';
 import { CURRENT_PERIOD, periodRange, previousPeriodRange } from '@/lib/period';
 import { roundedMinor } from '@/lib/round';
+import { openCardBills } from '@/lib/cardCycle';
 import { isSavingsEntry, privateComparison } from '@/lib/privateSummary';
 import { savingsRatePct } from '@/lib/savingsRate';
 import { dueDateLabel } from '@/lib/dueDate';
 import { accountIcon, savingsAccountIdsOf } from '@/lib/account';
-import { toLocalIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
+import { advanceOccurrence, runDates } from '@/lib/recurrence';
 import { monthPace } from '@/lib/pace';
 import { heroSlices, takeSetAside, withoutSavings, HeroSlices } from '@/features/home/heroSlices';
-import type { Account } from '@/types';
+import type { Account, RecurringRule } from '@/types';
 import { suuLine } from './suuLine';
 import { widgetColor } from './widgetTheme';
 
@@ -204,13 +207,13 @@ export interface NextDueWidgetData {
   title: string;
   subtitle: string;
   amountMinor: number;
-  /** '-' for an EMI (only borrowed loans reach here: money you lent comes back to you) or an expense rule. */
+  /** '-' for an EMI (only borrowed loans reach here: money you lent comes back to you), a card bill or an expense rule. */
   sign: '+' | '-';
-  /** Where the click should deep-link to — Loans for an EMI, Recurring for a rule. */
+  /** Where the click should deep-link to — Loans for an EMI, Recurring for a rule or a card bill. */
   route: '/loans' | '/recurring';
   /** The due date, for the date tile: "01" over "OCT". */
   dateIso: string;
-  /** The date tile's colour: the logo's sky for an EMI, the category's for a rule. */
+  /** The date tile's colour: the logo's sky for an EMI or a card bill, the category's for a rule. */
   tint: string;
 }
 
@@ -218,22 +221,41 @@ interface DueCandidate extends NextDueWidgetData {
   sortDate: string;
 }
 
+/** Something this many days late gives way to what is due next, or one old entry would hold the widget for good. */
+const NEXT_DUE_LATE_DAYS = 7;
+
+/** The dates of a rule worth showing: the latest one already due, if any, and the first still to come. */
+function dueDatesOf(rule: RecurringRule, today: string): string[] {
+  const due = runDates({ ...rule, endDate: rule.endDate ?? null }, today);
+  const latest = due.at(-1);
+  if (!latest) return [rule.nextRunDate];
+  const next = advanceOccurrence(rule, latest);
+  return rule.endDate && next > rule.endDate ? [latest] : [latest, next];
+}
+
 export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> {
-  const [nextDue, allRules, categories, hideAmounts, accounts, currency] = await Promise.all([
+  const [firstEmi, allRules, categories, hideAmounts, accounts, currency, cards] = await Promise.all([
     getNextDueInstallment(),
     listRecurringRules(),
     listCategories(),
     getHideSensitiveAmounts(),
     listAccounts(),
     getDefaultCurrency(),
+    listCardCycles(),
   ]);
   // Amounts here print in the default currency, so a rule on another currency's account is left out, as on Home.
   const rules = recurringRulesInCurrency(allRules, accounts, currency);
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const savingsIds = savingsAccountIdsOf(accounts);
 
+  const today = toLocalIsoDate(new Date());
+  const lateFrom = addDaysToIsoDate(today, -NEXT_DUE_LATE_DAYS);
+
   const candidates: DueCandidate[] = [];
-  if (nextDue) {
+  // Behind a long-missed EMI there is a newer one to show.
+  const laterEmi = firstEmi && firstEmi.dueDate < lateFrom ? await getNextDueInstallment(lateFrom) : null;
+  for (const nextDue of [firstEmi, laterEmi]) {
+    if (!nextDue) continue;
     candidates.push({
       title: `${nextDue.counterparty} EMI`,
       subtitle: dueDateLabel(nextDue.dueDate),
@@ -245,6 +267,18 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
       tint: BRAND.primary,
     });
   }
+  for (const bill of openCardBills(cards.filter((c) => c.currency === currency))) {
+    candidates.push({
+      title: `${bill.accountName} bill`,
+      subtitle: dueDateLabel(bill.dueDate),
+      amountMinor: bill.leftToPayMinor,
+      sign: '-',
+      route: '/recurring',
+      dateIso: bill.dueDate,
+      sortDate: bill.dueDate,
+      tint: BRAND.primary,
+    });
+  }
   for (const rule of rules) {
     // A transfer rule has no single counterparty/category to lead with; Home's Upcoming shows two account
     // names, which don't fit this widget's one title line, so it's left out rather than half-labelled.
@@ -252,25 +286,32 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
     // With savings hidden, the home screen mustn't show a SIP the app itself masks.
     if (hideAmounts && isSavingsEntry(rule, categoriesById, savingsIds)) continue;
     const cat = rule.categoryId ? categoriesById.get(rule.categoryId) : undefined;
-    candidates.push({
-      title:
-        rule.note || (cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Scheduled'),
-      subtitle: dueDateLabel(rule.nextRunDate),
-      amountMinor: rule.nextAmountMinor ?? rule.amountMinor,
-      sign: rule.type === 'income' ? '+' : '-',
-      route: '/recurring',
-      dateIso: rule.nextRunDate,
-      sortDate: rule.nextRunDate,
-      tint: cat?.color ?? BRAND.primary,
-    });
+    for (const date of dueDatesOf(rule, today))
+      candidates.push({
+        title:
+          rule.note || (cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Scheduled'),
+        subtitle: dueDateLabel(date),
+        amountMinor:
+          date === rule.nextRunDate ? (rule.nextAmountMinor ?? rule.amountMinor) : rule.amountMinor,
+        sign: rule.type === 'income' ? '+' : '-',
+        route: '/recurring',
+        dateIso: date,
+        sortDate: date,
+        tint: cat?.color ?? BRAND.primary,
+      });
   }
-  // Soonest date wins, same ordering Home's own merge uses.
+  // Soonest date wins, same ordering Home's own merge uses, passing over what has been late for long.
   candidates.sort((a, b) => (a.sortDate < b.sortDate ? -1 : a.sortDate > b.sortDate ? 1 : 0));
 
-  const top = candidates[0];
+  const top = candidates.find((c) => c.sortDate >= lateFrom) ?? candidates[0];
   if (!top) return null;
   const { sortDate: _sortDate, ...item } = top;
-  return item;
+  const late = candidates.filter((c) => c !== top && c.sortDate < today).length;
+  if (late === 0) return item;
+  return {
+    ...item,
+    subtitle: `${item.subtitle} · ${late} ${top.sortDate < today ? 'more overdue' : 'overdue'}`,
+  };
 }
 
 interface AccountWidgetRow {

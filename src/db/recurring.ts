@@ -321,7 +321,8 @@ export async function restoreRecurringRule(snapshot: RowSnapshot): Promise<void>
 
 /**
  * Posts one transaction per missed occurrence per active rule (validated like manual entries, max 500/rule).
- * Insert + `next_run_date` advance commit together so a kill never re-posts; concurrent calls share one run.
+ * Insert + `next_run_date` advance commit together so a kill never re-posts; concurrent calls share one run, and
+ * another process (a widget update) is held off by the write lock each occurrence takes before it reads the rule.
  */
 let inFlightRun: Promise<number> | null = null;
 
@@ -377,6 +378,11 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
         const expired = !!rule.endDate && next > rule.endDate;
         let posted = false;
         await db.withTransactionAsync(async (tx) => {
+          // Changes nothing, but a write first takes the database's write lock before the rule is read. A widget
+          // update in another process then waits here, and reads the date as already moved on instead of posting twice.
+          await tx.runAsync('UPDATE recurring_rules SET next_run_date = next_run_date WHERE id = ?', [
+            rule.id,
+          ]);
           // An edit, pause, delete or restore can run between catch-up occurrences.
           // Compare the complete rule inside the same transaction as the insert.
           const current = await tx.getFirstAsync<RecurringRuleRow>(

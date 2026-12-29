@@ -2,7 +2,8 @@ import { loadShortfalls } from '@/features/plan/loadShortfalls';
 import type { FundingInputs, AccountShortfall } from '@/features/plan/accountShortfalls';
 import { getNextDueInstallment } from '@/db/loans';
 import { listBudgetsForMonth, periodMonthOf } from '@/db/budgets';
-import { countTransactions } from '@/db/ledger';
+import { countTransactions, listAccounts, listCategories } from '@/db/ledger';
+import { listRecurringRules } from '@/db/recurring';
 import { getPeriodComparison, findTopGrowingCategory } from '@/db/reports';
 import { getTidyUpReport, tidyUpCount } from '@/db/tidyUp';
 import { findMonthlyPatterns } from '@/db/subscriptions';
@@ -18,15 +19,63 @@ import {
   unhideSubscriptionSuggestion,
   getCachedHideSensitiveAmounts,
 } from '@/db/settings';
-import { privateComparison } from '@/lib/privateSummary';
+import { savingsAccountIdsOf } from '@/lib/account';
+import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
+import { investRole, investRuleTitle, investmentIdsOf } from '@/lib/investment';
+import { isSavingsEntry, privateComparison } from '@/lib/privateSummary';
+import { runDates } from '@/lib/recurrence';
 import { toLocalIsoDate } from '@/lib/date';
-import { buildNeedsYouItems, splitDismissed, NeedsYouItem } from './needsYou';
+import { buildNeedsYouItems, splitDismissed, NeedsYouInput, NeedsYouItem } from './needsYou';
 import { listCardCycles } from '@/db/cardCycles';
 
 /** How long "Later" hides the no-backup reminder. */
 const BACKUP_SNOOZE_DAYS = 30;
 /** Keys of items that Hide amounts can leave out of the list. */
-const HIDDEN_WITH_AMOUNTS = ['shortfall-', 'budget-', 'grow-'];
+const HIDDEN_WITH_AMOUNTS = ['shortfall-', 'budget-', 'grow-', 'record-'];
+
+/** "Confirm first" entries that have come due, each with all its unanswered runs. */
+async function listToRecord(
+  today: string,
+  hideSensitive: boolean
+): Promise<NonNullable<NeedsYouInput['toRecord']>> {
+  const due = (await listRecurringRules()).filter(
+    (r) => r.active && r.postingMode === 'confirm' && r.nextRunDate <= today
+  );
+  if (due.length === 0) return [];
+  const [accounts, categories] = await Promise.all([listAccounts(true), listCategories(true)]);
+  const accountsById = new Map(accounts.map((a) => [a.id, a]));
+  const categoriesById = new Map(categories.map((c) => [c.id, c]));
+  const savingsIds = savingsAccountIdsOf(accounts);
+  const investIds = investmentIdsOf(accounts);
+  const nameOf = (id: string | null) => (id ? accountsById.get(id)?.name : undefined) ?? '—';
+  return due
+    .filter((r) => !hideSensitive || !isSavingsEntry(r, categoriesById, savingsIds))
+    .flatMap((r) => {
+      const runs = runDates({ ...r, endDate: r.endDate ?? null }, today);
+      if (runs.length === 0) return [];
+      const role = investRole(r, investIds);
+      const category = r.categoryId ? categoriesById.get(r.categoryId) : undefined;
+      return [
+        {
+          ruleId: r.id,
+          title: role
+            ? investRuleTitle(role, nameOf(r.accountId), nameOf(r.toAccountId))
+            : r.type === 'transfer'
+              ? `${nameOf(r.accountId)} → ${nameOf(r.toAccountId)}`
+              : r.note ||
+                (category
+                  ? categorySentence(category.name, parentNameOf(category.id, categoriesById))
+                  : 'Scheduled'),
+          // A one-off amount is for the first of them alone.
+          amountMinor: (r.nextAmountMinor ?? r.amountMinor) + r.amountMinor * (runs.length - 1),
+          currency: accountsById.get(r.accountId)?.currency,
+          count: runs.length,
+          firstDate: runs[0],
+          latestDate: runs[runs.length - 1],
+        },
+      ];
+    });
+}
 
 /**
  * Loads and builds everything the Needs you list uses; one loader for every consumer so they can't disagree
@@ -61,6 +110,7 @@ export async function loadNeedsYou(
     hiddenSuggestions,
     cardCycles,
     shortfalls,
+    toRecord,
   ] = await Promise.all([
     isolate(getNextDueInstallment(), null),
     isolate(listBudgetsForMonth(periodMonthOf(now), hideSensitive), []),
@@ -88,6 +138,7 @@ export async function loadNeedsYou(
     isolate(getHiddenSubscriptionSuggestions(), [] as string[]),
     isolate(listCardCycles(toLocalIsoDate(now)), []),
     hideSensitive ? [] : isolate(loadShortfalls(toLocalIsoDate(now), funding), []),
+    isolate(listToRecord(toLocalIsoDate(now), hideSensitive), []),
   ]);
   const items = buildNeedsYouItems({
     nextDue,
@@ -102,6 +153,7 @@ export async function loadNeedsYou(
     monthlyPatterns: hideSensitive ? patterns.filter((p) => !p.isSensitive) : patterns,
     cardBills: cardCycles,
     shortfalls,
+    toRecord,
     today: toLocalIsoDate(now),
     now,
   });
