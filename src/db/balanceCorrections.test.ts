@@ -16,10 +16,12 @@ import {
   setActualBalance,
 } from '@/db/balanceCorrections';
 import { getCardCycle } from '@/db/cardCycles';
+import { listCardBillsDue } from '@/db/notificationData';
 import {
   createAccount,
   createCategory,
   createTransaction,
+  archiveAccount,
   deleteAccount,
   getAccountBalance,
   listAccounts,
@@ -110,4 +112,39 @@ it('keeps an account whose balance was corrected from being deleted', async () =
   await expect(deleteAccount(spare.id)).rejects.toThrow('corrected');
   await removeBalanceCorrection(id);
   await deleteAccount(spare.id);
+});
+
+it('says how much was corrected in all beside the balance, and nothing once it adds up to none', async () => {
+  const corrected = async () => (await listAccounts()).find((a) => a.id === bank)?.correctedMinor;
+  expect(await corrected()).toBeUndefined();
+  await setActualBalance(bank, 980_100);
+  await setActualBalance(bank, 979_700);
+  expect(await corrected()).toBe(-300);
+  await setActualBalance(bank, 980_000);
+  expect(await corrected()).toBeUndefined();
+});
+
+it('expects no more bills on a card said to be paid off, and expects them on one said to owe', async () => {
+  const card = await createAccount({
+    name: 'Card',
+    type: 'credit_card',
+    openingBalanceMinor: -500_000,
+    statementDay: 1,
+    dueDay: 20,
+  });
+  const due = async () => (await listCardBillsDue(today)).filter((item) => item.id === card.id);
+  expect((await due()).some((item) => item.amountMinor === undefined)).toBe(true);
+  await setActualBalance(card.id, 0);
+  expect(await due()).toEqual([]);
+  await setActualBalance(card.id, -100);
+  expect((await due()).length).toBeGreaterThan(0);
+});
+
+it('leaves net worth with its account when that is archived', async () => {
+  const spare = await createAccount({ name: 'Spare', type: 'cash' });
+  const before = (await getNetWorthTrend(2))[1].netWorthMinor;
+  await setActualBalance(spare.id, 5_000);
+  expect((await getNetWorthTrend(2))[1].netWorthMinor).toBe(before + 5_000);
+  await archiveAccount(spare.id);
+  expect((await getNetWorthTrend(2))[1].netWorthMinor).toBe(before);
 });

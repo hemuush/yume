@@ -16,6 +16,7 @@ import { DraftCard } from '@/components/DraftCard';
 import { SheetTabs } from '@/components/SheetTabs';
 import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
 import { useAccent } from '@/theme/AccentContext';
+import { correctionText } from '@/lib/correction';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { PeriodCursor, periodLabel, periodRange } from '@/lib/period';
@@ -262,7 +263,7 @@ export function AccountSummarySheet({
                       : ''
                   }`
                 : 'Value · not updated yet'
-              : undefined
+              : correctionText(account, masked)
           }
         />
         <CardUsageBar account={account} money={money} />

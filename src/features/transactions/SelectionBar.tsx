@@ -29,7 +29,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import type { Account, Category, CategoryKind, Transaction } from '@/types';
 import { bulkMessage, skippedText } from './bulkMessages';
 
-/** How tall the bar stands over the list, which scrolls clear of it. */
+/** How tall the bar stands over the list, which scrolls clear of it: at least this, more once large text wraps it. */
 export const SELECTION_BAR_SPACE = 64;
 
 /**
@@ -44,6 +44,7 @@ export function SelectionBar({
   accounts,
   categories,
   bottom,
+  onHeight,
 }: {
   selected: Transaction[];
   allTicked: boolean;
@@ -53,6 +54,8 @@ export function SelectionBar({
   accounts: Account[];
   categories: Category[];
   bottom: number;
+  /** The room the list has to leave for it. */
+  onHeight?: (height: number) => void;
 }) {
   const { show: showUndo } = useUndoToast();
   const [sheet, setSheet] = useState<'category' | 'account' | null>(null);
@@ -62,6 +65,7 @@ export function SelectionBar({
   const [error, setError] = useState<string | null>(null);
   const ids = selected.map((tx) => tx.id);
   const none = ids.length === 0;
+  const payFrom = spendableAccountsOf(accounts.filter((a) => !a.archived));
   const isIncome = (tx: Transaction) => tx.type === 'income' && !tx.isRefund;
   const hasIncome = selected.some(isIncome);
   const hasSpending = selected.some((tx) => tx.type !== 'transfer' && !isIncome(tx));
@@ -142,7 +146,12 @@ export function SelectionBar({
 
   return (
     <>
-      <View style={[styles.bar, { bottom }]}>
+      <View
+        style={[styles.bar, { bottom }]}
+        onLayout={(event) =>
+          onHeight?.(Math.max(SELECTION_BAR_SPACE, Math.round(event.nativeEvent.layout.height) + 12))
+        }
+      >
         <Pressable
           onPress={() => {
             haptics.tap();
@@ -179,11 +188,18 @@ export function SelectionBar({
           }
         >
           {sheet === 'account' ? (
-            <View style={styles.chips}>
-              {spendableAccountsOf(accounts.filter((a) => !a.archived)).map((a) => (
-                <Chip key={a.id} label={a.name} active={target === a.id} onPress={() => setTarget(a.id)} />
-              ))}
-            </View>
+            <>
+              <View style={styles.chips}>
+                {payFrom.map((a) => (
+                  <Chip key={a.id} label={a.name} active={target === a.id} onPress={() => setTarget(a.id)} />
+                ))}
+              </View>
+              <Text style={styles.hint}>
+                {payFrom.length === 0
+                  ? 'No account can take them. Add one in You first.'
+                  : 'Transfers and entries in another currency stay where they are.'}
+              </Text>
+            </>
           ) : (
             <>
               {hasIncome && hasSpending && (
@@ -239,5 +255,12 @@ const styles = themedStyles(() =>
     actionText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.onInk },
     off: { opacity: theme.opacity.disabled },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    hint: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textMuted,
+      marginTop: 10,
+    },
   })
 );

@@ -13,6 +13,7 @@ import {
   getAccountTransactionCount,
   getAccountRuleCounts,
 } from '@/db/ledger';
+import { correctionText } from '@/lib/correction';
 import { toMinor, toMajor, formatMoney, formatMoneyDisplay, formatMaskableMoney } from '@/lib/money';
 import { isCard, openingLabel, openingToField, openingToMinor } from '@/lib/cardOpening';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -362,9 +363,14 @@ export function AccountDetailModal({
             ? undefined
             : account.investment
               ? `Invested ${formatMoney(account.investment.investedMinor, account.currency)}`
-              : openingMinor < 0 && !Number.isNaN(openingMinor)
-                ? `Opened owing ${formatMoney(-openingMinor, account.currency)}`
-                : `Opened with ${formatMoney(openingMinor || 0, account.currency)}`
+              : [
+                  openingMinor < 0 && !Number.isNaN(openingMinor)
+                    ? `Opened owing ${formatMoney(-openingMinor, account.currency)}`
+                    : `Opened with ${formatMoney(openingMinor || 0, account.currency)}`,
+                  correctionText(account),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
         }
       />
       {/* An investment’s worth is set with Update value; hidden amounts are unlocked first, or not offered. */}

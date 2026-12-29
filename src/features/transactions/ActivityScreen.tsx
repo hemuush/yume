@@ -276,6 +276,7 @@ export default function TransactionsScreen() {
   }, [searching, searchGroupedDays, selectedDay, groupedDays]);
 
   const selection = useEntrySelection(displayedGroups);
+  const [barSpace, setBarSpace] = useState(SELECTION_BAR_SPACE);
   const selectedEntries = useMemo(() => {
     const picked = new Set(selection.ids);
     return displayedGroups.flatMap((group) => group.items.filter((tx) => picked.has(tx.id)));
@@ -571,7 +572,7 @@ export default function TransactionsScreen() {
               contentContainerStyle={{
                 // Under the header; search results have no headline above them, so keep the first day off the bar.
                 paddingTop: headerHeight + (searching ? 14 : 0),
-                paddingBottom: tabScrollPad + insets.bottom + (selection.on ? SELECTION_BAR_SPACE : 0),
+                paddingBottom: tabScrollPad + insets.bottom + (selection.on ? barSpace : 0),
               }}
               ListHeaderComponent={
                 searching ? (
@@ -712,6 +713,7 @@ export default function TransactionsScreen() {
           allTicked={selection.allTicked}
           onToggleAll={selection.toggleAll}
           onDone={selection.stop}
+          onHeight={setBarSpace}
           accounts={accounts}
           categories={categories}
           bottom={insets.bottom + tabScrollPad - 12}

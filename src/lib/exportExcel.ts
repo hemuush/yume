@@ -308,13 +308,17 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   // --------------------------------------------------------------- Accounts
   // Tracked (investment) accounts add what was put in and the gain; the balance column is then their value.
   const hasTracked = accounts.some((a) => a.investment);
+  // "Set actual balance" is part of a balance and of no entry, so what it added gets a column of its own, last.
+  const hasCorrected = accounts.some((a) => a.correctedMinor);
   const accHeaders = [
     'Account',
     'Type',
     'Balance',
     'Currency',
     ...(hasTracked ? ['Invested', 'Gain', 'Kind', 'Money comes from'] : []),
+    ...(hasCorrected ? ['Balance corrections'] : []),
   ];
+  const correctedCol = hasCorrected ? accHeaders.length - 1 : -1;
   const accRows = accounts.map((a) => [
     a.name,
     // Marked, as the Combined balance on the Summary leaves archived accounts out.
@@ -329,6 +333,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
           (a.investment?.fundingAccountId && accountName.get(a.investment.fundingAccountId)) || '',
         ]
       : []),
+    ...(hasCorrected ? [a.correctedMinor ? toMajor(a.correctedMinor) : ''] : []),
   ]);
   const accSheet = XLSX.utils.aoa_to_sheet([accHeaders, ...accRows]);
   for (let c = 0; c < accHeaders.length; c++) accSheet[XLSX.utils.encode_cell({ r: 0, c })].s = headerStyle();
@@ -338,7 +343,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     for (let c = 0; c < row.length; c++) {
       const ref = XLSX.utils.encode_cell({ r: i + 1, c });
       accSheet[ref].s =
-        c === 2 || c === 4 || c === 5
+        c === 2 || c === correctedCol || (hasTracked && (c === 4 || c === 5))
           ? bodyStyle(shaded, {
               numFmt: moneyFmt(accounts[i].currency),
               font: { color: { rgb: c === 2 && negative ? C.expense : C.ink }, bold: c === 2 },
@@ -359,6 +364,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     { wch: 16 },
     { wch: 10 },
     ...(hasTracked ? [{ wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 18 }] : []),
+    ...(hasCorrected ? [{ wch: 19 }] : []),
   ];
   XLSX.utils.book_append_sheet(wb, accSheet, 'Accounts');
 

@@ -21,6 +21,7 @@ import {
 import {
   addLedgerEntry,
   createPerson,
+  deleteLedgerEntry,
   getPersonLedger,
   listPeople,
   recordMoneyReceivedFromPerson,
@@ -32,7 +33,8 @@ import {
 import { createRecurringRule, listRecurringRules } from '@/db/recurring';
 import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurrence';
 import { setDefaultCurrency } from '@/db/settings';
-import { saveSplit, undoSplitEdit } from '@/db/splits';
+import { moveEntriesToAccount, undoBulkChange } from '@/db/bulkEntries';
+import { getSplitParts, saveSplit, undoSplitEdit } from '@/db/splits';
 import type { RowSnapshot } from '@/db/undoSnapshot';
 
 let bank: string;
@@ -146,6 +148,36 @@ describe('an edited entry', () => {
     });
     await undoSplitEdit(splitId, replaced);
     expect(await rows()).toBe(before);
+    await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow('deleted since');
+  });
+
+  it('is not put back over a later change to the split', async () => {
+    const save = (splitId: string | null, foodMinor: number, onReplaced?: (r: RowSnapshot[]) => void) =>
+      saveSplit({
+        splitId,
+        accountId: bank,
+        date: '2026-05-05',
+        parts: [
+          { categoryId: food, amountMinor: foodMinor },
+          { categoryId: shop, amountMinor: 50 },
+        ],
+        onReplaced,
+      });
+    const splitId = await save(null, 100);
+    const original = await rows();
+    let replaced: RowSnapshot[] = [];
+    await save(splitId, 200, (r) => (replaced = r));
+    const saved = await getSplitParts(splitId);
+    const moved = await moveEntriesToAccount(
+      saved.map((p) => p.id),
+      cash
+    );
+    const now = await rows();
+    await expect(undoSplitEdit(splitId, replaced, saved)).rejects.toThrow('changed again');
+    expect(await rows()).toBe(now);
+    await undoBulkChange(moved.undo);
+    await undoSplitEdit(splitId, replaced, saved);
+    expect(await rows()).toBe(original);
   });
 });
 
@@ -185,6 +217,17 @@ describe('a Friends & family entry', () => {
     await expect(updateLedgerEntry(iou.id, { amountMinor: 0, date: '2026-01-01', note: '' })).rejects.toThrow(
       'valid amount'
     );
+
+    // An older edit's Undo doesn't take a newer edit with it, and says so when the entry is gone.
+    const older = await updateLedgerEntry(iou.id, { amountMinor: 1, date: '2026-01-01', note: 'x' });
+    const newer = await updateLedgerEntry(iou.id, { amountMinor: 2, date: '2026-01-01', note: 'x' });
+    await expect(undoLedgerEntryEdit(older)).rejects.toThrow('changed again');
+    await undoLedgerEntryEdit(newer);
+    const gone = await deleteLedgerEntry(iou.id);
+    await expect(undoLedgerEntryEdit(older)).rejects.toThrow('deleted since');
+    await restoreLedgerEntry(gone);
+    await undoLedgerEntryEdit(older);
+    expect(await rows()).toBe(before);
 
     // Undone from Activity, then put back.
     await restoreLedgerEntry(await undoPersonTransaction(repaid.transactionId!));
