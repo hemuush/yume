@@ -20,7 +20,7 @@ describe('report PDF html', () => {
   it('escapes anything the user typed', () => {
     expect(esc(`<img src=x onerror="a">&'`)).toBe('&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
     const r = report({ kind: 'month', year: 2026, month: 9 });
-    r.entries[0] = { ...r.entries[0], title: '<script>alert(1)</script>' };
+    r.entries[0] = { ...r.entries[0], name: '<script>alert(1)</script>' };
     const { html } = buildReportHtml(r, style);
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).not.toContain('<script>alert');
@@ -150,6 +150,7 @@ describe('the redesigned pages', () => {
       id: 'sip1',
       categoryId: 'sip',
       amountMinor: 98765_00,
+      date: '2026-09-05',
       note: 'Fund',
     };
     const moved = {
@@ -160,6 +161,7 @@ describe('the redesigned pages', () => {
       accountId: 'a1',
       toAccountId: 'a4',
       amountMinor: 43210_00,
+      date: '2026-09-06',
       note: 'Put away',
     };
     return { ...ledger, accounts, categories, transactions: [...ledger.transactions, saved, moved] };
@@ -202,7 +204,13 @@ describe('the redesigned pages', () => {
   });
 
   it('folds the same bill, paid again, into one of the biggest spends', () => {
-    const rent = { ...ledger.transactions[0], categoryId: 'bills', amountMinor: 28000_00, note: 'Flat rent' };
+    const rent = {
+      ...ledger.transactions[0],
+      categoryId: 'bills',
+      amountMinor: 28000_00,
+      date: '2026-09-03',
+      note: 'Flat rent',
+    };
     const r = computeReport({
       ...ledger,
       transactions: [...ledger.transactions, { ...rent, id: 'r1' }, { ...rent, id: 'r2' }],
