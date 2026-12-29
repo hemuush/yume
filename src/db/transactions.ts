@@ -350,10 +350,14 @@ export async function deleteTransaction(
 /** Undoes `deleteTransaction` — re-inserts the exact row, never a fresh one, and takes it off Recently deleted. */
 export async function restoreTransaction(snapshot: RowSnapshot): Promise<void> {
   const db = await getDb();
+  let back = false;
   await db.withTransactionAsync(async (tx) => {
+    // Already back (restored from Recently deleted while Undo was still showing): nothing left to do.
+    if (await tx.getFirstAsync('SELECT 1 FROM transactions WHERE id = ?', [String(snapshot.row.id)])) return;
     await assertRestorableEntry(tx, snapshot.row);
     await restoreRow(tx, snapshot);
     await forgetDeletedEntry(tx, String(snapshot.row.id));
+    back = true;
   });
-  await recheckAfterUndo(snapshot, [snapshot.row]);
+  if (back) await recheckAfterUndo(snapshot, [snapshot.row]);
 }
