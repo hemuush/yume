@@ -154,3 +154,26 @@ it('says money coming in with a plus', async () => {
   });
   expect(await getNextDueWidgetData()).toMatchObject({ title: 'Salary', sign: '+', amountMinor: 5000000 });
 });
+
+it('shows no run past a schedule’s end date', async () => {
+  await mockTestDb.runAsync('DELETE FROM recurring_rules');
+  const today = toLocalIsoDate(new Date());
+  const [bank] = (await listAccounts()).filter((a) => a.type === 'bank' && a.currency === 'INR');
+  const [food] = (await listCategories()).filter((c) => c.kind === 'expense');
+  const { id } = await createRecurringRule({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: food.id,
+    amountMinor: 1000,
+    note: 'Gym',
+    frequency: 'weekly',
+    intervalCount: 1,
+    nextRunDate: addDaysToIsoDate(today, -21),
+    postingMode: 'confirm',
+  });
+  expect((await getNextDueWidgetData())?.dateIso).toBe(today);
+  // Its last run was two weeks ago and still waits to be recorded.
+  const last = addDaysToIsoDate(today, -14);
+  await mockTestDb.runAsync('UPDATE recurring_rules SET end_date = ? WHERE id = ?', [last, id]);
+  expect((await getNextDueWidgetData())?.dateIso).toBe(last);
+});

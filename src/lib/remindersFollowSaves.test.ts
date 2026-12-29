@@ -23,6 +23,8 @@ import {
   archiveAccount,
   unarchiveAccount,
   listAccounts,
+  listTransactions,
+  undoTransactionEdit,
 } from '@/db/ledger';
 import { restoreBalanceCorrection, setActualBalance, removeBalanceCorrection } from '@/db/balanceCorrections';
 import { moveEntriesToAccount, undoBulkChange, deleteEntries } from '@/db/bulkEntries';
@@ -52,7 +54,8 @@ import {
 } from '@/db/recurring';
 import { closeExpectedRefund, expectRefund, receiveRefund, undoRefundReceipt } from '@/db/refundTracking';
 import { restoreDeletedEntry } from '@/db/recentlyDeleted';
-import { deleteSplit, restoreSplit, saveSplit } from '@/db/splits';
+import { deleteSplit, restoreSplit, saveSplit, undoSplitEdit } from '@/db/splits';
+import type { RowSnapshot } from '@/db/undoSnapshot';
 import { updateNotificationPrefs } from '@/db/settings';
 import { rebuildNotifications } from './notifications';
 
@@ -147,6 +150,8 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
       note: 'x',
     })
   );
+  const [asSaved] = (await listTransactions()).filter((t) => t.id === old.id);
+  await after('undo edit', () => undoTransactionEdit(old, asSaved));
   await after('refund on card last month', () =>
     createTransaction({
       type: 'income',
@@ -171,8 +176,10 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
       ],
     } as never)
   );
+  let parts: RowSnapshot[] = [];
   await after('edit split', () =>
     saveSplit({
+      onReplaced: (rows: RowSnapshot[]) => (parts = rows),
       splitId: split,
       accountId: card.id,
       date: '2026-09-27',
@@ -182,6 +189,7 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
       ],
     } as never)
   );
+  await after('undo split edit', () => undoSplitEdit(split, parts));
   const splits = await after('delete split', async () => {
     const id = (await mockTestDb.getFirstAsync<{ s: string }>(
       'SELECT split_id AS s FROM transactions WHERE split_id IS NOT NULL'

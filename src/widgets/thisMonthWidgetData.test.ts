@@ -110,6 +110,24 @@ it('takes unpaid bills off what is left, and draws last month’s leftover with 
   expect(data.dueMinor).toBe(300000);
   expect(data.freeMinor).toBe(400000 + 600000 - 250000 - 300000);
   expect(data.slices.spent).toBeCloseTo(0.25);
+  expect(data.hasSetAside).toBe(false);
+
+  // A SIP still to come this month is not free either.
+  const fund = await createAccount({ name: 'Bills test fund', type: 'savings', openingBalanceMinor: 0 });
+  await createRecurringRule({
+    type: 'transfer',
+    accountId: bank.id,
+    toAccountId: fund.id,
+    amountMinor: 150000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: '2094-02-25',
+  });
+  const later = Date.now() + 5000;
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(later);
+  const withSip = await getThisMonthWidgetData(now);
+  clock.mockRestore();
+  expect(withSip).toMatchObject({ hasSetAside: true, dueMinor: 300000, freeMinor: 450000 - 150000 });
 });
 
 function texts(node: unknown): string[] {

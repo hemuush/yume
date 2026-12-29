@@ -15,6 +15,7 @@ import {
   updateTransaction,
 } from '@/db/ledger';
 import { createBudget, listBudgetsForMonth, updateBudget } from '@/db/budgets';
+import { moveEntriesToCategory, undoBulkChange } from '@/db/bulkEntries';
 import {
   createPerson,
   deleteLedgerEntry,
@@ -201,6 +202,17 @@ it('says it again after a split that went over is lowered, or deleted, and not o
   await restoreSplit(gone);
   expect(await budgetAlerts()).toEqual([]);
   expect(await getBudgetNudgesSent()).toHaveLength(2);
+});
+
+it('says it again after entries moved into the category together are moved back', async () => {
+  const other = (await createCategory({ name: 'Other', kind: 'expense' })).id;
+  const [a, b] = [await spend(600000, other), await spend(600000, other)];
+  const { undo } = await moveEntriesToCategory([a.id, b.id], food);
+  expect(await budgetAlerts()).toEqual(['Food is ₹2,000 over budget']);
+  await show();
+  await setAlertQueue([]);
+  await undoBulkChange(undo);
+  expect(await getBudgetNudgesSent()).toEqual([]);
 });
 
 it('says it again after money given to a friend is undone from Activity', async () => {

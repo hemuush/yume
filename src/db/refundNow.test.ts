@@ -163,6 +163,33 @@ it('refuses only the edits its refund could not survive', async () => {
   await expect(deleteTransaction(purchase)).rejects.toThrow('linked');
 });
 
+it('refuses a date after the day its refund is expected', async () => {
+  await expectRefund(purchase, 50000, today);
+  await expect(edit({ date: addDaysToIsoDate(today, 1) })).rejects.toThrow('refund is expected');
+  await edit({ date: today });
+});
+
+it('leaves the note of a refund the person typed in themselves', async () => {
+  const own = await createTransaction({
+    type: 'income',
+    isRefund: true,
+    accountId: bank,
+    categoryId: 'food',
+    amountMinor: 50000,
+    date: today,
+    note: 'Shoes',
+  });
+  await receiveRefund(purchase, {
+    accountId: bank,
+    amountMinor: 1,
+    date: today,
+    existingRefundId: own.id,
+    receivedNow: true,
+  });
+  await edit({ note: 'Boots', categoryId: 'clothes' });
+  expect(await receipts()).toEqual([{ category_id: 'clothes', note: 'Shoes', amount_minor: 50000 }]);
+});
+
 it('brings an expected refund down to a lower price', async () => {
   await expectRefund(purchase, 50000, null);
   await edit({ amountMinor: 40000 });

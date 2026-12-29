@@ -25,6 +25,7 @@ import {
   getPersonLedger,
   listPeople,
   recordMoneyReceivedFromPerson,
+  removePerson,
   restoreLedgerEntry,
   undoLedgerEntryEdit,
   undoPersonTransaction,
@@ -215,6 +216,20 @@ describe('an edited entry', () => {
 });
 
 describe('a Friends & family entry', () => {
+  it('brings a removed person back when undoing its edit leaves money owed again', async () => {
+    const person = await createPerson({ name: 'Farah' });
+    await addLedgerEntry({ personId: person.id, amountMinor: 700, date: '2026-04-02' });
+    await addLedgerEntry({ personId: person.id, amountMinor: -500, date: '2026-04-03' });
+    const back = (await getPersonLedger(person.id)).find((e) => e.amountMinor < 0)!;
+    const edit = await updateLedgerEntry(back.id, { amountMinor: 700, date: '2026-04-03', note: '' });
+    await removePerson(person.id);
+    expect((await listPeople()).some((p) => p.id === person.id)).toBe(false);
+    await undoLedgerEntryEdit(edit);
+    expect((await listPeople()).find((p) => p.id === person.id)?.balanceMinor).toBe(200);
+    await mockTestDb.runAsync('DELETE FROM person_ledger_entries WHERE person_id = ?', [person.id]);
+    await mockTestDb.runAsync('DELETE FROM people WHERE id = ?', [person.id]);
+  });
+
   it('changes on both sides together, and back', async () => {
     const person = await createPerson({ name: 'Asha' });
     await recordMoneyReceivedFromPerson({
