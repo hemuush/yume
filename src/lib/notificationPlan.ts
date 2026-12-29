@@ -47,6 +47,8 @@ const CARD_DAYS_BEFORE = 3;
 const CARD_LATE_DAYS = [1, 3, 7];
 /** Past the daily plan, one reminder this many days after a due date stands in for the daily ones. */
 const FAR_LATE_DAY = 3;
+/** Past the daily plan, the least days between two due-day reminders of one "Confirm first" entry. */
+const FAR_REPEAT_DAYS = 7;
 /** A spending alert nobody could be notified about (both times off) is dropped after this long. */
 const ALERT_MAX_AGE_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -90,6 +92,8 @@ export interface AttentionItem {
   transfer?: boolean;
   /** A 'record' entry that brings money in, such as pay. */
   income?: boolean;
+  /** A 'card' bill not to be called late: its minimum was paid, or it was due before the card was added. */
+  neverLate?: boolean;
 }
 
 interface PlannedNotification {
@@ -259,7 +263,10 @@ export function planNotifications(input: {
         const ahead = daysBetween(today, day);
         if (ahead < 0 || ahead >= PAYMENT_PLAN_DAYS) continue;
         // Nothing is known to be unpaid on a bill that hasn't come, and far ahead one late reminder is enough.
-        if (daysLeft < 0 && (bill.amountMinor == null || (ahead >= PLAN_DAYS && -daysLeft !== FAR_LATE_DAY)))
+        if (
+          daysLeft < 0 &&
+          (bill.neverLate || bill.amountMinor == null || (ahead >= PLAN_DAYS && -daysLeft !== FAR_LATE_DAY))
+        )
           continue;
         const key = topicKey(day, 'card', `${bill.id}:${bill.date}`);
         const slot = firstSlotOn(day);
@@ -282,6 +289,8 @@ export function planNotifications(input: {
       if (item.kind === 'record') byRule.set(item.id, [...(byRule.get(item.id) ?? []), item]);
     for (const [id, items] of byRule) {
       const runs = [...items].sort((a, b) => (a.date < b.date ? -1 : 1));
+      // One that runs every few days is said once a week past the daily plan, or it would use up MAX_PLANNED by itself.
+      let lastFar = -FAR_REPEAT_DAYS;
       for (let i = 0; i < PAYMENT_PLAN_DAYS; i++) {
         const day = startOfDay(today, i);
         const iso = toLocalIsoDate(day);
@@ -293,6 +302,10 @@ export function planNotifications(input: {
         const key = topicKey(day, 'record', id);
         const slot = firstSlotOn(day);
         if (!slot || elapsedTopics.has(key)) continue;
+        if (i >= PLAN_DAYS && late === 0) {
+          if (i - lastFar < FAR_REPEAT_DAYS) continue;
+          lastFar = i;
+        }
         add(day, slot, {
           ...recordCopy({
             label: latest.label,

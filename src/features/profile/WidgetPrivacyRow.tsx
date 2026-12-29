@@ -30,7 +30,7 @@ export const WidgetPrivacyRow = memo(function WidgetPrivacyRow({
       if (!enabled && lockEnabled && !(await authenticate().catch(() => false))) return;
       await setHideWidgetValues(enabled);
       onChanged(enabled);
-      refreshAllWidgets();
+      void refreshAllWidgets();
     } catch (e) {
       showAlert('Couldn’t change widget privacy', errorMessage(e));
     } finally {

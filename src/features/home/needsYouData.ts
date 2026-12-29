@@ -1,6 +1,6 @@
 import { loadShortfalls } from '@/features/plan/loadShortfalls';
 import type { FundingInputs, AccountShortfall } from '@/features/plan/accountShortfalls';
-import { getNextDueInstallment } from '@/db/loans';
+import { listUnpaidEmis } from '@/db/loans';
 import { listBudgetsForMonth, periodMonthOf } from '@/db/budgets';
 import { countTransactions, listAccounts, listCategories } from '@/db/ledger';
 import { listRecurringRules } from '@/db/recurring';
@@ -25,8 +25,8 @@ import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { investRole, investRuleTitle, investmentIdsOf } from '@/lib/investment';
 import { isSavingsEntry, privateComparison } from '@/lib/privateSummary';
 import { runDates } from '@/lib/recurrence';
-import { toLocalIsoDate } from '@/lib/date';
-import { buildNeedsYouItems, splitDismissed, NeedsYouInput, NeedsYouItem } from './needsYou';
+import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
+import { EMI_DAYS_AHEAD, buildNeedsYouItems, splitDismissed, NeedsYouInput, NeedsYouItem } from './needsYou';
 import { listCardCycles } from '@/db/cardCycles';
 
 /** How long "Later" hides the no-backup reminder. */
@@ -101,7 +101,7 @@ export async function loadNeedsYou(
     });
   const hideSensitive = getCachedHideSensitiveAmounts();
   const [
-    nextDue,
+    emis,
     budgets,
     backup,
     comparison,
@@ -113,7 +113,7 @@ export async function loadNeedsYou(
     shortfalls,
     toRecord,
   ] = await Promise.all([
-    isolate(getNextDueInstallment(), null),
+    isolate(listUnpaidEmis(addDaysToIsoDate(toLocalIsoDate(now), EMI_DAYS_AHEAD)), []),
     isolate(listBudgetsForMonth(periodMonthOf(now), hideSensitive), []),
     isolate(
       Promise.all([
@@ -144,7 +144,7 @@ export async function loadNeedsYou(
     isolate(listToRecord(toLocalIsoDate(now), hideSensitive), []),
   ]);
   const items = buildNeedsYouItems({
-    nextDue,
+    emis,
     budgets,
     backup: backup ?? { folderUri: null, lastResult: null, snoozedUntil: null },
     transactionCount: backup?.transactionCount ?? 0,

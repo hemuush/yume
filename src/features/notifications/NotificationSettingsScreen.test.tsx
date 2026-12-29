@@ -314,3 +314,65 @@ describe('Notification settings', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the reminder topics', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPermitted = true;
+    mockScheduledCount = 4;
+    mockPrefs = initialPrefs();
+  });
+  const topic = (tree: ReactTestRenderer, name: string) =>
+    tree.root.find((n) => n.props.accessibilityLabel === name && n.props.onChange);
+
+  it('say what each one covers, and how far ahead reminders are planned', async () => {
+    const tree = await render();
+    const shown = texts(tree);
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        'Payments due',
+        'EMIs, card bills, and entries you confirm first',
+        'Scheduled payment heads-up',
+        'Day before a bill, SIP or transfer',
+      ])
+    );
+    await act(async () => {
+      tree.root
+        .find((n) => n.props.accessibilityLabel === 'Delivery check' && typeof n.props.onPress === 'function')
+        .props.onPress();
+    });
+    expect(texts(tree).join('|')).toMatch(/planned 14 days ahead, payments 90/);
+  });
+
+  it('turn off without asking for permission, and the count follows', async () => {
+    const { requestNotificationPermission } = require('@/lib/notifications');
+    const tree = await render();
+    await act(async () => topic(tree, 'Payments due').props.onChange(false));
+    expect(mockPrefs.billAlerts).toBe(false);
+    expect(topic(tree, 'Payments due').props.value).toBe(false);
+    expect(texts(tree)).toContain('2 of 4 on');
+    expect(requestNotificationPermission).not.toHaveBeenCalled();
+  });
+
+  it('stay off, with a message, when the phone refuses permission', async () => {
+    mockPrefs = { ...initialPrefs(), billAlerts: false };
+    mockPermitted = false;
+    require('@/lib/notifications').requestNotificationPermission.mockResolvedValueOnce(false);
+    const tree = await render();
+    expect(texts(tree)).toContain('Phone permission is off');
+    await act(async () => topic(tree, 'Payments due').props.onChange(true));
+    expect(require('@/components/AppDialog').showAlert).toHaveBeenCalledWith(
+      'Notifications disabled',
+      expect.any(String)
+    );
+    expect(mockPrefs.billAlerts).toBe(false);
+    expect(topic(tree, 'Payments due').props.value).toBe(false);
+  });
+
+  it('say nothing will arrive while both times are off', async () => {
+    mockPrefs = { ...initialPrefs(), morningEnabled: false, eveningEnabled: false };
+    const shown = texts(await render());
+    expect(shown).toContain('Both times are off, so reminders won’t arrive.');
+    expect(shown).toContain('Reminder times are off');
+  });
+});

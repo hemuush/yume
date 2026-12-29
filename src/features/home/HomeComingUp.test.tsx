@@ -177,3 +177,25 @@ it('says "Due soon" once for payments due the same day, and again on a new day',
   expect(texts(r).filter((t) => t === 'Due soon')).toHaveLength(2);
   act(() => r.unmount());
 });
+
+it('shows late pay and a late SIP waiting to be recorded, each with Review and what it is', () => {
+  const waiting = (key: string, sign: '+' | '', amountMinor: number): UpcomingItem => ({
+    ...payment(key, -3),
+    subtitle: 'Overdue by 3 days',
+    sign,
+    amountMinor,
+    toRecord: true,
+    ruleId: key,
+  });
+  const long = 'SIP · A very long fund name that will not fit on one line of a small phone';
+  const r = render({
+    upcoming: { items: [waiting('Salary', '+', 123456789012), waiting(long, '', 500000)], next: null },
+  });
+  expect(texts(r).filter((t) => t === 'Review')).toHaveLength(2);
+  const labels = r.root
+    .findAll((n) => n.props.onPress && typeof n.props.accessibilityLabel === 'string')
+    .map((n) => n.props.accessibilityLabel as string);
+  expect(labels.find((l) => l.startsWith('Salary'))).toMatch(/Overdue by 3 days, \+₹.*Review$/);
+  expect(labels.find((l) => l.startsWith(long))).toMatch(/Overdue by 3 days, ₹5,000.*Review$/);
+  act(() => r.unmount());
+});

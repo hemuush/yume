@@ -220,3 +220,36 @@ it('lists "Confirm first" pay and rent once due, and a dismissed one again when 
   expect((await on(13, 5))[0]).toMatchObject({ amountMinor: 4000000, record: { date: '2026-12-05' } });
   expect((await on(13, 5))[0].detail).toMatch(/^2 to record since /);
 });
+
+it('lists the EMIs of every borrowed loan, each dismissed on its own and gone once paid', async () => {
+  for (const [id, direction, status] of [
+    ['car', 'borrowed', 'active'],
+    ['home', 'borrowed', 'active'],
+    ['lent', 'lent', 'active'],
+    ['done', 'borrowed', 'closed'],
+  ]) {
+    await mockTestDb.runAsync(
+      "INSERT INTO loans (id, direction, status, counterparty, principal_minor, interest_rate_annual_bp, tenure_months, start_date, emi_amount_minor, outstanding_principal_minor) VALUES (?, ?, ?, ?, 10000, 100, 3, '2026-10-01', 5000, 10000)",
+      [id, direction, status, id]
+    );
+    for (const [n, due] of ['2026-11-05', '2026-12-05', '2027-01-05'].entries())
+      await mockTestDb.runAsync(
+        "INSERT INTO loan_payments (id, loan_id, installment_number, due_date, emi_amount_minor, principal_component_minor, interest_component_minor, outstanding_after_minor, status) VALUES (?, ?, ?, ?, 5000, 5000, 0, 0, 'pending')",
+        [`${id}-${n}`, id, n + 1, due]
+      );
+  }
+  const emis = async () =>
+    (await loadNeedsYou(new Date(2026, 11, 29, 9))).shown.filter((i) => i.action === 'loans');
+  const before = await emis();
+  expect(before.map((i) => [i.title, i.amountMinor])).toEqual([
+    ['car EMI', 10000],
+    ['home EMI', 10000],
+    ['car EMI', 5000],
+    ['home EMI', 5000],
+  ]);
+  await dismissNeedsYou(before[0].key);
+  expect((await emis()).map((i) => i.key)).toEqual(before.slice(1).map((i) => i.key));
+  await mockTestDb.runAsync("UPDATE loan_payments SET status = 'paid' WHERE id IN ('home-0', 'home-1')");
+  expect((await emis()).map((i) => i.title)).toEqual(['car EMI', 'home EMI']);
+  await mockTestDb.runAsync('DELETE FROM loans');
+});

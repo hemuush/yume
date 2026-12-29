@@ -10,9 +10,8 @@ let followUp: Promise<void> | null = null;
 /** Entries were just recorded: the other widgets still show the old money, and what is due has moved on. */
 function afterPosting(): Promise<void> {
   followUp ??= (async () => {
-    refreshAllWidgets();
-    // Awaited, so Android doesn't stop the task halfway through replacing the reminders.
-    await rebuildNotificationsAfterCommit();
+    // Awaited, so Android doesn't stop the task halfway through the other widgets or the reminders.
+    await Promise.all([refreshAllWidgets(), rebuildNotificationsAfterCommit()]);
   })().finally(() => {
     followUp = null;
   });

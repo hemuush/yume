@@ -195,7 +195,7 @@ export async function getLoanRateHistory(loanId: string): Promise<LoanRateChange
   }));
 }
 
-interface NextDueInstallment {
+export interface NextDueInstallment {
   loanId: string;
   counterparty: string;
   emiAmountMinor: number;
@@ -226,6 +226,19 @@ export async function getNextDueInstallment(from?: string): Promise<NextDueInsta
     emiAmountMinor: row.emi_amount_minor,
     dueDate: row.due_date,
   };
+}
+
+/** Every unpaid EMI of a borrowed loan due up to `through`, late ones included, soonest first. */
+export async function listUnpaidEmis(through: string): Promise<NextDueInstallment[]> {
+  assertValidIsoDate(through);
+  const db = await getDb();
+  return db.getAllAsync<NextDueInstallment>(
+    `SELECT l.id AS loanId, l.counterparty AS counterparty, p.emi_amount_minor AS emiAmountMinor, p.due_date AS dueDate
+     FROM loan_payments p JOIN loans l ON l.id = p.loan_id
+     WHERE p.status IN ('pending', 'overdue') AND l.direction = 'borrowed' AND l.status != 'closed' AND p.due_date <= ?
+     ORDER BY p.due_date, l.id, p.installment_number`,
+    [through]
+  );
 }
 
 /** All unpaid borrowed installments through the forecast horizon, including overdue rows. */
