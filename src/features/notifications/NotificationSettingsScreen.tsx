@@ -329,7 +329,8 @@ const styles = themedStyles(() =>
       gap: 8,
       flexWrap: 'wrap',
     },
-    permissionCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 168 },
+    // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
+    permissionCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 168, minWidth: 168 },
     permissionTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
     permissionSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.expenseText },
     slots: {

@@ -55,7 +55,7 @@ export function OptionCards<T extends string>({
             />
             <View style={styles.copy}>
               <Text style={[styles.title, active && styles.titleActive]}>{o.title}</Text>
-              <Text style={styles.sub}>{o.sub}</Text>
+              <Text style={[styles.sub, active && styles.subActive]}>{o.sub}</Text>
             </View>
           </Pressable>
         );
@@ -136,6 +136,8 @@ const styles = themedStyles(() =>
     },
     titleActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textMuted },
+    // The muted grey is only 3.8:1 on the picked fill in dark mode.
+    subActive: { color: theme.colors.textSecondary },
     stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 },
     stepBtn: {
       width: 44,

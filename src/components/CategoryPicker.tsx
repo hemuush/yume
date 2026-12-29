@@ -376,11 +376,12 @@ function CategoryTile({
         <Text
           style={[styles.name, active && styles.nameActive]}
           // A long name shrinks a little first; a single word is then shortened, never broken in the middle.
-          numberOfLines={quick && !name.includes(' ') ? 1 : 2}
+          numberOfLines={name.includes(' ') ? 2 : 1}
           // The quick row shares one line between four tiles, so its names stop growing before they collide.
           {...(quick ? { maxFontSizeMultiplier: 1.1 } : null)}
           adjustsFontSizeToFit
-          minimumFontScale={0.8}
+          // Enough for "Entertainment" in a quarter of a 360 dp phone at 130% text.
+          minimumFontScale={quick ? 0.8 : 0.7}
         >
           {name}
         </Text>

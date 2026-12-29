@@ -62,13 +62,13 @@ export function AccountPickList({
               <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
                 {a.name}
               </Text>
-              <Text style={styles.pickSub} numberOfLines={stacked ? undefined : 1}>
+              <Text style={[styles.pickSub, on && styles.pickSubOn]} numberOfLines={stacked ? undefined : 1}>
                 {typeLabel} ·{' '}
                 <Amount
                   minor={a.currentBalanceMinor}
                   currency={a.currency}
                   sensitive={a.type === 'savings'}
-                  style={styles.pickSub}
+                  style={[styles.pickSub, on && styles.pickSubOn]}
                 />
               </Text>
             </View>

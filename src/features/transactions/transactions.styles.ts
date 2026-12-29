@@ -192,8 +192,9 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      paddingHorizontal: 10,
+      // Tight, so that "Schedule" stays whole in a third of a 360 dp phone (see quickMinWidth).
+      gap: 6,
+      paddingHorizontal: 6,
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,

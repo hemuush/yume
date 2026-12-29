@@ -41,7 +41,9 @@ export const PersonTile = memo(function PersonTile({
         accessibilityLabel={`${person.name}, ${owed ? 'Owes you' : 'You owe'} ${formatMoney(Math.abs(dispBalanceMinor))}`}
       >
         <View style={[styles.tileAvatar, { backgroundColor: personHue(person.id) }]}>
-          <Text style={styles.tileInitial}>{personInitials(person.name)}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={styles.tileInitial}>
+            {personInitials(person.name)}
+          </Text>
         </View>
         <View style={[styles.personDetails, stacked && styles.personDetailsStacked]}>
           <View style={[styles.personCopy, stacked && styles.personCopyStacked]}>

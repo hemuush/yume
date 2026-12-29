@@ -146,7 +146,8 @@ export const styles = themedStyles(() =>
     // Choices in even cells: three to a row, or all of them in one.
     chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
     chipThird: { flexBasis: '30%', flexGrow: 1 },
-    chipEven: { flexBasis: 0, flexGrow: 1 },
+    // Five to a row: with no basis all ten currency codes shared one row, too narrow for three letters.
+    chipFifth: { flexBasis: '17%', flexGrow: 1 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,

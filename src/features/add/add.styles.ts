@@ -84,6 +84,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       textTransform: 'capitalize',
     },
+    // The muted grey is only 3.8:1 on the picked fill in dark mode.
+    pickSubOn: { color: theme.colors.textSecondary },
     label: { ...FIELD_LABEL, marginBottom: 8 },
     hint: {
       fontFamily: theme.font.body,
@@ -308,9 +310,7 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.coral,
       ...theme.shadow.coral,
     },
-    saveBtnStacked: { flex: 0 },
     actionRow: { flexDirection: 'row', gap: 8 },
-    actionRowStacked: { flexDirection: 'column' },
     repeatBtn: {
       flexDirection: 'row',
       alignItems: 'center',
