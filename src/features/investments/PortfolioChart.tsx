@@ -1,7 +1,7 @@
-import { SolidFade } from '@/components/SolidFade';
-import { DURATIONS } from '@/lib/motionTimings';
-import { useState } from 'react';
-import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useEffect, useState } from 'react';
+import { Animated, View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -68,12 +68,24 @@ export function PortfolioChart({
 }
 
 function RangeFade({ first, children }: { first: boolean; children: React.ReactNode }) {
-  const [play] = useState(!first);
-  return (
-    <SolidFade play={play} coverColor={theme.colors.home.surface} coverOpacity={1} duration={DURATIONS.grow}>
-      {children}
-    </SolidFade>
-  );
+  const reduce = useReduceMotion();
+  const [opacity] = useState(() => new Animated.Value(first || reduce ? 1 : 0.15));
+  useEffect(() => {
+    if (reduce) {
+      opacity.setValue(1);
+      return;
+    }
+    const fade = Animated.timing(opacity, {
+      toValue: 1,
+      duration: DURATIONS.grow,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [opacity, reduce]);
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
 
 /** The two lines and the dates under them, read out as one picture. */

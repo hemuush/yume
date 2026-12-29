@@ -317,7 +317,7 @@ describe('AccountTiles columns', () => {
         archived: false,
       }) as never
   );
-  const rowsAt = (width: number, fontScale: number) => {
+  const fullWidthAt = (width: number, fontScale: number) => {
     const dims = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ width, height: 800, scale: 3, fontScale });
@@ -325,15 +325,18 @@ describe('AccountTiles columns', () => {
     act(() => {
       tree = create(<AccountTiles accounts={accounts} onPress={jest.fn()} />);
     });
-    // The grid holds the rows, and each row its tiles.
-    const count = (tree.toJSON() as ReactTestRendererJSON).children!.length;
+    // Each tile sits in a cell of a wrapping grid: a cell as wide as the grid is a row of its own.
+    const cells = (tree.toJSON() as ReactTestRendererJSON).children as ReactTestRendererJSON[];
+    const count = cells.filter(
+      (cell) => require('react-native').StyleSheet.flatten(cell.props.style).flexBasis === '100%'
+    ).length;
     act(() => tree.unmount());
     dims.mockRestore();
     return count;
   };
   it('puts two tiles in a row, and one at large text or on a narrow screen', () => {
-    expect(rowsAt(390, 1)).toBe(2);
-    expect(rowsAt(390, 1.5)).toBe(3);
-    expect(rowsAt(320, 1)).toBe(3);
+    expect(fullWidthAt(390, 1)).toBe(0);
+    expect(fullWidthAt(390, 1.5)).toBe(3);
+    expect(fullWidthAt(320, 1)).toBe(3);
   });
 });
