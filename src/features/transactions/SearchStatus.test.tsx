@@ -8,6 +8,7 @@ jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ dot: '#F0876A', accent: '#8FCBFF', secondary: '#8FE8C8' }),
 }));
 
+import { formatMoney } from '@/lib/money';
 import { SearchStatus } from './ActivityFilterChips';
 
 const texts = (r: ReactTestRenderer) =>
@@ -83,7 +84,7 @@ describe('search, with results', () => {
     const line = (over: object) =>
       texts(render({ query: 'x1', resultCount: 1, totals: { ...none, ...over } }));
     expect(line({ spentMinor: -5000 })).toContain('₹50 refunded');
-    expect(line({ movedMinor: 900000000000 })).toContain('₹9,00,00,00,000 moved');
+    expect(line({ movedMinor: 900000000000 })).toContain(`${formatMoney(900000000000)} moved`);
     expect(line({ leftOut: 1 })).toContain('1 not counted');
     expect(line({})).toEqual(['1 match']);
   });

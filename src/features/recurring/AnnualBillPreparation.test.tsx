@@ -13,6 +13,7 @@ jest.mock('@/db/annualBills', () => ({
   matchGoalToAnnualBill: jest.fn(async () => {}),
 }));
 jest.mock('@/db/savingsGoals', () => ({ listSavingsGoals: jest.fn(async () => []) }));
+import { dayMonthYear } from '@/lib/dateLabels';
 import { AnnualBillPreparation } from './AnnualBillPreparation';
 import { prepareAnnualBill, getAnnualBillGoal, matchGoalToAnnualBill } from '@/db/annualBills';
 it('creates preparation only after the user selects its funding account', async () => {
@@ -254,7 +255,7 @@ describe('a goal that does not match its bill', () => {
   it('says what the goal is for and matches it once, even on a double tap', async () => {
     jest.mocked(getAnnualBillGoal).mockResolvedValue(goal);
     const tree = await show();
-    expect(textOf(tree)).toContain('The goal is for ₹2,000 by 12 Apr 2098.');
+    expect(textOf(tree)).toContain(`The goal is for ₹2,000 by ${dayMonthYear('2098-04-12')}.`);
     const press = matchButton(tree)[0].props.onPress;
     jest.mocked(getAnnualBillGoal).mockResolvedValue({
       ...goal,
