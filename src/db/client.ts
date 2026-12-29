@@ -275,6 +275,8 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
   await ensureColumn(db, 'loans', 'rate_type', `rate_type TEXT NOT NULL DEFAULT 'fixed'`);
   await ensureColumn(db, 'loans', 'person_id', `person_id TEXT REFERENCES people(id) ON DELETE SET NULL`);
   await ensureColumn(db, 'transactions', 'loan_id', `loan_id TEXT REFERENCES loans(id) ON DELETE CASCADE`);
+  // Here and not in CREATE_TABLES_SQL, which runs first: on an install from before loan_id it stopped Yume from opening.
+  await db.execAsync('CREATE INDEX IF NOT EXISTS idx_transactions_loan ON transactions(loan_id)');
   await ensureColumn(db, 'loans', 'asset_label', `asset_label TEXT`);
   await ensureColumn(db, 'loans', 'asset_value_minor', `asset_value_minor INTEGER`);
   const addedIsSensitive = await ensureColumn(

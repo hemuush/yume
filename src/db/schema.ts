@@ -331,15 +331,13 @@ CREATE INDEX IF NOT EXISTS idx_account_valuations_account ON account_valuations(
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions(account_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id);
--- Added alongside the Budgets/Goals and loan-delete-cascade work: both
--- WHERE loan_id = ? (a loan's own transactions — deleteLoan's cascade
--- capture, the prepayment lookup) and WHERE account_id = ? OR
--- to_account_id = ? (an account's full activity, transfers included) were
--- running a full table scan on transactions with no supporting index.
--- budgets(category_id, period_month) needs no equivalent since its own
--- UNIQUE constraint below already backs that lookup.
-CREATE INDEX IF NOT EXISTS idx_transactions_loan ON transactions(loan_id);
+-- An account's full activity, transfers included (WHERE account_id = ? OR to_account_id = ?), needs this one as well
+-- as the one above. The index on loan_id is made in runMigrations: older installs only get that column there.
 CREATE INDEX IF NOT EXISTS idx_transactions_to_account ON transactions(to_account_id);
+-- Removing an instalment makes SQLite look for entries pointing at it. Without this it read every entry once for each
+-- unpaid EMI, so a prepayment on a long loan got slower with every entry ever made. Only linked entries are in it.
+CREATE INDEX IF NOT EXISTS idx_transactions_loan_payment ON transactions(loan_payment_id)
+  WHERE loan_payment_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_loan_payments_loan ON loan_payments(loan_id);
 CREATE INDEX IF NOT EXISTS idx_loan_rate_changes_loan ON loan_rate_changes(loan_id);
 CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id);

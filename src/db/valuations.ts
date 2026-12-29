@@ -1,6 +1,7 @@
 import { getDb, type AppDb } from './client';
 import { setHoldingUnits } from './accounts';
 import { newId } from '@/lib/id';
+import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { correctionsSql, recordedAfterValueSql } from './valuationSql';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
@@ -59,6 +60,8 @@ function assertInput(input: { date: string; valueMinor: number }): void {
   if (!Number.isSafeInteger(input.valueMinor) || input.valueMinor < 0) {
     throw new Error('Enter what it is worth, as zero or more');
   }
+  // Units times price has no field limit of its own, and a restore refuses a backup holding more than this.
+  if (input.valueMinor > MAX_AMOUNT_MINOR) throw new Error('That value is too large');
 }
 
 const isToday = (date: string) => date === toLocalIsoDate(new Date());
