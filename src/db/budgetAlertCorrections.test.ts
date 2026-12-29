@@ -15,6 +15,15 @@ import {
   updateTransaction,
 } from '@/db/ledger';
 import { createBudget } from '@/db/budgets';
+import {
+  createPerson,
+  getPersonLedger,
+  recordMoneyGivenToPerson,
+  undoLedgerEntryEdit,
+  updateLedgerEntry,
+} from '@/db/people';
+import { createRecurringRule } from '@/db/recurring';
+import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurrence';
 import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { restoreDeletedEntry } from '@/db/recentlyDeleted';
 import { getAlertQueue, getBudgetNudgesSent, resetSettingsCache, setAlertQueue } from '@/db/settings';
@@ -111,4 +120,42 @@ it('keeps an alert counted when it is only hidden, or the budget went from close
   await spend(300000);
   expect(await resolveQueuedSpendAlerts([near])).toEqual([]);
   expect(await getBudgetNudgesSent()).toHaveLength(2);
+});
+
+it('says it again after a scheduled payment that was recorded is undone', async () => {
+  const { id } = await createRecurringRule({
+    type: 'expense',
+    accountId: bank,
+    categoryId: food,
+    amountMinor: 1200000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: today,
+  });
+  const undo = await changeNextOccurrence(id, today, { kind: 'confirm', date: today, amountMinor: 1200000 });
+  expect(await budgetAlerts()).toEqual(['Food is ₹2,000 over budget']);
+  await show();
+  await setAlertQueue([]);
+  await undoOccurrenceChange(undo);
+  expect(await getBudgetNudgesSent()).toEqual([]);
+  await spend(1100000);
+  expect(await budgetAlerts()).toEqual(['Food is ₹1,000 over budget']);
+});
+
+it('follows a Friends & family entry edited up to the limit, and back', async () => {
+  const person = await createPerson({ name: 'Asha' });
+  await recordMoneyGivenToPerson({
+    personId: person.id,
+    accountId: bank,
+    categoryId: food,
+    amountMinor: 100000,
+    date: today,
+  });
+  const [entryNow] = await getPersonLedger(person.id);
+  const edit = await updateLedgerEntry(entryNow.id, { amountMinor: 1100000, date: today, note: '' });
+  expect(await budgetAlerts()).toEqual(['Food is ₹1,000 over budget']);
+  await show();
+  await setAlertQueue([]);
+  await undoLedgerEntryEdit(edit);
+  expect(await getBudgetNudgesSent()).toEqual([]);
 });

@@ -16,6 +16,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn() } }));
+jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null, SheetFooter: () => null }));
 jest.mock('@/db/categories', () => ({
   listCategories: async () => [
     { id: 'food', name: 'Food & Dining', icon: 'food', color: '#FF9E7D', isSensitive: false },
@@ -37,6 +38,7 @@ jest.mock('@/db/recentlyDeleted', () => ({
 
 import RecentlyDeletedScreen from '../../../app/recently-deleted';
 import { showAlert } from '@/components/AppDialog';
+import { RestoreElsewhereSheet } from '@/features/recentlyDeleted/RestoreElsewhereSheet';
 
 const entry = (over: Record<string, unknown>) => ({
   id: 't1',
@@ -154,6 +156,19 @@ describe('Recently deleted screen', () => {
     const r = await render();
     expect(texts(r)).toContain('Its account no longer exists');
     expect(texts(r)).toContain('Restore to…');
+    mockRestore.mockClear();
+    const restore = r.root.find(
+      (n) =>
+        n.props.accessibilityLabel ===
+          'Restore Food & Dining, Lunch. Its account no longer exists, so pick another' && !!n.props.onPress
+    );
+    act(() => restore.props.onPress());
+    // It opens the sheet to pick in; nothing is restored yet.
+    expect(mockRestore).not.toHaveBeenCalled();
+    const sheet = r.root.findByType(RestoreElsewhereSheet);
+    await act(async () => sheet.props.onRestore({ accountId: 'bank' }));
+    expect(mockRestore).toHaveBeenCalledWith('t1');
+    expect(r.root.findAllByType(RestoreElsewhereSheet)).toHaveLength(0);
     act(() => r.unmount());
   });
 

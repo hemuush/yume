@@ -36,7 +36,7 @@ A transaction can optionally link to a `loan_payment_id` (it was an EMI payment)
 
 ## Balance corrections (`balance_corrections`)
 
-"Set actual balance" (`src/db/balanceCorrections.ts`) keeps the signed difference between what an account really holds and what its entries add up to, dated the day it was set. It is part of the balance and of net worth from that date on (`ledgerFlowSql`, `getNetWorthTrend`), and of a card's bill when it lowers what is owed. It is not a transaction, so spending, income, what is carried over, Activity and exports of entries never see it. Investments use value updates instead.
+"Set actual balance" (`src/db/balanceCorrections.ts`) keeps the signed difference between what an account really holds and what its entries add up to, dated the day it was set. It is part of the balance and of net worth from that date on (`ledgerFlowSql`, `getNetWorthTrend`), and of a card's bill when it lowers what is owed. It is not a transaction, so spending, income, what is carried over, Activity and exports of entries never see it. The account's card says how much it was corrected in all (`correctionText`), and the Excel export's Accounts sheet has a Balance corrections column when there is any. Investments use value updates instead.
 
 ## Loans (`loans`, `loan_payments`)
 

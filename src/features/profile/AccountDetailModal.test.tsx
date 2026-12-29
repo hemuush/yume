@@ -15,11 +15,12 @@ jest.mock('@/components/ModalSheet', () => ({
     require('react').createElement(require('react-native').Text, null, `link:${label}`),
 }));
 jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (p: { icon: string; figure?: string }) =>
+  DraftCard: (p: { icon: string; figure?: string; meta?: string }) =>
     require('react').createElement(require('react-native').View, {
       testID: 'draft',
       icon: p.icon,
       figure: p.figure,
+      meta: p.meta,
     }),
 }));
 jest.mock('@/components/FormInput', () => ({ FormInput: () => null }));
@@ -30,7 +31,15 @@ jest.mock('@/components/AmountField', () => ({
   AmountField: ({ label, value }: { label: string; value: string }) =>
     require('react').createElement(require('react-native').Text, null, `field:${label}=${value}`),
 }));
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
+const mockShowUndo = jest.fn();
+jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
+jest.mock('./SetBalanceSheet', () => ({ SetBalanceSheet: () => null }));
+const mockRemoveCorrection = jest.fn(async (..._a: unknown[]) => {});
+const mockRestoreCorrection = jest.fn(async (..._a: unknown[]) => {});
+jest.mock('@/db/balanceCorrections', () => ({
+  removeBalanceCorrection: (...a: unknown[]) => mockRemoveCorrection(...a),
+  restoreBalanceCorrection: (...a: unknown[]) => mockRestoreCorrection(...a),
+}));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 let mockHide = false;
@@ -54,6 +63,7 @@ jest.mock('@/db/ledger', () => ({
 
 import { showAlert } from '@/components/AppDialog';
 import { AccountDetailModal } from './AccountDetailModal';
+import { SetBalanceSheet } from './SetBalanceSheet';
 import type { Account } from '@/types';
 
 const account = (over: Partial<Account> = {}): Account =>
@@ -251,4 +261,66 @@ it('writes what a card owes with the true minus sign, as its tile does', async (
   mockCount.mockResolvedValue(0);
   const tree = await render(account({ type: 'credit_card', currentBalanceMinor: -500_000 }));
   expect(tree.root.findByProps({ testID: 'draft' }).props.figure).toBe('−₹5,000');
+});
+
+describe('Set actual balance', () => {
+  beforeEach(() => {
+    mockCount.mockResolvedValue(0);
+    mockShowUndo.mockReset();
+    (showAlert as jest.Mock).mockReset();
+  });
+  const link = (tree: ReactTestRenderer) =>
+    tree.root.findAll((n) => typeof n.type === 'function' && n.props.label === 'Set actual balance')[0];
+  const open = async (tree: ReactTestRenderer) => {
+    await act(async () => link(tree).props.onPress());
+    return tree.root.findAllByType(SetBalanceSheet)[0];
+  };
+
+  it('is offered for an open everyday account, not an archived one, an investment or a hidden balance', async () => {
+    expect(link(await render())).toBeTruthy();
+    expect(link(await render(account({ archived: true })))).toBeUndefined();
+    expect(
+      link(await render(account({ type: 'savings', investment: {} as Account['investment'] })))
+    ).toBeUndefined();
+    mockHide = true;
+    try {
+      expect(link(await render(account({ type: 'savings' })))).toBeUndefined();
+    } finally {
+      mockHide = false;
+    }
+  });
+
+  it('says beside the balance how much was corrected', async () => {
+    const tree = await render(account({ correctedMinor: 5_000 }));
+    expect(tree.root.findByProps({ testID: 'draft' }).props.meta).toBe(
+      'Opened with ₹12,500 · Corrected by +₹50'
+    );
+  });
+
+  it('takes a saved correction off with Undo, and puts a removed one back', async () => {
+    const tree = await render();
+    const sheet = await open(tree);
+    act(() => sheet.props.onSaved({ id: 'c1' }));
+    expect(tree.root.findAllByType(SetBalanceSheet)).toHaveLength(0);
+    expect(mockShowUndo).toHaveBeenLastCalledWith('Set the balance of “Rainy day”', expect.any(Function));
+    await act(async () => mockShowUndo.mock.lastCall![1]());
+    expect(mockRemoveCorrection).toHaveBeenCalledWith('c1');
+    const row = { table: 'balance_corrections', row: { id: 'c0' } };
+    const again = await open(tree);
+    act(() => again.props.onRemoved(row));
+    expect(mockShowUndo).toHaveBeenLastCalledWith('Correction removed', expect.any(Function));
+    await act(async () => mockShowUndo.mock.lastCall![1]());
+    expect(mockRestoreCorrection).toHaveBeenCalledWith(row);
+  });
+
+  it('asks for typed changes to be saved first', async () => {
+    const tree = await render();
+    act(() =>
+      tree.root
+        .find((n) => typeof n.type === 'function' && n.props.label === 'Name')
+        .props.onChangeText('New')
+    );
+    expect(await open(tree)).toBeUndefined();
+    expect(showAlert).toHaveBeenCalledWith('Save your changes first', expect.any(String));
+  });
 });
