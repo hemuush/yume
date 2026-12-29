@@ -2,7 +2,12 @@ import { getDb } from './client';
 import type { AppDb } from './dbTypes';
 import type { TransactionRow } from './rows';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
-import { assertRestorableEntry, forgetDeletedEntry, keepDeletedEntry } from './recentlyDeleted';
+import {
+  assertRestorableEntry,
+  forgetDeletedEntry,
+  keepDeletedEntry,
+  restoreReferences,
+} from './recentlyDeleted';
 import { transactionLinkOn, type TransactionLink } from './transactions';
 import { rearmAfterDelete, rearmBudgetAlerts, recheckAfterUndo, recheckSpendAlerts } from './spendAlerts';
 import { captureRow, restoreRow, type RowSnapshot } from './undoSnapshot';
@@ -34,6 +39,26 @@ const LINK_REASON: Record<NonNullable<TransactionLink>['kind'], SkipReason> = {
   'refund-received': 'refund',
 };
 
+/** Which of these entries `transactionLinkOn` may have something to say about, asked once for many (a month can be picked). */
+async function possiblyLinked(tx: AppDb, ids: string[]): Promise<Set<string>> {
+  const linked = new Set<string>();
+  const AT_ONCE = 200;
+  for (let i = 0; i < ids.length; i += AT_ONCE) {
+    const some = ids.slice(i, i + AT_ONCE);
+    const these = `IN (${some.map(() => '?').join(', ')})`;
+    const rows = await tx.getAllAsync<{ id: string }>(
+      `SELECT transaction_id AS id FROM loan_payments WHERE transaction_id ${these}
+       UNION SELECT transaction_id FROM person_ledger_entries WHERE transaction_id ${these}
+       UNION SELECT transaction_id FROM refund_receipts WHERE transaction_id ${these}
+       UNION SELECT transaction_id FROM refund_expectations WHERE transaction_id ${these}
+       UNION SELECT id FROM transactions WHERE +loan_id IS NOT NULL AND id ${these}`,
+      [some, some, some, some, some].flat()
+    );
+    for (const row of rows) linked.add(row.id);
+  }
+  return linked;
+}
+
 /** Runs `act` on each entry still there and not tied to something else; it says why it left one alone, or null. */
 async function forEachPlain(
   tx: AppDb,
@@ -41,9 +66,11 @@ async function forEachPlain(
   act: (row: TransactionRow) => Promise<SkipReason | null>
 ): Promise<BulkResult['skipped']> {
   const skipped: BulkResult['skipped'] = {};
-  for (const id of new Set(ids)) {
+  const unique = [...new Set(ids)];
+  const linked = await possiblyLinked(tx, unique);
+  for (const id of unique) {
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
-    const link = row ? await transactionLinkOn(tx, id) : null;
+    const link = row && linked.has(id) ? await transactionLinkOn(tx, id) : null;
     const reason = !row ? 'gone' : link ? LINK_REASON[link.kind] : await act(row);
     if (reason) skipped[reason] = (skipped[reason] ?? 0) + 1;
   }
@@ -169,10 +196,11 @@ export async function undoBulkChange(undo: BulkUndo): Promise<void> {
   const spent: TransactionRow[] = [];
   await db.withTransactionAsync(async (tx) => {
     if (undo.kind === 'delete') {
+      const references = await restoreReferences(tx);
       for (const snapshot of undo.rows) {
         const back = await tx.getFirstAsync('SELECT 1 FROM transactions WHERE id = ?', [snapshot.row.id]);
         if (back) continue; // Restored from Recently deleted already.
-        await assertRestorableEntry(tx, snapshot.row);
+        await assertRestorableEntry(tx, snapshot.row, references);
         await restoreRow(tx, snapshot);
         await forgetDeletedEntry(tx, String(snapshot.row.id));
       }

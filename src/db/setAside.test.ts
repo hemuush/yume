@@ -239,6 +239,21 @@ describe('money still in the account but spoken for', () => {
     expect((await getSetAside(TODAY)).comingMinor).toBe(0);
   });
 
+  it('leaves out a transfer to another everyday account: that money is still there to spend', async () => {
+    const wallet = (await createAccount({ name: 'Wallet', type: 'wallet', openingBalanceMinor: 0 })).id;
+    const before = await getSetAside(TODAY);
+    await createRecurringRule({
+      type: 'transfer',
+      accountId: bank,
+      toAccountId: wallet,
+      amountMinor: 70000,
+      frequency: 'monthly',
+      intervalCount: 1,
+      nextRunDate: '2028-11-20',
+    });
+    expect(await getSetAside(TODAY)).toEqual(before);
+  });
+
   it('leaves out moves between two savings accounts, and goals kept in another currency', async () => {
     const before = await getSetAside(TODAY);
     const pot = (await createAccount({ name: 'Pot 2', type: 'savings', openingBalanceMinor: 0 })).id;

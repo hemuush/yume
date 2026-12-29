@@ -266,13 +266,23 @@ describe('searchTransactions', () => {
       date: '2026-09-13',
       note: 'goa cash',
     });
+    const pay = await createCategory({ name: 'Goa rent', kind: 'income' });
+    await add({ type: 'income', categoryId: pay.id, amountMinor: 3000 });
+    await add({ type: 'income', categoryId: pay.id, accountId: usd.id, amountMinor: 40 });
     expect(await searchTransactions('goa')).toHaveLength(50);
     expect(await getSearchTotals('goa')).toEqual({
-      count: 63,
+      count: 65,
       spentMinor: 55000,
-      receivedMinor: 0,
+      receivedMinor: 3000,
       movedMinor: 9000,
-      leftOut: 1,
+      leftOut: 2,
+    });
+    expect(await getSearchTotals('nothing like it')).toEqual({
+      count: 0,
+      spentMinor: 0,
+      receivedMinor: 0,
+      movedMinor: 0,
+      leftOut: 0,
     });
     expect(await getSearchTotals('')).toMatchObject({ count: 0 });
   });

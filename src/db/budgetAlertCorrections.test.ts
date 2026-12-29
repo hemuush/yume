@@ -15,6 +15,7 @@ import {
   updateTransaction,
 } from '@/db/ledger';
 import { createBudget, listBudgetsForMonth, updateBudget } from '@/db/budgets';
+import { moveEntriesToCategory, undoBulkChange } from '@/db/bulkEntries';
 import {
   createPerson,
   deleteLedgerEntry,
@@ -22,6 +23,7 @@ import {
   recordMoneyGivenToPerson,
   restoreLedgerEntry,
   undoLedgerEntryEdit,
+  undoPersonTransaction,
   updateLedgerEntry,
 } from '@/db/people';
 import { createRecurringRule } from '@/db/recurring';
@@ -30,11 +32,16 @@ import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { restoreDeletedEntry } from '@/db/recentlyDeleted';
 import {
   addBudgetNudgesSent,
+  addSpendSpikeSent,
   getAlertQueue,
   getBudgetNudgesSent,
+  getSpendSpikesSent,
+  removeBudgetNudgesSent,
+  removeSpendSpikesSent,
   resetSettingsCache,
   setAlertQueue,
 } from '@/db/settings';
+import { deleteSplit, restoreSplit, saveSplit } from '@/db/splits';
 import { toLocalIsoDate } from '@/lib/date';
 
 const today = toLocalIsoDate(new Date());
@@ -128,6 +135,100 @@ it('keeps an alert counted when it is only hidden, or the budget went from close
   await spend(300000);
   expect(await resolveQueuedSpendAlerts([near])).toEqual([]);
   expect(await getBudgetNudgesSent()).toHaveLength(2);
+});
+
+it('still knows after a restart which alerts were taken back', async () => {
+  await addBudgetNudgesSent(['b1:2026-11:near', 'b1:2026-11:over', 'b2:2026-11:near']);
+  expect(await removeBudgetNudgesSent(['b1:2026-11:over', 'never:sent'])).toEqual(['b1:2026-11:over']);
+  resetSettingsCache();
+  expect(await getBudgetNudgesSent()).toEqual(['b1:2026-11:near', 'b2:2026-11:near']);
+  const month = today.slice(0, 7);
+  for (const category of ['food', 'shop']) await addSpendSpikeSent(`${category}:${month}`);
+  await removeSpendSpikesSent([`food:${month}`]);
+  expect(await getSpendSpikesSent()).toEqual([`shop:${month}`]);
+  resetSettingsCache();
+  expect(await getSpendSpikesSent()).toEqual([`shop:${month}`]);
+});
+
+describe('a spending jump that was a mistake', () => {
+  const waiting = (scheduledFor?: string) => ({
+    id: 'jump',
+    queuedAt: new Date().toISOString(),
+    title: 'Food is up',
+    body: '',
+    extra: '',
+    route: '/reports' as const,
+    source: { kind: 'spike' as const, categoryId: food, periodMonth: today.slice(0, 7) },
+    ...(scheduledFor && { scheduledFor }),
+  });
+  const key = () => `${food}:${today.slice(0, 7)}`;
+
+  it('can be said again when its alert had not gone out', async () => {
+    await addSpendSpikeSent(key());
+    expect(await resolveQueuedSpendAlerts([waiting()])).toEqual([]);
+    expect(await getSpendSpikesSent()).toEqual([]);
+  });
+
+  it('is not said twice in a month once it was shown', async () => {
+    await addSpendSpikeSent(key());
+    const shownAt = new Date(Date.now() - 1000).toISOString();
+    expect(await resolveQueuedSpendAlerts([waiting(shownAt)])).toEqual([]);
+    expect(await getSpendSpikesSent()).toEqual([key()]);
+  });
+});
+
+it('says it again after a split that went over is lowered, or deleted, and not on undo of the delete', async () => {
+  const save = (splitId: string | null, minor: number) =>
+    saveSplit({
+      splitId,
+      accountId: bank,
+      date: today,
+      parts: [
+        { categoryId: food, amountMinor: minor },
+        { categoryId: snacks, amountMinor: 100 },
+      ],
+    });
+  const splitId = await save(null, 1200000);
+  expect(await getBudgetNudgesSent()).toHaveLength(2);
+  await show();
+  await setAlertQueue([]);
+  await save(splitId, 1000);
+  expect(await getBudgetNudgesSent()).toEqual([]);
+  await save(splitId, 1200000);
+  await show();
+  await setAlertQueue([]);
+  const gone = await deleteSplit(splitId);
+  expect(await getBudgetNudgesSent()).toEqual([]);
+  await restoreSplit(gone);
+  expect(await budgetAlerts()).toEqual([]);
+  expect(await getBudgetNudgesSent()).toHaveLength(2);
+});
+
+it('says it again after entries moved into the category together are moved back', async () => {
+  const other = (await createCategory({ name: 'Other', kind: 'expense' })).id;
+  const [a, b] = [await spend(600000, other), await spend(600000, other)];
+  const { undo } = await moveEntriesToCategory([a.id, b.id], food);
+  expect(await budgetAlerts()).toEqual(['Food is ₹2,000 over budget']);
+  await show();
+  await setAlertQueue([]);
+  await undoBulkChange(undo);
+  expect(await getBudgetNudgesSent()).toEqual([]);
+});
+
+it('says it again after money given to a friend is undone from Activity', async () => {
+  const person = await createPerson({ name: 'Asha' });
+  await recordMoneyGivenToPerson({
+    personId: person.id,
+    accountId: bank,
+    categoryId: food,
+    amountMinor: 1100000,
+    date: today,
+  });
+  await show();
+  await setAlertQueue([]);
+  const [given] = await getPersonLedger(person.id);
+  await undoPersonTransaction(given.transactionId!);
+  expect(await getBudgetNudgesSent()).toEqual([]);
 });
 
 it('says it again after a scheduled payment that was recorded is undone', async () => {

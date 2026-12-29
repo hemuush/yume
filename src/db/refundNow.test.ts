@@ -75,6 +75,12 @@ it('ties money received now to the purchase, and never lets it come to more than
   expect(await getAccountBalance(bank)).toBe(1000000);
 });
 
+it.each([0, -500, 0.5, NaN])('takes no refund of %p', async (amountMinor) => {
+  await expect(receive(amountMinor)).rejects.toThrow();
+  expect(await receipts()).toHaveLength(0);
+  expect(await getExpectedRefund(purchase)).toBeNull();
+});
+
 it('expects nothing more after part of it came back, and still takes the rest later', async () => {
   await receive(20000);
   expect(await getExpectedRefund(purchase)).toMatchObject({ receivedMinor: 20000, remainingMinor: 0 });
@@ -145,7 +151,8 @@ it('refuses only the edits its refund could not survive', async () => {
   await expect(edit({ amountMinor: 19999 })).rejects.toThrow('refund already received');
   await edit({ amountMinor: 20000 });
   await expect(edit({ date: addDaysToIsoDate(today, 1) })).rejects.toThrow('dated after its refund');
-  await expect(edit({ type: 'income', categoryId: null })).rejects.toThrow();
+  await mockDb.runAsync("INSERT INTO categories (id, name, kind) VALUES ('pay', 'Pay', 'income')");
+  await expect(edit({ type: 'income', categoryId: 'pay' })).rejects.toThrow('Undo the refund');
   const usd = await createAccount({
     name: 'USD',
     type: 'bank',
@@ -154,6 +161,33 @@ it('refuses only the edits its refund could not survive', async () => {
   });
   await expect(edit({ accountId: usd.id })).rejects.toThrow('same currency');
   await expect(deleteTransaction(purchase)).rejects.toThrow('linked');
+});
+
+it('refuses a date after the day its refund is expected', async () => {
+  await expectRefund(purchase, 50000, today);
+  await expect(edit({ date: addDaysToIsoDate(today, 1) })).rejects.toThrow('refund is expected');
+  await edit({ date: today });
+});
+
+it('leaves the note of a refund the person typed in themselves', async () => {
+  const own = await createTransaction({
+    type: 'income',
+    isRefund: true,
+    accountId: bank,
+    categoryId: 'food',
+    amountMinor: 50000,
+    date: today,
+    note: 'Shoes',
+  });
+  await receiveRefund(purchase, {
+    accountId: bank,
+    amountMinor: 1,
+    date: today,
+    existingRefundId: own.id,
+    receivedNow: true,
+  });
+  await edit({ note: 'Boots', categoryId: 'clothes' });
+  expect(await receipts()).toEqual([{ category_id: 'clothes', note: 'Shoes', amount_minor: 50000 }]);
 });
 
 it('brings an expected refund down to a lower price', async () => {

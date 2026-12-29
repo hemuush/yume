@@ -197,7 +197,12 @@ function searchFilter(
   }
   for (const word of words) {
     const like = contains(word.text);
-    const text = `t.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR pc.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR ta.name LIKE ? ESCAPE '\\' OR t.id IN (
+    // Names are looked up once each, not compared again on every entry of a long ledger.
+    const text = `t.note LIKE ? ESCAPE '\\' OR t.category_id IN (
+      SELECT named.id FROM categories named LEFT JOIN categories parent ON parent.id = named.parent_id
+      WHERE named.name LIKE ? ESCAPE '\\' OR parent.name LIKE ? ESCAPE '\\')
+      OR t.account_id IN (SELECT id FROM accounts WHERE name LIKE ? ESCAPE '\\')
+      OR t.to_account_id IN (SELECT id FROM accounts WHERE name LIKE ? ESCAPE '\\') OR t.id IN (
       SELECT e.transaction_id FROM person_ledger_entries e JOIN people p ON p.id = e.person_id
       WHERE e.transaction_id IS NOT NULL AND p.name LIKE ? ESCAPE '\\')`;
     if (word.amountMinor) {

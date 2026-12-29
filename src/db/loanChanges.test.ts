@@ -202,6 +202,14 @@ describe('editing a loan to the bank’s figures', () => {
     const figures = { counterparty: 'HDFC', outstandingMinor: loan.outstandingPrincipalMinor };
     const before = await ledger();
     await expect(correctLoan(loan.id, { ...figures, emiMinor: 10_000 })).rejects.toThrow('never pay off');
+    for (const wrong of [0, -100, 0.5, NaN, Number.MAX_SAFE_INTEGER]) {
+      const before = await ledger();
+      await expect(correctLoan(loan.id, { ...figures, emiMinor: wrong })).rejects.toThrow('valid EMI');
+      await expect(
+        correctLoan(loan.id, { ...figures, emiMinor: 1_400_000, outstandingMinor: wrong })
+      ).rejects.toThrow('what is still owed');
+      expect(await ledger()).toBe(before);
+    }
     expect(await ledger()).toBe(before);
     await correctLoan(loan.id, { ...figures, emiMinor: 1_400_000 });
     const edited = await ledger();

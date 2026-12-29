@@ -168,3 +168,23 @@ it('undoes a delete once, and adds nothing when an entry was already restored by
   expect(await ledger()).toBe(before);
   expect(await listDeletedEntries()).toHaveLength(0);
 });
+
+it('still finds what is tied to something else among more entries than one question asks about', async () => {
+  const add = (n: number) =>
+    mockTestDb.runAsync(
+      `INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date) VALUES (?, 'expense', ?, ?, 100, ?)`,
+      [`many${n}`, ids.bank, ids.food, date]
+    );
+  for (let n = 0; n < 450; n++) await add(n);
+  const person = await createPerson({ name: 'Mina' });
+  await mockTestDb.runAsync(
+    'INSERT INTO person_ledger_entries (id, person_id, transaction_id, amount_minor, date) VALUES (?, ?, ?, 100, ?)',
+    ['tied', person.id, 'many449', date]
+  );
+  const many = Array.from({ length: 450 }, (_, n) => `many${n}`);
+  const was = await ledger();
+  const result = await deleteEntries(many);
+  expect(result).toMatchObject({ changed: 449, skipped: { person: 1 } });
+  await undoBulkChange(result.undo);
+  expect(await ledger()).toBe(was);
+});

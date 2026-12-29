@@ -23,8 +23,10 @@ import {
   archiveAccount,
   unarchiveAccount,
   listAccounts,
+  listTransactions,
+  undoTransactionEdit,
 } from '@/db/ledger';
-import { setActualBalance, removeBalanceCorrection } from '@/db/balanceCorrections';
+import { restoreBalanceCorrection, setActualBalance, removeBalanceCorrection } from '@/db/balanceCorrections';
 import { moveEntriesToAccount, undoBulkChange, deleteEntries } from '@/db/bulkEntries';
 import { archiveCategory, unarchiveCategory, updateCategory } from '@/db/categories';
 import {
@@ -52,7 +54,8 @@ import {
 } from '@/db/recurring';
 import { closeExpectedRefund, expectRefund, receiveRefund, undoRefundReceipt } from '@/db/refundTracking';
 import { restoreDeletedEntry } from '@/db/recentlyDeleted';
-import { deleteSplit, restoreSplit, saveSplit } from '@/db/splits';
+import { deleteSplit, restoreSplit, saveSplit, undoSplitEdit } from '@/db/splits';
+import type { RowSnapshot } from '@/db/undoSnapshot';
 import { updateNotificationPrefs } from '@/db/settings';
 import { rebuildNotifications } from './notifications';
 
@@ -147,6 +150,8 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
       note: 'x',
     })
   );
+  const [asSaved] = (await listTransactions()).filter((t) => t.id === old.id);
+  await after('undo edit', () => undoTransactionEdit(old, asSaved));
   await after('refund on card last month', () =>
     createTransaction({
       type: 'income',
@@ -171,8 +176,10 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
       ],
     } as never)
   );
+  let parts: RowSnapshot[] = [];
   await after('edit split', () =>
     saveSplit({
+      onReplaced: (rows: RowSnapshot[]) => (parts = rows),
       splitId: split,
       accountId: card.id,
       date: '2026-09-27',
@@ -182,6 +189,7 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
       ],
     } as never)
   );
+  await after('undo split edit', () => undoSplitEdit(split, parts));
   const splits = await after('delete split', async () => {
     const id = (await mockTestDb.getFirstAsync<{ s: string }>(
       'SELECT split_id AS s FROM transactions WHERE split_id IS NOT NULL'
@@ -191,6 +199,16 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
   await after('restore split', () => restoreSplit(splits));
   const fix = await after('set card balance', () => setActualBalance(card.id, -900000));
   await after('remove correction', () => removeBalanceCorrection(fix.id));
+  // Owing less than the entries say is a payment never recorded, so each of these changes what the bill's reminder asks.
+  const asked = () => [...alarms.values()].join('\n');
+  const owed = asked();
+  const less = await after('set card balance to less owed', () => setActualBalance(card.id, -100000));
+  expect(asked()).not.toBe(owed);
+  const taken = await after('remove that correction', () => removeBalanceCorrection(less.id));
+  expect(asked()).toBe(owed);
+  await after('put that correction back', () => restoreBalanceCorrection(taken));
+  expect(asked()).not.toBe(owed);
+  await after('remove it again', () => removeBalanceCorrection(less.id));
   const friend = await createPerson({ name: 'Ravi' });
   await after('given on card last month', () =>
     recordMoneyGivenToPerson({

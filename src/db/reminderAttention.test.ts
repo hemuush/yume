@@ -166,3 +166,11 @@ it('lists every unanswered run of a "Confirm first" entry, income too, and none 
     (await listReminderAttention('2026-10-01', true, false)).filter((r) => r.id === 'rent').map((r) => r.date)
   ).toEqual(['2026-10-05', '2026-11-05', '2026-12-05']);
 });
+
+it('says nothing of a schedule once its account is archived', async () => {
+  const ids = async () => (await listReminderAttention('2026-10-15', true, false)).map((r) => r.id);
+  expect(await ids()).toContain('rent');
+  await mockDb.runAsync("UPDATE accounts SET archived = 1 WHERE id = 'bank'");
+  expect(await ids()).toEqual([]);
+  await mockDb.runAsync("UPDATE accounts SET archived = 0 WHERE id = 'bank'");
+});

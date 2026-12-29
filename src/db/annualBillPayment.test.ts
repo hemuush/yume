@@ -22,6 +22,7 @@ import {
   unlinkAnnualBill,
 } from '@/db/annualBills';
 import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
+import { settleOccurrenceOn } from '@/db/dueRule';
 import { resetSettingsCache } from '@/db/settings';
 
 let bank: string;
@@ -160,4 +161,17 @@ it('does not take back money put in the goal after the bill was recorded', async
   await contributeToGoal(goalId, 50000);
   await undoOccurrenceChange(undo);
   expect((await goalOf(rule.id))[0]).toBe(50000);
+});
+
+it.each([
+  ['with no end', null, '2027-11-20'],
+  ['that ends years later', '2030-12-31', '2027-11-20'],
+  ['whose last payment it was', '2027-01-01', '2026-11-20'],
+])('settled by an entry typed in by hand, on a bill %s, moves the goal on', async (_what, endDate, next) => {
+  const { rule } = await prepared('confirm');
+  await updateRecurringRule(rule.id, { ...rule, endDate });
+  await mockDb.withTransactionAsync((tx) =>
+    settleOccurrenceOn(tx as never, { ruleId: rule.id, dueDate: '2026-11-20' }, 1200000)
+  );
+  expect(await goalOf(rule.id)).toEqual([0, 1200000, next]);
 });

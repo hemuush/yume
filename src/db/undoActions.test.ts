@@ -25,6 +25,7 @@ import {
   getPersonLedger,
   listPeople,
   recordMoneyReceivedFromPerson,
+  removePerson,
   restoreLedgerEntry,
   undoLedgerEntryEdit,
   undoPersonTransaction,
@@ -35,6 +36,7 @@ import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurr
 import { setDefaultCurrency } from '@/db/settings';
 import { moveEntriesToAccount, undoBulkChange } from '@/db/bulkEntries';
 import { getSplitParts, saveSplit, undoSplitEdit } from '@/db/splits';
+import { expectRefund } from '@/db/refundTracking';
 import type { RowSnapshot } from '@/db/undoSnapshot';
 
 let bank: string;
@@ -151,6 +153,38 @@ describe('an edited entry', () => {
     await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow('deleted since');
   });
 
+  it('is not put back over a split part with a refund, or into a category that is gone', async () => {
+    const old = (await createCategory({ name: 'Old shop', kind: 'expense' })).id;
+    const { id } = await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: old,
+      amountMinor: 300,
+      date: '2026-05-06',
+    });
+    let replaced: RowSnapshot[] = [];
+    const splitId = await saveSplit({
+      replacesEntryId: id,
+      accountId: bank,
+      date: '2026-05-06',
+      parts: [
+        { categoryId: food, amountMinor: 100 },
+        { categoryId: shop, amountMinor: 200 },
+      ],
+      onReplaced: (r) => (replaced = r),
+    });
+    const [part] = await getSplitParts(splitId);
+    await expectRefund(part.id, 100, null);
+    let now = await rows();
+    await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow(/refund/);
+    expect(await rows()).toBe(now);
+    await mockTestDb.runAsync('DELETE FROM refund_expectations');
+    await mockTestDb.runAsync('DELETE FROM categories WHERE id = ?', [old]);
+    now = await rows();
+    await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow('category no longer exists');
+    expect(await rows()).toBe(now);
+  });
+
   it('is not put back over a later change to the split', async () => {
     const save = (splitId: string | null, foodMinor: number, onReplaced?: (r: RowSnapshot[]) => void) =>
       saveSplit({
@@ -182,6 +216,20 @@ describe('an edited entry', () => {
 });
 
 describe('a Friends & family entry', () => {
+  it('brings a removed person back when undoing its edit leaves money owed again', async () => {
+    const person = await createPerson({ name: 'Farah' });
+    await addLedgerEntry({ personId: person.id, amountMinor: 700, date: '2026-04-02' });
+    await addLedgerEntry({ personId: person.id, amountMinor: -500, date: '2026-04-03' });
+    const back = (await getPersonLedger(person.id)).find((e) => e.amountMinor < 0)!;
+    const edit = await updateLedgerEntry(back.id, { amountMinor: 700, date: '2026-04-03', note: '' });
+    await removePerson(person.id);
+    expect((await listPeople()).some((p) => p.id === person.id)).toBe(false);
+    await undoLedgerEntryEdit(edit);
+    expect((await listPeople()).find((p) => p.id === person.id)?.balanceMinor).toBe(200);
+    await mockTestDb.runAsync('DELETE FROM person_ledger_entries WHERE person_id = ?', [person.id]);
+    await mockTestDb.runAsync('DELETE FROM people WHERE id = ?', [person.id]);
+  });
+
   it('changes on both sides together, and back', async () => {
     const person = await createPerson({ name: 'Asha' });
     await recordMoneyReceivedFromPerson({

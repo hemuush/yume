@@ -51,6 +51,7 @@ import {
   listCategories,
   listTransactions,
   searchTransactions,
+  getSearchTotals,
   countTransactions,
 } from '@/db/ledger';
 import { listLoans, getLoanProgress, getNextDueInstallment, listPendingLoanPayments } from '@/db/loans';
@@ -64,6 +65,8 @@ import {
   getRangeComparison,
   getPeriodSummary,
   getCarryInMinor,
+  getOlderMoney,
+  getSetAside,
   getTodaySpend,
   getTodayEverydaySpend,
   getMonthPaceInputs,
@@ -105,6 +108,8 @@ const homePrimaryLoad = () =>
     listTransactions({ fromDate: range.start, toDate: range.end, limit: 5 }),
     getPeriodSummary(range),
     getCarryInMinor(range.start, false),
+    getOlderMoney(range, false),
+    getSetAside(undefined, false),
     getDailyExpenseTotals(
       { start: spendBarsStart(toLocalIsoDate(new Date())), end: toLocalIsoDate(new Date()) },
       false,
@@ -207,7 +212,11 @@ run('load performance', () => {
     await measure('Reports with Trends', reportsTrends);
     await measure('Plan forecast', planForecast);
     await measure('Plan with collections', planCollections);
-    await measure('Search "lunch"', () => searchTransactions('lunch'));
+    await measure('Search "lunch"', () =>
+      Promise.all([searchTransactions('lunch'), getSearchTotals('lunch')])
+    );
+    // Nothing matches, so every entry is looked at.
+    await measure('Search "zzzz"', () => Promise.all([searchTransactions('zzzz'), getSearchTotals('zzzz')]));
     await measure('Needs you alone', () => loadNeedsYou());
     await measure('Tidy up report', () => getTidyUpReport());
     await measure('Budgets', () => listBudgetsForMonth(undefined, false));
