@@ -21,7 +21,9 @@ import {
   createLoan,
   getLoanById,
   getLoanSchedule,
+  payDueInstallments,
   payInstallment,
+  undoInstallmentPayments,
 } from '@/db/loans';
 import { setDefaultCurrency } from '@/db/settings';
 
@@ -121,4 +123,37 @@ describe('a rate change’s date', () => {
       expect((await getLoanById(loan.id))?.outstandingPrincipalMinor).toBe(60000000);
     }
   );
+});
+
+describe('the way on from the block', () => {
+  it('records all of them in one go, then takes the prepayment', async () => {
+    const loan = await makeLoan();
+    const before = await amounts(loan.id);
+    const ids = await payDueInstallments(loan.id, { accountId, categoryId, today: '2026-04-05' });
+    expect(ids).toHaveLength(3);
+    await prepay(loan.id, '2026-04-20');
+    expect((await amounts(loan.id)).slice(0, 3)).toEqual(before.slice(0, 3));
+  });
+
+  it('leaves the EMIs after a new rate’s date for that rate', async () => {
+    const loan = await makeLoan();
+    // Today is well past May: only the two before 10 March are recorded at the old rate.
+    await payDueInstallments(loan.id, { accountId, categoryId, today: '2026-03-05' });
+    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-03-10' });
+    const s = await getLoanSchedule(loan.id);
+    expect(s.map((p) => p.status).slice(0, 3)).toEqual(['paid', 'paid', 'pending']);
+    expect(s[2].interestComponentMinor).toBe(Math.round((s[1].outstandingAfterMinor * 0.11) / 1200) * 100);
+  });
+
+  it('blocks again when a recorded EMI is undone', async () => {
+    const loan = await makeLoan();
+    const ids = await payDueInstallments(loan.id, { accountId, categoryId, today: '2026-04-05' });
+    await undoInstallmentPayments(ids.slice(-1));
+    await expect(
+      applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-04-06' })
+    ).rejects.toThrow('Record the EMI due');
+    // Dated on the EMI's own day, the new rate starts with it and nothing blocks.
+    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-04-05' });
+    expect((await getLoanById(loan.id))?.interestRateAnnualBp).toBe(1100);
+  });
 });

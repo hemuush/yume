@@ -4,7 +4,14 @@ jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: jest.fn(async () => true) }));
 import { CREATE_TABLES_SQL } from './schema';
 import { createAccount, getAccountBalance } from './accounts';
-import { createTransaction, deleteTransaction, getTransactionLink, updateTransaction } from './transactions';
+import {
+  createTransaction,
+  deleteTransaction,
+  getTransactionLink,
+  undoTransactionEdit,
+  updateTransaction,
+} from './transactions';
+import { getTransactionById } from './transactionQueries';
 import {
   closeExpectedRefund,
   expectRefund,
@@ -168,4 +175,71 @@ it('comes back whole from a backup, and from one made before refunds were record
   await undoRefundReceipt((await getExpectedRefund(purchase))!.receipts[0].id);
   // As before: what was expected is waited for again.
   expect(await getExpectedRefund(purchase)).toMatchObject({ expectedMinor: 20000, remainingMinor: 20000 });
+});
+
+describe('undoing an edit of a purchase with a refund', () => {
+  const now = async () => (await getTransactionById(purchase))!;
+
+  it('expects again what a lower price had brought down', async () => {
+    await expectRefund(purchase, 50000, null);
+    const before = await now();
+    const saved = await edit({ amountMinor: 40000 });
+    await undoTransactionEdit(before, saved);
+    expect((await now()).amountMinor).toBe(50000);
+    expect(await getExpectedRefund(purchase)).toMatchObject({ expectedMinor: 50000, remainingMinor: 50000 });
+  });
+
+  it('goes back through two edits, one at a time', async () => {
+    await expectRefund(purchase, 45000, null);
+    const [first, a] = [await now(), await edit({ amountMinor: 40000 })];
+    const [second, b] = [await now(), await edit({ amountMinor: 30000 })];
+    await undoTransactionEdit(second, b);
+    expect((await getExpectedRefund(purchase))!.expectedMinor).toBe(40000);
+    await undoTransactionEdit(first, a);
+    expect((await getExpectedRefund(purchase))!.expectedMinor).toBe(45000);
+  });
+
+  it('keeps what was planned, for a receipt undone later', async () => {
+    await expectRefund(purchase, 30000, null);
+    await receiveRefund(purchase, { accountId: bank, amountMinor: 10000, date: today });
+    await receive(25000); // 5,000 more than expected
+    const before = await now();
+    const row = () => mockDb.getFirstAsync('SELECT * FROM refund_expectations');
+    const was = await row();
+    const saved = await edit({ amountMinor: 35000 });
+    await undoTransactionEdit(before, saved);
+    expect(await row()).toEqual(was);
+  });
+
+  it('leaves an expectation changed since as the person set it, and a stopped one gone', async () => {
+    await expectRefund(purchase, 50000, null);
+    const before = await now();
+    const saved = await edit({ amountMinor: 40000 });
+    await expectRefund(purchase, 10000, null);
+    await undoTransactionEdit(before, saved);
+    expect((await getExpectedRefund(purchase))!.expectedMinor).toBe(10000);
+
+    const again = await edit({ amountMinor: 5000 });
+    await closeExpectedRefund(purchase);
+    await undoTransactionEdit(before, again);
+    expect(await getExpectedRefund(purchase)).toBeNull();
+  });
+
+  it('puts the refund’s category and label back, and refuses a second undo', async () => {
+    await receive(20000);
+    const before = await now();
+    const saved = await edit({ categoryId: 'clothes', note: 'Boots', amountMinor: 30000 });
+    await undoTransactionEdit(before, saved);
+    expect(await receipts()).toEqual([{ category_id: 'food', note: 'Shoes', amount_minor: 20000 }]);
+    await expect(undoTransactionEdit(before, saved)).rejects.toThrow('changed again since');
+  });
+
+  it('refuses to go back below what came in meanwhile', async () => {
+    await edit({ amountMinor: 50000 });
+    const before = await now();
+    const saved = await edit({ amountMinor: 80000 });
+    await receive(70000);
+    await expect(undoTransactionEdit(before, saved)).rejects.toThrow('refund already received');
+    expect((await now()).amountMinor).toBe(80000);
+  });
 });

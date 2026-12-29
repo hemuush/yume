@@ -37,9 +37,11 @@ export function useDayPick({
   const selectionPeriod = `${scope}:${fromDate}:${toDate}`;
   const pickedDay = pick?.period === selectionPeriod ? pick.date : null;
   if (pick && !pickedDay) setPick(null);
-  const lastDay = toDate && toDate < today ? toDate : today;
+  const lastPast = toDate && toDate < today ? toDate : today;
+  // A day still to come can be picked (and stepped to) when it has an entry dated ahead.
+  const lastDay = days.reduce((last, d) => (d.date > last && d.date <= toDate ? d.date : last), lastPast);
   const selectedDay =
-    !searching && fromDate && pickedDay && pickedDay >= fromDate && pickedDay <= lastDay ? pickedDay : null;
+    !searching && fromDate && pickedDay && pickedDay >= fromDate && pickedDay <= toDate ? pickedDay : null;
 
   // One day at a time, inside the period on show.
   const canStepForward = !!selectedDay && selectedDay < lastDay;
@@ -72,12 +74,12 @@ export function useDayPick({
     haptics.tap();
     // A bar counts every entry, but the list may be filtered: only pick a bar whose day is in the list. A week's bar
     // is a day; a month's bar is a week, which lands on its newest day with entries.
-    // An entry can be dated ahead, but a day after today cannot be picked.
+    // An entry can be dated ahead, but a bar holds only what has happened, so it never lands on one.
     const weekEnd = barEnd(key);
-    const last = weekEnd < lastDay ? weekEnd : lastDay;
+    const last = weekEnd < lastPast ? weekEnd : lastPast;
     const hit =
       scope === 'week'
-        ? days.find((group) => group.date === key && key <= lastDay)
+        ? days.find((group) => group.date === key && key <= lastPast)
         : days.find((group) => group.date >= key && group.date <= last);
     if (!hit) return false;
     setPick({ period: selectionPeriod, date: hit.date });

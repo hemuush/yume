@@ -121,6 +121,15 @@ describe('UpdateValueSheet', () => {
     expect(r.root.findAllByType(TextInput)[0].props.value).toBe('44560');
   });
 
+  it('counts what moved after a value typed in earlier the same day', () => {
+    const investment = { ...account.investment!, valuedAt: today };
+    const { r } = render({
+      account: { ...account, investment, currentBalanceMinor: 4_006_000 } as Account,
+    });
+    expect(shown(r)).toContain('Use ₹40,060');
+    expect(shown(r)).toContain('Your last update minus the ₹3,000 you’ve taken out since.');
+  });
+
   it('offers no estimate when more was taken out than the last update said it was worth', () => {
     const { r } = render({ account: { ...account, currentBalanceMinor: -40_000 } as Account });
     expect(shown(r)).not.toContain('Use ');

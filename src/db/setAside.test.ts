@@ -21,6 +21,7 @@ import { prepareAnnualBill } from '@/db/annualBills';
 import { createRecurringRule } from '@/db/recurring';
 import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
 import { runOlderMoney } from '@/db/setAside';
+import { setActualBalance } from '@/db/balanceCorrections';
 import { setDefaultCurrency } from '@/db/settings';
 
 const month = (key: string) => ({ start: `${key}-01`, end: `${key}-${key.endsWith('-11') ? 30 : 31}` });
@@ -115,6 +116,26 @@ describe('opening balances moved into savings', () => {
   });
 });
 
+describe('money found by setting an account’s actual balance', () => {
+  it('is older money too: moving it into savings makes no month short', async () => {
+    await mockTestDb.execAsync('DELETE FROM transactions; DELETE FROM accounts;');
+    const bank = (await createAccount({ name: 'Bank', type: 'bank', openingBalanceMinor: 0 })).id;
+    const fd = (await createAccount({ name: 'FD', type: 'savings', openingBalanceMinor: 0 })).id;
+    await setActualBalance(bank, 10000000, '2029-01-02');
+    await createTransaction({
+      type: 'transfer',
+      accountId: bank,
+      toAccountId: fd,
+      amountMinor: 10000000,
+      date: '2029-01-05',
+    });
+    expect(await leftToSpend('2029-01')).toBe(0);
+    // What was found missing is not there to be moved.
+    await setActualBalance(bank, -3000000, '2029-01-06');
+    expect(await leftToSpend('2029-01')).toBe(-3000000);
+  });
+});
+
 describe('money still in the account but spoken for', () => {
   const TODAY = '2028-11-10';
   let bank: string;
@@ -197,5 +218,44 @@ describe('money still in the account but spoken for', () => {
     expect(await getStillToPayThisMonth(TODAY)).toBe(1200000);
     // In the months before, it is money being kept.
     expect((await getSetAside('2028-10-10')).goalsMinor).toBe(before + 1200000);
+  });
+
+  it('counts a payment into savings still waiting past its date, with the amount set for it alone', async () => {
+    const rule = await createRecurringRule({
+      type: 'transfer',
+      accountId: bank,
+      toAccountId: fund,
+      amountMinor: 1000,
+      intervalCount: 1,
+      frequency: 'monthly',
+      nextRunDate: '2028-11-05',
+      postingMode: 'confirm',
+    });
+    await mockTestDb.runAsync('UPDATE recurring_rules SET next_amount_minor = 700 WHERE id = ?', [rule.id]);
+    expect((await getSetAside(TODAY)).comingMinor).toBe(700);
+    // On the last day of the month, and never once it is paused.
+    expect((await getSetAside('2028-11-30')).comingMinor).toBe(700);
+    await mockTestDb.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);
+    expect((await getSetAside(TODAY)).comingMinor).toBe(0);
+  });
+
+  it('leaves out moves between two savings accounts, and goals kept in another currency', async () => {
+    const before = await getSetAside(TODAY);
+    const pot = (await createAccount({ name: 'Pot 2', type: 'savings', openingBalanceMinor: 0 })).id;
+    await createRecurringRule({
+      type: 'transfer',
+      accountId: pot,
+      toAccountId: fund,
+      amountMinor: 5000,
+      intervalCount: 1,
+      frequency: 'monthly',
+      nextRunDate: '2028-11-20',
+    });
+    const usd = (
+      await createAccount({ name: 'USD', type: 'bank', currency: 'USD', openingBalanceMinor: 900000 })
+    ).id;
+    const id = await goal(usd, 1000).catch(() => null);
+    expect(await getSetAside(TODAY)).toEqual(before);
+    if (id) await mockTestDb.runAsync('DELETE FROM savings_goals WHERE id = ?', [id]);
   });
 });

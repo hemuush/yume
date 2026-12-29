@@ -2,11 +2,12 @@ import { getDb } from './client';
 import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import { PUBLIC_CATEGORY_FAMILY } from './spendSql';
+import { correctionsSql } from './valuationSql';
 import type { DateRange } from '@/types';
 
 /**
- * Money you had before Yume (the opening balances of bank, cash and wallet accounts) is never income, so it is not in
- * a month's "left to spend" either. Moving it into savings must not take from the month then: a month can only put
+ * Money you had before Yume (the opening balances of bank, cash and wallet accounts, put right by "Set actual balance")
+ * is never income, so it is not in a month's "left to spend" either. Moving it into savings must not take from the month then: a month can only put
  * aside what it has, and the rest came out of that older money.
  */
 export interface MonthMoney {
@@ -52,8 +53,8 @@ function readOlderMoney(excludeSensitive: boolean) {
     const db = await getDb();
     const currency = await getDefaultCurrency();
     const opening = await db.getFirstAsync<{ total: number | null }>(
-      `SELECT SUM(opening_balance_minor) AS total FROM accounts
-       WHERE type IN ('bank', 'cash', 'wallet') AND currency = ?`,
+      `SELECT SUM(a.opening_balance_minor + ${correctionsSql('a')}) AS total FROM accounts a
+       WHERE a.type IN ('bank', 'cash', 'wallet') AND a.currency = ?`,
       [currency]
     );
     const olderMinor = Math.max(0, opening?.total ?? 0);

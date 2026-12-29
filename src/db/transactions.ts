@@ -9,7 +9,7 @@ import { Transaction, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
 
 import { settleOccurrenceOn } from './dueRule';
-import { followPurchaseEditOn } from './refundPurchase';
+import { followPurchaseEditOn, restoreExpectedOn, type ExpectedChange } from './refundPurchase';
 import { recordHoldingLeftOn } from './valuations';
 import {
   queueSpendAlerts,
@@ -134,11 +134,15 @@ export async function assertEditableTransactionOn(
   return row;
 }
 
+/** The expected refund an edit brought down with the price, by the saved entry that edit returned, for its Undo. */
+const loweredRefunds = new WeakMap<Transaction, ExpectedChange>();
+
 export async function updateTransaction(id: string, input: UpdateTransactionInput): Promise<Transaction> {
   const db = await getDb();
   let updated: Transaction | null = null;
   let before: TransactionRow | null = null;
   let after: TransactionRow | null = null;
+  let lowered: ExpectedChange | null = null;
   await db.withTransactionAsync(async (tx) => {
     const current = await assertEditableTransactionOn(tx, id, false, true);
     if (
@@ -151,7 +155,7 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
     }
     const isRefund = input.type === 'income' && (input.isRefund ?? !!current.is_refund);
     await assertValidTransactionInput({ ...input, isRefund }, tx);
-    await followPurchaseEditOn(tx, current, { ...input, note: (input.note ?? '').trim() });
+    lowered = await followPurchaseEditOn(tx, current, { ...input, note: (input.note ?? '').trim() });
     // Omitted mode stays as-is; changing type clears fields from the old kind.
     const keepPaymentMode = input.paymentMode === undefined;
     await tx.runAsync(
@@ -176,7 +180,9 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
     after = row;
   });
   await checkAfterEdit(before, after);
-  return found<Transaction>(updated, 'entry');
+  const saved = found<Transaction>(updated, 'entry');
+  if (lowered) loweredRefunds.set(saved, lowered);
+  return saved;
 }
 
 /** Budget and spending-jump checks after an edit that changed what was spent; a new note or account only rebuilds. */
@@ -211,8 +217,10 @@ export async function undoTransactionEdit(before: Transaction, saved: Transactio
       now.paymentMode !== saved.paymentMode
     )
       throw new Error('This entry has changed again since.');
-    // A purchase with a refund: the refund's category and label go back with it.
+    // A purchase with a refund: the refund's category and label go back with it, and what was expected of it.
     await followPurchaseEditOn(tx, current, { ...before, note: before.note ?? '' });
+    const lowered = loweredRefunds.get(saved);
+    if (lowered) await restoreExpectedOn(tx, lowered);
     await tx.runAsync(
       'UPDATE transactions SET type = ?, account_id = ?, to_account_id = ?, category_id = ?, amount_minor = ?, date = ?, note = ?, is_refund = ?, payment_mode = ?, day_rank = ? WHERE id = ?',
       [

@@ -95,7 +95,11 @@ const category = (id: string, name: string, kind: 'expense' | 'income') => ({
   parentId: null,
   archived: false,
 });
-jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
+const mockDue = { current: null as null | object };
+jest.mock('@/db/dueRule', () => ({
+  findDueRule: async () => mockDue.current,
+  unsettleOccurrence: jest.fn(),
+}));
 jest.mock('@/db/ledger', () => ({
   listAccounts: jest.fn(async () => [account('bank', 'Bank'), account('cash', 'Cash', 'cash')]),
   listCategories: jest.fn(async () => [
@@ -106,6 +110,7 @@ jest.mock('@/db/ledger', () => ({
   ]),
   createTransaction: jest.fn(async () => ({})),
   updateTransaction: jest.fn(async () => ({})),
+  undoTransactionEdit: jest.fn(async () => {}),
   deleteTransaction: jest.fn(),
   restoreTransaction: jest.fn(),
   getTransactionById: jest.fn(async () => null),
@@ -1560,4 +1565,70 @@ it('does not navigate back again when a save completes after leaving Add', async
   expect(router.back).not.toHaveBeenCalled();
   expect(changed).toHaveBeenCalledTimes(1);
   changed.mockRestore();
+});
+
+describe('Add screen — an entry that looks like a scheduled payment', () => {
+  afterEach(() => {
+    mockDue.current = null;
+  });
+  const answer = async (tree: ReactTestRenderer, text: string) => {
+    const [title, , buttons] = jest.mocked(showAlert).mock.calls.at(-1)!;
+    expect(title).toBe('Is this your Rent?');
+    await act(async () => buttons!.find((b) => b.text === text)!.onPress!());
+    return tree;
+  };
+
+  it('saves nothing when the question is put away, and can be saved after', async () => {
+    mockDue.current = {
+      ruleId: 'r1',
+      name: 'Rent',
+      dueDate: '2030-01-31',
+      nextDate: '2030-02-28',
+      oneOff: {},
+    };
+    mockParams.current = { type: 'transfer' };
+    const tree = await render();
+    await typeAmount(tree, '500');
+    const saves = jest.mocked(createTransaction).mock.calls.length;
+    await press(tree, 'Save ₹500');
+    await answer(tree, 'Cancel');
+    expect(createTransaction).toHaveBeenCalledTimes(saves);
+    await press(tree, 'Save ₹500');
+    await answer(tree, 'Yes, it is');
+    expect(createTransaction).toHaveBeenCalledTimes(saves + 1);
+    expect(jest.mocked(createTransaction).mock.calls.at(-1)![0]).toMatchObject({
+      settles: { ruleId: 'r1', dueDate: '2030-01-31' },
+    });
+  });
+});
+
+it('puts a schedule changed with an edit back when that edit is undone', async () => {
+  const putBack = jest.fn(async () => {});
+  const ask = jest
+    .spyOn(require('@/features/recurring/askFutureOnes'), 'askFutureOnes')
+    .mockResolvedValue(putBack);
+  try {
+    mockParams.current = { id: 't1' };
+    const rent = {
+      id: 't1',
+      type: 'expense',
+      amountMinor: 45000,
+      accountId: 'bank',
+      toAccountId: null,
+      categoryId: 'food',
+      note: 'Rent',
+      date: '2026-09-20',
+      ruleId: 'r1',
+    };
+    (getTransactionById as jest.Mock).mockResolvedValueOnce(rent);
+    const tree = await render();
+    await clearAmount(tree);
+    await typeAmount(tree, '500');
+    await save(tree, 'Save changes');
+    expect(ask).toHaveBeenCalledWith(rent, expect.objectContaining({ amountMinor: 50000 }));
+    await mockShowUndo.mock.calls.at(-1)![1]();
+    expect(putBack).toHaveBeenCalledTimes(1);
+  } finally {
+    ask.mockRestore();
+  }
 });

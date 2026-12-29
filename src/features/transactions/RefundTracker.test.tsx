@@ -1,6 +1,10 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Transaction, Account } from '@/types';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+let mockHide = false;
+jest.mock('@/theme/PrivacyContext', () => ({
+  usePrivacy: () => ({ hideAmounts: mockHide, toggleHideAmounts: jest.fn() }),
+}));
 const mockRefund = { value: null as any };
 jest.mock('@/db/refundTracking', () => ({
   getExpectedRefund: jest.fn(async () => mockRefund.value),
@@ -18,7 +22,7 @@ jest.mock('@/components/DateField', () => ({
   DateField: (p: object) => require('react').createElement(require('react-native').View, p),
 }));
 import { RefundTracker } from './RefundTracker';
-import { expectRefund, receiveRefund } from '@/db/refundTracking';
+import { expectRefund, getExpectedRefund, receiveRefund } from '@/db/refundTracking';
 const transaction = {
   id: 'purchase',
   type: 'expense',
@@ -325,6 +329,48 @@ it('records money received for a purchase with nothing expected, once', async ()
     expect.objectContaining({ amountMinor: 40000, receivedNow: true })
   );
   // The form closes with the save, so the same refund isn't one tap from being saved again.
+  expect(tree.root.findAllByProps({ testID: 'Refund received' })).toHaveLength(0);
+  await act(async () => tree.unmount());
+});
+
+it('starts blank and names no figure for a hidden purchase', async () => {
+  mockHide = true;
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 40000,
+    receivedMinor: 40000,
+    remainingMinor: 0,
+    dueDate: null,
+    closed: false,
+    receipts: [],
+  };
+  let tree!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      tree = create(
+        <RefundTracker
+          sensitive
+          transaction={transaction}
+          accounts={accounts}
+          onChanged={jest.fn()}
+          request={{ sequence: 1, mode: 'receive' }}
+        />
+      );
+    });
+    expect(tree.root.findByProps({ testID: 'Refund received' }).props.value).toBe('');
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/₹\s?\d/);
+  } finally {
+    mockHide = false;
+    act(() => tree.unmount());
+  }
+});
+
+it('says when it could not be looked up, and records nothing on a guess', async () => {
+  jest.mocked(getExpectedRefund).mockRejectedValueOnce(new Error('database is locked'));
+  const { tree } = await render({ sequence: 1, mode: 'receive' });
+  const said = JSON.stringify(tree.toJSON());
+  expect(said).toContain('database is locked');
+  expect(said).toContain('open it again to retry');
   expect(tree.root.findAllByProps({ testID: 'Refund received' })).toHaveLength(0);
   await act(async () => tree.unmount());
 });

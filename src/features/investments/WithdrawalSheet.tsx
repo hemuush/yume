@@ -96,7 +96,14 @@ export function WithdrawalSheet({
           ? `${account.name} was last worth ${formatMaskableMoney(shown.valueMinor, { currency: account.currency, masked: hideAmounts })}, less than this. Say what is left so its value stays right.`
           : `Is there anything left in ${account.name}?`}
       </Text>
-      <SheetTabs options={CHOICES} value={choice} onChange={setChoice} />
+      <SheetTabs
+        options={CHOICES}
+        value={choice}
+        onChange={(next) => {
+          setChoice(next);
+          setError(null);
+        }}
+      />
       {choice === 'part' && (
         <>
           <AmountField

@@ -11,19 +11,32 @@ export function futureQuestion({ name, change }: Pick<FutureChange, 'name' | 'ch
   return `${name} is still scheduled with the ${old}.`;
 }
 
-/** After an edit of a scheduled entry is saved: offers the same change for the ones to come. Never changes them unasked. */
-export async function askFutureOnes(...edit: Parameters<typeof findFutureChange>): Promise<void> {
+/**
+ * After an edit of a scheduled entry is saved: offers the same change for the ones to come. Never changes them unasked.
+ * Hands back what undoing the edit runs too: the schedule goes back if it was changed here, else nothing happens.
+ */
+export async function askFutureOnes(
+  ...edit: Parameters<typeof findFutureChange>
+): Promise<() => Promise<void>> {
+  let changed: Promise<(() => Promise<void>) | void> | null = null;
+  const putBack = async () => (await changed)?.();
   // The edit is saved either way: not being able to look the schedule up is nothing to report.
   const found = await findFutureChange(...edit).catch(() => null);
-  if (!found) return;
+  if (!found) return putBack;
   showAlert('Change future ones too?', futureQuestion(found), [
     { text: 'Just this one', style: 'cancel' },
     {
       text: 'Change them',
-      onPress: () =>
-        void changeFutureOnes(found).then(emitTransactionsChanged, (e) =>
-          showAlert('Couldn’t change the schedule', errorMessage(e))
-        ),
+      onPress: () => {
+        changed = changeFutureOnes(found).then(
+          (undo) => {
+            emitTransactionsChanged();
+            return undo;
+          },
+          (e) => showAlert('Couldn’t change the schedule', errorMessage(e))
+        );
+      },
     },
   ]);
+  return putBack;
 }

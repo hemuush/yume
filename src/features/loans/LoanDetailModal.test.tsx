@@ -22,12 +22,15 @@ jest.mock('@/db/loans', () => ({
   getLastLoanChange: async () => null,
   deleteLoan: jest.fn(),
   restoreLoan: jest.fn(),
+  payDueInstallments: jest.fn(async () => ['i1', 'i2']),
+  undoInstallmentPayments: jest.fn(async () => {}),
 }));
 jest.mock('@/db/ledger', () => ({
   listAccounts: (...a: unknown[]) => mockListAccounts(...a),
   listCategories: (...a: unknown[]) => mockListCategories(...a),
 }));
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
+const mockShowUndo = jest.fn();
+jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: jest.fn(), confirm: jest.fn() } }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
@@ -78,7 +81,9 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PayInstallmentSheet } from './PayInstallmentSheet';
 import { AccountModal } from './AccountModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
-import { deleteLoan } from '@/db/loans';
+import { deleteLoan, payDueInstallments, undoInstallmentPayments } from '@/db/loans';
+import { PrepayModal } from './PrepayModal';
+import { RateChangeModal } from './RateChangeModal';
 import { showAlert } from '@/components/AppDialog';
 import { theme } from '@/constants/theme';
 import { LoanDetailModal } from './LoanDetailModal';
@@ -486,4 +491,90 @@ it('opens the payment when it is asked for after the loan is already open, and o
   expect(tree.root.findByType(PayInstallmentSheet).props.installment.id).toBe('i1');
   await act(async () => tree.root.findByType(PayInstallmentSheet).props.onClose());
   expect(tree.root.findAllByType(PayInstallmentSheet)).toHaveLength(0);
+});
+
+describe('past EMIs that were never recorded', () => {
+  const PAST = ['2026-01-05', '2026-02-05', '2026-03-05'];
+  type Button = { text: string; onPress: () => void };
+  const lastAlert = () => (showAlert as jest.Mock).mock.calls.at(-1)! as [string, string, Button[]];
+  const press = (text: string) =>
+    act(async () =>
+      lastAlert()[2]
+        .find((b) => b.text === text)!
+        .onPress()
+    );
+  async function open(action: 'prepay' | 'rate', loan: Loan, past = PAST) {
+    setup([
+      ...past.map((date, i) => installment(i + 1, date)),
+      installment(past.length + 1, addDaysToIsoDate(todayIso, 10)),
+    ]);
+    mockGetLoanById.mockImplementation(async () => loan);
+    const tree = await render(loan);
+    await act(async () => tree.root.findByProps({ testID: 'loan-footer' }).props.onMore());
+    const { items } = tree.root.findByProps({ testID: 'loan-actions' }).props;
+    await act(async () => items.find((i: { key: string }) => i.key === action).onPress());
+    return tree;
+  }
+
+  it('can all be marked paid on the way to a prepayment, then undone together', async () => {
+    const tree = await open('prepay', makeLoan('l1', 'Test Lender'));
+    expect(lastAlert()[0]).toBe('Record past EMIs first');
+    expect(tree.root.findAllByType(PrepayModal)).toHaveLength(0);
+    await press('Mark all 3 paid');
+    expect(lastAlert()[0]).toBe('Mark 3 EMIs paid?');
+    expect(lastAlert()[1]).toContain(formatMoney(300_000));
+    await press('Mark all paid');
+    expect(payDueInstallments).toHaveBeenCalledWith('l1', {
+      accountId: 'a1',
+      categoryId: 'c1',
+      today: '2026-03-05',
+    });
+    await mockShowUndo.mock.calls.at(-1)![1]();
+    expect(undoInstallmentPayments).toHaveBeenCalledWith(['i1', 'i2']);
+  });
+
+  it('opens the one EMI when only one is missing, and the prepayment when none is', async () => {
+    const one = await open('prepay', makeLoan('l1', 'Test Lender'), PAST.slice(0, 1));
+    await press('Record EMI');
+    expect(one.root.findAllByType(PayInstallmentSheet)).toHaveLength(1);
+    const none = await open('prepay', makeLoan('l1', 'Test Lender'), []);
+    expect(none.root.findAllByType(PrepayModal)).toHaveLength(1);
+  });
+
+  it('says why they could not be recorded and leaves the loan open', async () => {
+    jest.mocked(payDueInstallments).mockRejectedValueOnce(new Error('database is locked'));
+    const tree = await open('prepay', makeLoan('l1', 'Test Borrower', { direction: 'lent' }));
+    await press('Record all 3');
+    expect(lastAlert()[0]).toBe('Record 3 EMIs received?');
+    await press('Record all');
+    expect(lastAlert()).toEqual(['Couldn’t record them', 'database is locked']);
+    expect(tree.root.findByType(LoanDetailModal).props.onClose).not.toHaveBeenCalled();
+  });
+
+  it('records only the ones before a new rate’s date', async () => {
+    const tree = await open('rate', makeLoan('l1', 'Test Lender', { rateType: 'floating' }));
+    const modal = tree.root.findByType(RateChangeModal).props;
+    expect(modal.onAddAccount).toBeUndefined();
+    await act(async () => modal.onRecordAll(modal.unpaid.slice(0, 2)));
+    await press('Mark all paid');
+    expect(payDueInstallments).toHaveBeenLastCalledWith(
+      'l1',
+      expect.objectContaining({ today: '2026-02-05' })
+    );
+  });
+
+  it('asks for an account first when a new rate finds none', async () => {
+    const loan = makeLoan('l1', 'Test Lender', { rateType: 'floating' });
+    setup([installment(1, PAST[0])], { accounts: [] });
+    mockGetLoanById.mockImplementation(async () => loan);
+    const tree = await render(loan);
+    await act(async () => tree.root.findByProps({ testID: 'loan-footer' }).props.onMore());
+    const { items } = tree.root.findByProps({ testID: 'loan-actions' }).props;
+    await act(async () => items.find((i: { key: string }) => i.key === 'rate').onPress());
+    const modal = tree.root.findByType(RateChangeModal).props;
+    expect(modal.onRecordAll).toBeUndefined();
+    await act(async () => modal.onAddAccount());
+    expect(tree.root.findAllByType(AddAccountModal)).toHaveLength(1);
+    expect(tree.root.findAllByType(RateChangeModal)).toHaveLength(0);
+  });
 });

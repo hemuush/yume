@@ -76,6 +76,7 @@ export function RepeatEntrySheet({
         note: entry.note,
       };
       const due = await askIfScheduled(input);
+      if (due === 'cancelled') return;
       const tx = await createTransaction({ ...input, ...(due ? { settles: due } : {}) });
       haptics.confirm();
       emitTransactionsChanged();

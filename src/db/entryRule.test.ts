@@ -11,10 +11,11 @@ import {
   deleteRecurringRule,
   listRecurringRules,
   runDueRecurringRules,
+  updateRecurringRule,
 } from './recurring';
 import { updateTransaction } from './transactions';
 import { getTransactionById } from './transactionQueries';
-import { changeFutureOnes, findFutureChange, getEntryRule } from './entryRule';
+import { changeFutureOnes, findFutureChange, findSameSchedule, getEntryRule } from './entryRule';
 import { askFutureOnes, futureQuestion } from '@/features/recurring/askFutureOnes';
 import { addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
 import type { Transaction } from '@/types';
@@ -114,4 +115,67 @@ it('says which of the two is old, without a figure', () => {
   expect(futureQuestion({ name: 'Rent', change: { accountId: 'x', amountMinor: 5 } })).toContain(
     'old amount and account'
   );
+});
+
+describe('undoing the edit after the future ones were changed too', () => {
+  const edit = async (press: number) => {
+    const [entry] = await posted();
+    const putBack = await askFutureOnes(entry, { ...entry, amountMinor: 64900, accountId: card });
+    mockAlert.mock.calls[0][2][press].onPress?.();
+    return putBack;
+  };
+
+  it('puts the schedule back, once', async () => {
+    const before = await rule().catch(() => null);
+    const putBack = await edit(1);
+    // Pressed at once: it waits for the change to be written first.
+    await putBack();
+    expect(await rule()).toMatchObject({ amountMinor: 49900, accountId: bank });
+    expect((await rule()).frequency).toBe(before!.frequency);
+    await putBack();
+    expect((await rule()).amountMinor).toBe(49900);
+  });
+
+  it('leaves alone what was changed again since, and a schedule never changed', async () => {
+    const putBack = await edit(1);
+    await new Promise((r) => setTimeout(r, 50));
+    await updateRecurringRule(ruleId, { ...(await rule()), amountMinor: 70000 });
+    await putBack();
+    expect(await rule()).toMatchObject({ amountMinor: 70000, accountId: bank });
+    mockAlert.mockClear();
+    const [entry] = await posted();
+    await (
+      await askFutureOnes(entry, { ...entry, amountMinor: 64900 })
+    )();
+    expect((await rule()).amountMinor).toBe(70000);
+  });
+
+  it('says nothing when the schedule was deleted meanwhile', async () => {
+    const putBack = await edit(1);
+    await new Promise((r) => setTimeout(r, 50));
+    await deleteRecurringRule(ruleId);
+    await expect(putBack()).resolves.toBeUndefined();
+  });
+
+  it('reports a change that could not be saved, and has nothing to put back', async () => {
+    const [entry] = await posted();
+    const putBack = await askFutureOnes(entry, { ...entry, amountMinor: 64900 });
+    await deleteRecurringRule(ruleId);
+    mockAlert.mock.calls[0][2][1].onPress();
+    await putBack();
+    expect(mockAlert.mock.calls.at(-1)![0]).toBe('Couldn’t change the schedule');
+  });
+});
+
+it('finds a running schedule just like an entry, so a second one is not made', async () => {
+  const hand = { type: 'expense', accountId: bank, categoryId: 'subs', amountMinor: 49900 } as Transaction;
+  expect((await findSameSchedule({ ...hand, note: ' films' }))?.rule.id).toBe(ruleId);
+  for (const other of [
+    { note: 'Books' },
+    { note: 'Films', amountMinor: 1 },
+    { note: 'Films', accountId: card },
+  ])
+    expect(await findSameSchedule({ ...hand, ...other })).toBeNull();
+  await mockDb.runAsync('UPDATE recurring_rules SET active = 0');
+  expect(await findSameSchedule({ ...hand, note: 'Films' })).toBeNull();
 });

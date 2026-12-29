@@ -33,9 +33,9 @@ export async function followPurchaseEditOn(
     date: string;
     note: string;
   }
-): Promise<void> {
+): Promise<ExpectedChange | null> {
   const refund = await refundOf(db, before.id);
-  if (!refund) return;
+  if (!refund) return null;
   if (after.type !== 'expense')
     throw new Error('This purchase has a refund. Undo the refund before making it something else.');
   const account = await db.getFirstAsync<{ currency: string }>('SELECT currency FROM accounts WHERE id = ?', [
@@ -49,6 +49,7 @@ export async function followPurchaseEditOn(
     throw new Error('The purchase can’t be dated after its refund.');
   if (refund.due_date && refund.due_date < after.date)
     throw new Error('The purchase can’t be dated after the day its refund is expected.');
+  const was = await expectedOn(db, refund.id);
   await db.runAsync(
     `UPDATE refund_expectations SET expected_amount_minor = MIN(expected_amount_minor, ?),
        planned_minor = MIN(planned_minor, ?) WHERE id = ?`,
@@ -63,5 +64,34 @@ export async function followPurchaseEditOn(
     `UPDATE transactions SET note = ? WHERE note = ? AND id IN (
        SELECT transaction_id FROM refund_receipts WHERE expectation_id = ? AND created_transaction = 1)`,
     [after.note, before.note, refund.id]
+  );
+  const now = await expectedOn(db, refund.id);
+  return was && now && was.expected !== now.expected ? { id: refund.id, was, now } : null;
+}
+
+interface Expected {
+  expected: number;
+  planned: number | null;
+}
+/** An expected refund that came down with the purchase's price, for that edit's Undo. */
+export interface ExpectedChange {
+  id: string;
+  was: Expected;
+  now: Expected;
+}
+
+function expectedOn(db: AppDb, id: string): Promise<Expected | null> {
+  return db.getFirstAsync<Expected>(
+    'SELECT expected_amount_minor AS expected, planned_minor AS planned FROM refund_expectations WHERE id = ?',
+    [id]
+  );
+}
+
+/** Expects again what was expected before that edit, unless the expectation has been changed since. */
+export async function restoreExpectedOn(db: AppDb, { id, was, now }: ExpectedChange): Promise<void> {
+  await db.runAsync(
+    `UPDATE refund_expectations SET expected_amount_minor = ?, planned_minor = ?
+     WHERE id = ? AND expected_amount_minor = ? AND planned_minor IS ?`,
+    [was.expected, was.planned, id, now.expected, now.planned]
   );
 }

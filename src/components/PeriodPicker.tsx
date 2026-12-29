@@ -30,6 +30,8 @@ const iso = (year: number, month: number, day = 1) =>
 const AMOUNT_FONT_SCALE = 1.5;
 /** How much of the year before the chosen one stays in view, so the row still reads as scrollable. */
 const YEAR_PEEK = 40;
+/** Years to come that get a chip each, when an entry is dated ahead. */
+const YEARS_AHEAD = 5;
 const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
 
 /**
@@ -109,7 +111,14 @@ export function PeriodPicker({
   const last = lastDay && lastDay > todayIso ? lastDay : todayIso;
   const lastYear = Number(last.slice(0, 4));
   const years: number[] = [];
-  for (let y = Math.min(firstYear, selected.year, thisYear); y <= lastYear; y++) years.push(y);
+  for (
+    let y = Math.min(firstYear, selected.year, thisYear);
+    y <= Math.min(lastYear, thisYear + YEARS_AHEAD);
+    y++
+  )
+    years.push(y);
+  // An entry dated far off (usually a typo) keeps its own year, without a chip for every year on the way.
+  for (const y of [selected.year, lastYear].sort((a, b) => a - b)) if (!years.includes(y)) years.push(y);
 
   const yearTotal = (y: number) => {
     let t = 0;

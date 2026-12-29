@@ -88,6 +88,25 @@ describe('ActivityCalendar', () => {
     act(() => r.unmount());
   });
 
+  it('lets a day to come be picked when an entry is dated ahead on it, and says it is coming', () => {
+    const onSelect = jest.fn();
+    const daily = new Map([
+      ['2026-12-03', 1000],
+      ['2026-12-20', 900000],
+    ]);
+    const r = render({ daily, onSelect });
+    const coming = days(r)[19];
+    expect(coming.props.accessibilityLabel).toBe('Sunday 20 December, coming, ₹9,000');
+    expect(coming.props.accessibilityState).toEqual({ selected: false, disabled: false });
+    act(() => coming.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith('2026-12-20');
+    act(() => r.unmount());
+    const hidden = render({ daily, hideAmounts: true, selected: '2026-12-20' });
+    expect(days(hidden)[19].props.accessibilityLabel).toBe('Sunday 20 December, coming');
+    expect(days(hidden)[19].props.accessibilityState.selected).toBe(true);
+    act(() => hidden.unmount());
+  });
+
   it('leaves amounts out of every label when they are hidden', () => {
     const r = render({ hideAmounts: true });
     expect(days(r).every((d) => !/₹/.test(d.props.accessibilityLabel))).toBe(true);

@@ -142,3 +142,59 @@ describe('an entry that is a scheduled payment', () => {
     expect(await listTransactions({})).toHaveLength(1);
   });
 });
+
+describe('a payment that is not quite like its schedule', () => {
+  it('finds one whose price has changed by its own note', async () => {
+    const r = await rule();
+    const dearer = { ...entry, amountMinor: 79900 };
+    expect((await findDueRule({ ...dearer, note: ' netflix ' }))?.ruleId).toBe(r.id);
+    expect(await findDueRule({ ...dearer, note: 'Prime' })).toBeNull();
+    expect(await findDueRule({ ...dearer, note: '' })).toBeNull();
+    // With both on offer, the one with the same amount is asked about.
+    const same = await rule({ note: 'Prime', amountMinor: 79900 });
+    expect((await findDueRule({ ...dearer, note: 'Netflix' }))?.ruleId).toBe(same.id);
+  });
+
+  it('finds a yearly bill paid weeks ahead, but not a monthly one', async () => {
+    const yearly = await rule({ frequency: 'yearly', nextRunDate: '2027-02-20' });
+    expect(await findDueRule(entry)).toMatchObject({ ruleId: yearly.id, nextDate: '2028-02-20' });
+    expect(await findDueRule({ ...entry, date: '2027-01-10' })).toBeNull();
+    await mockTestDb.execAsync('DELETE FROM recurring_rules');
+    await rule({ nextRunDate: '2027-02-10' });
+    expect(await findDueRule(entry)).toBeNull();
+  });
+
+  it('never takes a figure in another currency for the same amount', async () => {
+    await rule();
+    const usd = (await createAccount({ name: 'Dollars', type: 'bank', currency: 'USD' })).id;
+    expect(await findDueRule({ ...entry, accountId: usd })).toBeNull();
+  });
+
+  it('offers the next schedule alike once one is spoken for', async () => {
+    const a = await rule({ note: 'Gym A' });
+    const b = await rule({ note: 'Gym B' });
+    const first = (await findDueRule(entry))!;
+    const second = (await findDueRule(entry, new Set([first.ruleId])))!;
+    expect(new Set([first.ruleId, second.ruleId])).toEqual(new Set([a.id, b.id]));
+    expect(await findDueRule(entry, new Set([a.id, b.id]))).toBeNull();
+  });
+
+  it('says the schedule ends, and names the year of a date in another one', async () => {
+    await rule({ endDate: '2027-02-10' });
+    const q = scheduledQuestion((await findDueRule(entry))!);
+    expect(q.message).toContain('Say yes and the schedule ends here');
+    expect(q.message).toContain(String(2027));
+  });
+
+  it('leaves the schedule alone when an undo comes after it moved on again', async () => {
+    const r = await rule();
+    const due = (await findDueRule(entry))!;
+    await createTransaction({ ...entry, settles: due });
+    await changeNextOccurrence(r.id, '2027-02-28', { kind: 'skip' });
+    await unsettleOccurrence(due);
+    expect(await next()).toEqual([['2027-03-31', true]]);
+    // Nor twice, nor for a schedule deleted since.
+    await mockTestDb.execAsync('DELETE FROM recurring_rules');
+    await expect(unsettleOccurrence(due)).resolves.toBeUndefined();
+  });
+});

@@ -674,7 +674,7 @@ export function useChatAdd() {
     if (!answered || !mounted.current) return;
     // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
     const asked = await askWhichAreScheduled(answered);
-    if (!mounted.current) return;
+    if (!asked || !mounted.current) return;
     setSaving(true);
     try {
       const id = await persistStaged(asked[0], categories);

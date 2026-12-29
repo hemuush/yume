@@ -55,6 +55,7 @@ import {
   isUnpaidInstallment,
   nextUnpaidInstallment,
   pastDueBefore,
+  recordAllTitle,
   recordFirstMessage,
 } from './installmentStatus';
 import { loanPayoff, payoffMonth } from '@/lib/loanPayoff';
@@ -225,7 +226,12 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
         if (!missing.length) return setPrepayVisible(true);
         showAlert('Record past EMIs first', recordFirstMessage(missing, 'A prepayment'), [
           { text: 'Not now', style: 'cancel' },
-          { text: 'Record EMI', onPress: openPay },
+          missing.length > 1
+            ? {
+                text: recordAllTitle(missing.length, liveLoan.direction === 'lent'),
+                onPress: () => confirmPayDue(missing),
+              }
+            : { text: 'Record EMI', onPress: openPay },
         ]);
       },
     });
@@ -308,14 +314,14 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
 
   const dueInstallments = schedule.filter((p) => isUnpaidInstallment(p) && p.dueDate <= todayIso);
   /** Catches up on EMIs that left the account while nobody was recording them, each on its own due date. */
-  const confirmPayDue = () => {
+  const confirmPayDue = (due: LoanPayment[]) => {
     if (!defaultAccount || !emiCategory) return;
     const lent = liveLoan.direction === 'lent';
-    const total = dueInstallments.reduce((sum, p) => sum + p.emiAmountMinor, 0);
-    const n = dueInstallments.length;
+    const total = due.reduce((sum, p) => sum + p.emiAmountMinor, 0);
+    const n = due.length;
     showAlert(
       lent ? `Record ${n} EMIs received?` : `Mark ${n} EMIs paid?`,
-      `${formatMoney(total)} in all ${lent ? 'into' : 'from'} ${defaultAccount.name}, each on its due date, ${dayMonthYear(dueInstallments[0].dueDate)} to ${dayMonthYear(dueInstallments[n - 1].dueDate)}.`,
+      `${formatMoney(total)} in all ${lent ? 'into' : 'from'} ${defaultAccount.name}, each on its due date, ${dayMonthYear(due[0].dueDate)} to ${dayMonthYear(due[n - 1].dueDate)}.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -328,6 +334,8 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                 ids = await payDueInstallments(liveLoan.id, {
                   accountId: defaultAccount.id,
                   categoryId: emiCategory.id,
+                  // Up to the last of these, so one after a new rate's date is left for the new rate.
+                  today: due[n - 1].dueDate,
                 });
               } catch (e) {
                 showAlert('Couldn’t record them', errorMessage(e));
@@ -501,7 +509,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                     ? `Record all ${dueInstallments.length} due EMIs, on their due dates`
                     : `Mark all ${dueInstallments.length} due EMIs paid, on their due dates`
                 }
-                onPress={confirmPayDue}
+                onPress={() => confirmPayDue(dueInstallments)}
               />
             )}
             {tab === 'overview' ? (
@@ -574,14 +582,20 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
           loan={liveLoan}
           remainingMonths={pendingInstallments.length}
           unpaid={pendingInstallments}
-          onRecordEmi={
-            defaultAccount && emiCategory
-              ? () => {
+          {...(!defaultAccount
+            ? {
+                onAddAccount: () => {
+                  setRateChangeVisible(false);
+                  setAddAccountVisible(true);
+                },
+              }
+            : emiCategory && {
+                onRecordEmi: () => {
                   setRateChangeVisible(false);
                   openPay();
-                }
-              : undefined
-          }
+                },
+                onRecordAll: confirmPayDue,
+              })}
           onClose={() => setRateChangeVisible(false)}
           onDone={async () => {
             setRateChangeVisible(false);
