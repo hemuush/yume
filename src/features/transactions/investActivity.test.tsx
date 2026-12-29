@@ -221,3 +221,35 @@ describe('a value update line', () => {
     expect(quiet.root.findAll((n) => n.props.accessibilityRole === 'button')).toHaveLength(0);
   });
 });
+
+it('while selecting, draws a day again only for a tick on that day', () => {
+  const onPressTx = jest.fn();
+  const drawn = jest.fn((id: string) => names[id] ?? id);
+  const day = { items: [expense, plain], onPressTx, accountName: drawn, stacks: createStackStore() };
+  const accountCurrency = () => 'INR';
+  const at = (ticked: Set<string>) => (
+    <TimelineDay
+      date={DATE}
+      label="Mon"
+      dateLabel="5 Oct"
+      categories={categories}
+      categoryName={names.toString}
+      accountCurrency={accountCurrency}
+      {...day}
+      ticked={ticked}
+    />
+  );
+  const boxes = (tree: ReactTestRenderer) =>
+    tree.root
+      .findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'checkbox')
+      .map((n) => n.props.accessibilityState.checked);
+  let tree!: ReactTestRenderer;
+  act(() => void (tree = create(at(new Set()))));
+  expect(boxes(tree)).toEqual([false, false]);
+  drawn.mockClear();
+  act(() => tree.update(at(new Set(['on another day']))));
+  expect(drawn).not.toHaveBeenCalled();
+  act(() => tree.update(at(new Set(['on another day', plain.id]))));
+  expect(drawn).toHaveBeenCalled();
+  expect(boxes(tree).filter(Boolean)).toHaveLength(1);
+});

@@ -494,6 +494,15 @@ export const TimelineDay = memo(TimelineDayView, (prev, next) => {
     ) {
       continue;
     }
+    // A tick on another day changes nothing here.
+    if (
+      key === 'ticked' &&
+      prev.ticked &&
+      next.ticked &&
+      next.items.every((tx) => prev.ticked!.has(tx.id) === next.ticked!.has(tx.id))
+    ) {
+      continue;
+    }
     return false;
   }
   return Object.keys(prev).length === Object.keys(next).length;
