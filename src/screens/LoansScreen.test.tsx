@@ -167,7 +167,8 @@ afterEach(() => {
 it('lists each loan once in one list, with a strip in the hero that pays the late EMI', async () => {
   const tree = await openLoans();
   expect(texts(tree)).toContain('Your loans');
-  expect(texts(tree).some((t) => t.startsWith('Overdue'))).toBe(true);
+  // "Overdue by N days" for one late EMI, "N EMIs overdue" for more.
+  expect(texts(tree).some((t) => /overdue/i.test(t))).toBe(true);
   expect(new Set(mockDrawn.cards)).toEqual(new Set(await loanIds()));
   expect(cards(tree)).toHaveLength(2);
   const [strip] = tree.root.findAll(
