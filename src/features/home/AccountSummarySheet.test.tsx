@@ -437,6 +437,13 @@ describe('AccountSummarySheet — credit card bill', () => {
     ).toBe(false);
   });
 
+  it('says there is nothing to pay when the statement had nothing on it', async () => {
+    mockCycle.mockResolvedValue(cycle({ statementMinor: 0, paidSinceMinor: 0, leftToPayMinor: 0 }));
+    const tree = await render({ account: card, accounts: [card] });
+    expect(texts(tree)).toContain('Nothing to pay');
+    expect(texts(tree)).not.toContain('Paid in full');
+  });
+
   it('says a bill is late once it is past due', async () => {
     mockCycle.mockResolvedValue(cycle({ daysUntilDue: -3 }));
     const tree = await render({ account: card, accounts: [card] });

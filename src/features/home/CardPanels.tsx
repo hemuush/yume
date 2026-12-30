@@ -132,7 +132,10 @@ export function CardBill({
               divider
               label={
                 cycle.leftToPayMinor === 0
-                  ? 'Paid in full'
+                  ? // A statement with nothing on it was never paid, there was just nothing to pay.
+                    cycle.statementMinor === 0
+                    ? 'Nothing to pay'
+                    : 'Paid in full'
                   : cycle.daysUntilDue < 0
                     ? `Left to pay · was due ${dayMonth(cycle.dueDate)}`
                     : `Left to pay by ${dayMonth(cycle.dueDate)}`
