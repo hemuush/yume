@@ -12,9 +12,13 @@ import {
   getMonthPaceInputs,
   getStillToPayThisMonth,
   getStillToPayParts,
+  getSetAside,
   getCarryInMinor,
+  getOlderMoney,
   getDailyExpenseTotals,
   getDailyGoalStreakSeries,
+  type OlderMoney,
+  type SetAside,
   type PeriodSummary,
 } from '@/db/reports';
 import { getUserName, getDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
@@ -37,6 +41,10 @@ import { spendBarsStart } from './spendBarData';
 /** Home shows this many of the period's latest entries; fetch no more than that. */
 const RECENT_ROWS = 5;
 
+const NO_OLDER_MONEY: OlderMoney = { usedMinor: 0, leftMinor: 0 };
+
+const NOTHING_SET_ASIDE: SetAside = { goalsMinor: 0, comingMinor: 0 };
+
 const NO_DAILY: { date: string; totalMinor: number }[] = [];
 
 /**
@@ -56,6 +64,8 @@ export function useHomeData(cursor: PeriodCursor) {
   const [rawSummary, setSummary] = useState<PeriodSummary | null>(null);
   // What earlier months left over (or, when negative, ran short by) — added to the period's own free-to-use.
   const [carryInMinor, setCarryInMinor] = useState(0);
+  // Money you had before Yume: what this period's savings used of it, and what is left.
+  const [olderMoney, setOlderMoney] = useState<OlderMoney>(NO_OLDER_MONEY);
   const summary = useMemo(
     () => rawSummary && privateSummary(rawSummary, hideAmounts),
     [rawSummary, hideAmounts]
@@ -81,6 +91,8 @@ export function useHomeData(cursor: PeriodCursor) {
   const scopedExtras = extras?.hideAmounts === hideAmounts ? extras : null;
   // Unpaid EMIs and bills left this month, for the card's "Left after bills".
   const [stillToPayMinor, setStillToPayMinor] = useState(0);
+  // Reserved for goals, and SIPs still to come: in the account, but not free.
+  const [setAside, setSetAside] = useState<SetAside>(NOTHING_SET_ASIDE);
   const [stillToPayParts, setStillToPayParts] = useState<Awaited<
     ReturnType<typeof getStillToPayParts>
   > | null>(null);
@@ -141,6 +153,7 @@ export function useHomeData(cursor: PeriodCursor) {
             ? daily.then((rows) => rows.find((row) => row.date === today)?.totalMinor ?? 0)
             : getTodaySpend(today, hideAmounts),
         c.offset !== 0 ? Promise.resolve(0) : getTodayEverydaySpend(today, hideAmounts),
+        getOlderMoney(range, hideAmounts),
       ]);
     },
     [hideAmounts]
@@ -150,7 +163,7 @@ export function useHomeData(cursor: PeriodCursor) {
   const landPeriod = useCallback(
     (
       c: PeriodCursor,
-      [tx, period, carry, daily, todaySpend, todayEveryday]: Awaited<ReturnType<typeof fetchPeriod>>
+      [tx, period, carry, daily, todaySpend, todayEveryday, older]: Awaited<ReturnType<typeof fetchPeriod>>
     ) => {
       setDailySpend((prev) => keepIfEqual(prev, daily));
       setTodaySpendMinor(todaySpend);
@@ -158,6 +171,7 @@ export function useHomeData(cursor: PeriodCursor) {
       setRecent((prev) => reuseUnchanged(prev, tx));
       setSummary((prev) => keepIfEqual(prev, period));
       setCarryInMinor(carry);
+      setOlderMoney((prev) => keepIfEqual(prev, older));
       setLoadedCursor((prev) => keepIfEqual(prev, c));
       setPeriodPrivacy(hideAmounts);
     },
@@ -197,7 +211,7 @@ export function useHomeData(cursor: PeriodCursor) {
       let periodWritten = false;
       let failed = false;
       try {
-        const [period, accs, cats, name, dailyGoal, stillToPay, defaultCurrency] = await Promise.all([
+        const [period, accs, cats, name, dailyGoal, stillToPay, defaultCurrency, aside] = await Promise.all([
           fetchPeriod(c),
           listAccounts(true),
           listCategories(true),
@@ -205,6 +219,7 @@ export function useHomeData(cursor: PeriodCursor) {
           getDailySpendingGoal(),
           getStillToPayThisMonth(undefined, hideAmounts),
           getDefaultCurrency(),
+          getSetAside(undefined, hideAmounts),
         ]);
         if (pSeq === periodSeq.current) {
           landPeriod(c, period);
@@ -222,6 +237,7 @@ export function useHomeData(cursor: PeriodCursor) {
         setUserNameState(name);
         setDailyGoalMinor(dailyGoal);
         setStillToPayMinor(stillToPay);
+        setSetAside((prev) => keepIfEqual(prev, aside));
         setCurrency(defaultCurrency);
         setLoadedPrivacy(hideAmounts);
         if (periodWritten) setLoaded(true);
@@ -376,6 +392,7 @@ export function useHomeData(cursor: PeriodCursor) {
     recurringRules,
     summary,
     carryInMinor,
+    olderMoney,
     loanProgress,
     cardBills,
     currency,
@@ -388,6 +405,7 @@ export function useHomeData(cursor: PeriodCursor) {
     streakDays: scopedExtras?.streak ?? null,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
+    setAside,
     stillToPayParts,
     shortfalls: hideAmounts ? undefined : shortfalls,
     needsYouCount,

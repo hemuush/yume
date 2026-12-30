@@ -26,7 +26,9 @@ export const PersonQuietRow = memo(function PersonQuietRow({
       accessibilityLabel={`${person.name}, settled`}
     >
       <View style={[styles.tileAvatar, { backgroundColor: personHue(person.id) }]}>
-        <Text style={styles.tileInitial}>{personInitials(person.name)}</Text>
+        <Text maxFontSizeMultiplier={1.3} style={styles.tileInitial}>
+          {personInitials(person.name)}
+        </Text>
       </View>
       <View style={styles.personCopy}>
         <Text style={styles.tileName}>{person.name}</Text>

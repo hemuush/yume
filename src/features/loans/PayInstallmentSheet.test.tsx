@@ -24,12 +24,16 @@ jest.mock('@/components/DateField', () => ({
   DateField: (p: { value: string }) =>
     require('react').createElement(require('react-native').View, { testID: 'paid-on', value: p.value }),
 }));
+jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
+jest.mock('@/components/Chip', () => ({ Chip: () => null }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
 import { PayInstallmentSheet } from './PayInstallmentSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DraftCard } from '@/components/DraftCard';
 import { DateField } from '@/components/DateField';
+import { AmountField } from '@/components/AmountField';
+import { Chip } from '@/components/Chip';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import type { LoanPayment } from '@/types';
 
@@ -110,6 +114,41 @@ describe('pay installment sheet', () => {
     expect(tree.root.findByType(DateField).props.maxDate).toBe(todayIso);
     await press(tree);
     expect(mockPay).toHaveBeenCalledWith('i1', { accountId: 'a1', categoryId: 'c1', paidDate: todayIso });
+  });
+
+  it('pays from another account this once, with a late fee filed on its own', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <PayInstallmentSheet
+          installment={installment(todayIso)}
+          account={{ id: 'a1', name: 'Main' }}
+          accounts={[
+            { id: 'a1', name: 'Main' },
+            { id: 'a2', name: 'Cash' },
+          ]}
+          categoryId="c1"
+          feeCategoryId="fees"
+          onClose={jest.fn()}
+          onPaid={jest.fn()}
+        />
+      );
+    });
+    act(() =>
+      tree.root
+        .findAllByType(Chip)
+        .find((c) => c.props.label === 'Cash')!
+        .props.onPress()
+    );
+    act(() => tree.root.findByProps({ label: 'Add a late fee' }).props.onPress());
+    act(() => tree.root.findByType(AmountField).props.onChangeText('590'));
+    await press(tree);
+    expect(mockPay).toHaveBeenCalledWith('i1', {
+      accountId: 'a2',
+      categoryId: 'c1',
+      paidDate: todayIso,
+      lateFee: { amountMinor: 59_000, categoryId: 'fees' },
+    });
   });
 
   it('dates an early payment today, never in the future', async () => {
@@ -245,5 +284,66 @@ describe('the due date in the pay sheet', () => {
     expect(now.tree.root.findByType(DraftCard).props.kicker).not.toContain(String(year));
     expect(now.tree.root.findByType(DraftCard).props.kicker).toMatch(/^EMI #3 · due\u00A0/);
     act(() => now.tree.unmount());
+  });
+});
+
+describe('another account and a late fee', () => {
+  const accounts = [
+    { id: 'a1', name: 'Main' },
+    { id: 'a2', name: 'Cash' },
+  ];
+  async function open(due: string, over: object = {}) {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <PayInstallmentSheet
+          installment={installment(due)}
+          account={accounts[0]}
+          accounts={accounts}
+          balanceMinor={1_000_000}
+          categoryId="c1"
+          feeCategoryId="fees"
+          onClose={jest.fn()}
+          onPaid={jest.fn()}
+          {...over}
+        />
+      );
+    });
+    return tree;
+  }
+  const feeLink = (tree: ReactTestRenderer) => tree.root.findAllByProps({ label: 'Add a late fee' });
+
+  it('offers a late fee only where one can be charged: due, owed by you, and with a category to file it', async () => {
+    expect(feeLink(await open(todayIso)).length).toBeGreaterThan(0);
+    expect(feeLink(await open(addDaysToIsoDate(todayIso, 1)))).toHaveLength(0);
+    expect(feeLink(await open(todayIso, { direction: 'lent' }))).toHaveLength(0);
+    expect(feeLink(await open(todayIso, { feeCategoryId: null }))).toHaveLength(0);
+    expect((await open(todayIso, { accounts: [accounts[0]] })).root.findAllByType(Chip)).toHaveLength(0);
+  });
+
+  it('counts the fee in what is left, refuses a bad one, and records none when it is left blank', async () => {
+    const tree = await open(todayIso);
+    expect(tree.root.findByType(DraftCard).props.meta).toBe('Main after paying: ₹5,000');
+    act(() => feeLink(tree)[0].props.onPress());
+    act(() => tree.root.findByType(AmountField).props.onChangeText('500'));
+    expect(tree.root.findByType(DraftCard).props.meta).toBe('Main after paying: ₹4,500');
+    act(() => tree.root.findByType(AmountField).props.onChangeText('0'));
+    await press(tree);
+    expect(mockPay).not.toHaveBeenCalled();
+    act(() => tree.root.findByType(AmountField).props.onChangeText(' '));
+    await press(tree);
+    expect(mockPay).toHaveBeenCalledWith('i1', { accountId: 'a1', categoryId: 'c1', paidDate: todayIso });
+  });
+
+  it('drops the balance line and the missing-account note once another account is picked', async () => {
+    const tree = await open(todayIso, { linkedAccountMissing: true });
+    const note = () =>
+      tree.root
+        .findAllByType(Text)
+        .some((t) => [t.props.children].flat().join('').includes('own account is'));
+    expect(note()).toBe(true);
+    act(() => tree.root.findAllByType(Chip)[1].props.onPress());
+    expect(note()).toBe(false);
+    expect(tree.root.findByType(DraftCard).props).toMatchObject({ title: 'From Cash', meta: undefined });
   });
 });

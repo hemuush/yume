@@ -68,7 +68,7 @@ export function ActivityPicture({
         />
       ) : (
         <ActivityWeekStrip
-          days={stripDaysOf(bars)}
+          days={stripDaysOf(bars, daily)}
           selected={selected}
           hideAmounts={hideAmounts}
           onSelect={onSelect}
@@ -104,7 +104,9 @@ const AdjacentPeriod = memo(function AdjacentPeriod({
       />
     );
   }
-  const adjacent = stepWeekAnchor(parseLocalIsoDate(fromDate), offset, parseLocalIsoDate(today));
+  // Past the week either way: where the period may be stepped to is the pager's to say, not today's date.
+  const beyond = parseLocalIsoDate(addDaysToIsoDate(fromDate, 14));
+  const adjacent = stepWeekAnchor(parseLocalIsoDate(fromDate), offset, beyond);
   return (
     <ActivityWeekStrip
       days={stripDaysOf(buildWeekSpendBars([], weekContaining(adjacent), today))}

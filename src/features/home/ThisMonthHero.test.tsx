@@ -200,6 +200,53 @@ describe('month card', () => {
     expect(texts(r).some((t) => t.startsWith('Likely spent by '))).toBe(true);
   });
 
+  it('says when savings came from money you had before', () => {
+    const r = render({ surplusMinor: 0, olderMinor: 5_000_000 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toEqual(expect.arrayContaining(['Covered by money you had before', '+₹50,000']));
+  });
+
+  it('says what is kept for goals and still going to savings', () => {
+    const r = render({ goalsMinor: 2_000_000, comingMinor: 1_000_000 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toEqual(
+      expect.arrayContaining(['Kept for goals', '−₹20,000', 'Going to savings this month', '−₹10,000'])
+    );
+  });
+
+  it('leads with what is left after goals and savings to come, and shows nothing for none', () => {
+    const r = render({ goalsMinor: 0, comingMinor: 0 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).not.toContain('Kept for goals');
+    expect(texts(r)).not.toContain('Going to savings this month');
+    const short = render({ surplusMinor: -500_000, goalsMinor: 2_000_000 });
+    expect(texts(short)).toEqual(expect.arrayContaining(['Short by', '₹5,000']));
+    // More went out than came in, but part of the shortfall is money kept: it is not called overspending.
+    const kept = render({
+      incomeMinor: 100_000,
+      spentMinor: 150_000,
+      savingsMinor: 0,
+      surplusMinor: -1_050_000,
+      goalsMinor: 1_000_000,
+    });
+    expect(texts(kept)).toContain('Short by');
+    expect(texts(kept)).not.toContain('Overspent by');
+  });
+
+  it('masks what goals and coming savings hold when amounts are hidden, and says nothing of older money', () => {
+    mockHideAmounts = true;
+    try {
+      const r = render({ goalsMinor: 2_345_600, comingMinor: 1_234_500, olderMinor: 5_432_100 });
+      act(() => disclosure(r).props.onPress());
+      const all = texts(r).join(' | ');
+      expect(all).toContain('Kept for goals');
+      expect(all).toContain('Going to savings this month');
+      for (const figure of ['23,456', '12,345', '54,321', 'Covered by']) expect(all).not.toContain(figure);
+    } finally {
+      mockHideAmounts = false;
+    }
+  });
+
   it('says how far over the daily goal today is', () => {
     const all = texts(render({ today: { spentMinor: 600_000, goalMinor: 500_000 } }));
     expect(all).toEqual(expect.arrayContaining(['Today', '₹6,000', '₹1,000 over']));

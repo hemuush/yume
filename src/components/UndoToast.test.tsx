@@ -12,6 +12,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 
 import { onTransactionsChanged } from '@/lib/dataEvents';
+import { setDialogOpen } from './dialogOpen';
 import { UndoToastProvider, useUndoToast } from './UndoToast';
 
 jest.useFakeTimers();
@@ -163,4 +164,21 @@ describe('UndoToast', () => {
     act(() => jest.advanceTimersByTime(4000));
     expect(texts(tree)).not.toContain('Deleted Lunch');
   });
+});
+
+it('waits under a dialog, and has its full time once that is answered', () => {
+  const tree = render();
+  act(() => show('Changes saved', jest.fn()));
+  setDialogOpen(true);
+  try {
+    act(() => jest.advanceTimersByTime(20_000));
+    expect(texts(tree)).toContain('Changes saved');
+  } finally {
+    setDialogOpen(false);
+  }
+  act(() => jest.advanceTimersByTime(3_900));
+  expect(texts(tree)).toContain('Changes saved');
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(texts(tree)).not.toContain('Changes saved');
+  act(() => tree.unmount());
 });

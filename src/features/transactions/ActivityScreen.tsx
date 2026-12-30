@@ -14,6 +14,8 @@ import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PeriodPicker } from '@/components/PeriodPicker';
+import { FormError } from '@/components/FormError';
+import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { SolidFade } from '@/components/SolidFade';
 import { pullRefreshColors } from '@/components/pullRefreshColors';
 import { theme } from '@/constants/theme';
@@ -60,6 +62,9 @@ import { useActivityPeriod } from './useActivityPeriod';
 import { useActivityRefresh } from './useActivityRefresh';
 import { useActivitySearch } from './useActivitySearch';
 import { useDayPick } from './useDayPick';
+import { useLastEntryDay } from './useLastEntryDay';
+import { useEntrySelection } from './useEntrySelection';
+import { SELECTION_BAR_SPACE, SelectionBar } from './SelectionBar';
 import { useListTurn } from './useListTurn';
 import { useValueNotes } from './useValueNotes';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -102,8 +107,9 @@ export default function TransactionsScreen() {
   } = useActivityLedger();
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
   const linkParams = useActivityRoute();
-  const period = useActivityPeriod(linkParams.monthAnchor);
-  const { todayDate, today, anchor, week, viewScope, direction, atCurrent } = period;
+  const lastEntry = useLastEntryDay();
+  const period = useActivityPeriod(linkParams.monthAnchor, lastEntry);
+  const { todayDate, today, anchor, week, viewScope, direction, atLast } = period;
   const { fromDate: rangeFromDate, toDate: rangeToDate, stepBack, stepForward } = period;
   const filters = useActivityFilters();
   const { categoryIds: filterCategoryIds, accountIds: filterAccountIds, label: filterLabel } = filters;
@@ -148,11 +154,12 @@ export default function TransactionsScreen() {
   });
 
   // A drag on the period pill or the spent figure moves it with the finger and steps the period like the
-  // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
+  // chevrons; `atLast` mirrors the forward button's guard, so swiping past the last week/month with anything bounces
+  // back.
   const periodSwipeKey = `${viewScope}:${toLocalIsoDate(anchor)}:${searching}`;
   const periodSwipe = useSwipeDrag(
     (dir) => (dir < 0 ? stepBack(false) : stepForward(false)),
-    !atCurrent,
+    !atLast,
     true,
     periodSwipeKey
   );
@@ -269,6 +276,13 @@ export default function TransactionsScreen() {
     return selectedDay ? groupedDays.filter((group) => group.date === selectedDay) : groupedDays;
   }, [searching, searchGroupedDays, selectedDay, groupedDays]);
 
+  const selection = useEntrySelection(displayedGroups);
+  const [barSpace, setBarSpace] = useState(SELECTION_BAR_SPACE);
+  const selectedEntries = useMemo(() => {
+    const picked = new Set(selection.ids);
+    return displayedGroups.flatMap((group) => group.items.filter((tx) => picked.has(tx.id)));
+  }, [selection.ids, displayedGroups]);
+
   // Two swipes: the top block (header, hero card, week strip or calendar) steps the week or month; the list below steps
   // one day at a time, inside the period on show (at its first or last day it springs back).
   const listSwipe = useSwipeDrag(
@@ -280,7 +294,7 @@ export default function TransactionsScreen() {
 
   // Days can be arranged by hand, but only on the plain list: a search or filter shows
   // part of a day, and its order would be saved over the whole day.
-  const canReorder = !searching && !periodPending && filters.none;
+  const canReorder = !searching && !periodPending && filters.none && !selection.on;
   // Reads the period at the time of the call, so this stays the same function as the period changes: a new one
   // would make every day of the list redraw.
   const shown = useRef({ fromDate: rangeFromDate, toDate: rangeToDate, scope: viewScope });
@@ -357,6 +371,7 @@ export default function TransactionsScreen() {
           compareLabel={compareLabel}
           viewScope={loadedPeriod.scope}
           current={periodIsCurrent}
+          coming={loadedPeriod.fromDate > today}
           narrowedTo={narrowedTo}
           calendarOpen={calendarOpen}
           selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
@@ -382,7 +397,7 @@ export default function TransactionsScreen() {
               setCalendarOpen(false);
             }}
             onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
-            canForward={!atCurrent}
+            canForward={!atLast}
           />
         </ActivityHero>
       ),
@@ -404,7 +419,7 @@ export default function TransactionsScreen() {
       hideAmounts,
       stepBack,
       stepForward,
-      atCurrent,
+      atLast,
       billDays,
     ]
   );
@@ -418,6 +433,7 @@ export default function TransactionsScreen() {
         visible={monthPickerVisible}
         onClose={() => setMonthPickerVisible(false)}
         today={todayDate}
+        lastDay={period.lastDay}
         selected={{ kind: 'month', year: anchor.getFullYear(), month: anchor.getMonth() }}
         onPickMonth={(y, m) => {
           period.pickMonth(y, m);
@@ -472,12 +488,22 @@ export default function TransactionsScreen() {
           )
         }
         actions={
-          <HeaderIconButton
-            icon={searching ? 'x' : 'search'}
-            glass
-            onPress={searching ? closeSearch : search.open}
-            label={searching ? 'Close search' : 'Search entries'}
-          />
+          <>
+            {(selection.on || displayedGroups.some((group) => group.items.length > 0)) && (
+              <HeaderIconButton
+                icon={selection.on ? 'check' : 'check-square'}
+                glass
+                onPress={selection.on ? selection.stop : selection.start}
+                label={selection.on ? 'Done selecting' : 'Select entries'}
+              />
+            )}
+            <HeaderIconButton
+              icon={searching ? 'x' : 'search'}
+              glass
+              onPress={searching ? closeSearch : search.open}
+              label={searching ? 'Close search' : 'Search entries'}
+            />
+          </>
         }
       >
         {searching ? (
@@ -493,7 +519,7 @@ export default function TransactionsScreen() {
             heading={heading}
             updating={!firstLoad && periodPending && !loadError}
             scope={viewScope}
-            atCurrent={atCurrent}
+            atLast={atLast}
             swipe={periodSwipe}
             onStepBack={() => stepBack()}
             onStepForward={() => stepForward()}
@@ -547,7 +573,7 @@ export default function TransactionsScreen() {
               contentContainerStyle={{
                 // Under the header; search results have no headline above them, so keep the first day off the bar.
                 paddingTop: headerHeight + (searching ? 14 : 0),
-                paddingBottom: tabScrollPad + insets.bottom,
+                paddingBottom: tabScrollPad + insets.bottom + (selection.on ? barSpace : 0),
               }}
               ListHeaderComponent={
                 searching ? (
@@ -560,6 +586,7 @@ export default function TransactionsScreen() {
                     resultCount={search.results.length}
                     capped={search.capped}
                     limit={SEARCH_RESULT_LIMIT}
+                    totals={search.totals}
                     suggestions={searchSuggestions}
                     recent={search.recent}
                     onPick={pickSearch}
@@ -626,7 +653,23 @@ export default function TransactionsScreen() {
                 )
               }
               ListFooterComponent={
-                searching || selectedDay || displayedGroups.length === 0 ? undefined : (
+                searching ? (
+                  search.capped && !search.loading ? (
+                    <>
+                      <FormError
+                        message={search.moreFailed ? 'Couldn’t load more. Try again.' : null}
+                        style={styles.searchMoreError}
+                      />
+                      <ShowMoreButton
+                        count={Math.min(
+                          SEARCH_RESULT_LIMIT,
+                          Math.max(1, (search.totals?.count ?? Infinity) - search.results.length)
+                        )}
+                        onPress={() => void search.showMore(search.trimmed)}
+                      />
+                    </>
+                  ) : undefined
+                ) : selectedDay || displayedGroups.length === 0 ? undefined : (
                   <ActivityListEnd
                     count={filteredTransactions.length}
                     scope={loadedPeriod.scope}
@@ -654,7 +697,8 @@ export default function TransactionsScreen() {
                   accountCurrency={accountCurrency}
                   accountName={accountName}
                   categoryName={categoryName}
-                  onPressTx={searching ? openFromSearch : setDetailTx}
+                  onPressTx={selection.on ? selection.toggle : searching ? openFromSearch : setDetailTx}
+                  ticked={selection.ticked}
                   savingsAccountIds={savingsAccountIds}
                   investmentIds={investmentIds}
                   notes={group.notes}
@@ -669,6 +713,19 @@ export default function TransactionsScreen() {
           </ActivityListFrame>
         )}
       </View>
+
+      {selection.on && (
+        <SelectionBar
+          selected={selectedEntries}
+          allTicked={selection.allTicked}
+          onToggleAll={selection.toggleAll}
+          onDone={selection.stop}
+          onHeight={setBarSpace}
+          accounts={accounts}
+          categories={categories}
+          bottom={insets.bottom + tabScrollPad - 12}
+        />
+      )}
 
       {dragging && <ActivityDragHint bottom={insets.bottom + tabScrollPad - 12} />}
 

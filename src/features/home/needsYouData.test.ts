@@ -13,6 +13,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listAccounts } from '@/db/ledger';
 import { createBudget } from '@/db/budgets';
+import { createRecurringRule } from '@/db/recurring';
 import {
   setLocalBackupFolderUri,
   setHideSensitiveAmounts,
@@ -191,4 +192,88 @@ it('keeps dismissed budgets and category jumps while amounts are hidden, and pru
   }
   await loadNeedsYou();
   expect(await getNeedsYouDismissed()).toEqual([]);
+});
+
+it('lists "Confirm first" pay and rent once due, and a dismissed one again when the next month comes due', async () => {
+  resetSettingsCache();
+  const bank = await createAccount({ name: 'Bank', type: 'bank', currency: 'INR', openingBalanceMinor: 0 });
+  const home = await createCategory({ name: 'Housing', kind: 'expense' });
+  await createRecurringRule({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: home.id,
+    amountMinor: 2000000,
+    note: 'Rent',
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: '2026-12-05',
+    postingMode: 'confirm',
+  });
+  const on = async (month: number, day: number) =>
+    (await loadNeedsYou(new Date(2026, month - 1, day, 9))).shown.filter((i) => i.action === 'record');
+  expect(await on(12, 4)).toEqual([]);
+  expect((await on(12, 5))[0]).toMatchObject({ title: 'Rent', detail: 'Due today', amountMinor: 2000000 });
+  const [late] = await on(12, 8);
+  expect(late).toMatchObject({ detail: 'Overdue by 3 days', tone: 'urgent', record: { date: '2026-12-05' } });
+  await dismissNeedsYou(late.key);
+  expect(await on(12, 20)).toEqual([]);
+  expect((await on(13, 5))[0]).toMatchObject({ amountMinor: 4000000, record: { date: '2026-12-05' } });
+  expect((await on(13, 5))[0].detail).toMatch(/^2 to record since /);
+});
+
+it('lists the EMIs of every borrowed loan, each dismissed on its own and gone once paid', async () => {
+  for (const [id, direction, status] of [
+    ['car', 'borrowed', 'active'],
+    ['home', 'borrowed', 'active'],
+    ['lent', 'lent', 'active'],
+    ['done', 'borrowed', 'closed'],
+  ]) {
+    await mockTestDb.runAsync(
+      "INSERT INTO loans (id, direction, status, counterparty, principal_minor, interest_rate_annual_bp, tenure_months, start_date, emi_amount_minor, outstanding_principal_minor) VALUES (?, ?, ?, ?, 10000, 100, 3, '2026-10-01', 5000, 10000)",
+      [id, direction, status, id]
+    );
+    for (const [n, due] of ['2026-11-05', '2026-12-05', '2027-01-05'].entries())
+      await mockTestDb.runAsync(
+        "INSERT INTO loan_payments (id, loan_id, installment_number, due_date, emi_amount_minor, principal_component_minor, interest_component_minor, outstanding_after_minor, status) VALUES (?, ?, ?, ?, 5000, 5000, 0, 0, 'pending')",
+        [`${id}-${n}`, id, n + 1, due]
+      );
+  }
+  const emis = async () =>
+    (await loadNeedsYou(new Date(2026, 11, 29, 9))).shown.filter((i) => i.action === 'loans');
+  const before = await emis();
+  expect(before.map((i) => [i.title, i.amountMinor])).toEqual([
+    ['car EMI', 10000],
+    ['home EMI', 10000],
+    ['car EMI', 5000],
+    ['home EMI', 5000],
+  ]);
+  await dismissNeedsYou(before[0].key);
+  expect((await emis()).map((i) => i.key)).toEqual(before.slice(1).map((i) => i.key));
+  await mockTestDb.runAsync("UPDATE loan_payments SET status = 'paid' WHERE id IN ('home-0', 'home-1')");
+  expect((await emis()).map((i) => i.title)).toEqual(['car EMI', 'home EMI']);
+  await mockTestDb.runAsync('DELETE FROM loans');
+});
+
+it('leaves a savings transfer waiting to be recorded off the list while savings are hidden, and nothing else', async () => {
+  const bank = (await listAccounts()).find((a) => a.type === 'bank')!;
+  const pot = await createAccount({ name: 'Secret pot', type: 'savings', currency: 'INR' });
+  const wallet = await createAccount({ name: 'Open wallet', type: 'wallet', currency: 'INR' });
+  for (const to of [pot, wallet])
+    await createRecurringRule({
+      type: 'transfer',
+      accountId: bank.id,
+      toAccountId: to.id,
+      amountMinor: 1000,
+      frequency: 'monthly',
+      intervalCount: 1,
+      nextRunDate: toLocalIsoDate(new Date()),
+      postingMode: 'confirm',
+    });
+  const waiting = async () =>
+    (await loadNeedsYou()).shown.flatMap((i) => /Secret pot|Open wallet/.exec(JSON.stringify(i)) ?? []);
+  await setHideSensitiveAmounts(false);
+  expect((await waiting()).sort()).toEqual(['Open wallet', 'Secret pot']);
+  await setHideSensitiveAmounts(true);
+  expect(await waiting()).toEqual(['Open wallet']);
+  await setHideSensitiveAmounts(false);
 });

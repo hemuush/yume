@@ -673,3 +673,14 @@ it('opens a Latest entry, and comes back to the sheet when it is closed', async 
   expect(has(tree, 'entry')).toBe(false);
   expect(tree.root.findByType(ModalSheet).props.visible).toBe(true);
 });
+
+it('explains a balance that was corrected by hand, and hides the figure with a savings balance', async () => {
+  const bank = account({ correctedMinor: -24_700 });
+  expect(byId(await render({ account: bank, accounts: [bank] }), 'card').props.meta).toBe(
+    'Corrected by −₹247'
+  );
+  mockHide = true;
+  const saved = account({ type: 'savings', correctedMinor: -24_700 });
+  const meta = byId(await render({ account: saved, accounts: [saved] }), 'card').props.meta;
+  expect(meta).toBe('Corrected by ₹••••');
+});

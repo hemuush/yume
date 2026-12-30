@@ -213,7 +213,7 @@ describe('applyRateChange: negative-amortization guard', () => {
     // A 90% p.a. rate (bad manual entry): the fixed EMI can't cover the interest, so it must be rejected
     // before touching the DB, not accepted with an empty schedule that leaves the loan stuck active.
     await expect(
-      applyRateChange(loan.id, { newAnnualRateBp: 9000, effectiveDate: '2026-02-01' })
+      applyRateChange(loan.id, { newAnnualRateBp: 9000, effectiveDate: '2026-01-01' })
     ).rejects.toThrow('never pay off');
 
     // Nothing changed: same rate, same schedule as before the rejected attempt.
@@ -243,7 +243,7 @@ describe('applyRateChange: negative-amortization guard', () => {
     });
 
     const { applyRateChange, getLoanSchedule, getLoanById } = require('@/db/loans');
-    await applyRateChange(loan.id, { newAnnualRateBp: 700, effectiveDate: '2026-02-01' });
+    await applyRateChange(loan.id, { newAnnualRateBp: 700, effectiveDate: '2026-01-01' });
 
     const freshLoan = await getLoanById(loan.id);
     expect(freshLoan.interestRateAnnualBp).toBe(700);

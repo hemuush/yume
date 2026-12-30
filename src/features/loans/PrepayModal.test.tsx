@@ -30,6 +30,11 @@ jest.mock('@/components/AmountField', () => ({
 }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
+jest.mock('@/components/DateField', () => ({
+  DateField: (p: { label: string; value: string; onChange: (iso: string) => void }) =>
+    require('react').createElement(require('react-native').View, { testID: p.label, ...p }),
+}));
+
 // Confirm dialogs are answered with their action button.
 jest.mock('@/components/AppDialog', () => ({
   showAlert: (_t: string, _m: string, buttons?: { onPress?: () => void }[]) => buttons?.[1]?.onPress?.(),
@@ -78,6 +83,29 @@ beforeEach(() => {
   mockPreview.mockClear();
 });
 
+it('records the prepayment on the day picked', async () => {
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <PrepayModal
+        loan={loan(500_000)}
+        account={account}
+        categoryId="c1"
+        onClose={jest.fn()}
+        onDone={jest.fn()}
+      />
+    );
+  });
+  mounted.push(tree);
+  await act(async () => tree.root.findAllByProps({ testID: 'Paid on' })[0].props.onChange('2026-01-20'));
+  await act(async () => tree.root.findByProps({ testID: 'Amount' }).props.onChangeText('1000'));
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(mockApply).toHaveBeenCalledWith(
+    'l1',
+    expect.objectContaining({ amountMinor: 100_000, date: '2026-01-20' })
+  );
+});
+
 describe('prepay guard', () => {
   it('clears the earlier preview while a changed amount waits for its own calculation', async () => {
     jest.useFakeTimers();
@@ -94,9 +122,9 @@ describe('prepay guard', () => {
       const tree = await submit(100000, '');
       act(() => tree.root.findByProps({ testID: 'Amount' }).props.onChangeText('100'));
       await act(async () => jest.advanceTimersByTime(250));
-      expect(texts(tree)).toContain('If you prepay this today');
+      expect(texts(tree)).toContain('If you prepay this');
       act(() => tree.root.findByProps({ testID: 'Amount' }).props.onChangeText('200'));
-      expect(texts(tree)).not.toContain('If you prepay this today');
+      expect(texts(tree)).not.toContain('If you prepay this');
     } finally {
       jest.useRealTimers();
     }
@@ -210,3 +238,35 @@ it.each(['-1', 'abc'])(
     expect(texts(tree)).toContain('Enter the charge as a percentage, or leave it blank');
   }
 );
+
+it('lets a loan that starts later be prepaid today, and one that started be dated back to then', async () => {
+  const minDate = async (startDate: string) => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <PrepayModal
+          loan={{ ...loan(500_000), startDate }}
+          account={account}
+          categoryId="c1"
+          onClose={jest.fn()}
+          onDone={jest.fn()}
+        />
+      );
+    });
+    mounted.push(tree);
+    return tree.root.findAllByProps({ testID: 'Paid on' })[0].props;
+  };
+  const later = await minDate('2999-01-01');
+  expect(later.minDate).toBe(later.maxDate);
+  expect((await minDate('2020-02-29')).minDate).toBe('2020-02-29');
+});
+
+it('keeps the form and says why when the prepayment can’t be saved', async () => {
+  mockApply.mockRejectedValueOnce(new Error('Record the EMI due 1 Dec first.'));
+  const tree = await submit(500_000, '1000');
+  expect(texts(tree)).toContain('Record the EMI due 1 Dec first');
+  expect(tree.root.findByType(PrimaryButton).props).toMatchObject({
+    title: 'Apply prepayment',
+    disabled: false,
+  });
+});

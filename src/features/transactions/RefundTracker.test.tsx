@@ -1,6 +1,10 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Transaction, Account } from '@/types';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+let mockHide = false;
+jest.mock('@/theme/PrivacyContext', () => ({
+  usePrivacy: () => ({ hideAmounts: mockHide, toggleHideAmounts: jest.fn() }),
+}));
 const mockRefund = { value: null as any };
 jest.mock('@/db/refundTracking', () => ({
   getExpectedRefund: jest.fn(async () => mockRefund.value),
@@ -18,7 +22,7 @@ jest.mock('@/components/DateField', () => ({
   DateField: (p: object) => require('react').createElement(require('react-native').View, p),
 }));
 import { RefundTracker } from './RefundTracker';
-import { expectRefund, receiveRefund } from '@/db/refundTracking';
+import { expectRefund, getExpectedRefund, receiveRefund } from '@/db/refundTracking';
 const transaction = {
   id: 'purchase',
   type: 'expense',
@@ -290,20 +294,83 @@ it('leaves an open edit for the receipt form when money received is asked for', 
   await act(async () => tree.unmount());
 });
 
-it.each([
-  [true, 'no longer tracked'],
-  [false, 'has been received'],
-])('says why there is nothing to record when asked to (closed: %s)', async (closed, words) => {
+it('says there is nothing to record once all of the price has come back', async () => {
   mockRefund.value = {
     id: 'e1',
     expectedMinor: 100000,
     receivedMinor: 100000,
     remainingMinor: 0,
     dueDate: null,
-    closed,
+    closed: false,
     receipts: [],
   };
   const { tree } = await render({ sequence: 1, mode: 'receive' });
-  expect(JSON.stringify(tree.toJSON())).toContain(words);
+  expect(tree.root.findAllByProps({ testID: 'Refund received' })).toHaveLength(0);
+  expect(JSON.stringify(tree.toJSON())).toContain('has come back');
+  await act(async () => tree.unmount());
+});
+
+it('records money received for a purchase with nothing expected, once', async () => {
+  const { tree } = await render({ sequence: 1, mode: 'receive' });
+  expect(tree.root.findByProps({ testID: 'Refund received' }).props.value).toBe('1000');
+  act(() => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText('400'));
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 40000,
+    receivedMinor: 40000,
+    remainingMinor: 0,
+    dueDate: null,
+    closed: false,
+    receipts: [],
+  };
+  await act(async () => press(tree, 'Record refund').props.onPress());
+  expect(receiveRefund).toHaveBeenCalledWith(
+    'purchase',
+    expect.objectContaining({ amountMinor: 40000, receivedNow: true })
+  );
+  // The form closes with the save, so the same refund isn't one tap from being saved again.
+  expect(tree.root.findAllByProps({ testID: 'Refund received' })).toHaveLength(0);
+  await act(async () => tree.unmount());
+});
+
+it('starts blank and names no figure for a hidden purchase', async () => {
+  mockHide = true;
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 40000,
+    receivedMinor: 40000,
+    remainingMinor: 0,
+    dueDate: null,
+    closed: false,
+    receipts: [],
+  };
+  let tree!: ReactTestRenderer;
+  try {
+    await act(async () => {
+      tree = create(
+        <RefundTracker
+          sensitive
+          transaction={transaction}
+          accounts={accounts}
+          onChanged={jest.fn()}
+          request={{ sequence: 1, mode: 'receive' }}
+        />
+      );
+    });
+    expect(tree.root.findByProps({ testID: 'Refund received' }).props.value).toBe('');
+    expect(JSON.stringify(tree.toJSON())).not.toMatch(/₹\s?\d/);
+  } finally {
+    mockHide = false;
+    act(() => tree.unmount());
+  }
+});
+
+it('says when it could not be looked up, and records nothing on a guess', async () => {
+  jest.mocked(getExpectedRefund).mockRejectedValueOnce(new Error('database is locked'));
+  const { tree } = await render({ sequence: 1, mode: 'receive' });
+  const said = JSON.stringify(tree.toJSON());
+  expect(said).toContain('database is locked');
+  expect(said).toContain('open it again to retry');
+  expect(tree.root.findAllByProps({ testID: 'Refund received' })).toHaveLength(0);
   await act(async () => tree.unmount());
 });

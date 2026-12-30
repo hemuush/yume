@@ -19,7 +19,7 @@ export function heatShare(minor: number, peak: number): number {
 
 /**
  * The month as a calendar. Each day is a circle tinted by what was spent that day (darker is more), today wears a coral
- * ring, the picked day is solid, days to come are plain, and a small coral dot sits under each day a bill is due. Tapping
+ * ring, the picked day is solid, days to come are plain (one with an entry dated ahead can be picked too), and a small coral dot sits under each day a bill is due. Tapping
  * a day picks it (Activity then lists that day). With amounts hidden every past day is one flat tint, so the pattern of
  * spending is not shown either.
  */
@@ -71,7 +71,9 @@ export function ActivityCalendar({
             if (!date) return <View key={`blank-${r}-${c}`} style={styles.cell} />;
             const minor = daily.get(date) ?? 0;
             const future = date > today;
-            const disabled = future || inert;
+            // Dated ahead: listed below, so it can be picked, but it is not part of the pattern of spending.
+            const coming = future && minor > 0;
+            const disabled = (future && !coming) || inert;
             const isSelected = !disabled && date === selected;
             const share = hideAmounts ? (future ? 0 : 0.3) : future ? 0 : heatShare(minor, peak);
             const day = Number(date.slice(8));
@@ -79,7 +81,8 @@ export function ActivityCalendar({
             const spoken = [
               `${longWeekday(date)} ${day} ${longMonth(date)}`,
               date === today ? 'today' : null,
-              !future && !hideAmounts ? formatMoney(minor) : null,
+              coming ? 'coming' : null,
+              (!future || coming) && !hideAmounts ? formatMoney(minor) : null,
               hasBill ? 'bill due' : null,
             ]
               .filter(Boolean)
@@ -105,7 +108,7 @@ export function ActivityCalendar({
                     // Always a background, even for a day to come (a 1 % tint nobody can see): on Android a view that
                     // gets its first background after it was drawn loses its rounded corners and shows a square.
                     !isSelected && {
-                      backgroundColor: hexToRgba(homeInk.tick, future ? 0.01 : 0.1 + 0.55 * share),
+                      backgroundColor: hexToRgba(homeInk.tick, future && !coming ? 0.01 : 0.1 + 0.55 * share),
                     },
                     isSelected && styles.circleSelected,
                     date === today && !isSelected && styles.circleToday,
@@ -114,7 +117,7 @@ export function ActivityCalendar({
                   <Text
                     style={[
                       styles.day,
-                      future && styles.dayFuture,
+                      future && !coming && styles.dayFuture,
                       isSelected && styles.daySelected,
                       !hideAmounts && minor > 0 && minor === peak && styles.dayPeak,
                     ]}

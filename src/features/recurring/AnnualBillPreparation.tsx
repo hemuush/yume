@@ -6,7 +6,13 @@ import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecurringRule, Account, SavingsGoal } from '@/types';
-import { getAnnualBillGoal, prepareAnnualBill, unlinkAnnualBill, annualPreparation } from '@/db/annualBills';
+import {
+  getAnnualBillGoal,
+  prepareAnnualBill,
+  unlinkAnnualBill,
+  annualPreparation,
+  matchGoalToAnnualBill,
+} from '@/db/annualBills';
 import { listSavingsGoals } from '@/db/savingsGoals';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { toLocalIsoDate } from '@/lib/date';
@@ -69,7 +75,8 @@ export function AnnualBillPreparation({
     return () => {
       live = false;
     };
-  }, [rule.id, revision]);
+    // The goal follows the bill, so an edited or paid bill reads it again.
+  }, [rule.id, rule.nextRunDate, rule.amountMinor, rule.nextAmountMinor, revision]);
   const run = useSaveOnce(async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
@@ -90,6 +97,12 @@ export function AnnualBillPreparation({
   );
   const hidePreparation = hideAmounts && (sensitive || !!goal);
   const money = (minor: number) => formatMaskableMoney(minor, { currency, masked: hidePreparation });
+  // A goal with a target or date of its own (one picked for the bill, or set before the goal followed it).
+  const outOfStep =
+    !!goal &&
+    goal.target_amount_minor != null &&
+    (goal.target_amount_minor !== (rule.nextAmountMinor ?? rule.amountMinor) ||
+      goal.target_date !== rule.nextRunDate);
   return (
     <View style={insight.card}>
       <InsightHeader
@@ -129,6 +142,24 @@ export function AnnualBillPreparation({
             detail={goal.archived ? 'Goal · archived' : 'Goal'}
             onPress={() => onNavigate(() => pushOnce(`/savings-goals?goal=${goal.id}`))}
           />
+          {outOfStep && rule.active && !goal.archived && (
+            <>
+              <Text style={styles.modalHint}>
+                The goal is for {money(goal.target_amount_minor!)}
+                {goal.target_date ? ` by ${dayMonthYear(goal.target_date)}` : ''}.
+              </Text>
+              <PrimaryButton
+                compact
+                variant="secondary"
+                title="Match the goal to this bill"
+                loading={busy}
+                onPress={() => void run(() => matchGoalToAnnualBill(rule.id))}
+              />
+            </>
+          )}
+          <Text style={insight.caption}>
+            When the bill is paid, this money is released and the goal starts on the next one.
+          </Text>
           <InsightDisclosure title="Unlink the goal">
             <PrimaryButton
               compact

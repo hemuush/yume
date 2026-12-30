@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { showAlert } from '@/components/AppDialog';
 import { useUndoToast } from '@/components/UndoToast';
 import { createTransaction, deleteTransaction, restoreTransaction } from '@/db/ledger';
+import { unsettleOccurrence } from '@/db/dueRule';
 import { undoInstallmentPayment } from '@/db/loans';
-import { undoPersonTransaction } from '@/db/people';
+import { restoreLedgerEntry, undoPersonTransaction } from '@/db/people';
 import { undoRefundReceipt } from '@/db/refundTracking';
 import { deleteSplit, restoreSplit } from '@/db/splits';
+import { trackedSource, valueKeptNotice } from '@/features/investments/trackedSource';
+import { askIfScheduled } from '@/features/recurring/askIfScheduled';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { toLocalIsoDate } from '@/lib/date';
@@ -49,7 +53,22 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
     logAgainToday: () =>
       run('Couldn’t log it', async () => {
         if (!tx) return;
-        const again = await createTransaction({
+        // Taking money out of an investment asks what is left of it, so it goes through Add.
+        if (await trackedSource(tx)) {
+          onChanged();
+          pushOnce({
+            pathname: '/add-transaction',
+            params: {
+              type: 'transfer',
+              accountId: tx.accountId,
+              toAccountId: tx.toAccountId ?? undefined,
+              amount: String(tx.amountMinor),
+              ...(tx.note ? { note: tx.note } : {}),
+            },
+          });
+          return;
+        }
+        const entry = {
           type: tx.type,
           accountId: tx.accountId,
           toAccountId: tx.toAccountId,
@@ -60,12 +79,16 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           // A refund logged again is still a refund, not ordinary income.
           isRefund: tx.isRefund,
           paymentMode: tx.paymentMode,
-        });
+        };
+        const due = await askIfScheduled(entry);
+        if (due === 'cancelled') return;
+        const again = await createTransaction({ ...entry, ...(due ? { settles: due } : {}) });
         haptics.confirm();
         emitTransactionsChanged();
         onChanged();
         showUndo('Logged again for today', async () => {
           await deleteTransaction(again.id, { keep: false });
+          if (due) await unsettleOccurrence(due);
           emitTransactionsChanged();
           onChanged();
         });
@@ -84,10 +107,11 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           });
           return;
         }
+        const notice = await valueKeptNotice(tx);
         const snapshot = await deleteTransaction(tx.id);
         haptics.warn();
         onChanged();
-        showUndo('Moved to Recently deleted', async () => {
+        showUndo(notice ?? 'Moved to Recently deleted', async () => {
           await restoreTransaction(snapshot);
           onChanged();
         });
@@ -103,9 +127,17 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
       if (!tx) return;
       confirmUndo(
         'Undo this entry?',
-        'This removes both the account entry and the Friends & family entry it created.',
+        'This removes both the account entry and the Friends & family entry it created. You can put it back right after.',
         'Undo entry',
-        () => undoPersonTransaction(tx.id)
+        async () => {
+          const removed = await undoPersonTransaction(tx.id);
+          haptics.warn();
+          // The same way back as deleting it from the friend's history.
+          showUndo('Removed the Friends & family entry', async () => {
+            await restoreLedgerEntry(removed);
+            onChanged();
+          });
+        }
       );
     },
     undoRefund: (receiptId: string) =>

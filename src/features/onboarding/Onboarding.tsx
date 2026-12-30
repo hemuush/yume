@@ -13,7 +13,7 @@ import { toMinor, formatMoneyDisplay } from '@/lib/money';
 import { saveStarterMonth, type StarterMonthDone } from './starterMonth';
 import { MonthCard, type MonthRowKey } from './MonthCard';
 import { BackupSnapshot, RestoreResult } from '@/lib/backup';
-import { skippedNote } from '@/features/backup/restoreNotes';
+import { NO_FOLDER_AFTER_RESTORE, skippedNote } from '@/features/backup/restoreNotes';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
 import { FIRST_FILL } from '@/lib/color';
@@ -28,6 +28,7 @@ import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
 import { errorMessage } from '@/lib/errorMessage';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
@@ -210,8 +211,14 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         setPendingRestore(null);
       }
       await finish();
-      const notice = [result.wishlistNotice, skippedNote(result.skippedColumns)].filter(Boolean).join('\n\n');
-      if (notice) showAlert('Restore complete', notice);
+      // The old phone's folder can't be used from this one, so nothing is backed up here until one is chosen.
+      const notice = [result.wishlistNotice, skippedNote(result.skippedColumns), NO_FOLDER_AFTER_RESTORE]
+        .filter(Boolean)
+        .join('\n\n');
+      showAlert('Restore complete', notice, [
+        { text: 'Later', style: 'cancel' },
+        { text: 'Choose folder', onPress: () => pushOnce('/backup') },
+      ]);
     });
 
   const resultLine =

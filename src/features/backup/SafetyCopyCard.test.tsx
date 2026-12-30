@@ -43,6 +43,8 @@ jest.mock('@/db/settings', () => ({
   setBackupFrequency: jest.fn(),
   getLastLocalBackupResult: async () => null,
   setLastLocalBackupResult: jest.fn(),
+  getLastOffPhoneCopyAt: async () => null,
+  setLastOffPhoneCopyAt: jest.fn(),
   getNotificationPrefs: async () => ({}),
 }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));

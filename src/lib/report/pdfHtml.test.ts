@@ -20,7 +20,7 @@ describe('report PDF html', () => {
   it('escapes anything the user typed', () => {
     expect(esc(`<img src=x onerror="a">&'`)).toBe('&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
     const r = report({ kind: 'month', year: 2026, month: 9 });
-    r.entries[0] = { ...r.entries[0], title: '<script>alert(1)</script>' };
+    r.entries[0] = { ...r.entries[0], name: '<script>alert(1)</script>' };
     const { html } = buildReportHtml(r, style);
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(html).not.toContain('<script>alert');
@@ -105,7 +105,7 @@ describe('figures on the page', () => {
   it('prints a net that is the money in less the spending shown beside it', () => {
     // 100.40 shows as 100 and 50.60 as 51, so the net beside them is 49, not the 50 its exact value rounds to.
     const r = { ...report(sep), currency: 'INR', incomeMinor: 10040, spentMinor: 5060, netMinor: 4980 };
-    expect(rupees(buildReportHtml(r, style).html)).toMatch(/<small>Net<\/small><strong><span[^>]*>₹49</);
+    expect(rupees(buildReportHtml(r, style).html)).toMatch(/<small>Kept<\/small><strong[^>]*>₹49</);
   });
 
   it('never prints a minus in front of zero', () => {
@@ -124,7 +124,7 @@ describe('figures on the page', () => {
     };
     const { html } = buildReportHtml(r, style);
     expect(html).toContain('&lt;1%');
-    expect(html).toContain('&gt;999% more');
+    expect(html).toContain('&gt;999% more</b> than Aug 2026');
   });
 
   it('gives a day’s total to the paise, like the entries under it', () => {
@@ -133,6 +133,99 @@ describe('figures on the page', () => {
     r.currency = 'INR';
     r.entries = [{ ...entry, currency: 'INR', tx: { ...entry.tx, amountMinor: 1250 } }];
     const { html } = buildReportHtml(r, style);
-    expect(html).toMatch(/class="dhead"><b>[^<]*<\/b><span[^>]*>−₹12\.50</);
+    expect(html).toMatch(/−₹12\.50<\/i><\/span><span>−₹12\.50</);
+  });
+});
+
+describe('the redesigned pages', () => {
+  const sep = { kind: 'month', year: 2026, month: 9 } as const;
+  const withSavings = () => {
+    const accounts = [...ledger.accounts];
+    const categories = [
+      ...ledger.categories,
+      { ...ledger.categories[0], id: 'sip', name: 'My SIP', isSensitive: true },
+    ];
+    const saved = {
+      ...ledger.transactions[0],
+      id: 'sip1',
+      categoryId: 'sip',
+      amountMinor: 98765_00,
+      date: '2026-09-05',
+      note: 'Fund',
+    };
+    const moved = {
+      ...ledger.transactions[0],
+      id: 'move1',
+      type: 'transfer' as const,
+      categoryId: null,
+      accountId: 'a1',
+      toAccountId: 'a4',
+      amountMinor: 43210_00,
+      date: '2026-09-06',
+      note: 'Put away',
+    };
+    return { ...ledger, accounts, categories, transactions: [...ledger.transactions, saved, moved] };
+  };
+  const build = (hideSavings: boolean) =>
+    buildReportHtml(computeReport({ ...withSavings(), period: sep, today: '2026-10-23', hideSavings }), style)
+      .html;
+
+  it('prints savings figures when amounts are not hidden', () => {
+    const html = build(false);
+    expect(html).toContain('98,765');
+    expect(html).toContain('43,210');
+    expect(html).toContain('1,50,000');
+  });
+
+  it('leaves savings out of the figures and masks them when amounts are hidden', () => {
+    const html = build(true);
+    expect(html).not.toContain('98,765');
+    expect(html).not.toContain('43,210');
+    expect(html).not.toContain('1,50,000');
+    expect(html).toContain('₹••••');
+    expect(html).toContain('Savings and investment amounts are hidden.');
+    // The entries themselves stay listed.
+    expect(html).toContain('Put away');
+    const r = computeReport({ ...withSavings(), period: sep, today: '2026-10-23', hideSavings: true });
+    const open = computeReport({ ...ledger, period: sep, today: '2026-10-23' });
+    expect(r.spentMinor).toBe(open.spentMinor);
+  });
+
+  it('does not compare a year with one whose entries start part-way through', () => {
+    const r = computeReport({
+      ...ledger,
+      period: { kind: 'year', year: 2026 },
+      today: '2026-10-23',
+      comparison: { spentMinor: 100, incomeMinor: 100 },
+      firstMonth: '2025-10',
+    });
+    expect(r.previous).toBeNull();
+    expect(buildReportHtml(r, style).html).toContain('no full 2025 to compare');
+  });
+
+  it('folds the same bill, paid again, into one of the biggest spends', () => {
+    const rent = {
+      ...ledger.transactions[0],
+      categoryId: 'bills',
+      amountMinor: 28000_00,
+      date: '2026-09-03',
+      note: 'Flat rent',
+    };
+    const r = computeReport({
+      ...ledger,
+      transactions: [...ledger.transactions, { ...rent, id: 'r1' }, { ...rent, id: 'r2' }],
+      period: sep,
+      today: '2026-10-23',
+    });
+    expect(r.topExpenses[0]).toMatchObject({ title: 'Flat rent', times: 2 });
+    expect(r.topExpenses.filter((e) => e.title === 'Flat rent')).toHaveLength(1);
+  });
+
+  it('dates the first row of a continued page', () => {
+    const head = { h: 14, html: 'head' };
+    const rows = Array.from({ length: 80 }, (_, i) => ({ h: 5, html: `row${i}`, onBreak: `dated${i}` }));
+    const pages = paginate([{ head, contHead: head, rows }]);
+    expect(pages[1][1]).toContain('dated');
+    expect(pages[1][2]).toContain('row');
   });
 });

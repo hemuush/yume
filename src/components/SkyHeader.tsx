@@ -31,6 +31,8 @@ const ROW = HEADER.actionSize;
 const BAR_PAD = HEADER.collapsedGap;
 /** Match the compact Plan and Activity headers and the pushed form headers. */
 const TITLE_SIZE = { root: 22, pushed: 20 } as const;
+/** How far a pushed screen's title grows with the phone's text size; it starts large and shares its row with buttons. */
+const TITLE_FONT_SCALE = 1.5;
 /** Where the title ends up when the header collapses, whatever size it started at. */
 const COLLAPSED_TITLE_SIZE = 18;
 
@@ -201,7 +203,8 @@ export function SkyHeader({
               />
             ) : (
               <ReanimatedAnimated.Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                // "Investments" beside a back and an Add button is whole up to here on a 360 dp phone, then breaks in two.
+                maxFontSizeMultiplier={TITLE_FONT_SCALE}
                 style={[
                   styles.title,
                   { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) },

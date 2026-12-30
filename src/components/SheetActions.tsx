@@ -120,7 +120,13 @@ const styles = themedStyles(() =>
       paddingVertical: 10,
       paddingHorizontal: 16,
     },
-    linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    // Centred, as a label that wraps on a narrow phone or at large text would else hang left under a centred link.
+    linkText: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
+    },
     linkDanger: { color: theme.colors.expenseText },
   })
 );

@@ -37,7 +37,7 @@ export function logCopy(weekday: number): NotificationText {
 export function keepGoingCopy(): NotificationText {
   return {
     title: 'Open Yume to keep reminders going',
-    body: 'Reminders are set two weeks at a time. Open the app once to set the next two weeks.',
+    body: 'Daily reminders are set two weeks at a time. Open the app once to set the next two weeks.',
     extra: 'Open Yume to keep reminders going',
   };
 }
@@ -58,6 +58,25 @@ export function emiCopy(loans: { counterparty: string; emiMinor: number }[]): No
   };
 }
 
+/** One or more EMIs due the next day, as one entry. */
+export function emiTomorrowCopy(loans: { counterparty: string; emiMinor: number }[]): NotificationText {
+  const one = loans.length === 1;
+  const total = formatMoney(loans.reduce((sum, l) => sum + l.emiMinor, 0));
+  const line = one
+    ? `${loans[0].counterparty} EMI ${total} is due tomorrow`
+    : `${loans.length} EMIs due tomorrow: ${total}`;
+  return {
+    title: line,
+    body: one
+      ? 'Make sure the account has enough for it.'
+      : loans.map((l) => `${l.counterparty} · ${formatMoney(l.emiMinor)}`).join('\n'),
+    extra: line,
+  };
+}
+
+/** The most late EMIs named in one notification; the rest are counted. */
+const LATE_EMI_LINES = 4;
+
 /** EMIs still unpaid after their due day, as one entry. `dueLabel` words a due date ("3 Oct"). */
 export function emiOverdueCopy(
   loans: { counterparty: string; emiMinor: number; dueDate: string; daysLate: number }[],
@@ -74,11 +93,44 @@ export function emiOverdueCopy(
     };
   }
   const line = `${loans.length} EMIs are late: ${total}`;
+  const more = loans.length - LATE_EMI_LINES;
   return {
     title: line,
-    body: loans
-      .map((l) => `${l.counterparty} · ${formatMoney(l.emiMinor)}, due ${dueLabel(l.dueDate)}`)
-      .join('\n'),
+    body: [
+      ...loans
+        .slice(0, LATE_EMI_LINES)
+        .map((l) => `${l.counterparty} · ${formatMoney(l.emiMinor)}, due ${dueLabel(l.dueDate)}`),
+      ...(more > 0 ? [`and ${more} more`] : []),
+    ].join('\n'),
+    extra: line,
+  };
+}
+
+/**
+ * A credit card bill, `daysLeft` days before it is due (negative once late). `amount` is what is left to pay, or null for
+ * a bill whose statement hasn't come yet.
+ */
+export function cardBillCopy(
+  name: string,
+  amount: string | null,
+  daysLeft: number,
+  dueLabel: string
+): NotificationText {
+  if (daysLeft < 0) {
+    const line = `${name} bill is ${plural(-daysLeft, 'day')} late`;
+    return {
+      title: line,
+      body: `${amount ? `${amount} left, was` : 'It was'} due ${dueLabel}. Recording the payment stops these reminders.`,
+      extra: line,
+    };
+  }
+  const when = daysLeft === 0 ? 'today' : daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`;
+  const line = `${name} bill${amount ? ` ${amount}` : ''} is due ${when}`;
+  return {
+    title: line,
+    body: amount
+      ? 'Record the payment here once you’ve made it.'
+      : 'Check the amount on your statement, and record the payment here.',
     extra: line,
   };
 }
@@ -87,6 +139,44 @@ export function emiOverdueCopy(
 export function billCopy(label: string, amount: string | null): NotificationText {
   const line = `${label}${amount ? ` ${amount}` : ''} goes out tomorrow`;
   return { title: line, body: 'Make sure the account has enough for it.', extra: line };
+}
+
+/** A SIP or another scheduled transfer that runs tomorrow. */
+export function transferCopy(label: string, amount: string | null): NotificationText {
+  const line = `${label}${amount ? ` ${amount}` : ''} is set for tomorrow`;
+  return { title: line, body: 'Make sure the account has enough for it.', extra: line };
+}
+
+/**
+ * A "Confirm first" entry from its due day until it is recorded or skipped. `waiting` counts every run of it still
+ * unanswered, this one included; `late` is how many days ago the latest was due.
+ */
+export function recordCopy(entry: {
+  label: string;
+  amount: string | null;
+  income: boolean;
+  late: number;
+  waiting: number;
+  /** When the oldest unanswered run was due, in words. */
+  since: string;
+}): NotificationText {
+  const { label, amount, income, late, waiting, since } = entry;
+  const stop = 'Recording or skipping it stops these reminders.';
+  if (late > 0 && waiting > 1) {
+    const line = `${label}: ${waiting} are still to be recorded`;
+    return { title: line, body: `The first was due ${since}. ${stop}`, extra: line };
+  }
+  if (late > 0) {
+    const line = `${label} is still to be recorded`;
+    return { title: line, body: `${amount ? `${amount}, was` : 'Was'} due ${since}. ${stop}`, extra: line };
+  }
+  const line = `${label}${amount ? ` ${amount}` : ''} ${income ? 'should arrive' : 'is due'} today`;
+  const earlier = waiting > 1 ? ` ${plural(waiting - 1, 'earlier one')} still waiting.` : '';
+  return {
+    title: line,
+    body: `Record it in Yume once it ${income ? 'lands' : 'goes out'}.${earlier}`,
+    extra: line,
+  };
 }
 
 /** A refund due today, or (`late`) still not in a few days after. */

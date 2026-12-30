@@ -1,7 +1,9 @@
 import { getDb, type AppDb } from './client';
 import { setHoldingUnits } from './accounts';
 import { newId } from '@/lib/id';
-import { assertValidIsoDate } from '@/lib/date';
+import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
+import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
+import { correctionsSql, recordedAfterValueSql } from './valuationSql';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 
 /** What a tracked account was worth on a date, as you entered it. */
@@ -41,13 +43,15 @@ function rowToValuation(r: ValuationRow): Valuation {
 }
 
 const VALUATION_SELECT = `SELECT v.id, v.account_id, v.date, v.value_minor,
-    a.opening_balance_minor + COALESCE((
+    a.opening_balance_minor + ${correctionsSql('a', 'v.date')} + COALESCE((
       SELECT SUM(t.amount_minor) FROM transactions t
       WHERE t.type = 'transfer' AND t.to_account_id = v.account_id AND t.date <= v.date
+        AND NOT COALESCE(${recordedAfterValueSql}, 0)
     ), 0) AS invested_minor,
     COALESCE((
       SELECT SUM(t.amount_minor) FROM transactions t
       WHERE t.type = 'transfer' AND t.account_id = v.account_id AND t.date <= v.date
+        AND NOT COALESCE(${recordedAfterValueSql}, 0)
     ), 0) AS taken_out_minor
   FROM account_valuations v JOIN accounts a ON a.id = v.account_id`;
 
@@ -56,7 +60,19 @@ function assertInput(input: { date: string; valueMinor: number }): void {
   if (!Number.isSafeInteger(input.valueMinor) || input.valueMinor < 0) {
     throw new Error('Enter what it is worth, as zero or more');
   }
+  // Units times price has no field limit of its own, and a restore refuses a backup holding more than this.
+  if (input.valueMinor > MAX_AMOUNT_MINOR) throw new Error('That value is too large');
 }
+
+const isToday = (date: string) => date === toLocalIsoDate(new Date());
+
+/**
+ * When an updated value was typed in: now for today's, so what was recorded before counts as in it. A past day's keeps
+ * the time it had, or none once moved to another date.
+ */
+const savedAtSql = (date: string) =>
+  // `date` has passed assertValidIsoDate, so it is digits and dashes only.
+  isToday(date) ? "datetime('now')" : `CASE WHEN date = '${date}' THEN saved_at END`;
 
 /** A tracked account's value updates, newest first. */
 export async function listValuations(accountId: string): Promise<Valuation[]> {
@@ -118,18 +134,30 @@ async function writeValuation(
     [accountId, input.date]
   );
   if (existing) {
-    await tx.runAsync('UPDATE account_valuations SET value_minor = ? WHERE id = ?', [
-      input.valueMinor,
-      existing.id,
-    ]);
+    await tx.runAsync(
+      `UPDATE account_valuations SET value_minor = ?, saved_at = ${savedAtSql(input.date)} WHERE id = ?`,
+      [input.valueMinor, existing.id]
+    );
     return existing.id;
   }
   const id = newId();
   await tx.runAsync(
-    'INSERT INTO account_valuations (id, account_id, date, value_minor) VALUES (?, ?, ?, ?)',
+    `INSERT INTO account_valuations (id, account_id, date, value_minor, saved_at)
+     VALUES (?, ?, ?, ?, ${isToday(input.date) ? "datetime('now')" : 'NULL'})`,
     [id, accountId, input.date, input.valueMinor]
   );
   return id;
+}
+
+/** What is left of a holding after a withdrawal, as today's value, inside the transaction that saves the withdrawal. */
+export async function recordHoldingLeftOn(
+  tx: AppDb,
+  left: { accountId: string; valueMinor: number; units?: number | null }
+): Promise<void> {
+  const date = toLocalIsoDate(new Date());
+  assertInput({ date, valueMinor: left.valueMinor });
+  await writeValuation(tx, left.accountId, { date, valueMinor: left.valueMinor });
+  if (left.units !== undefined) await setHoldingUnits(left.accountId, left.units, tx);
 }
 
 export async function updateValuation(
@@ -150,11 +178,10 @@ export async function updateValuation(
       [current.account_id, input.date, id]
     );
     if (clash) throw new Error('You already have a value update for that date. Edit that one instead.');
-    await tx.runAsync('UPDATE account_valuations SET date = ?, value_minor = ? WHERE id = ?', [
-      input.date,
-      input.valueMinor,
-      id,
-    ]);
+    await tx.runAsync(
+      `UPDATE account_valuations SET saved_at = ${savedAtSql(input.date)}, date = ?, value_minor = ? WHERE id = ?`,
+      [input.date, input.valueMinor, id]
+    );
     if (input.units !== undefined && (await isLatestValuation(tx, current.account_id, input.date)))
       await setHoldingUnits(current.account_id, input.units, tx);
     saved = await getValuation(tx, id);

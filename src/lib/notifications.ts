@@ -10,13 +10,24 @@ import {
   setNotificationPermissionAsked,
   setScheduledReminders,
 } from '@/db/settings';
-import { hasLoggedOn, listLoansDue, listReminderAttention } from '@/db/notificationData';
+import {
+  hasLoggedOn,
+  listCardBillsDue,
+  listEntriesToRecord,
+  listLoansDue,
+  listReminderAttention,
+} from '@/db/notificationData';
 import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { theme } from '@/constants/theme';
 import { toLocalIsoDate } from './date';
 import { recordRebuild } from './rebuildState';
 import { errorMessage } from './errorMessage';
-import { NOTIFICATION_ROUTES, NotificationRoute, planNotifications } from './notificationPlan';
+import {
+  NOTIFICATION_ROUTES,
+  NotificationRoute,
+  planNotifications,
+  type AttentionItem,
+} from './notificationPlan';
 import { logCopy } from './notificationCopy';
 
 export { NOTIFICATION_ROUTES };
@@ -229,6 +240,29 @@ export function rebuildNotifications(): Promise<boolean> {
 let lastRebuildFailed = false;
 export const rebuildFailed = () => lastRebuildFailed;
 
+/** The reminders this run of the app set with the phone today. A force-stopped app loses its alarms, and this with them. */
+let armed: { day: string; ids: Set<string> } = { day: '', ids: new Set() };
+
+/** Whether the phone already holds exactly this reminder. */
+function isPending(
+  pending: Notifications.NotificationRequest | undefined,
+  n: ReturnType<typeof planNotifications>['notifications'][number]
+): boolean {
+  const trigger = pending?.trigger;
+  return (
+    !!pending &&
+    !!trigger &&
+    'value' in trigger &&
+    trigger.value === n.at.getTime() &&
+    'channelId' in trigger &&
+    trigger.channelId === NOTIFICATION_CHANNEL_ID &&
+    pending.content.title === n.title &&
+    pending.content.body === n.body &&
+    pending.content.data?.url === n.route &&
+    (pending.content.data?.loanId ?? null) === (n.payLoanId ?? null)
+  );
+}
+
 async function doRebuild(): Promise<boolean> {
   let scheduled: Notifications.NotificationRequest[] = [];
   const acceptedIds = new Set<string>();
@@ -260,18 +294,25 @@ async function doRebuild(): Promise<boolean> {
     ]);
     const alerts = await resolveQueuedSpendAlerts(queuedAlerts);
     let attentionFailed = false;
-    const attention =
-      prefs.morningEnabled || prefs.eveningEnabled
-        ? await listReminderAttention(
-            toLocalIsoDate(new Date()),
-            !!prefs.recurringAlerts,
-            !!prefs.refundAlerts
-          ).catch((err) => {
-            attentionFailed = true;
-            console.error('Reading planned reminders failed:', err);
-            return [];
-          })
-        : [];
+    // Each is read on its own, so one that fails leaves the others' reminders in place.
+    const orNone = (read: Promise<AttentionItem[]>): Promise<AttentionItem[]> =>
+      read.catch((err) => {
+        attentionFailed = true;
+        console.error('Reading planned reminders failed:', err);
+        return [];
+      });
+    const attention: AttentionItem[] = [];
+    if (prefs.morningEnabled || prefs.eveningEnabled) {
+      const today = toLocalIsoDate(new Date());
+      attention.push(
+        ...(await orNone(listReminderAttention(today, !!prefs.recurringAlerts, !!prefs.refundAlerts)))
+      );
+      if (prefs.billAlerts)
+        attention.push(
+          ...(await orNone(listCardBillsDue(today))),
+          ...(await orNone(listEntriesToRecord(today)))
+        );
+    }
     const now = new Date();
     const loggedToday =
       toLocalIsoDate(now) === logDate ? initiallyLogged : await hasLoggedOn(toLocalIsoDate(now));
@@ -334,6 +375,11 @@ async function doRebuild(): Promise<boolean> {
     const nextReminders = previousReminders.filter(
       (item) => new Date(item.at).getTime() <= now.getTime() && !pendingIds.has(item.notificationId ?? '')
     );
+    // Setting an alarm is a round trip to the system each, and a save changes few of them: one this run of the app set
+    // today, still there word for word, is left as it is. The first rebuild of a run or a day sets them all again.
+    const day = toLocalIsoDate(now);
+    if (armed.day !== day) armed = { day, ids: new Set() };
+    const pendingById = new Map(scheduled.map((request) => [request.identifier, request]));
     for (const n of permitted ? notifications : []) {
       try {
         // Bridge/database work can straddle a slot. Never submit an already-passed date.
@@ -341,20 +387,24 @@ async function doRebuild(): Promise<boolean> {
           allScheduled = false;
           continue;
         }
-        await Notifications.scheduleNotificationAsync({
-          identifier: n.id,
-          content: {
-            title: n.title,
-            body: n.body,
-            sound: 'default',
-            data: { url: n.route, ...(n.payLoanId && { loanId: n.payLoanId }) },
-          },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: n.at,
-            channelId: NOTIFICATION_CHANNEL_ID,
-          },
-        });
+        if (!armed.ids.has(n.id) || !isPending(pendingById.get(n.id), n)) {
+          armed.ids.delete(n.id);
+          await Notifications.scheduleNotificationAsync({
+            identifier: n.id,
+            content: {
+              title: n.title,
+              body: n.body,
+              sound: 'default',
+              data: { url: n.route, ...(n.payLoanId && { loanId: n.payLoanId }) },
+            },
+            trigger: {
+              type: Notifications.SchedulableTriggerInputTypes.DATE,
+              date: n.at,
+              channelId: NOTIFICATION_CHANNEL_ID,
+            },
+          });
+          armed.ids.add(n.id);
+        }
         acceptedIds.add(n.id);
         acceptedTimes.add(n.at.getTime());
         nextReminders.push(

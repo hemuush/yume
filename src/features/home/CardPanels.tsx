@@ -120,6 +120,14 @@ export function CardBill({
               value={money(cycle.paidSinceMinor)}
               valueColor={theme.colors.incomeText}
             />
+            {cycle.carried && (
+              <BillLine
+                divider
+                label={`Overdue · was due ${dayMonth(cycle.carried.dueDate)}`}
+                value={money(cycle.carried.leftToPayMinor)}
+                valueColor={theme.colors.expenseText}
+              />
+            )}
             <BillLine
               divider
               label={

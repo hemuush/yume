@@ -1,14 +1,20 @@
 import { emitTransactionsChanged } from '@/lib/dataEvents';
-import { updateTransaction } from '@/db/ledger';
+import { undoTransactionEdit, updateTransaction } from '@/db/ledger';
 import { formatMoneyExact } from '@/lib/money';
 import { addDaysToIsoDate, daysUntilIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { markJustAdded } from '@/lib/justAdded';
 import { errorMessage } from '@/lib/errorMessage';
-import { getSplitParts, saveSplit } from '@/db/splits';
+import { getSplitParts, saveSplit, undoSplitEdit } from '@/db/splits';
+import type { RowSnapshot } from '@/db/undoSnapshot';
 import { splitProblem, splitProblemText, toSplitParts } from '@/features/add/splitDraft';
 import { persistStaged } from '@/features/add/saveEntry';
 import { showAlert } from '@/components/AppDialog';
+import type { Transaction } from '@/types';
+import type { Staged } from '@/types/entry';
+import { askFutureOnes } from '@/features/recurring/askFutureOnes';
+import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
+import type { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
 import type { createAddEntrySaveCompletion } from '@/features/add/api/createAddEntrySaveCompletion';
 import type { createAddEntryStagingActions } from '@/features/add/api/createAddEntryStagingActions';
 import type { useAddDraftWorkflow } from '@/features/add/hooks/useAddDraftWorkflow';
@@ -24,11 +30,13 @@ type Input = {
   environment: ReturnType<typeof useAddEntryEnvironment>;
   completion: ReturnType<typeof createAddEntrySaveCompletion>;
   staging: ReturnType<typeof createAddEntryStagingActions>;
+  withdrawals: ReturnType<typeof useWithdrawalAsk>;
 };
 export function createAddEntrySaveActions(input: Input) {
   const {
     splitParts,
     setError,
+    accounts,
     categories,
     setSaving,
     editing,
@@ -47,7 +55,7 @@ export function createAddEntrySaveActions(input: Input) {
   } = input.state;
   const { amountMinor, recovery } = input.draft;
   const { currency, effectiveAccountId, today } = input.derived;
-  const { editingId } = input.environment;
+  const { editingId, showUndo } = input.environment;
   const { goBackAfterSave } = input.completion;
   const { formToStaged, warnIfRepeat, rememberDefaults } = input.staging;
 
@@ -67,6 +75,8 @@ export function createAddEntrySaveActions(input: Input) {
       return;
     }
     setSaving(true);
+    // What an edit replaces, for its Undo; a new split has none.
+    const replaced: RowSnapshot[] = [];
     try {
       if (!editingId) await recovery.prepareSave();
       const splitId = await saveSplit({
@@ -78,15 +88,20 @@ export function createAddEntrySaveActions(input: Input) {
         note: note.trim(),
         parts: toSplitParts(amountMinor, splitParts),
         paymentMode,
-        ...(!editingId ? { afterWrite: recovery.advanceAfterWrite(null) } : {}),
+        ...(!editingId
+          ? { afterWrite: recovery.advanceAfterWrite(null) }
+          : { onReplaced: (rows: RowSnapshot[]) => void replaced.push(...rows) }),
       });
       // The lists you land back on glow the new parts, like any saved entry.
+      let saved: Transaction[] | undefined;
       try {
-        markJustAdded((await getSplitParts(splitId)).map((p) => p.id));
+        saved = await getSplitParts(splitId);
+        markJustAdded(saved.map((p) => p.id));
       } catch {
         /* The split is saved; highlight lookup failure must never invite a second save. */
       }
       goBackAfterSave();
+      if (replaced.length) showUndo('Changes saved', () => undoSplitEdit(splitId, replaced, saved));
     } catch (e) {
       if (!editingId) recovery.resumeAfterFailedSave();
       setError(errorMessage(e));
@@ -105,7 +120,7 @@ export function createAddEntrySaveActions(input: Input) {
     if (r.kind !== 'transaction' || !editing) return;
     setSaving(true);
     try {
-      await updateTransaction(editing.id, {
+      const savedEntry = await updateTransaction(editing.id, {
         type: r.type,
         accountId: r.accountId,
         toAccountId: r.toAccountId,
@@ -119,6 +134,14 @@ export function createAddEntrySaveActions(input: Input) {
       });
       markJustAdded([editing.id]);
       goBackAfterSave();
+      // A price rise or a new account on a scheduled entry: the ones to come may need it too.
+      const future = askFutureOnes(editing, r);
+      showUndo('Changes saved', async () => {
+        await undoTransactionEdit(editing, savedEntry);
+        await (
+          await future
+        )();
+      });
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -127,7 +150,7 @@ export function createAddEntrySaveActions(input: Input) {
 
   const onSaveAll = async () => {
     setError(null);
-    const pending = [...rows];
+    const pending: Staged[] = [...rows];
     if (expr !== '') {
       const res = formToStaged();
       if ('error' in res) {
@@ -142,6 +165,13 @@ export function createAddEntrySaveActions(input: Input) {
       return;
     }
 
+    // Money out of an investment: what is left of it is asked for, and saved with the entry.
+    const answered = await input.withdrawals.askWithdrawals(pending, accounts);
+    if (!answered || !mountedRef.current) return;
+    // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
+    const asked = await askWhichAreScheduled(answered);
+    if (!asked || !mountedRef.current) return;
+
     setSaving(true);
     let saved = 0;
     const savedIds: string[] = [];
@@ -149,7 +179,7 @@ export function createAddEntrySaveActions(input: Input) {
     try {
       await recovery.prepareSave();
       prepared = true;
-      for (const r of pending) {
+      for (const r of asked) {
         const remainingRows = saved + 1 < pending.length ? rows.slice(saved + 1) : null;
         const id = await persistStaged(r, categories, recovery.advanceAfterWrite(remainingRows));
         if (id) savedIds.push(id);

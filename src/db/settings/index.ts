@@ -49,10 +49,12 @@ export {
 export {
   getSpendSpikesSent,
   addSpendSpikeSent,
+  removeSpendSpikesSent,
   getMilestonesSeen,
   markMilestonesSeen,
   getBudgetNudgesSent,
   addBudgetNudgesSent,
+  removeBudgetNudgesSent,
 } from './sentAlerts';
 export {
   getScheduledReminders,

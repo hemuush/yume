@@ -137,7 +137,7 @@ describe('pdf html', () => {
   it('escapes hostile titles, notes and names', () => {
     const r = computeReport({ ...ledger, period: { kind: 'all' }, today: '2026-10-23' });
     const evil = '<script>alert(1)</script> "q" \'s\' <img onerror=x> é😀 日本語';
-    r.entries = r.entries.map((e) => ({ ...e, title: evil, sub: evil }) as any);
+    r.entries = r.entries.map((e) => ({ ...e, title: evil, name: evil, kind: evil, account: evil }));
     const { html } = buildReportHtml(r, style);
     expect(html).not.toContain('<script>alert');
     expect(html).not.toContain('<img onerror');
@@ -148,7 +148,7 @@ describe('pdf html', () => {
   it('copes with a very long unbroken name and with empty data', () => {
     const long = 'W'.repeat(100000);
     const r = computeReport({ ...ledger, period: { kind: 'all' }, today: '2026-10-23' });
-    r.entries = r.entries.map((e) => ({ ...e, title: long }));
+    r.entries = r.entries.map((e) => ({ ...e, title: long, name: long }));
     expect(() => buildReportHtml(r, style)).not.toThrow();
     const e = computeReport({
       accounts: [],

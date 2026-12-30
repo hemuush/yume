@@ -1,10 +1,10 @@
 import { getDb, type SqlParam } from './client';
 import type { TransactionRow } from './rows';
 import { rowToTransaction } from './transactionRow';
-import { SPEND_ROWS } from './spendSql';
+import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
 import { getDefaultCurrency } from './settings';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import { parseSearchQuery } from '@/lib/searchQuery';
+import { parseSearchQuery, writtenDate } from '@/lib/searchQuery';
 import type { Transaction, TransactionType } from '@/types';
 
 export async function listTransactions(filters?: {
@@ -126,6 +126,14 @@ function toSqliteUtc(d: Date): string {
   return d.toISOString().slice(0, 19).replace('T', ' ');
 }
 
+/** The latest date any entry has; it can be ahead of today. Null with no entries. */
+export async function getLastEntryDate(): Promise<string | null> {
+  const row = await (
+    await getDb()
+  ).getFirstAsync<{ last: string | null }>('SELECT MAX(date) AS last FROM transactions');
+  return row?.last ?? null;
+}
+
 /**
  * An identical entry (type, account(s), category, amount, date) saved within REPEAT_WINDOW_MINUTES, or null;
  * returns its ISO save time. Add asks "add it anyway?": a double tap or forgotten entry is the usual cause.
@@ -162,30 +170,41 @@ export async function findRecentRepeat(
   return row ? { savedAt: `${row.created_at.replace(' ', 'T')}Z` } : null;
 }
 
-/**
- * Cross-period search: each word must match note, category name or account (either transfer side);
- * numbers also match the amount, a day ("24 sep") the date (parseSearchQuery). Deliberately not period-scoped.
- */
-export async function searchTransactions(
+const SEARCH_FROM = `FROM transactions t
+     LEFT JOIN categories c ON c.id = t.category_id
+     LEFT JOIN categories pc ON pc.id = c.parent_id
+     LEFT JOIN accounts a ON a.id = t.account_id
+     LEFT JOIN accounts ta ON ta.id = t.to_account_id`;
+
+/** What a search matches, for the list and its totals alike. Null when the query says nothing. */
+function searchFilter(
   query: string,
-  limit = 50,
-  today: string = toLocalIsoDate(new Date()),
-  maskPrivateAmounts = false
-): Promise<Transaction[]> {
-  const { date, words } = parseSearchQuery(query, today);
-  if (!date && words.length === 0) return [];
-  const db = await getDb();
+  today: string,
+  maskPrivateAmounts: boolean
+): { where: string; params: (string | number)[] } | null {
+  const { date, range, words } = parseSearchQuery(query, today);
+  if (!date && !range && words.length === 0) return null;
   const clauses: string[] = [];
   const params: (string | number)[] = [];
-  if (date) {
-    clauses.push('t.date = ?');
-    params.push(date);
+  // `%` and `_` are SQL LIKE wildcards: unescaped, searching a literal "50%" would match "50" followed by
+  // anything (silent over-matching).
+  const contains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const from = range?.from ?? date;
+  if (from) {
+    const written = writtenDate(query, today);
+    clauses.push(`(t.date BETWEEN ? AND ?${written ? " OR t.note LIKE ? ESCAPE '\\'" : ''})`);
+    params.push(from, range?.to ?? from, ...(written ? [contains(written)] : []));
   }
   for (const word of words) {
-    // `%` and `_` are SQL LIKE wildcards: unescaped, searching a literal "50%" would match "50" followed by
-    // anything (silent over-matching).
-    const like = `%${word.text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    const text = `t.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR pc.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR ta.name LIKE ? ESCAPE '\\'`;
+    const like = contains(word.text);
+    // Names are looked up once each, not compared again on every entry of a long ledger.
+    const text = `t.note LIKE ? ESCAPE '\\' OR t.category_id IN (
+      SELECT named.id FROM categories named LEFT JOIN categories parent ON parent.id = named.parent_id
+      WHERE named.name LIKE ? ESCAPE '\\' OR parent.name LIKE ? ESCAPE '\\')
+      OR t.account_id IN (SELECT id FROM accounts WHERE name LIKE ? ESCAPE '\\')
+      OR t.to_account_id IN (SELECT id FROM accounts WHERE name LIKE ? ESCAPE '\\') OR t.id IN (
+      SELECT e.transaction_id FROM person_ledger_entries e JOIN people p ON p.id = e.person_id
+      WHERE e.transaction_id IS NOT NULL AND p.name LIKE ? ESCAPE '\\')`;
     if (word.amountMinor) {
       const publicAmount = maskPrivateAmounts
         ? ` AND CASE WHEN t.type = 'transfer'
@@ -195,25 +214,92 @@ export async function searchTransactions(
           END`
         : '';
       clauses.push(`(${text} OR (t.amount_minor BETWEEN ? AND ?${publicAmount}))`);
-      params.push(like, like, like, like, like, word.amountMinor.min, word.amountMinor.max);
+      params.push(like, like, like, like, like, like, word.amountMinor.min, word.amountMinor.max);
     } else {
       clauses.push(`(${text})`);
-      params.push(like, like, like, like, like);
+      params.push(like, like, like, like, like, like);
     }
   }
+  return { where: clauses.join(' AND '), params };
+}
+
+/**
+ * Cross-period search: each word must match note, category name, account (either transfer side) or the friend it is with;
+ * numbers also match the amount, a day ("24 sep") or a month ("sep 2025") the date (parseSearchQuery). Deliberately not period-scoped.
+ */
+export async function searchTransactions(
+  query: string,
+  limit = 50,
+  today: string = toLocalIsoDate(new Date()),
+  maskPrivateAmounts = false
+): Promise<Transaction[]> {
+  const filter = searchFilter(query, today, maskPrivateAmounts);
+  if (!filter) return [];
+  const db = await getDb();
   const cappedLimit = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
   const rows = await db.getAllAsync<TransactionRow>(
-    `SELECT t.* FROM transactions t
-     LEFT JOIN categories c ON c.id = t.category_id
-     LEFT JOIN categories pc ON pc.id = c.parent_id
-     LEFT JOIN accounts a ON a.id = t.account_id
-     LEFT JOIN accounts ta ON ta.id = t.to_account_id
-     WHERE ${clauses.join(' AND ')}
+    `SELECT t.* ${SEARCH_FROM}
+     WHERE ${filter.where}
      ORDER BY t.date DESC, t.created_at DESC
      LIMIT ?`,
-    [...params, cappedLimit]
+    [...filter.params, cappedLimit]
   );
   return rows.map(rowToTransaction);
+}
+
+/** Everything a search matches, not only what its list holds. Amounts are in the default currency. */
+export interface SearchTotals {
+  count: number;
+  /** Spending less refunds, as every other total counts it. */
+  spentMinor: number;
+  receivedMinor: number;
+  /** Transfers between the person's own accounts. */
+  movedMinor: number;
+  /** Matches the amounts leave out: another currency, or hidden by "hide savings & investment amounts". */
+  leftOut: number;
+}
+
+export async function getSearchTotals(
+  query: string,
+  today: string = toLocalIsoDate(new Date()),
+  maskPrivateAmounts = false
+): Promise<SearchTotals> {
+  const none = { count: 0, spentMinor: 0, receivedMinor: 0, movedMinor: 0, leftOut: 0 };
+  const filter = searchFilter(query, today, maskPrivateAmounts);
+  if (!filter) return none;
+  const db = await getDb();
+  const currency = await getDefaultCurrency();
+  const shown = maskPrivateAmounts
+    ? `(a.currency = ? AND CASE WHEN t.type = 'transfer'
+         THEN a.type != 'savings' AND COALESCE(ta.type, 'savings') != 'savings'
+         ELSE ${PUBLIC_CATEGORY_FAMILY} END)`
+    : '(a.currency = ?)';
+  const row = await db.getFirstAsync<{
+    count: number;
+    spent: number | null;
+    received: number | null;
+    moved: number | null;
+    shown: number | null;
+  }>(
+    `SELECT COUNT(*) AS count,
+       SUM(CASE WHEN shown = 1 THEN spent END) AS spent, SUM(CASE WHEN shown = 1 THEN received END) AS received,
+       SUM(CASE WHEN shown = 1 THEN moved END) AS moved, SUM(shown) AS shown
+     FROM (SELECT CASE WHEN ${shown} THEN 1 ELSE 0 END AS shown,
+         CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END AS spent,
+         CASE WHEN ${INCOME_ROWS} THEN t.amount_minor ELSE 0 END AS received,
+         CASE WHEN t.type = 'transfer' THEN t.amount_minor ELSE 0 END AS moved
+       ${SEARCH_FROM}
+       WHERE ${filter.where})`,
+    [currency, ...filter.params]
+  );
+  if (!row) return none;
+  return {
+    count: row.count,
+    spentMinor: row.spent ?? 0,
+    receivedMinor: row.received ?? 0,
+    movedMinor: row.moved ?? 0,
+    leftOut: row.count - (row.shown ?? 0),
+  };
 }
 
 export interface RepeatEntry {

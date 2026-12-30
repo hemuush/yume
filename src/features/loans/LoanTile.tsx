@@ -193,7 +193,8 @@ const styles = themedStyles(() =>
     cardBody: { paddingEnd: 4, gap: 8 },
     noPayment: { paddingBottom: 12 },
     cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-    cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
+    // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
+    cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     amount: {
@@ -235,6 +236,7 @@ const styles = themedStyles(() =>
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 110,
+      minWidth: 110,
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: homeInk.text,

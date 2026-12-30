@@ -28,7 +28,9 @@ export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
           ]}
         >
           <Text style={styles.label}>{s.label}</Text>
-          <Text style={styles.value}>{s.value}</Text>
+          <Text style={styles.value} numberOfLines={stacked ? undefined : 1} adjustsFontSizeToFit={!stacked}>
+            {s.value}
+          </Text>
           {s.sub ? <Text style={[styles.sub, s.late && styles.late]}>{s.sub}</Text> : null}
         </View>
       ))}

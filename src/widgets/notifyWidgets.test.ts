@@ -23,3 +23,20 @@ describe('refreshAllWidgets', () => {
     expect(mockRequest).not.toHaveBeenCalled();
   });
 });
+
+it('waits for every widget, and one that fails neither stops the rest nor throws', async () => {
+  mockNative.module = {};
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  let finish!: () => void;
+  mockRequest
+    .mockImplementationOnce(() => Promise.reject(new Error('no such widget')))
+    .mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+  let done = false;
+  const all = refreshAllWidgets().then(() => (done = true));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(done).toBe(false);
+  finish();
+  await all;
+  expect(warn).toHaveBeenCalledTimes(1);
+  warn.mockRestore();
+});

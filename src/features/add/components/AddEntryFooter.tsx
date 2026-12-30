@@ -14,7 +14,7 @@ import { FormError } from '@/components/FormError';
 import { AddDetailRow } from '@/features/add/AddDetailRow';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
-import { useFontScale } from '@/hooks/useFontScale';
+import { DOCK_FONT_SCALE } from '@/features/add/AddFields';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';
 
@@ -67,7 +67,6 @@ type Props = { model: Pick<AddEntryModel, (typeof FOOTER_KEYS)[number]> };
 export function AddEntryFooter({ model }: Props): ReactElement {
   const keyboardOpen = useKeyboardOpen();
   const { accent } = useAccent();
-  const stackActions = useFontScale() > theme.accessibility.reflowFontScale;
   const {
     saveTitle,
     saveDone,
@@ -125,7 +124,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
       loading={saving && !saveDone}
       onPress={submit}
       disabled={!formReady || saving || addingRow || saveDone || isLinked || cannotSave}
-      style={[styles.saveBtn, stackActions && styles.saveBtnStacked]}
+      style={styles.saveBtn}
     />
   );
 
@@ -153,11 +152,13 @@ export function AddEntryFooter({ model }: Props): ReactElement {
       accessibilityHint="Keeps this entry on a list and starts the next one; Save saves them all"
     >
       <Feather name="plus" size={14} color={theme.colors.textPrimary} />
-      <Text style={styles.addToListText}>{addingRow ? 'Adding…' : 'Add more'}</Text>
+      <Text maxFontSizeMultiplier={DOCK_FONT_SCALE} style={styles.addToListText}>
+        {addingRow ? 'Adding…' : 'Add more'}
+      </Text>
     </Pressable>
   );
   const actions = (
-    <View style={[styles.actionRow, stackActions && styles.actionRowStacked]}>
+    <View style={styles.actionRow}>
       {addToListButton}
       {saveButton}
     </View>

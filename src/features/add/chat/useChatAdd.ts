@@ -13,6 +13,8 @@ import {
   type RepeatEntry,
 } from '@/db/ledger';
 import { listPeople } from '@/db/people';
+import { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
+import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
 import { persistStaged } from '@/features/add/saveEntry';
 import { formToStaged, repeatKey, savedAlready } from '@/features/add/addEntry';
 import { getSplitParts, saveSplit } from '@/db/splits';
@@ -597,6 +599,8 @@ export function useChatAdd() {
     };
   }, [categories, currencyOf, entry, lookups, split]);
 
+  const { withdrawal, askWithdrawals, answerWithdrawal } = useWithdrawalAsk();
+
   /** Saves a split: one entry per part on the same account and day, as the form's split does. */
   const saveSplitEntry = useCallback(async () => {
     if (!entry || !split || entry.amountMinor === null || !entry.accountId) return;
@@ -665,9 +669,15 @@ export function useChatAdd() {
         }
       }
     }
+    // Money out of an investment: what is left of it is asked for, and saved with the entry.
+    const answered = await askWithdrawals([row], accounts);
+    if (!answered || !mounted.current) return;
+    // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
+    const asked = await askWhichAreScheduled(answered);
+    if (!asked || !mounted.current) return;
     setSaving(true);
     try {
-      const id = await persistStaged(row, categories);
+      const id = await persistStaged(asked[0], categories);
       markJustAdded(id ? [id] : []);
       haptics.confirm();
       // A refund is stored as money in, but it is not income: it must not move Income's remembered account.
@@ -689,6 +699,7 @@ export function useChatAdd() {
     }
   }, [
     accounts,
+    askWithdrawals,
     categories,
     defaults,
     entry,
@@ -766,6 +777,8 @@ export function useChatAdd() {
     cancelNote,
     toggleRefund,
     save,
+    withdrawal,
+    answerWithdrawal,
     reset,
     editInForm,
     refreshLists,

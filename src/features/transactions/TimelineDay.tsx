@@ -16,14 +16,14 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
-import { buildDayLane, LaneLine, laneKey, type ValueNote } from './transactions.helpers';
+import { buildDayLane, LaneLine, laneKey, unstacked, type ValueNote } from './transactions.helpers';
 import { sameElements } from '@/lib/stableData';
 import { useDayReorder } from './useDayReorder';
 import { MARK, styles } from './TimelineDay.styles';
 import { investRole } from '@/lib/investment';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { DraggableLine } from './DraggableLine';
-import { TransferLine, ValueNoteLine } from './TimelineLines';
+import { Tick, tickProps, TransferLine, ValueNoteLine } from './TimelineLines';
 import { withPressedTint } from '@/lib/pressed';
 import { categoryPath, categorySpoken, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { useStacked } from '@/hooks/useStacked';
@@ -94,6 +94,7 @@ function TimelineDayView({
   accountCurrency = () => getCachedCurrency(),
   selected = false,
   hideHeading = false,
+  ticked,
 }: {
   date: string;
   /** "Today", "Yesterday", or the weekday: the day's name in the heading. */
@@ -129,6 +130,11 @@ function TimelineDayView({
   selected?: boolean;
   /** Off the card's own heading: the day bar above the list already names the day and its total. */
   hideHeading?: boolean;
+  /**
+   * While selecting: the ticked entries' ids. Every entry then has a line of its own with a tick in place of its icon,
+   * and a tap (`onPressTx`) ticks it.
+   */
+  ticked?: ReadonlySet<string>;
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
@@ -136,10 +142,11 @@ function TimelineDayView({
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   // Parent context for a subcategory; top-level categories need no extra label.
   const parentLine = (categoryId: string | null) => parentNameOf(categoryId, categoriesById);
-  const { transfers, lines } = useMemo(
-    () => buildDayLane(items, date, accountCurrency),
-    [items, date, accountCurrency]
-  );
+  const selecting = ticked !== undefined;
+  const { transfers, lines } = useMemo(() => {
+    const lane = buildDayLane(items, date, accountCurrency);
+    return selecting ? { ...lane, lines: unstacked(lane.lines) } : lane;
+  }, [items, date, accountCurrency, selecting]);
   const hidden = (tx: Transaction) => hideAmounts && isSavingsEntry(tx, categoriesById, savingsAccountIds);
   const money = (minor: number, masked: boolean, accountId: string) =>
     formatMaskableMoney(minor, { masked, currency: accountCurrency(accountId), exact: true });
@@ -199,18 +206,22 @@ function TimelineDayView({
             onPress={() => onPressTx(tx)}
             {...reorderProps(i)}
             style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
-            accessibilityRole="button"
+            {...tickProps(ticked, tx.id)}
             accessibilityLabel={spokenEntry(tx)}
           >
             <JustAddedGlow ids={[tx.id]} surface="activity" />
             <View style={styles.lead}>
-              <CategoryIcon
-                name={cat?.icon ?? 'tag'}
-                color={cat?.color ?? theme.colors.textMuted}
-                square={MARK}
-                size={14}
-                round
-              />
+              {ticked ? (
+                <Tick on={ticked.has(tx.id)} />
+              ) : (
+                <CategoryIcon
+                  name={cat?.icon ?? 'tag'}
+                  color={cat?.color ?? theme.colors.textMuted}
+                  square={MARK}
+                  size={14}
+                  round
+                />
+              )}
             </View>
             <View style={[styles.mid, stacked && styles.wideMid]}>
               <View style={styles.entryHead}>
@@ -428,6 +439,7 @@ function TimelineDayView({
                 amount={money(tx.amountMinor, hidden(tx), tx.accountId)}
                 accountName={accountName}
                 onPress={onPressTx}
+                ticked={ticked}
               />
             </View>
           ))}
@@ -479,6 +491,15 @@ export const TimelineDay = memo(TimelineDayView, (prev, next) => {
     if (
       (key === 'items' || key === 'notes') &&
       sameElements(prev[key] as readonly unknown[] | undefined, next[key] as readonly unknown[] | undefined)
+    ) {
+      continue;
+    }
+    // A tick on another day changes nothing here.
+    if (
+      key === 'ticked' &&
+      prev.ticked &&
+      next.ticked &&
+      next.items.every((tx) => prev.ticked!.has(tx.id) === next.ticked!.has(tx.id))
     ) {
       continue;
     }

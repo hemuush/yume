@@ -44,6 +44,22 @@ export async function addSpendSpikeSent(key: string): Promise<void> {
   });
 }
 
+/** Takes spikes back off the list: their alert was cancelled before it was shown. */
+export async function removeSpendSpikesSent(keys: string[]): Promise<void> {
+  await withSettingsLock(async () => {
+    const current = await getSpendSpikesSent();
+    const next = current.filter((key) => !keys.includes(key));
+    if (next.length === current.length) return;
+    const db = await getDb();
+    await db.runAsync(
+      `INSERT INTO settings (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [LAST_OVERSPEND_NOTIFIED_KEY, JSON.stringify(next)]
+    );
+    cachedSpendSpikesSent = next;
+  });
+}
+
 const MILESTONES_SEEN_KEY = 'milestones_seen';
 const MILESTONES_KEPT = 200;
 let cachedMilestonesSeen: string[] | undefined;
@@ -117,6 +133,25 @@ export async function addBudgetNudgesSent(keys: string[]): Promise<void> {
     );
     cachedBudgetNudgesSent = next;
   });
+}
+
+/** Takes alerts back off the list, so the budget can say it again this month. Resolves to the ones that were on it. */
+export async function removeBudgetNudgesSent(keys: string[]): Promise<string[]> {
+  let removed: string[] = [];
+  await withSettingsLock(async () => {
+    const current = await getBudgetNudgesSent();
+    removed = current.filter((key) => keys.includes(key));
+    if (removed.length === 0) return;
+    const next = current.filter((key) => !keys.includes(key));
+    const db = await getDb();
+    await db.runAsync(
+      `INSERT INTO settings (key, value) VALUES (?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [BUDGET_NUDGES_SENT_KEY, JSON.stringify(next)]
+    );
+    cachedBudgetNudgesSent = next;
+  });
+  return removed;
 }
 
 /** Forgets what was read (see resetSettingsCache). */

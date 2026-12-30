@@ -1,8 +1,10 @@
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { dayMonth } from '@/lib/dateLabels';
 import { categorySentence } from '@/lib/categoryLabel';
-import { wholeDaysBetween } from '@/lib/date';
+import { toLocalIsoDate, wholeDaysBetween } from '@/lib/date';
 import { budgetPace } from '@/lib/pace';
+import { openCardBills, type CarriedBill } from '@/lib/cardCycle';
+import { hasRecentOffPhoneCopy } from '@/lib/offPhoneCopy';
 import { formatPctChange } from '@/lib/format';
 
 /**
@@ -11,7 +13,7 @@ import { formatPctChange } from '@/lib/format';
  */
 export type NeedsYouTone = 'urgent' | 'warn' | 'info';
 type NeedsYouAction =
-  'loans' | 'budgets' | 'backup' | 'reports' | 'tidy' | 'recurring' | 'payCard' | 'shortfall';
+  'loans' | 'budgets' | 'backup' | 'reports' | 'tidy' | 'recurring' | 'payCard' | 'shortfall' | 'record';
 
 export interface NeedsYouItem {
   key: string;
@@ -25,16 +27,25 @@ export interface NeedsYouItem {
   snoozable?: boolean;
   /** A credit card bill: which card, and what's left to pay. */
   payCard?: { accountId: string; amountMinor: number };
+  /** A "Confirm first" entry to record: its rule and the oldest run still waiting. */
+  record?: { ruleId: string; date: string };
   /** An EMI: the loan it is on. */
   loanId?: string;
   /** A budget to look at: which one. */
   budgetId?: string;
 }
 
+interface UnpaidEmi {
+  loanId: string;
+  counterparty: string;
+  dueDate: string;
+  emiAmountMinor: number;
+}
+
 export interface NeedsYouInput {
   shortfalls?: AccountShortfall[];
-  /** The nearest pending EMI across active borrowed loans (getNextDueInstallment). */
-  nextDue: { loanId: string; counterparty: string; dueDate: string; emiAmountMinor: number } | null;
+  /** Unpaid EMIs of borrowed loans, late ones and those up to EMI_DAYS_AHEAD away (listUnpaidEmis), soonest first. */
+  emis?: UnpaidEmi[];
   /** This month's budgets (listBudgetsForMonth), any order. */
   budgets: {
     budget: { id: string };
@@ -45,8 +56,10 @@ export interface NeedsYouInput {
   }[];
   backup: {
     folderUri: string | null;
-    lastResult: { ok: boolean } | null;
+    lastResult: { ok: boolean; at?: string } | null;
     snoozedUntil: string | null;
+    /** When a copy was last kept outside this phone. */
+    offPhoneCopyAt?: string | null;
   };
   /** How many transactions exist at all — the "no backup yet" reminder waits until there's data worth losing. */
   transactionCount: number;
@@ -69,6 +82,18 @@ export interface NeedsYouInput {
     currency?: string;
     dueDate: string;
     leftToPayMinor: number;
+    carried?: CarriedBill | null;
+  }[];
+  /** "Confirm first" entries that have come due and are not recorded or skipped yet. */
+  toRecord?: {
+    ruleId: string;
+    title: string;
+    /** Every waiting run together. */
+    amountMinor: number;
+    currency?: string;
+    count: number;
+    firstDate: string;
+    latestDate: string;
   }[];
   /** YYYY-MM-DD, local. */
   today: string;
@@ -79,9 +104,9 @@ export interface NeedsYouInput {
 const BUDGET_ALERT_PCT = 90;
 /** Don't nag about backups before the user has put real effort in. */
 export const BACKUP_NUDGE_MIN_TRANSACTIONS = 10;
-/** An EMI this close is a warning; up to UPCOMING_EMI_DAYS away it's a heads-up. */
+/** An EMI this close is a warning; up to EMI_DAYS_AHEAD away it's a heads-up. */
 const EMI_SOON_DAYS = 3;
-const UPCOMING_EMI_DAYS = 14;
+export const EMI_DAYS_AHEAD = 14;
 /** A card bill shows in the last few days before it's due, and once it's late. */
 const CARD_BILL_DAYS = 5;
 
@@ -104,38 +129,45 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
     });
   }
 
-  // The next EMI: urgent once due or overdue, a warning in the last few
-  // days, a heads-up in the two weeks before.
-  if (input.nextDue) {
-    const days = wholeDaysBetween(input.today, input.nextDue.dueDate);
-    const base = {
-      title: `${input.nextDue.counterparty} EMI`,
-      amountMinor: input.nextDue.emiAmountMinor,
-      action: 'loans' as const,
-      loanId: input.nextDue.loanId,
-    };
-    if (days <= 0) {
-      const late = -days;
+  // Each loan has its own rows, so putting one away never hides another's: what is due or late together, urgent, then
+  // its next EMI, a warning in the last few days and a heads-up in the two weeks before.
+  const byLoan = new Map<string, UnpaidEmi[]>();
+  for (const emi of input.emis ?? []) byLoan.set(emi.loanId, [...(byLoan.get(emi.loanId) ?? []), emi]);
+  for (const [loanId, emis] of byLoan) {
+    const due = emis.filter((emi) => emi.dueDate <= input.today);
+    const next = emis.find((emi) => emi.dueDate > input.today);
+    const base = { title: `${emis[0].counterparty} EMI`, action: 'loans' as const, loanId };
+    const latest = due.at(-1);
+    if (latest) {
+      const late = wholeDaysBetween(latest.dueDate, input.today);
       items.push({
         ...base,
-        key: `emi-${input.nextDue.loanId}-${input.nextDue.dueDate}-due`,
+        // By the latest one, so a row put away is back when the next EMI is missed too.
+        key: `emi-${loanId}-${latest.dueDate}-due`,
         tone: 'urgent',
-        detail: late === 0 ? 'Due today' : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
-      });
-    } else if (days <= UPCOMING_EMI_DAYS) {
-      items.push({
-        ...base,
-        key: `emi-${input.nextDue.loanId}-${input.nextDue.dueDate}-${days <= EMI_SOON_DAYS ? 'soon' : 'upcoming'}`,
-        tone: days <= EMI_SOON_DAYS ? 'warn' : 'info',
-        detail: days === 1 ? 'Due tomorrow' : `Due in ${days} days`,
+        detail:
+          due.length > 1
+            ? `${due.length} EMIs unpaid since ${dayMonth(due[0].dueDate)}`
+            : late === 0
+              ? 'Due today'
+              : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
+        amountMinor: due.reduce((sum, emi) => sum + emi.emiAmountMinor, 0),
       });
     }
+    const days = next ? wholeDaysBetween(input.today, next.dueDate) : Infinity;
+    if (next && days <= EMI_DAYS_AHEAD)
+      items.push({
+        ...base,
+        key: `emi-${loanId}-${next.dueDate}-${days <= EMI_SOON_DAYS ? 'soon' : 'upcoming'}`,
+        tone: days <= EMI_SOON_DAYS ? 'warn' : 'info',
+        detail: days === 1 ? 'Due tomorrow' : `Due in ${days} days`,
+        amountMinor: next.emiAmountMinor,
+      });
   }
 
   // Card bills: a warning in the last few days, urgent once due or late.
   // The key carries the state, so a bill dismissed while "soon" returns on the day.
-  for (const bill of input.cardBills ?? []) {
-    if (bill.leftToPayMinor <= 0) continue;
+  for (const bill of openCardBills(input.cardBills ?? [])) {
     const days = wholeDaysBetween(input.today, bill.dueDate);
     if (days > CARD_BILL_DAYS) continue;
     const late = -days;
@@ -158,12 +190,34 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
     });
   }
 
+  // Pay, rent and other entries that wait for a tap. The key follows the latest run, so one dismissed (or missed) this
+  // month is back when the next comes due.
+  for (const entry of input.toRecord ?? []) {
+    const late = wholeDaysBetween(entry.latestDate, input.today);
+    items.push({
+      key: `record-${entry.ruleId}-${entry.latestDate}`,
+      tone: 'urgent',
+      title: entry.title,
+      detail:
+        entry.count > 1
+          ? `${entry.count} to record since ${dayMonth(entry.firstDate)}`
+          : late === 0
+            ? 'Due today'
+            : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
+      amountMinor: entry.amountMinor,
+      ...(entry.currency ? { currency: entry.currency } : {}),
+      action: 'record',
+      record: { ruleId: entry.ruleId, date: entry.firstDate },
+    });
+  }
+
   // A backup that was set up and then failed: the user believes they're
   // protected and aren't.
-  const { folderUri, lastResult, snoozedUntil } = input.backup;
+  const { folderUri, lastResult, snoozedUntil, offPhoneCopyAt } = input.backup;
   if (folderUri && lastResult && !lastResult.ok) {
     items.push({
-      key: 'backup-failed',
+      // By day: put away, it comes back if the backup still fails on another one.
+      key: lastResult.at ? `backup-failed-${toLocalIsoDate(new Date(lastResult.at))}` : 'backup-failed',
       tone: 'urgent',
       title: 'Last backup failed',
       detail: 'Check your backup folder',
@@ -229,12 +283,19 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
 
   // No backup ever set up, once there's real data to lose. Snoozable.
   const snoozed = snoozedUntil != null && input.now.getTime() < new Date(snoozedUntil).getTime();
-  if (!folderUri && input.transactionCount >= BACKUP_NUDGE_MIN_TRANSACTIONS && !snoozed) {
+  if (
+    !folderUri &&
+    input.transactionCount >= BACKUP_NUDGE_MIN_TRANSACTIONS &&
+    !snoozed &&
+    !hasRecentOffPhoneCopy(offPhoneCopyAt, input.now)
+  ) {
     items.push({
       key: 'backup-none',
       tone: 'info',
-      title: 'No backup yet',
-      detail: 'Your data only lives on this phone',
+      title: offPhoneCopyAt ? 'Back up soon' : 'No backup yet',
+      detail: offPhoneCopyAt
+        ? `Your last copy is from ${dayMonth(toLocalIsoDate(new Date(offPhoneCopyAt)))}`
+        : 'Your data only lives on this phone',
       action: 'backup',
       snoozable: true,
     });

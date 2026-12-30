@@ -1,9 +1,13 @@
 import type { EntryMonth } from '@/db/exportSummary';
-import { MONTH_SHORT, ReportPeriod, latestPeriod } from '@/lib/report/period';
+import { MONTH_SHORT, ReportPeriod, inPeriod, latestPeriod } from '@/lib/report/period';
+import { financialYearOf } from '@/lib/period';
 
 const ym = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
 
-/** How many entries and how much spending the chosen period holds, for the line above the button. */
+/**
+ * How many entries and how much spending the chosen period holds, for the line above the button. A range that isn't made
+ * of whole months is counted by day instead (readRangePreview).
+ */
 export function previewFor(
   months: EntryMonth[],
   period: ReportPeriod
@@ -13,7 +17,9 @@ export function previewFor(
       ? true
       : period.kind === 'year'
         ? m.month.startsWith(`${period.year}-`)
-        : m.month === ym(period.year, period.month)
+        : period.kind === 'month'
+          ? m.month === ym(period.year, period.month)
+          : inPeriod(`${m.month}-01`, period)
   );
   return {
     count: inside.reduce((n, m) => n + m.count, 0),
@@ -26,7 +32,7 @@ export function previewFor(
 
 /** The next older (-1) or newer (+1) month or year that has entries, or null at the end of the ledger. */
 export function stepPeriod(months: EntryMonth[], period: ReportPeriod, dir: -1 | 1): ReportPeriod | null {
-  if (period.kind === 'all') return null;
+  if (period.kind === 'all' || period.kind === 'range') return null;
   if (period.kind === 'month') {
     const list = months.map((m) => m.month).sort(); // oldest first
     const at = list.indexOf(ym(period.year, period.month));
@@ -35,12 +41,14 @@ export function stepPeriod(months: EntryMonth[], period: ReportPeriod, dir: -1 |
       ? null
       : { kind: 'month', year: Number(next.slice(0, 4)), month: Number(next.slice(5)) };
   }
-  const years = [...new Set(months.map((m) => Number(m.month.slice(0, 4))))].sort((a, b) => a - b);
+  const yearOf = (m: EntryMonth) =>
+    period.kind === 'fy' ? financialYearOf(`${m.month}-01`) : Number(m.month.slice(0, 4));
+  const years = [...new Set(months.map(yearOf))].sort((a, b) => a - b);
   const next = years[years.indexOf(period.year) + dir];
-  return years.indexOf(period.year) < 0 || next == null ? null : { kind: 'year', year: next };
+  return years.indexOf(period.year) < 0 || next == null ? null : { kind: period.kind, year: next };
 }
 
-/** The period to show when the kind switches: the latest month or year with entries. */
+/** The period to show when the kind switches: the latest month, year or financial year with entries. */
 export function openPeriod(months: EntryMonth[], kind: ReportPeriod['kind'], today: string): ReportPeriod {
   return latestPeriod(
     kind,

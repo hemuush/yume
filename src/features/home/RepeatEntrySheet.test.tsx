@@ -46,6 +46,11 @@ const metro = {
   note: 'Metro',
   timesLogged: 6,
 };
+const mockDue = { current: null as null | object };
+jest.mock('@/db/dueRule', () => ({
+  findDueRule: async () => mockDue.current,
+  unsettleOccurrence: jest.fn(async () => {}),
+}));
 jest.mock('@/db/ledger', () => ({
   getRepeatEntries: jest.fn(async () => [metro]),
   createTransaction: jest.fn(async () => ({ id: 'tx-new' })),
@@ -169,5 +174,48 @@ describe('RepeatEntrySheet', () => {
     const tree = await render();
     act(() => byLabel(tree, 'Open Add screen').props.onPress());
     expect(openAdd).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('an entry that looks like a scheduled payment', () => {
+  const due = { ruleId: 'r1', name: 'Metro pass', dueDate: '2027-01-31', nextDate: '2027-02-28', oneOff: {} };
+  const answer = async (text: string) => {
+    const dialog = jest
+      .spyOn(require('@/components/AppDialog'), 'showAlert')
+      .mockImplementation((...a: unknown[]) =>
+        (a[2] as { text: string; onPress: () => void }[]).find((b) => b.text === text)!.onPress()
+      );
+    mockDue.current = due;
+    (createTransaction as jest.Mock).mockClear();
+    mockShowUndo.mockClear();
+    const tree = await render();
+    try {
+      await act(async () => {
+        byLabel(tree, repeatEntryLabel(metro as any)).props.onPress();
+        await settle();
+      });
+    } finally {
+      mockDue.current = null;
+      dialog.mockRestore();
+      act(() => tree.unmount());
+    }
+  };
+
+  it('logs nothing when the question is put away', async () => {
+    await answer('Cancel');
+    expect(createTransaction).not.toHaveBeenCalled();
+    expect(mockShowUndo).not.toHaveBeenCalled();
+  });
+
+  it('logs it on its own, or as that payment with an undo that makes it due again', async () => {
+    const { unsettleOccurrence } = require('@/db/dueRule');
+    await answer('No, it’s separate');
+    expect((createTransaction as jest.Mock).mock.calls[0][0].settles).toBeUndefined();
+    await mockShowUndo.mock.calls[0][1]();
+    expect(unsettleOccurrence).not.toHaveBeenCalled();
+    await answer('Yes, it is');
+    expect((createTransaction as jest.Mock).mock.calls[0][0].settles).toMatchObject({ ruleId: 'r1' });
+    await mockShowUndo.mock.calls[0][1]();
+    expect(unsettleOccurrence).toHaveBeenCalledWith(due);
   });
 });

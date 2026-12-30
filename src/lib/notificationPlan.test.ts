@@ -2,7 +2,14 @@
  * The notification plan: at most one notification per time; several things due at a time merge into one;
  * and every rule (EMIs, evening nudge, waiting spending alerts) lands at the right time.
  */
-import { PLAN_DAYS, PlanLoan, PlanPrefs, QueuedAlert, planNotifications } from './notificationPlan';
+import {
+  MAX_PLANNED,
+  PLAN_DAYS,
+  PlanLoan,
+  PlanPrefs,
+  QueuedAlert,
+  planNotifications,
+} from './notificationPlan';
 
 jest.mock('./money', () => ({ formatMoney: (minor: number) => `₹${(minor / 100).toLocaleString('en-IN')}` }));
 
@@ -237,6 +244,168 @@ describe('planNotifications', () => {
     });
   });
 
+  describe('away from the app for weeks', () => {
+    it('reminds the day before an EMI too', () => {
+      const { notifications } = plan({
+        loans: [loan(), loan({ id: 'l2', counterparty: 'Ravi', emiMinor: 500000 })],
+      });
+      expect(find(notifications, at(4, 9))).toMatchObject({
+        title: '2 EMIs due tomorrow: ₹17,500',
+        route: '/loans',
+      });
+      const one = find(plan({ loans: [loan()] }).notifications, at(4, 9));
+      expect(one?.title).toBe('Test Person Bank EMI ₹12,500 is due tomorrow');
+      expect(one?.payLoanId).toBe('l1');
+    });
+
+    it('names every missed EMI while the latest is chased, not only that one', () => {
+      const { notifications } = plan({
+        loans: [
+          loan({ dueDate: '2026-08-01' }),
+          loan({ dueDate: '2026-09-01' }),
+          loan({ dueDate: '2026-10-01' }),
+        ],
+      });
+      const late = find(notifications, at(3, 9));
+      expect(late?.title).toBe('3 EMIs are late: ₹37,500');
+      expect(late?.body.split('\n')).toHaveLength(3);
+      expect(late?.payLoanId).toBe('l1');
+    });
+
+    it('plans later EMIs, bills and SIPs up to 90 days ahead while the daily nudge stays at two weeks', () => {
+      const { notifications } = plan({
+        prefs: { ...prefs, recurringAlerts: true },
+        loans: ['2026-10-20', '2026-11-20', '2026-12-20'].map((dueDate) => loan({ dueDate })),
+        attention: [
+          { kind: 'bill', id: 'sip', label: 'SIP · Nifty fund', date: '2026-12-05', transfer: true },
+          { kind: 'bill', id: 'far', label: 'Rent', date: '2027-02-05' },
+        ],
+      });
+      const titles = notifications.map((n) => n.title);
+      expect(titles.filter((t) => t.endsWith('is due today'))).toHaveLength(3);
+      expect(titles.filter((t) => t.endsWith('is due tomorrow'))).toHaveLength(3);
+      expect(find(notifications, new Date(2026, 11, 4, 9))?.title).toBe(
+        'SIP · Nifty fund is set for tomorrow'
+      );
+      expect(titles).not.toContain('Rent goes out tomorrow');
+      expect(notifications.filter((n) => n.id.endsWith('-evening'))).toHaveLength(PLAN_DAYS);
+      // Past the two weeks a late EMI is chased once, not every day of its week.
+      const december = notifications.filter((n) => n.at >= new Date(2026, 11, 21));
+      expect(december.map((n) => n.at)).toEqual([new Date(2026, 11, 23, 9)]);
+    });
+
+    it('sets a limited number, keeping the soonest', () => {
+      const daily = Array.from({ length: 89 }, (_, i) => ({
+        kind: 'bill' as const,
+        id: `b${i}`,
+        label: 'Bill',
+        date: new Date(Date.UTC(2026, 9, 4 + i)).toISOString().slice(0, 10),
+      }));
+      const { notifications } = plan({ prefs: { ...prefs, recurringAlerts: true }, attention: daily });
+      expect(notifications).toHaveLength(MAX_PLANNED);
+      // 14 days with both times, then the soonest of the rest.
+      expect(notifications[MAX_PLANNED - 1].at).toEqual(new Date(2026, 9, 3 + MAX_PLANNED - 14 - 1, 9));
+    });
+  });
+
+  describe('card bills', () => {
+    const bill = (over = {}) => ({
+      kind: 'card' as const,
+      id: 'c1',
+      label: 'HDFC Card',
+      date: '2026-10-08',
+      amountMinor: 1500000,
+      ...over,
+    });
+    const bills = (input: Parameters<typeof plan>[0]) =>
+      plan(input).notifications.filter((n) => n.title.startsWith('HDFC Card'));
+
+    it('remind three days before, on the day, and while late until paid', () => {
+      const found = bills({ attention: [bill()] });
+      expect(found.map((n) => [n.title, n.at])).toEqual([
+        ['HDFC Card bill ₹15,000 is due in 3 days', at(5, 9)],
+        ['HDFC Card bill ₹15,000 is due today', at(8, 9)],
+        ['HDFC Card bill is 1 day late', at(9, 9)],
+        ['HDFC Card bill is 3 days late', at(11, 9)],
+        ['HDFC Card bill is 7 days late', at(15, 9)],
+      ]);
+      // Paying it takes the bill off the list, and the plan is worked out again.
+      expect(bills({ attention: [] })).toEqual([]);
+      expect(bills({ prefs: { ...prefs, billAlerts: false }, attention: [bill()] })).toEqual([]);
+    });
+
+    it('name no amount and are never called late before their statement has come', () => {
+      const found = bills({ attention: [bill({ date: '2026-12-08', amountMinor: undefined })] });
+      expect(found.map((n) => n.title)).toEqual([
+        'HDFC Card bill is due in 3 days',
+        'HDFC Card bill is due today',
+      ]);
+    });
+
+    it('leave the card and amount out with app lock on', () => {
+      const text = plan({ attention: [bill()], hideDetails: true })
+        .notifications.map((n) => n.title + n.body)
+        .join();
+      expect(text).toContain('A card bill needs a look');
+      expect(text).not.toMatch(/HDFC|₹/);
+    });
+  });
+
+  describe('entries to record ("Confirm first")', () => {
+    const rent = (date: string, over = {}) => ({
+      kind: 'record' as const,
+      id: 'rent',
+      label: 'Rent',
+      date,
+      amountMinor: 2000000,
+      ...over,
+    });
+    const rentOnly = (input: Parameters<typeof plan>[0]) =>
+      plan(input).notifications.filter((n) => n.title.startsWith('Rent') || n.title.startsWith('Pay'));
+
+    it('remind on the due day and three days after, with payments due on and scheduled heads-ups off', () => {
+      const found = rentOnly({ attention: [rent('2026-10-05')] });
+      expect(found.map((n) => n.at)).toEqual([5, 6, 7, 8].map((d) => at(d, 9)));
+      expect(found[0]).toMatchObject({ title: 'Rent ₹20,000 is due today', route: '/recurring' });
+      expect(found[1].title).toBe('Rent is still to be recorded');
+      expect(found[1].body).toMatch(/^₹20,000, was due .*Recording or skipping it stops these reminders\.$/);
+      expect(rentOnly({ prefs: { ...prefs, billAlerts: false }, attention: [rent('2026-10-05')] })).toEqual(
+        []
+      );
+    });
+
+    it('say pay arrives rather than goes out', () => {
+      const pay = rent('2026-10-05', { id: 'pay', label: 'Pay', income: true });
+      expect(rentOnly({ attention: [pay] })[0]).toMatchObject({
+        title: 'Pay ₹20,000 should arrive today',
+        body: 'Record it in Yume once it lands.',
+      });
+    });
+
+    it('start again when the next month comes due, whatever happened to the one before', () => {
+      // September's was never answered; October's is due on the 5th.
+      const found = rentOnly({ attention: [rent('2026-09-05'), rent('2026-10-05'), rent('2026-11-05')] });
+      expect(found.map((n) => n.at)).toEqual([
+        ...[5, 6, 7, 8].map((d) => at(d, 9)),
+        new Date(2026, 10, 5, 9),
+        new Date(2026, 10, 8, 9),
+      ]);
+      expect(found[0].body).toContain('1 earlier one still waiting.');
+      expect(found[1].title).toBe('Rent: 2 are still to be recorded');
+    });
+
+    it('are not said twice in one day after a rebuild, nor named with app lock on', () => {
+      const attention = [rent('2026-10-03')];
+      const morning = find(plan({ attention }).notifications, at(3, 9))!;
+      const previouslyScheduled = morning.reminderKeys.map((key) => ({ key, at: morning.at.toISOString() }));
+      const later = plan({ attention, previouslyScheduled, now: at(3, 10) });
+      expect(find(later.notifications, at(3, 20))?.title).toBe('Anything from today missing?');
+      const locked = find(plan({ attention, hideDetails: true }).notifications, at(3, 9));
+      expect(locked?.title).toBe('A scheduled entry needs a look');
+      expect(`${locked?.title}${locked?.body}`).not.toMatch(/Rent|₹/);
+    });
+  });
+
   describe('the evening nudge', () => {
     it('skips today when something is already logged, but not the days after', () => {
       const { notifications } = plan({ loggedToday: true });
@@ -407,4 +576,77 @@ it('plans private wishlist reminders even past the daily horizon, respecting dis
       (n) => n.route === wish.route
     )
   ).toBe(false);
+});
+
+describe('the 90 days', () => {
+  const daysFrom = (n: number) => {
+    const d = new Date(Date.UTC(2026, 9, 3 + n));
+    return d.toISOString().slice(0, 10);
+  };
+
+  it('are not used up by an entry to record every day: far-off EMIs still go out', () => {
+    const daily = Array.from({ length: 91 }, (_, i) => ({
+      kind: 'record' as const,
+      id: 'milk',
+      label: 'Milk',
+      date: daysFrom(i),
+      amountMinor: 6000,
+    }));
+    const { notifications } = plan({ attention: daily, loans: [loan({ dueDate: daysFrom(88) })] });
+    expect(notifications.length).toBeLessThan(MAX_PLANNED);
+    expect(notifications.at(-1)?.title).toBe('Test Person Bank EMI ₹12,500 is due today');
+  });
+
+  it('keep every run of a monthly entry, month ends included', () => {
+    const attention = ['2026-10-31', '2026-11-30', '2026-12-31'].map((date) => ({
+      kind: 'record' as const,
+      id: 'rent',
+      label: 'Rent',
+      date,
+    }));
+    const due = plan({ attention }).notifications.filter((n) => n.title === 'Rent is due today');
+    expect(due.map((n) => [n.at.getMonth(), n.at.getDate()])).toEqual([
+      [9, 31],
+      [10, 30],
+      [11, 31],
+    ]);
+  });
+});
+
+it('still reminds of a card bill whose minimum was paid, but never calls it late', () => {
+  const bill = { kind: 'card' as const, id: 'c', label: 'HDFC Card', date: '2026-10-05', amountMinor: 100 };
+  const titles = (neverLate: boolean) =>
+    plan({ attention: [{ ...bill, neverLate }] })
+      .notifications.map((n) => n.title)
+      .filter((t) => t.startsWith('HDFC'));
+  expect(titles(true)).toEqual(['HDFC Card bill ₹1 is due today']);
+  expect(titles(false)).toHaveLength(4);
+});
+
+it('sends nothing about payments due with that topic off, whatever is unpaid', () => {
+  const { notifications } = plan({
+    prefs: { ...prefs, billAlerts: false, eveningEnabled: false },
+    loans: [loan(), loan({ id: 'l2', dueDate: '2026-10-01' })],
+    attention: [
+      { kind: 'card', id: 'c', label: 'Card', date: '2026-10-05', amountMinor: 100 },
+      { kind: 'record', id: 'r', label: 'Rent', date: '2026-10-03', amountMinor: 100 },
+    ],
+  });
+  expect(withinPlan(notifications)).toEqual([]);
+});
+
+it('says only that something is due with app lock on, for each new kind of reminder', () => {
+  const { notifications } = plan({
+    hideDetails: true,
+    prefs: { ...prefs, recurringAlerts: true },
+    loans: [loan({ dueDate: '2026-10-04' }), loan({ id: 'l2', dueDate: '2026-10-01' })],
+    attention: [
+      { kind: 'bill', id: 's', label: 'SIP · Fund', date: '2026-10-04', amountMinor: 100, transfer: true },
+      { kind: 'card', id: 'c', label: 'HDFC Card', date: '2026-10-06', amountMinor: 100 },
+    ],
+  });
+  const text = notifications.map((n) => `${n.title} ${n.body}`).join();
+  expect(text).toContain('A transfer is set for tomorrow');
+  expect(text).toContain('A card bill needs a look');
+  expect(text).not.toMatch(/Test Person|Fund|HDFC|₹/);
 });

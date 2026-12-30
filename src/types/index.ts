@@ -10,6 +10,8 @@ export interface Account {
   currency: string; // ISO 4217, e.g. "INR"
   openingBalanceMinor: number;
   currentBalanceMinor: number; // derived on every read (opening balance + transactions), never stored; see DATA_MODEL.md
+  /** What "Set actual balance" added to (or took off) that balance; missing when nothing was corrected. */
+  correctedMinor?: number;
   creditLimitMinor: number | null; // credit_card only
   statementDay: number | null; // credit_card only, 1-31 (a short month uses its last day)
   dueDay: number | null; // credit_card only, 1-31 (a short month uses its last day)
@@ -24,7 +26,7 @@ export interface Account {
 
 /** What a tracked account has had put in, taken out and gained — gain is null until the first value update. */
 export interface AccountInvestment {
-  /** Invested so far (the opening figure) plus every transfer in. */
+  /** Invested so far (the opening figure, and what "Set actual balance" added to it) plus every transfer in. */
   investedMinor: number;
   takenOutMinor: number;
   gainMinor: number | null;

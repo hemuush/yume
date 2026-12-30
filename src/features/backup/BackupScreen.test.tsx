@@ -65,6 +65,7 @@ const mockState = {
   folder: null as string | null,
   files: [] as unknown[],
   lastAt: null as string | null,
+  offPhoneAt: null as string | null,
   result: null as null | { at: string; ok: boolean; sizeBytes?: number; error?: string },
 };
 jest.mock('@/lib/localBackup', () => ({
@@ -87,6 +88,10 @@ jest.mock('@/db/settings', () => ({
   setLastLocalBackupAt: jest.fn(),
   getLastLocalBackupResult: async () => mockState.result,
   setLastLocalBackupResult: jest.fn(),
+  getLastOffPhoneCopyAt: async () => mockState.offPhoneAt,
+  setLastOffPhoneCopyAt: jest.fn(async (iso: string) => {
+    mockState.offPhoneAt = iso;
+  }),
   getNotificationPrefs: async () => ({}),
 }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
@@ -95,6 +100,10 @@ jest.mock('@/lib/AppLockContext', () => ({ useAppLock: () => ({ lockEnabled: moc
 jest.mock('@/lib/appLock', () => ({
   authenticate: jest.fn(async () => false),
   withoutRelock: (fn: () => unknown) => fn(),
+}));
+jest.mock('@/lib/backupImport', () => ({
+  ...jest.requireActual('@/lib/backupImport'),
+  pickSnapshot: jest.fn(),
 }));
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
 jest.mock('@/lib/safetyCopy', () => ({
@@ -162,6 +171,7 @@ beforeEach(() => {
   mockState.files = [];
   mockState.lastAt = null;
   mockState.result = null;
+  mockState.offPhoneAt = null;
 });
 
 describe('Backup & restore · status', () => {
@@ -309,6 +319,57 @@ describe('Backup & restore · the temporary export file', () => {
     await exportJson(await render());
     expect(mockCreated).toHaveLength(1);
     expect(mockCreated[0].deleted).toBe(true);
+  });
+
+  it('counts as a copy off the phone only once the person says so', async () => {
+    const { buildBackupSnapshot } = jest.requireMock('@/lib/backup');
+    const { setLastOffPhoneCopyAt } = jest.requireMock('@/db/settings');
+    const { showAlert } = jest.requireMock('@/components/AppDialog');
+    buildBackupSnapshot.mockResolvedValue({ exportedAt: '2026-10-05T08:00:00Z' });
+    mockState.folder = 'content://folder';
+    mockState.lastAt = new Date().toISOString();
+    mockState.files = [{ ...file(1), exportedAt: mockState.lastAt }];
+    const tree = await render();
+    expect(texts(tree).join(' ')).toContain('Only on this phone.');
+    await exportJson(tree);
+    expect(setLastOffPhoneCopyAt).not.toHaveBeenCalled();
+    const answers = showAlert.mock.calls.find(
+      (call: unknown[]) => call[0] === 'Is the copy off this phone?'
+    )[2] as { text: string; onPress?: () => void }[];
+    await act(async () => answers.find((b) => b.text === 'Yes')!.onPress!());
+    expect(setLastOffPhoneCopyAt).toHaveBeenCalledWith('2026-10-05T08:00:00Z');
+    expect(texts(tree).join(' ')).toContain('Copy outside this phone:');
+    expect(texts(tree).join(' ')).not.toContain('Only on this phone.');
+  });
+
+  it('stays “only on this phone” on No, and says so when the answer cannot be saved', async () => {
+    const { buildBackupSnapshot } = jest.requireMock('@/lib/backup');
+    const { setLastOffPhoneCopyAt } = jest.requireMock('@/db/settings');
+    const { showAlert } = jest.requireMock('@/components/AppDialog');
+    buildBackupSnapshot.mockResolvedValue({ exportedAt: '2026-10-05T08:00:00Z' });
+    mockState.folder = 'content://folder';
+    mockState.lastAt = new Date().toISOString();
+    mockState.files = [{ ...file(1), exportedAt: mockState.lastAt }];
+    const tree = await render();
+    await exportJson(tree);
+    const answers = showAlert.mock.calls.find(
+      (call: unknown[]) => call[0] === 'Is the copy off this phone?'
+    )[2] as { text: string; style?: string; onPress?: () => void }[];
+    // Closing the question with the back button is a No as well.
+    expect(answers.find((b) => b.text === 'No')).toMatchObject({ style: 'cancel' });
+    setLastOffPhoneCopyAt.mockRejectedValueOnce(new Error('disk is full'));
+    await act(async () => answers.find((b) => b.text === 'Yes')!.onPress!());
+    expect(showAlert).toHaveBeenLastCalledWith('Couldn’t note the copy', 'disk is full');
+    expect(texts(tree).join(' ')).toContain('Only on this phone.');
+  });
+
+  it('does not ask where the copy went when sharing failed', async () => {
+    const { showAlert } = jest.requireMock('@/components/AppDialog');
+    mockSharing.shareAsync.mockRejectedValue(new Error('no share target'));
+    await exportJson(await render());
+    expect(showAlert.mock.calls.some((call: unknown[]) => call[0] === 'Is the copy off this phone?')).toBe(
+      false
+    );
   });
 
   it('is deleted when sharing is not available at all', async () => {
@@ -529,5 +590,25 @@ it('reads the page again after a restore, and shows itself busy while restoring 
   await act(async () => finish({ skippedColumns: [], undoAvailable: false }));
   expect(reads()).toBeGreaterThan(before);
   expect(buttons(tree, 'Back up now')[0].props.disabled).toBeFalsy();
+  act(() => tree.unmount());
+});
+
+it('asks for a backup folder after a restore on a phone that has none', async () => {
+  const { restoreKeepingSafetyCopy } = jest.requireMock('@/lib/safetyCopy');
+  const { showAlert } = jest.requireMock('@/components/AppDialog');
+  const { pickBackupFolder } = jest.requireMock('@/lib/localBackup');
+  const { pickSnapshot } = jest.requireMock('@/lib/backupImport');
+  pickSnapshot.mockResolvedValue({ exportedAt: '2026-10-01T00:00:00Z' });
+  restoreKeepingSafetyCopy.mockResolvedValue({ skippedColumns: [], undoAvailable: true });
+  const tree = await render();
+  const row = tree.root.find(
+    (n) => n.props.label === 'Restore from file' && typeof n.props.onPress === 'function'
+  );
+  await act(async () => row.props.onPress());
+  await act(async () => tree.root.findByType(RestorePreviewSheet).props.onRestore());
+  const done = showAlert.mock.calls.find((call: unknown[]) => call[0] === 'Restore complete');
+  expect(done[1]).toContain('no backup folder yet');
+  await act(async () => done[2].find((b: { text: string }) => b.text === 'Choose folder').onPress());
+  expect(pickBackupFolder).toHaveBeenCalled();
   act(() => tree.unmount());
 });

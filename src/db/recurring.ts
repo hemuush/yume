@@ -1,6 +1,7 @@
 import { found } from './found';
 import { RecurringRuleRow } from './rows';
 import { getDb } from './client';
+import { followAnnualBillOn, nextBillPayment, spendAnnualBillMoneyOn } from './annualBills';
 import { cachedRows } from './readCache';
 import { assertActiveRuleTargets, TransactionValidationError } from './transactionRules';
 import { newId } from '@/lib/id';
@@ -16,7 +17,7 @@ import { toLocalIsoDate, addMonthsToIsoDate, dayOfIsoDate, assertValidIsoDate } 
 import { advanceDate, keptSchedule } from '@/lib/recurrence';
 import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
 
-function rowToRule(row: RecurringRuleRow): RecurringRule {
+export function rowToRule(row: RecurringRuleRow): RecurringRule {
   return {
     id: row.id,
     type: row.type,
@@ -238,6 +239,11 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
         id,
       ]
     );
+    if (linked)
+      await followAnnualBillOn(tx, id, nextBillPayment(live), {
+        amountMinor: (keepsSchedule ? live.next_amount_minor : null) ?? input.amountMinor,
+        date: input.nextRunDate,
+      });
   });
   const row = await db.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
@@ -289,6 +295,8 @@ export async function setRecurringRuleActive(
         id,
       ]
     );
+    if (next !== row.next_run_date)
+      await followAnnualBillOn(tx, id, nextBillPayment(row), { amountMinor: row.amount_minor, date: next });
   });
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
 }
@@ -321,7 +329,8 @@ export async function restoreRecurringRule(snapshot: RowSnapshot): Promise<void>
 
 /**
  * Posts one transaction per missed occurrence per active rule (validated like manual entries, max 500/rule).
- * Insert + `next_run_date` advance commit together so a kill never re-posts; concurrent calls share one run.
+ * Insert + `next_run_date` advance commit together so a kill never re-posts; concurrent calls share one run, and
+ * another process (a widget update) is held off by the write lock each occurrence takes before it reads the rule.
  */
 let inFlightRun: Promise<number> | null = null;
 
@@ -377,6 +386,11 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
         const expired = !!rule.endDate && next > rule.endDate;
         let posted = false;
         await db.withTransactionAsync(async (tx) => {
+          // Changes nothing, but a write first takes the database's write lock before the rule is read. A widget
+          // update in another process then waits here, and reads the date as already moved on instead of posting twice.
+          await tx.runAsync('UPDATE recurring_rules SET next_run_date = next_run_date WHERE id = ?', [
+            rule.id,
+          ]);
           // An edit, pause, delete or restore can run between catch-up occurrences.
           // Compare the complete rule inside the same transaction as the insert.
           const current = await tx.getFirstAsync<RecurringRuleRow>(
@@ -411,6 +425,14 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
             'UPDATE recurring_rules SET next_run_date = ?, active = ?, next_amount_minor = NULL, scheduled_date = NULL WHERE id = ?',
             [next, expired ? 0 : 1, rule.id]
           );
+          if (rule.frequency === 'yearly') {
+            await spendAnnualBillMoneyOn(tx, rule.id, input.amountMinor);
+            if (!expired)
+              await followAnnualBillOn(tx, rule.id, nextBillPayment(current), {
+                amountMinor: rule.amountMinor,
+                date: next,
+              });
+          }
           posted = true;
         });
         if (!posted) break;

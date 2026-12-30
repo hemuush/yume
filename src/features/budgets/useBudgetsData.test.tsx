@@ -6,6 +6,7 @@ const mockBudgets: BudgetProgress[] = [];
 const mockLapsed: LapsedBudget[] = [];
 const mockAccounts: { id: string; balanceMinor: number }[] = [];
 const mockGate: { release: (() => void) | null } = { release: null };
+jest.mock('@/db/budgetCarry', () => ({ carryBudgetsForward: jest.fn(async () => 0) }));
 jest.mock('@/db/budgets', () => ({
   listBudgetsForMonth: async (month: string) => {
     const snapshot = JSON.parse(JSON.stringify(mockBudgets));
@@ -59,6 +60,26 @@ describe('useBudgetsData', () => {
     expect(result.current.categories.map((c) => c.id)).toEqual(['food']);
     expect(result.current.accounts.map((a) => a.id)).toEqual(['bank']);
     expect(result.current.loaded).toBe(true);
+  });
+
+  it('carries last month over before reading, and still shows the page when that fails', async () => {
+    const { carryBudgetsForward } = require('@/db/budgetCarry');
+    carryBudgetsForward.mockImplementationOnce(async () => {
+      mockBudgets.push(budget('carried', 0));
+      return 1;
+    });
+    const { result } = renderHook(useData, { initialProps: FIRST });
+    await settle();
+    expect(carryBudgetsForward).toHaveBeenCalledWith('2026-11');
+    expect(result.current.budgets.map((b) => b.budget.id)).toEqual(['a', 'b', 'carried']);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    carryBudgetsForward.mockRejectedValueOnce(new Error('disk is full'));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.budgets).toHaveLength(3);
+    expect(result.current.loadError).toBeNull();
+    warn.mockRestore();
   });
 
   it('draws nothing again when a reload finds the same budgets', async () => {

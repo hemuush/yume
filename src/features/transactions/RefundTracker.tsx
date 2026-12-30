@@ -69,12 +69,17 @@ export function RefundTracker({
       masked: hideAmounts && (sensitive || !!refund?.isSensitive),
       exact: true,
     });
-  // All of what is still expected, until another amount is typed; blank while amounts are hidden.
+  // "Received now" on a purchase with nothing (more) expected: up to what of its price has not come back.
+  // Once something is saved that ask is answered: the form isn't left open to be saved a second time.
+  const [answered, setAnswered] = useState<number | null>(null);
+  const receiving = request?.mode === 'receive' && request.sequence !== answered;
+  const unexpected = receiving && (!refund || refund.closed || refund.remainingMinor === 0);
+  const leftMinor = unexpected
+    ? Math.max(0, transaction.amountMinor - (refund?.receivedMinor ?? 0))
+    : (refund?.remainingMinor ?? 0);
+  // All of what can still come back, until another amount is typed; blank while amounts are hidden.
   const received =
-    amount ??
-    (refund && !(hideAmounts && (sensitive || refund.isSensitive))
-      ? String(refund.remainingMinor / 100)
-      : '');
+    amount ?? (hideAmounts && (sensitive || refund?.isSensitive) ? '' : String(leftMinor / 100));
   useEffect(() => {
     let live = true;
     Promise.all([getExpectedRefund(transaction.id), refundCandidates(transaction.id)])
@@ -112,6 +117,7 @@ export function RefundTracker({
     emitTransactionsChanged();
     // Blank until the new remaining amount is read: the old one here would invite recording it twice.
     setAmount('');
+    if (request) setAnswered(request.sequence);
     setEditing(false);
     try {
       const [updated, matches] = await Promise.all([
@@ -131,7 +137,7 @@ export function RefundTracker({
     }
   });
   // Most purchases have no refund to track: nothing is drawn for them, nor while that is being looked up.
-  if (!refund && !editing && !error) return null;
+  if (!refund && !editing && !unexpected && !error) return null;
   return (
     <View style={insight.card}>
       <InsightHeader
@@ -191,7 +197,7 @@ export function RefundTracker({
               )}
             </>
           )}
-          {!refund || editing ? (
+          {editing || (!refund && !unexpected) ? (
             <>
               <PrivateAmountField
                 sensitive={sensitive || !!refund?.isSensitive}
@@ -231,7 +237,7 @@ export function RefundTracker({
             </>
           ) : (
             <>
-              {!refund.closed && refund.remainingMinor > 0 && (
+              {leftMinor > 0 && (unexpected || !refund?.closed) && (
                 <InsightDisclosure
                   key={request?.mode === 'receive' ? request.sequence : 0}
                   initiallyOpen={request?.mode === 'receive'}
@@ -268,6 +274,7 @@ export function RefundTracker({
                           amountMinor,
                           date,
                           accountId,
+                          ...(unexpected ? { receivedNow: true } : {}),
                         });
                       })
                     }
@@ -289,6 +296,7 @@ export function RefundTracker({
                                   // The linked entry already has its own account.
                                   accountId: transaction.accountId,
                                   existingRefundId: c.id,
+                                  ...(unexpected ? { receivedNow: true } : {}),
                                 })
                               )
                             }
@@ -299,43 +307,41 @@ export function RefundTracker({
                   )}
                 </InsightDisclosure>
               )}
-              {request?.mode === 'receive' && refund.remainingMinor === 0 && (
-                <Text style={styles.hintText}>
-                  {refund.closed
-                    ? 'This refund is no longer tracked. Track it again to record money received.'
-                    : 'All of this refund has been received.'}
-                </Text>
+              {receiving && leftMinor === 0 && (
+                <Text style={styles.hintText}>All of what this cost has come back.</Text>
               )}
-              <InsightDisclosure title="Manage tracking">
-                <PrimaryButton
-                  compact
-                  variant="secondary"
-                  title={refund.closed ? 'Track again' : 'Edit expected refund'}
-                  disabled={busy}
-                  onPress={() => setEditing(true)}
-                />
-                {refund.remainingMinor > 0 && (
+              {refund && (
+                <InsightDisclosure title="Manage tracking">
                   <PrimaryButton
                     compact
                     variant="secondary"
-                    title="Stop tracking"
+                    title={refund.closed ? 'Track again' : 'Edit expected refund'}
                     disabled={busy}
-                    onPress={() =>
-                      showAlert(
-                        'Stop tracking this refund?',
-                        'Refunds already received stay in your entries.',
-                        [
-                          { text: 'Keep tracking', style: 'cancel' },
-                          {
-                            text: 'Stop tracking',
-                            onPress: () => void run(() => closeExpectedRefund(transaction.id)),
-                          },
-                        ]
-                      )
-                    }
+                    onPress={() => setEditing(true)}
                   />
-                )}
-              </InsightDisclosure>
+                  {refund.remainingMinor > 0 && (
+                    <PrimaryButton
+                      compact
+                      variant="secondary"
+                      title="Stop tracking"
+                      disabled={busy}
+                      onPress={() =>
+                        showAlert(
+                          'Stop tracking this refund?',
+                          'Refunds already received stay in your entries.',
+                          [
+                            { text: 'Keep tracking', style: 'cancel' },
+                            {
+                              text: 'Stop tracking',
+                              onPress: () => void run(() => closeExpectedRefund(transaction.id)),
+                            },
+                          ]
+                        )
+                      }
+                    />
+                  )}
+                </InsightDisclosure>
+              )}
             </>
           )}
         </>

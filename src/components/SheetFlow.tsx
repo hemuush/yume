@@ -3,6 +3,7 @@ import { Modal, View } from 'react-native';
 import { ModalSafeArea } from './ModalSafeArea';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { SheetSurfaceProvider } from './SheetSurface';
+import { UndoToastSlot } from './undoToastHost';
 
 type SheetFlowContextValue = {
   register: (id: string, close: () => void) => () => void;
@@ -78,6 +79,7 @@ function SheetFlowHost({ children, visible }: { children: React.ReactNode; visib
               onLayout={(event) => setViewportHeight(Math.round(event.nativeEvent.layout.height))}
             >
               {children}
+              <UndoToastSlot />
             </View>
           </SheetFlowContext.Provider>
         </SheetSurfaceProvider>

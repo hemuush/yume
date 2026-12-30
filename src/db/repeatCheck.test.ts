@@ -17,6 +17,7 @@ import {
   createTransaction,
   archiveAccount,
   findRecentRepeat,
+  getLastEntryDate,
   getLastAccountForCategory,
 } from '@/db/ledger';
 
@@ -123,4 +124,15 @@ describe('getLastAccountForCategory', () => {
     const unused = (await createCategory({ name: 'Gifts', kind: 'expense' })).id;
     expect(await getLastAccountForCategory(unused)).toBeNull();
   });
+});
+
+it('finds the entry dated furthest ahead, so Activity can reach it', async () => {
+  await createTransaction({
+    type: 'expense',
+    accountId: bank,
+    categoryId: food,
+    amountMinor: 100,
+    date: '2031-03-05',
+  });
+  expect(await getLastEntryDate()).toBe('2031-03-05');
 });

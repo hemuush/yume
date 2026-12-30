@@ -35,6 +35,13 @@ export interface QueuedAlert {
   route: NotificationRoute;
   /** Re-resolve spending copy against live data/privacy before scheduling. Older queues lack this. */
   source?:
-    | { kind: 'budget'; budgetId: string; periodMonth: string; level: 'near' | 'over' }
+    | {
+        kind: 'budget';
+        budgetId: string;
+        periodMonth: string;
+        level: 'near' | 'over';
+        /** An "over" alert that also stood for the 80% one, which had not been sent on its own. */
+        nearToo?: boolean;
+      }
     | { kind: 'spike'; categoryId: string; periodMonth: string };
 }

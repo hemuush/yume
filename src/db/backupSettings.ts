@@ -50,6 +50,29 @@ export async function setLastLocalBackupAt(iso: string): Promise<void> {
   cachedLastLocalBackupAt = iso;
 }
 
+const OFF_PHONE_COPY_KEY = 'last_off_phone_copy_at';
+
+/**
+ * When a backup file was last saved somewhere outside this phone, as the person said after sharing it. The folder's own
+ * backups are on the phone and go with it, so they never count here.
+ */
+export async function getLastOffPhoneCopyAt(): Promise<string | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [
+    OFF_PHONE_COPY_KEY,
+  ]);
+  return row && Number.isFinite(Date.parse(row.value)) ? row.value : null;
+}
+
+export async function setLastOffPhoneCopyAt(iso: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO settings (key, value) VALUES (?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+    [OFF_PHONE_COPY_KEY, iso]
+  );
+}
+
 export type BackupFrequency = 'daily' | 'weekly' | 'monthly';
 const BACKUP_FREQUENCY_KEY = 'backup_frequency';
 let cachedBackupFrequency: BackupFrequency | undefined;

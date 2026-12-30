@@ -25,8 +25,13 @@ export async function rebuildAttentionNotificationsAfterCommit(
   topic: 'recurringAlerts' | 'refundAlerts'
 ): Promise<void> {
   try {
-    if ((await getNotificationPrefs())[topic] && !(await rebuildNotifications())) {
-      console.warn('Attention reminders could not be refreshed after a committed write.');
+    const prefs = await getNotificationPrefs();
+    if (prefs[topic]) {
+      if (!(await rebuildNotifications()))
+        console.warn('Attention reminders could not be refreshed after a committed write.');
+    } else if (topic === 'recurringAlerts' && prefs.billAlerts) {
+      // "Confirm first" entries are reminded of with the payments due. The save itself doesn't wait for it.
+      void rebuildNotificationsAfterCommit();
     }
   } catch (e) {
     console.warn('Attention reminder refresh failed after a committed write:', e);

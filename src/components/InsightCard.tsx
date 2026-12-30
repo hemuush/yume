@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Collapsible } from './Collapsible';
 import { Text } from './Text';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
 import { useSheetSurface } from './SheetSurface';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
@@ -34,10 +35,13 @@ export function InsightHeader({
   );
 }
 export function InsightStat({ label, value }: { label: string; value: string }) {
+  const stacked = useStacked();
   return (
-    <View style={insight.stat}>
+    <View style={[insight.stat, stacked && insight.statStacked]}>
       <Text style={insight.caption}>{label}</Text>
-      <Text style={insight.value}>{value}</Text>
+      <Text style={insight.value} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -152,6 +156,8 @@ export const insight = themedStyles(() =>
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.surface,
     },
+    // Larger text or a narrow phone: one figure to a line, so an amount is never cut in two.
+    statStacked: { flexBasis: '100%' },
     value: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 22,

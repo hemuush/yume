@@ -4,6 +4,7 @@ import { getDb } from './client';
 import { newId } from '@/lib/id';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { captureRows, restoreRows, RowSnapshot } from './undoSnapshot';
+import { countDeletedEntriesUsing } from './recentlyDeleted';
 import { Category } from '@/types';
 import { rebuildNotificationsAfterCommit, refreshPrivacyNotificationsAfterCommit } from './afterCommit';
 import { CATEGORY_SELECT, rowToCategory, listCategories, getCategoryUseCounts } from './categoryList';
@@ -302,6 +303,13 @@ export async function deleteCategory(
       const n = ruleCount!.count;
       throw new Error(
         `This category is used by ${n} scheduled ${n === 1 ? 'entry' : 'entries'}. Remove or reassign ${n === 1 ? 'it' : 'them'} first, so automatic entries don’t break.`
+      );
+    }
+
+    const waiting = await countDeletedEntriesUsing(tx, 'category', idsToCheck);
+    if (waiting > 0) {
+      throw new Error(
+        `${waiting} ${waiting === 1 ? 'entry' : 'entries'} in Recently deleted ${waiting === 1 ? 'uses' : 'use'} this category${children.length ? ' or its subcategories' : ''} and couldn’t be restored without it. Archive it instead, or delete ${waiting === 1 ? 'that entry' : 'those entries'} for good first.`
       );
     }
 

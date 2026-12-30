@@ -47,6 +47,14 @@ interface CardCycleInput {
   minDueFloorMinor?: number | null;
 }
 
+/** What is still owed on a bill whose due day has gone by and whose next statement has come. */
+export interface CarriedBill {
+  /** When the oldest bill still unpaid was due. */
+  dueDate: string;
+  /** Part of `leftToPayMinor`: the new statement includes it. */
+  leftToPayMinor: number;
+}
+
 export interface CardCycle {
   /** The first and last day of the cycle in progress. */
   cycleStart: string;
@@ -78,6 +86,25 @@ export function minimumDue(
   if (minDueBp == null && minDueFloorMinor == null) return null;
   const share = Math.round((statementMinor * (minDueBp ?? 0)) / 10000);
   return Math.min(statementMinor, Math.max(minDueFloorMinor ?? 0, share));
+}
+
+/**
+ * A card's bills still to pay, each with its own due date: the one carried over from before the last statement, if any,
+ * then what that statement added. `billKey` is stable for a list, and the first bill keeps the card's own.
+ */
+export function openCardBills<
+  T extends { accountId: string; dueDate: string; leftToPayMinor: number; carried?: CarriedBill | null },
+>(cards: readonly T[]): (T & { billKey: string })[] {
+  return cards.flatMap((card) => {
+    if (card.leftToPayMinor <= 0) return [];
+    const billKey = `card-${card.accountId}`;
+    if (!card.carried) return [{ ...card, billKey }];
+    const added = card.leftToPayMinor - card.carried.leftToPayMinor;
+    return [
+      { ...card, ...card.carried, carried: null, billKey },
+      ...(added > 0 ? [{ ...card, leftToPayMinor: added, carried: null, billKey: `${billKey}-next` }] : []),
+    ];
+  });
 }
 
 /** The dates a cycle needs, before any money is looked up. */

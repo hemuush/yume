@@ -1,5 +1,5 @@
 /** A repeating rule's runs within a window: what the month forecast counts. */
-import { advanceDate, runsBetween } from './recurrence';
+import { advanceDate, runDates, runsBetween } from './recurrence';
 
 const rule = (over: Partial<Parameters<typeof runsBetween>[0]>) => ({
   nextRunDate: '2026-10-08',
@@ -34,5 +34,26 @@ describe('runsBetween', () => {
 describe('advanceDate', () => {
   it('keeps a 31st monthly rule on the month end through a short month', () => {
     expect(advanceDate('2026-02-28', 'monthly', 1, 31)).toBe('2026-03-31');
+  });
+});
+
+describe('runDates', () => {
+  it('lists every run up to and on the last day asked for', () => {
+    expect(runDates(rule({}), '2026-10-22')).toEqual(['2026-10-08', '2026-10-15', '2026-10-22']);
+    expect(runDates(rule({}), '2026-10-07')).toEqual([]);
+  });
+
+  it('stops at the end date, that day included', () => {
+    expect(runDates(rule({ endDate: '2026-10-15' }), '2026-12-31')).toEqual(['2026-10-08', '2026-10-15']);
+    expect(runDates(rule({ endDate: '2026-10-07' }), '2026-12-31')).toEqual([]);
+  });
+
+  it('counts on from the real day when the next run alone was moved', () => {
+    expect(
+      runDates(
+        rule({ frequency: 'monthly', nextRunDate: '2026-10-12', scheduledDate: '2026-10-08' }),
+        '2026-12-31'
+      )
+    ).toEqual(['2026-10-12', '2026-11-08', '2026-12-08']);
   });
 });
