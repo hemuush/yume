@@ -26,7 +26,7 @@ export function LimitMeter({
   marker,
   animKey,
   trackColor = theme.colors.surfaceAlt,
-  height = 5,
+  height = 6,
 }: {
   pct: number;
   tone: LimitMeterTone;

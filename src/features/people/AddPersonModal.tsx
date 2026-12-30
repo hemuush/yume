@@ -65,7 +65,7 @@ export function AddPersonModal({
           <FormError message={error} />
           <PrimaryButton
             loading={saving}
-            title={saving ? 'Saving…' : 'Add person'}
+            title={saving ? 'Saving…' : 'Create person'}
             onPress={submitOnce}
             disabled={saving}
           />

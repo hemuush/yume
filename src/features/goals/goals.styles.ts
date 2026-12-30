@@ -18,19 +18,6 @@ export const styles = themedStyles(() =>
       marginTop: 8,
     },
     // A slim dashed row under the grid, as on Budgets, so it never grows into an empty card.
-    newTile: {
-      flexBasis: '100%',
-      minHeight: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      borderRadius: theme.radius.xl,
-      borderWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.home.edge,
-    },
-    newText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.action },
     tabsSpace: { height: 68 },
     tileSkeleton: {
       flexGrow: 1,

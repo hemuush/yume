@@ -160,15 +160,7 @@ export default function BudgetsWorkspace() {
           <PrimaryButton title="Add a budget" onPress={openForm} />
         </EmptyState>
       ) : (
-        budgets.length > 0 && (
-          <BudgetGrid
-            budgets={budgets}
-            onOpen={openBudget}
-            onMore={openManage}
-            onAdd={openForm}
-            addDisabled={busy}
-          />
-        )
+        budgets.length > 0 && <BudgetGrid budgets={budgets} onOpen={openBudget} onMore={openManage} />
       )}
     </>
   );

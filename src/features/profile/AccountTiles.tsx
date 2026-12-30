@@ -218,12 +218,12 @@ const styles = themedStyles(() =>
     },
     usageTrack: {
       flexBasis: '100%',
-      height: 3,
+      height: 6,
       borderRadius: 2,
       overflow: 'hidden',
       backgroundColor: theme.colors.surfaceAlt,
     },
-    usageFill: { height: 3 },
+    usageFill: { height: 6 },
     quiet: { color: theme.colors.textMuted },
     usage: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
   })

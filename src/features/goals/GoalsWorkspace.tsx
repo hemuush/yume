@@ -7,9 +7,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
-import { Pressable, View, RefreshControl } from 'react-native';
-import { Text } from '@/components/Text';
-import { withPressed } from '@/lib/pressed';
+import { View, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listAccounts } from '@/db/ledger';
 import { listSavingsGoals } from '@/db/savingsGoals';
@@ -28,7 +26,6 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { SummarySkeleton } from '@/components/ListSkeleton';
 import { Skeleton } from '@/components/Skeleton';
 import { GoalTile } from '@/features/goals/GoalTile';
-import Feather from '@expo/vector-icons/Feather';
 import { reuseUnchanged } from '@/lib/stableData';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { orderGoalsForGrid, summarizeGoals } from '@/features/goals/goalPlan';
@@ -225,17 +222,6 @@ export default function GoalsWorkspace() {
                 onContribute={setContributingGoal}
               />
             ))}
-            {!showArchived && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add a goal"
-                onPress={() => setAddVisible(true)}
-                style={withPressed(styles.newTile)}
-              >
-                <Feather name="plus" size={18} color={theme.colors.action} />
-                <Text style={styles.newText}>New goal</Text>
-              </Pressable>
-            )}
           </View>
         </>
       )}

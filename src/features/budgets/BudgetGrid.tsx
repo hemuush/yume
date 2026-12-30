@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
+import { View, StyleSheet } from 'react-native';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { budgetPace } from '@/lib/pace';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import type { BudgetProgress } from '@/db/budgets';
@@ -18,23 +15,18 @@ const GAP = 8;
 
 /**
  * The month's budgets as two-column tiles in two groups, "Needs a look" (over its limit or ahead of the even pace)
- * then "On track", ending in a dashed "New budget" row. One group alone carries no heading; one column when the
- * phone is narrow or the text is large.
+ * then "On track". One group alone carries no heading; one column when the phone is narrow or the text is large.
+ * A new budget starts from the header's "+ Add".
  */
 export function BudgetGrid({
   budgets,
   onOpen,
   onMore,
-  onAdd,
-  addDisabled,
 }: {
   budgets: BudgetProgress[];
   onOpen: (id: string) => void;
   onMore: (progress: BudgetProgress) => void;
-  onAdd: () => void;
-  addDisabled?: boolean;
 }) {
-  const { accent } = useAccent();
   const today = useToday();
   const stacked = useStacked();
   const width = useContentWidth();
@@ -91,16 +83,6 @@ export function BudgetGrid({
           </View>
         </View>
       ))}
-      <Pressable
-        onPress={onAdd}
-        disabled={addDisabled}
-        style={withPressedTint(accent, styles.newRow)}
-        accessibilityRole="button"
-        accessibilityLabel="New budget"
-      >
-        <Feather name="plus" size={18} color={theme.colors.action} />
-        <Text style={styles.newText}>New budget</Text>
-      </Pressable>
     </View>
   );
 }
@@ -127,19 +109,5 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: 4,
     },
-    newRow: {
-      minHeight: 48,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 20,
-      borderRadius: theme.radius.xl,
-      borderWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.home.edge,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-    },
-    newText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.action },
   })
 );

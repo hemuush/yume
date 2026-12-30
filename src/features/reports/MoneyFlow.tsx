@@ -245,7 +245,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                   <GrowFill
                     animKey={'snapshot:' + periodName + label}
                     pct={(100 * value) / Math.max(1, income, spent)}
-                    style={{ height: 4, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
+                    style={{ height: 6, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
                   />
                 </View>
               </ScaleButton>
@@ -474,7 +474,7 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    track: { height: 4, backgroundColor: theme.colors.inkHairline, borderRadius: 3, overflow: 'hidden' },
+    track: { height: 6, backgroundColor: theme.colors.inkHairline, borderRadius: 3, overflow: 'hidden' },
     views: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 6 },
     view: {
       flexGrow: 1,

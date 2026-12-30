@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -183,7 +184,10 @@ export function CategoryTracks({
                 ? `All ${rows.length} categories`
                 : `${hidden} more ${hidden === 1 ? 'category' : 'categories'}`}
             </Text>
-            <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all'}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all'}</Text>
+              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
+            </View>
           </Pressable>
         )}
       </View>
