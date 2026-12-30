@@ -12,9 +12,6 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
-  # Temporary, to try the build before this is on main. Removed before merging.
-  push:
-    branches: [claude/github-apk-build]
 
 permissions:
   contents: read
