@@ -28,8 +28,40 @@ export function getSchemeVersion(): number {
   return version;
 }
 
-/** Returns whether the mode changed. */
+/** How many forms are open that a redraw would empty, and the mode waiting for them to close. */
+let held = 0;
+let waiting: Scheme | null = null;
+
+/**
+ * A change of mode draws every screen again from scratch, which would close an open sheet and lose what was typed
+ * in it. Whatever holds typed text calls this while it is open; the change waits until the last one is released.
+ */
+export function holdScheme(): () => void {
+  held += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    held -= 1;
+    // Next tick: one sheet often closes in the same moment the next one opens.
+    if (held === 0 && waiting) setTimeout(applyWaiting, 0);
+  };
+}
+
+function applyWaiting(): void {
+  if (held > 0 || !waiting) return;
+  const next = waiting;
+  waiting = null;
+  applyScheme(next);
+}
+
+/** Returns whether the mode changed now; while held, the change is kept for later. */
 export function applyScheme(next: Scheme): boolean {
+  if (held > 0) {
+    waiting = next === current ? null : next;
+    return false;
+  }
+  waiting = null;
   if (next === current) return false;
   current = next;
   version += 1;

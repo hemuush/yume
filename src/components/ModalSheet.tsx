@@ -26,6 +26,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSwipeToClose } from '@/hooks/useSwipeToClose';
 import { AmountPadHostProvider, useAmountPadHost } from '@/components/AmountField';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
+import { useHoldScheme } from '@/theme/useHoldScheme';
 
 // The footer bar and text link live in SheetActions; they are still exported from here.
 export { SheetFooter, SheetLink } from './SheetActions';
@@ -81,6 +82,8 @@ interface Props {
  * share the main screens' palette.
  */
 export function ModalSheet(props: Props) {
+  // Following the phone into dark mode redraws the screen, which would drop an open form.
+  useHoldScheme(props.visible);
   const flow = useContext(SheetFlowContext);
   return flow && (props.flowPage || props.backLabel) ? (
     <FlowPage {...props} />
