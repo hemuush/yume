@@ -123,6 +123,7 @@
     <link rel="stylesheet" href="style.css?v=hills2" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="suu.css?v=hills2" />
+    <link rel="stylesheet" href="calm.css" />
     <script>
       document.documentElement.classList.remove('no-js');
     </script>
@@ -260,14 +261,14 @@
                         src="img/app/home-light.webp"
                         width="780"
                         height="1688"
-                        alt="Yume Home: this month, today against your daily goal, shortcuts and what is due next"
+                        alt="Yume Home: this month, today against your daily goal and what is due next"
                       />
                       <img
                         class="shot dark"
                         src="img/app/home-dark.webp"
                         width="780"
                         height="1688"
-                        alt="Yume Home: this month, today against your daily goal, shortcuts and what is due next"
+                        alt="Yume Home: this month, today against your daily goal and what is due next"
                       />
                     </div>
                     <div class="screen shots" id="s-chat">
@@ -392,41 +393,125 @@
         </div>
       </section>
 
-      <section id="india">
-        <div class="wrap sandbox">
-          <div class="head">
-            <span class="kicker">Interactive demo</span>
-            <h2>A day with ₹1,200</h2>
-            <p>Tap a purchase to see how your daily allowance changes. Nothing here is saved.</p>
-            <div class="purchases">
-              <button data-cost="2550">
-                <svg class="ico" aria-hidden="true"><use href="#i-coffee" /></svg>Chai <b>₹25.50</b>
-              </button>
-              <button data-cost="8500">
-                <svg class="ico" aria-hidden="true"><use href="#i-car" /></svg>Ride <b>₹85</b>
-              </button>
-              <button data-cost="24000">
-                <svg class="ico" aria-hidden="true"><use href="#i-bag" /></svg>Lunch <b>₹240</b>
-              </button>
-            </div>
+      <section id="features">
+        <div class="wrap">
+          <div class="head reveal">
+            <h2>What would you like to do?</h2>
+            <p>Explore the tools in Yume.</p>
           </div>
-          <div class="receipt">
-            <div class="receipt-top"><strong>Today</strong><button id="reset" disabled>Reset</button></div>
-            <output id="remaining">₹1,200 left</output>
-            <progress
-              id="spent"
-              max="120000"
-              value="0"
-              aria-label="Share of daily allowance spent"
-            ></progress>
-            <div class="receipt-bottom">
-              <span id="total">₹0 spent</span><button id="undo" disabled>Undo last</button>
+          <div class="finder" role="group" aria-label="Find a feature">
+            <button type="button" data-tag="all" aria-pressed="true">All</button>
+            <button type="button" data-tag="track" aria-pressed="false">Track</button>
+            <button type="button" data-tag="plan" aria-pressed="false">Plan</button>
+            <button type="button" data-tag="borrow" aria-pressed="false">Borrow</button>
+            <button type="button" data-tag="save" aria-pressed="false">Save</button>
+          </div>
+
+          <div class="feats" aria-live="polite">
+            <div class="feat reveal" data-tags="track">
+              <span class="ic" style="background: var(--sky)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-plus" /></svg
+              ></span>
+              <div>
+                <h3>Add in seconds</h3>
+                <p>
+                  A calculator pad, usual entries, labels and splits. Add a new category right from the
+                  picker.
+                </p>
+              </div>
             </div>
-            <p id="entry" aria-live="polite">Tap a purchase to get started</p>
+            <div class="feat reveal" data-tags="borrow plan">
+              <span class="ic" style="background: var(--mint)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-rupee" /></svg
+              ></span>
+              <div>
+                <h3>Loans and EMIs</h3>
+                <p>Schedules, prepayments, rate changes and exactly what is still left to pay.</p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="save plan">
+              <span class="ic" style="background: var(--lav)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-trend" /></svg
+              ></span>
+              <div>
+                <h3>Investments</h3>
+                <p>Worth, gain, yearly rate, holdings and SIPs on a single page.</p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="borrow">
+              <span class="ic" style="background: var(--gold)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-people" /></svg
+              ></span>
+              <div>
+                <h3>Friends and family</h3>
+                <p>Who owes whom, with a settlement history for every person.</p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="track">
+              <span class="ic" style="background: var(--coral)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-bell" /></svg
+              ></span>
+              <div>
+                <h3>Reminders</h3>
+                <p>Morning and evening check-ins, bills and scheduled payments, all on your phone.</p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="track">
+              <span class="ic" style="background: var(--sky)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-file" /></svg
+              ></span>
+              <div>
+                <h3>Reports you can share</h3>
+                <p>Daily, category and account views, with a PDF or Excel export of any month or year.</p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="plan save">
+              <span class="ic" style="background: var(--mint)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-target" /></svg
+              ></span>
+              <div>
+                <h3>Budgets and goals</h3>
+                <p>
+                  Monthly limits with rollover, and goals with a date. A goal can reserve money without moving
+                  it.
+                </p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="plan">
+              <span class="ic" style="background: var(--lav)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-forecast" /></svg
+              ></span>
+              <div>
+                <h3>Scheduled payments</h3>
+                <p>
+                  See bills and EMIs together. Get a heads-up when an account may run short before a payment.
+                </p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="save track">
+              <span class="ic" style="background: var(--mint)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-spark" /></svg
+              ></span>
+              <div>
+                <h3>A daily goal and Suu's garden</h3>
+                <p>
+                  Set what you want to spend a day, see what is left today, and watch a plant grow for every
+                  day you stay under it.
+                </p>
+              </div>
+            </div>
+            <div class="feat reveal" data-tags="track">
+              <span class="ic" style="background: var(--gold)"
+                ><svg class="ico" aria-hidden="true"><use href="#i-spark" /></svg
+              ></span>
+              <div>
+                <h3>Fix mistakes</h3>
+                <p>Tidy up spots entries saved twice, and deleted entries can be brought back.</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
-
       <section id="meet-suu" class="suu-sec band lav">
         <div class="wrap">
           <div class="head reveal">
@@ -528,155 +613,93 @@
           </div>
         </div>
       </section>
-
-      <section id="features">
+      <section id="try">
         <div class="wrap">
-          <div class="head reveal">
-            <h2>What would you like to do?</h2>
-            <p>Explore the tools in Yume.</p>
+          <div class="head">
+            <h2>Try it here</h2>
+            <p>Sample money only. Nothing is saved.</p>
           </div>
-          <div class="finder" role="group" aria-label="Find a feature">
-            <button type="button" data-tag="all" aria-pressed="true">All</button>
-            <button type="button" data-tag="track" aria-pressed="false">Track</button>
-            <button type="button" data-tag="plan" aria-pressed="false">Plan</button>
-            <button type="button" data-tag="borrow" aria-pressed="false">Borrow</button>
-            <button type="button" data-tag="save" aria-pressed="false">Save</button>
-          </div>
-          <article class="wish-demo reveal" data-tags="save plan">
-            <div class="wish-copy">
-              <span class="kicker">Try the wishlist</span>
-              <h3>Headphones or a holiday?</h3>
-              <p>
-                Split ₹20,000 between a travel goal and a wish. Move the slider to set money aside for
-                headphones. The cash stays in one account.
-              </p>
-            </div>
-            <div class="wish-panel">
-              <div class="wish-row">
-                <svg viewBox="0 0 64 64" aria-hidden="true" width="54" height="54" fill="none">
-                  <rect width="64" height="64" rx="18" fill="#c9b8ff" />
-                  <g transform="rotate(-12 32 32)" stroke="#101936" stroke-width="3.5" stroke-linecap="round">
-                    <path d="M13 40V31a19 19 0 0 1 38 0v9" />
-                    <path d="M18 21Q32 4 46 21" stroke-width="6" />
-                    <rect x="11" y="32" width="13" height="18" rx="5" fill="#fff" />
-                    <rect x="40" y="32" width="13" height="18" rx="5" fill="#fff" />
-                  </g>
-                  <path fill="#fff" d="M49 5q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" />
-                </svg>
-                <label for="reserve">Headphones <small>Price ₹5,000</small></label>
-                <output for="reserve" id="held">₹3,000</output>
+          <div class="try">
+            <div id="india" class="sandbox">
+              <div class="head">
+                <span class="kicker">Interactive demo</span>
+                <h2>A day with ₹1,200</h2>
+                <p>Tap a purchase to see how your daily allowance changes. Nothing here is saved.</p>
+                <div class="purchases">
+                  <button data-cost="2550">
+                    <svg class="ico" aria-hidden="true"><use href="#i-coffee" /></svg>Chai <b>₹25.50</b>
+                  </button>
+                  <button data-cost="8500">
+                    <svg class="ico" aria-hidden="true"><use href="#i-car" /></svg>Ride <b>₹85</b>
+                  </button>
+                  <button data-cost="24000">
+                    <svg class="ico" aria-hidden="true"><use href="#i-bag" /></svg>Lunch <b>₹240</b>
+                  </button>
+                </div>
               </div>
-              <input
-                id="reserve"
-                type="range"
-                min="0"
-                max="5000"
-                value="3000"
-                step="100"
-                aria-describedby="wish-result"
-              />
-              <div class="wish-row" id="wish-result">
-                <span>Travel goal</span><strong id="travel">₹17,000</strong>
+              <div class="receipt">
+                <div class="receipt-top">
+                  <strong>Today</strong><button id="reset" disabled>Reset</button>
+                </div>
+                <output id="remaining">₹1,200 left</output>
+                <progress
+                  id="spent"
+                  max="120000"
+                  value="0"
+                  aria-label="Share of daily allowance spent"
+                ></progress>
+                <div class="receipt-bottom">
+                  <span id="total">₹0 spent</span><button id="undo" disabled>Undo last</button>
+                </div>
+                <p id="entry" aria-live="polite">Tap a purchase to get started</p>
               </div>
             </div>
-          </article>
-          <div class="feats" aria-live="polite">
-            <div class="feat reveal" data-tags="track">
-              <span class="ic" style="background: var(--sky)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-plus" /></svg
-              ></span>
-              <div>
-                <h3>Add in seconds</h3>
+            <article class="wish-demo reveal">
+              <div class="wish-copy">
+                <span class="kicker">Try the wishlist</span>
+                <h3>Headphones or a holiday?</h3>
                 <p>
-                  A calculator pad, usual entries, labels and splits. Add a new category right from the
-                  picker.
+                  Split ₹20,000 between a travel goal and a wish. Move the slider to set money aside for
+                  headphones. The cash stays in one account.
                 </p>
               </div>
-            </div>
-            <div class="feat reveal" data-tags="borrow plan">
-              <span class="ic" style="background: var(--mint)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-rupee" /></svg
-              ></span>
-              <div>
-                <h3>Loans and EMIs</h3>
-                <p>Schedules, prepayments, rate changes and exactly what is still left to pay.</p>
+              <div class="wish-panel">
+                <div class="wish-row">
+                  <svg viewBox="0 0 64 64" aria-hidden="true" width="54" height="54" fill="none">
+                    <rect width="64" height="64" rx="18" fill="#c9b8ff" />
+                    <g
+                      transform="rotate(-12 32 32)"
+                      stroke="#101936"
+                      stroke-width="3.5"
+                      stroke-linecap="round"
+                    >
+                      <path d="M13 40V31a19 19 0 0 1 38 0v9" />
+                      <path d="M18 21Q32 4 46 21" stroke-width="6" />
+                      <rect x="11" y="32" width="13" height="18" rx="5" fill="#fff" />
+                      <rect x="40" y="32" width="13" height="18" rx="5" fill="#fff" />
+                    </g>
+                    <path fill="#fff" d="M49 5q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" />
+                  </svg>
+                  <label for="reserve">Headphones <small>Price ₹5,000</small></label>
+                  <output for="reserve" id="held">₹3,000</output>
+                </div>
+                <input
+                  id="reserve"
+                  type="range"
+                  min="0"
+                  max="5000"
+                  value="3000"
+                  step="100"
+                  aria-describedby="wish-result"
+                />
+                <div class="wish-row" id="wish-result">
+                  <span>Travel goal</span><strong id="travel">₹17,000</strong>
+                </div>
               </div>
-            </div>
-            <div class="feat reveal" data-tags="save plan">
-              <span class="ic" style="background: var(--lav)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-trend" /></svg
-              ></span>
-              <div>
-                <h3>Investments</h3>
-                <p>Worth, gain, yearly rate, holdings and SIPs on a single page.</p>
-              </div>
-            </div>
-            <div class="feat reveal" data-tags="borrow">
-              <span class="ic" style="background: var(--gold)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-people" /></svg
-              ></span>
-              <div>
-                <h3>Friends and family</h3>
-                <p>Who owes whom, with a settlement history for every person.</p>
-              </div>
-            </div>
-            <div class="feat reveal" data-tags="track">
-              <span class="ic" style="background: var(--coral)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-bell" /></svg
-              ></span>
-              <div>
-                <h3>Reminders</h3>
-                <p>Morning and evening check-ins, bills and scheduled payments, all on your phone.</p>
-              </div>
-            </div>
-            <div class="feat reveal" data-tags="track">
-              <span class="ic" style="background: var(--sky)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-file" /></svg
-              ></span>
-              <div>
-                <h3>Reports you can share</h3>
-                <p>Daily, category and account views, with a PDF or Excel export of any month or year.</p>
-              </div>
-            </div>
-            <div class="feat reveal" data-tags="plan save">
-              <span class="ic" style="background: var(--mint)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-target" /></svg
-              ></span>
-              <div>
-                <h3>Budgets and goals</h3>
-                <p>
-                  Monthly limits with rollover, and goals with a date. A goal can reserve money without moving
-                  it.
-                </p>
-              </div>
-            </div>
-            <div class="feat reveal" data-tags="plan">
-              <span class="ic" style="background: var(--lav)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-forecast" /></svg
-              ></span>
-              <div>
-                <h3>Scheduled payments</h3>
-                <p>
-                  See bills and EMIs together. Get a heads-up when an account may run short before a payment.
-                </p>
-              </div>
-            </div>
-            <div class="feat reveal" data-tags="save track">
-              <span class="ic" style="background: var(--mint)"
-                ><svg class="ico" aria-hidden="true"><use href="#i-spark" /></svg
-              ></span>
-              <div>
-                <h3>A daily goal and Suu's garden</h3>
-                <p>
-                  Set what you want to spend a day, see what is left today, and watch a plant grow for every
-                  day you stay under it.
-                </p>
-              </div>
-            </div>
+            </article>
           </div>
         </div>
       </section>
-
       <section class="band sky" id="privacy">
         <div class="wrap">
           <div class="head reveal">

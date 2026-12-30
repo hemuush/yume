@@ -1,0 +1,263 @@
+/* The app's own paper and ink (theme/palette.ts), and a tighter page. */
+:root {
+  --bg: #f0f8ff;
+  --surface: #f8f8ff;
+  --alt: #e5e9f0;
+  --edge: #d8dbe6;
+  --ink: #182236;
+  --soft: #475268;
+  --action: #182236;
+  --on-action: #f0f8ff;
+  --income: #15664a;
+  --on-band: #182236;
+  --on-band-soft: #475268;
+  --band-line: rgba(24, 34, 54, 0.14);
+  --foot-bg: #182236;
+  --sky-tint: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0d0f14;
+    --surface: #191c23;
+    --alt: #22262f;
+    --edge: #3b4251;
+    --ink: #f1f3f8;
+    --soft: #bcc3d0;
+    --action: #9ec5fc;
+    --on-action: #162335;
+    --on-band: #f1f3f8;
+    --on-band-soft: #bcc3d0;
+    --band-line: rgba(255, 255, 255, 0.14);
+    --foot-bg: #07080b;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0d0f14;
+  --surface: #191c23;
+  --alt: #22262f;
+  --edge: #3b4251;
+  --ink: #f1f3f8;
+  --soft: #bcc3d0;
+  --action: #9ec5fc;
+  --on-action: #162335;
+  --on-band: #f1f3f8;
+  --on-band-soft: #bcc3d0;
+  --band-line: rgba(255, 255, 255, 0.14);
+  --foot-bg: #07080b;
+}
+section {
+  padding: 44px 0;
+}
+.head {
+  margin-bottom: 18px;
+}
+.head h2 {
+  font-size: clamp(24px, 2.8vw, 34px);
+}
+.head p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+.kicker {
+  margin-bottom: 8px;
+}
+/* one quiet surface for every band */
+.band.lav,
+.band.gold,
+.band.sky {
+  background: var(--surface);
+}
+/* hero: the same hills, faded, with no sun */
+.hero {
+  padding: 28px 0 36px;
+}
+.showcase {
+  box-shadow: none;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+}
+.landscape {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--bg) 62%, transparent),
+      color-mix(in srgb, var(--bg) 62%, transparent)
+    ),
+    url(img/hills.svg) center bottom/100% 100%,
+    var(--bg);
+}
+.hero .step {
+  box-shadow: none;
+  border: 1px solid var(--edge);
+}
+.hero-copy h1 {
+  letter-spacing: -0.03em;
+}
+/* features: a compact grid */
+.feats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.feats .feat {
+  display: block;
+  padding: 14px;
+  border: 1px solid var(--edge);
+  box-shadow: none;
+  border-radius: 18px;
+  margin: 0;
+}
+.feats .feat[hidden] {
+  display: none;
+}
+.feats .feat .ic {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.feats .feat h3 {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.feats .feat p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 5px 0 0;
+}
+.finder {
+  margin-bottom: 14px;
+}
+/* try it: both demos side by side */
+.try {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.try > * {
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  background: var(--surface);
+  padding: 20px;
+  margin: 0;
+  box-shadow: none;
+}
+.try .sandbox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: none;
+}
+.try .sandbox .head,
+.try .wish-copy {
+  margin: 0;
+  padding: 0;
+}
+.try h3,
+.try h2 {
+  font-size: 22px;
+}
+.try .receipt {
+  box-shadow: none;
+  padding: 16px;
+}
+.try .receipt output {
+  font-size: 32px;
+}
+.try .wish-demo {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+.try .wish-panel {
+  box-shadow: none;
+  border: 1px solid var(--edge);
+}
+.suu-sec .head {
+  margin-bottom: 14px;
+}
+.pv {
+  padding-block: 12px;
+}
+@media (max-width: 1000px) {
+  .feats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .try {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  section {
+    padding: 28px 0;
+  }
+  .hero {
+    padding-top: 20px;
+  }
+  .feats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .feats .feat {
+    padding: 12px;
+  }
+  .feats .feat p {
+    font-size: 12.5px;
+  }
+  .pv {
+    padding-block: 10px;
+  }
+  .try > * {
+    padding: 16px;
+  }
+}
+.try .receipt,
+.try .wish-panel {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  max-width: none;
+}
+.try .wish-demo {
+  justify-content: flex-start;
+}
+.try .wish-panel {
+  margin-top: auto;
+}
+.try .purchases {
+  margin: 0;
+}
+@media (min-width: 861px) {
+  .hero-phone {
+    height: clamp(540px, 74vh, 640px);
+  }
+}
+@media (max-width: 640px) {
+  .dl .transfer {
+    display: none;
+  }
+  .try .wish-copy p,
+  .try .sandbox .head p {
+    display: none;
+  }
+  .suu-sec .note {
+    display: none;
+  }
+}
+.feats .feat.off {
+  display: none;
+}
+
+.try .sandbox .head,
+.try .wish-copy {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+.try .purchases {
+  width: 100%;
+}
