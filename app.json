@@ -178,6 +178,7 @@
         }
       ],
       "./plugins/withWidgetPrivacy",
+      "./plugins/withoutUnusedImageDecoders",
       [
         "expo-splash-screen",
         {

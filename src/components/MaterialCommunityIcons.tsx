@@ -12,6 +12,6 @@ const MaterialCommunityIcons = createIconSet(
   'MaterialCommunityIcons',
   // Never loaded: the font is already in the app, so there is no file to fetch.
   0
-) as typeof import('@expo/vector-icons/MaterialCommunityIcons').default;
+) as unknown as typeof import('@expo/vector-icons/MaterialCommunityIcons').default;
 
 export default MaterialCommunityIcons;
