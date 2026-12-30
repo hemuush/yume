@@ -388,7 +388,7 @@ export const styles = themedStyles(() =>
     catStats: { flexDirection: 'row', gap: 8, alignItems: 'center' },
     catTrack: {
       flex: 1,
-      height: 3,
+      height: 6,
       borderRadius: 3,
       backgroundColor: theme.colors.inkHairline,
       overflow: 'hidden',

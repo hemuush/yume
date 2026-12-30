@@ -1,3 +1,4 @@
+import Feather from '@expo/vector-icons/Feather';
 import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
@@ -67,11 +68,12 @@ export function BiggestSpends({
               haptics.tap();
               setExpanded((v) => !v);
             }}
-            style={withPressed({ minHeight: 44, justifyContent: 'center', alignItems: 'flex-end' })}
+            style={withPressed({ minHeight: 44, flexDirection: 'row', gap: 4, alignItems: 'center' })}
           >
             <Text style={{ fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link }}>
               {expanded ? 'Show less' : `See all ${items.length}`}
             </Text>
+            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
           </Pressable>
         ) : (
           <Text style={styles.storyPos}>Top {shown.length}</Text>

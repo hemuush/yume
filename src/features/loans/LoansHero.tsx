@@ -188,7 +188,7 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   const pressing = days <= 0;
   const soon = !pressing && days <= LOAN_ATTENTION_DAYS;
   const tag = late
-    ? `Overdue ${-days} ${days === -1 ? 'day' : 'days'}`
+    ? `Overdue by ${-days} ${days === -1 ? 'day' : 'days'}`
     : days === 0
       ? 'Due today'
       : days === 1

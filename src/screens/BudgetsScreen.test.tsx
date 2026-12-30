@@ -187,14 +187,12 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each budget as a tile, with the New budget row at the end', async () => {
+it('lists each budget as a tile, with no second add button under them', async () => {
   const tree = await openBudgets();
   expect(rows(tree)).toHaveLength(2);
   const shown = texts(tree);
   expect(shown.indexOf('Food')).toBeGreaterThanOrEqual(0);
-  expect(shown.indexOf('New budget')).toBeGreaterThan(
-    Math.max(shown.lastIndexOf('Food'), shown.lastIndexOf('Transport'))
-  );
+  expect(shown).not.toContain('New budget');
   expect(mockDrawn.hero).toBeGreaterThan(0);
 });
 

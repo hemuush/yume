@@ -140,7 +140,7 @@ const s = themedStyles(() =>
     },
     figure: { flexShrink: 1, alignItems: 'flex-end', gap: 2 },
     figureStacked: { alignItems: 'flex-start' },
-    track: { height: 5, borderRadius: 3, backgroundColor: theme.colors.home.control, overflow: 'hidden' },
-    fill: { height: 5, borderRadius: 3 },
+    track: { height: 6, borderRadius: 3, backgroundColor: theme.colors.home.control, overflow: 'hidden' },
+    fill: { height: 6, borderRadius: 3 },
   })
 );

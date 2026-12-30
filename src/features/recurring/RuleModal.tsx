@@ -435,7 +435,7 @@ export function RuleModal({
           <View style={f.footerCol}>
             <FormError message={error} />
             <PrimaryButton
-              title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
+              title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create entry'}
               onPress={submitOnce}
               loading={saving}
               disabled={saving}

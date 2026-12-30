@@ -93,25 +93,21 @@ export function UpcomingDates({
     late: day.date === today && lateToday,
     height: Math.max(3, Math.round((amount(day) / maxDay) * BAR_HEIGHT)),
   }));
-  const headText = (
-    <View style={[s.headText, stacked && s.headTextStacked]}>
-      <Text style={balance.label}>
-        {selected
-          ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
-          : mode === 'income'
-            ? `Expected in ${PLAN_DAYS} days`
-            : `Due in ${PLAN_DAYS} days`}
-      </Text>
-      <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
-        {visibleCount === 0
-          ? mode === 'income'
-            ? 'Nothing expected'
-            : 'Nothing due'
-          : overdueMinor > 0
-            ? `${formatMoney(overdueMinor, currency)} overdue · ${countLabel}`
-            : countLabel}
-      </Text>
-    </View>
+  const headLabel = selected
+    ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
+    : mode === 'income'
+      ? `Expected in ${PLAN_DAYS} days`
+      : `Due in ${PLAN_DAYS} days`;
+  const headSub = (
+    <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
+      {visibleCount === 0
+        ? mode === 'income'
+          ? 'Nothing expected'
+          : 'Nothing due'
+        : overdueMinor > 0
+          ? `${formatMoney(overdueMinor, currency)} overdue · ${countLabel}`
+          : countLabel}
+    </Text>
   );
   return (
     <View testID="runway" style={s.root}>
@@ -126,6 +122,7 @@ export function UpcomingDates({
         onChange={(value) => onSelectionChange({ ...selection, mode: value })}
       />
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
+        <Text style={balance.label}>{headLabel}</Text>
         <View style={s.head}>
           <Text
             style={[balance.figure, s.headFigure, stacked && s.headFigureStacked]}
@@ -133,7 +130,7 @@ export function UpcomingDates({
           >
             {formatMoney(visibleTotal, currency)}
           </Text>
-          {!stacked && headText}
+          <View style={{ flex: 1 }} />
           {dates.length > 1 && (
             <Pressable
               accessibilityRole="button"
@@ -146,8 +143,8 @@ export function UpcomingDates({
               <Feather name="calendar" size={18} color={theme.colors.link} />
             </Pressable>
           )}
-          {stacked && headText}
         </View>
+        {headSub}
         {columns.length > 0 && (
           <ScrollView
             testID="runway-chart"

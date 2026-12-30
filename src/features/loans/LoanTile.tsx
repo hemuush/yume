@@ -53,7 +53,7 @@ export function LoanTile({
   const when = !dueDate
     ? ''
     : late
-      ? `Overdue ${lateDays}d`
+      ? `Overdue by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}`
       : days === 0
         ? 'today'
         : days === 1
@@ -177,8 +177,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    fill: { height: 5 },
-    track: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
+    fill: { height: 6 },
+    track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
     pressed: { opacity: theme.opacity.pressed },
     card: {
       borderRadius: theme.radius.xl,
@@ -216,8 +216,8 @@ const styles = themedStyles(() =>
     payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
     rowIcon: { backgroundColor: theme.colors.primaryTint },
-    rowTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
-    rowFill: { height: 5, backgroundColor: theme.colors.link },
+    rowTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
+    rowFill: { height: 6, backgroundColor: theme.colors.link },
     rowSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
     rowLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     rowPaid: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
