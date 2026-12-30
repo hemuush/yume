@@ -38,6 +38,7 @@ export const PortfolioCard = memo(function PortfolioCard({
   if (series.length < 2) return null;
   return (
     <PortfolioChart
+      range={range}
       points={shown}
       currency={currency}
       masked={masked}

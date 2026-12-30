@@ -34,15 +34,38 @@ export async function listEntryMonths(currency: string, excludeSensitive = false
 }
 
 /** Previous-period totals for PDF comparisons, without materializing its ledger entries. */
-export async function readExportComparison(currency: string, range: { from: string; to: string }) {
+export async function readExportComparison(
+  currency: string,
+  range: { from: string; to: string },
+  excludeSensitive = false
+) {
   const db = await getDb();
   const totals = await db.getFirstAsync<{ count: number; spent: number; income: number }>(
     `SELECT COUNT(*) AS count,
        SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END) AS spent,
        SUM(CASE WHEN ${INCOME_ROWS} THEN t.amount_minor ELSE 0 END) AS income
      FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id
-     WHERE t.date BETWEEN ? AND ? AND COALESCE(a.currency, ?) = ?`,
+     WHERE t.date BETWEEN ? AND ? AND COALESCE(a.currency, ?) = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [range.from, range.to, currency, currency]
   );
   return totals?.count ? { spentMinor: Math.max(0, totals.spent), incomeMinor: totals.income } : null;
+}
+
+/** What the picker says about a range that isn't made of whole months, counted as listEntryMonths counts a month. */
+export async function readRangePreview(
+  currency: string,
+  range: { from: string; to: string },
+  excludeSensitive = false
+): Promise<{ count: number; spentMinor: number }> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ count: number; spent: number | null }>(
+    `SELECT COUNT(*) AS count,
+            SUM(CASE WHEN a.currency = ? AND ${SPEND_ROWS}${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
+                     THEN ${SPEND_AMOUNT} ELSE 0 END) AS spent
+     FROM transactions t
+     LEFT JOIN accounts a ON a.id = t.account_id
+     WHERE t.date BETWEEN ? AND ?`,
+    [currency, range.from, range.to]
+  );
+  return { count: row?.count ?? 0, spentMinor: Math.max(0, row?.spent ?? 0) };
 }

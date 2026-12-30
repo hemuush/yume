@@ -64,6 +64,8 @@ export const MoneyFlow = memo(function MoneyFlow({
   inProgress,
   periodName,
   comparedTo,
+  sameDays,
+  below,
   onJump,
   onOpen,
   calendar,
@@ -78,6 +80,10 @@ export const MoneyFlow = memo(function MoneyFlow({
   periodName: string;
   /** What the period before is called, for the figures it came to. */
   comparedTo: string;
+  /** Both periods counted to the same day. */
+  sameDays: boolean;
+  /** Shown between the summary and the charts. */
+  below?: ReactNode;
   onJump: (target: FlowDestination) => void;
   onOpen: (id: string) => void;
   calendar?: ReactNode;
@@ -91,6 +97,7 @@ export const MoneyFlow = memo(function MoneyFlow({
   const [picked, setPicked] = useState<string | null>(null);
   const [changedChart, setChangedChart] = useState(false);
   const [compare, setCompare] = useState(false);
+  const [sum, setSum] = useState(false);
   const { fontScale } = useWindowDimensions();
   // Past the reflow size a name takes two lines (Text lets one-line labels wrap), so each node needs the room for them.
   const nodeHeight =
@@ -123,7 +130,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         : active?.key === 'unassigned'
           ? 'Spending without a matching category.'
           : inProgress
-            ? money(active?.prior ?? 0) + ' last full period.'
+            ? money(active?.prior ?? 0) + (sameDays ? ` ${comparedTo}.` : ' last full period.')
             : active &&
                 diff !== 0 &&
                 delta !== 0 &&
@@ -199,26 +206,38 @@ export const MoneyFlow = memo(function MoneyFlow({
             <Text style={s.linkText}>Compare</Text>
           </ScaleButton>
         </View>
-        <Amount
-          minor={gap || kept}
-          style={[s.amount, { color: outcomeColor }]}
-          maxFontSizeMultiplier={HEADLINE_FONT_SCALE}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-        />
-        {income > 0 && (
+        <ScaleButton
+          accessibilityRole="button"
+          accessibilityLabel={`${gap ? 'Shortfall' : 'Kept'}, ${money(gap || kept)}. How it adds up`}
+          onPress={() => setSum(true)}
+        >
+          <Amount
+            minor={gap || kept}
+            style={[s.amount, { color: outcomeColor }]}
+            maxFontSizeMultiplier={HEADLINE_FONT_SCALE}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          />
           <Text style={s.sub}>
-            {gap
-              ? 'Income covered ' + coveredPct(income, spent) + '% of spending'
-              : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
+            {income > 0 &&
+              (gap
+                ? 'Income covered ' + coveredPct(income, spent) + '% of spending · '
+                : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings · ')}
+            <Text style={s.linkText}>How it adds up ›</Text>
           </Text>
-        )}
+        </ScaleButton>
         <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
           {(['Income', 'Spent'] as const).map((label) => {
             const incoming = label === 'Income';
             const color = incoming ? colors.incomeText : colors.expenseText;
             const value = incoming ? income : spent;
             const before = roundedMinor(incoming ? previous.incomeMinor : previous.expenseMinor);
+            // Day for day, the difference is the news; against a whole period, the figure it came to.
+            const beforeText = !sameDays
+              ? `${money(before)} in ${comparedTo}`
+              : value === before
+                ? `Same as ${comparedTo}`
+                : `${money(Math.abs(value - before))} ${value > before ? 'more' : 'less'} than ${comparedTo}`;
             return (
               <ScaleButton
                 key={label}
@@ -230,7 +249,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                 accessibilityRole="button"
                 accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
                 accessibilityValue={{
-                  text: before > 0 ? `${money(value)}, ${money(before)} in ${comparedTo}` : money(value),
+                  text: before > 0 ? `${money(value)}, ${beforeText}` : money(value),
                 }}
                 onPress={() => onJump(incoming ? 'income' : 'cats')}
               >
@@ -240,12 +259,12 @@ export const MoneyFlow = memo(function MoneyFlow({
                   <Feather name="chevron-right" size={14} color={color} />
                 </View>
                 <Amount style={s.metricAmount} minor={value} adjustsFontSizeToFit numberOfLines={1} />
-                {before > 0 && <Text style={s.before}>{`${money(before)} in ${comparedTo}`}</Text>}
+                {before > 0 && <Text style={s.before}>{beforeText}</Text>}
                 <View style={s.track}>
                   <GrowFill
                     animKey={'snapshot:' + periodName + label}
                     pct={(100 * value) / Math.max(1, income, spent)}
-                    style={{ height: 4, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
+                    style={{ height: 6, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
                   />
                 </View>
               </ScaleButton>
@@ -255,6 +274,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         {refunds > 0 && <Text style={s.sub}>{money(refunds)} in refunds offset category spending.</Text>}
         {excess > 0 && <Text style={s.sub}>Refunds exceeded spending by {money(excess)}.</Text>}
       </View>
+      {below}
       {available.length > 1 && (
         <View accessibilityRole="tablist" style={s.views}>
           {available.map((label) => {
@@ -432,6 +452,29 @@ export const MoneyFlow = memo(function MoneyFlow({
           )
         )}
       </SolidFade>
+      {sum && (
+        <ModalSheet
+          visible
+          title={gap ? 'How the shortfall adds up' : 'How Kept adds up'}
+          onClose={() => setSum(false)}
+        >
+          {[
+            { label: 'Income', value: money(income), color: colors.incomeText },
+            { label: 'Spent, refunds taken off', value: '−' + money(spent), color: colors.expenseText },
+            { label: gap ? 'Shortfall' : 'Kept', value: money(gap || kept), color: outcomeColor },
+          ].map((row) => (
+            <View key={row.label} style={s.sumRow} accessible>
+              <Text style={[s.name, { flex: 1 }]}>{row.label}</Text>
+              <Text style={[s.value, { color: row.color }]}>{row.value}</Text>
+            </View>
+          ))}
+          <Text style={s.copy}>
+            {excess > 0
+              ? `Refunds exceeded spending by ${money(excess)}.`
+              : 'Money moved to savings counts as kept.'}
+          </Text>
+        </ModalSheet>
+      )}
       {compare && (
         <ModalSheet visible title="Compare spending" onClose={() => setCompare(false)}>
           {children}
@@ -474,7 +517,16 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    track: { height: 4, backgroundColor: theme.colors.inkHairline, borderRadius: 3, overflow: 'hidden' },
+    track: { height: 6, backgroundColor: theme.colors.inkHairline, borderRadius: 3, overflow: 'hidden' },
+    sumRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.divider,
+    },
     views: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 6 },
     view: {
       flexGrow: 1,

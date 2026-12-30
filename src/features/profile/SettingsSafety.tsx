@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
 import { LinearGradient } from 'expo-linear-gradient';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -11,19 +11,23 @@ import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
- * The card Settings opens with, on the logo’s sky: whether the data is safe (the last backup) and one button to back
- * up. The shield turns amber and the button coral when a backup is due, failed or missing.
+ * The card Settings opens with, on the logo’s sky: how well the data is backed up and one button to back up. It says
+ * "safe" only with a copy outside this phone too: a backup in the phone's own folder is lost with the phone. The shield
+ * turns amber and the button coral when a backup is due, failed or missing.
  */
 export const SettingsSafety = memo(function SettingsSafety({
   backupLoaded,
   attention,
   failed,
+  offPhone,
   sub,
 }: {
   backupLoaded: boolean;
   /** A backup is stale, failed or missing. */
   attention: boolean;
   failed: boolean;
+  /** A recent copy is kept outside this phone. */
+  offPhone: boolean;
   sub: string;
 }) {
   const stacked = useStacked('early');
@@ -34,15 +38,29 @@ export const SettingsSafety = memo(function SettingsSafety({
       ? 'Backup failed'
       : due
         ? 'Back up soon'
-        : 'Your data is safe';
+        : offPhone
+          ? 'Your data is safe'
+          : 'Backed up on this phone';
   return (
     <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
       <View style={[styles.top, stacked && styles.topStacked]}>
         <View style={styles.disc}>
           <MaterialCommunityIcons
-            name={!backupLoaded ? 'shield-outline' : due ? 'shield-alert-outline' : 'shield-check-outline'}
+            name={
+              !backupLoaded || (!due && !offPhone)
+                ? 'shield-outline'
+                : due
+                  ? 'shield-alert-outline'
+                  : 'shield-check-outline'
+            }
             size={22}
-            color={!backupLoaded ? theme.colors.link : due ? theme.colors.warnInk : theme.colors.incomeText}
+            color={
+              !backupLoaded || (!due && !offPhone)
+                ? theme.colors.link
+                : due
+                  ? theme.colors.warnInk
+                  : theme.colors.incomeText
+            }
           />
         </View>
         <View style={styles.copy}>

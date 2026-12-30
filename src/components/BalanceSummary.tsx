@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import { SCREEN } from './screenStyles';
 import { theme } from '@/constants/theme';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from './MaterialCommunityIcons';
 import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';

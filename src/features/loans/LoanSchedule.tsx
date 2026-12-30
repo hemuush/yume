@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -87,7 +87,7 @@ export function LoanSchedule({
         <Marker status={p.status} isNext={isNext} />
         <View style={styles.content}>
           <View style={[styles.payment, stacked && styles.paymentStacked]}>
-            <View style={styles.description}>
+            <View style={[styles.description, stacked && styles.descriptionStacked]}>
               <Text style={shared.rowLabel}>
                 #{p.installmentNumber} · {dayMonthYear(p.dueDate)}
               </Text>
@@ -225,6 +225,8 @@ const styles = themedStyles(() =>
     payment: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     paymentStacked: { flexDirection: 'column', alignItems: 'stretch' },
     description: { flex: 1, minWidth: 0 },
+    // In a column `flex: 1` is a height of nothing inside a folding year (a fixed height): the lines overlapped.
+    descriptionStacked: { flex: 0 },
     amount: { alignItems: 'flex-end', flexShrink: 1 },
     amountStacked: { alignItems: 'flex-start' },
     rowNext: {

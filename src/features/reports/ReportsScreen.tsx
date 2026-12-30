@@ -11,7 +11,8 @@ import { Text } from '@/components/Text';
 import { showAlert } from '@/components/AppDialog';
 import { isIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
-import { CURRENT_PERIOD, isCustomWindow, type ReportWindow } from '@/lib/period';
+import { CURRENT_PERIOD, isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
+import { dayMonth, dayMonthYear } from '@/lib/dateLabels';
 import { theme } from '@/constants/theme';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SheetTabs } from '@/components/SheetTabs';
@@ -32,7 +33,8 @@ import { ReportsSkeleton } from './ReportsSkeleton';
 import { TrendsTab } from './TrendsTab';
 import { useDayEntries } from './useDayEntries';
 import { useReportDetails, type CategoryGroup } from './useReportDetails';
-import { useReportsData } from './useReportsData';
+import { useReportsData, type ComparisonBasis } from './useReportsData';
+import type { CategoryChange, SpendFilter } from './whatChanged';
 import type { StoryAction } from './reportsInsights';
 import { styles } from './reports.styles';
 import type { CategoryBreakdownItem } from '@/db/reports';
@@ -100,12 +102,17 @@ export default function ReportsScreen() {
   const [catExpanded, setCatExpanded] = useState(false);
   // Stable header and tabs are normal-flow siblings, so neither can cover content.
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const data = useReportsData(cursor);
+  // A period still going is compared day for day unless the whole one before is asked for.
+  const [basis, setBasis] = useState<ComparisonBasis>('same');
+  // All spending, everyday or bills: shared by What changed and Breakdown.
+  const [filter, setFilter] = useState<SpendFilter>('all');
+  const data = useReportsData(cursor, basis);
   // The header is in normal flow here, so the spinner needs no offset.
   const pull = usePullRefresh(data.reload, 0);
   const {
     hideAmounts,
     comparison,
+    prior,
     categories,
     savingsIds,
     daily,
@@ -179,6 +186,7 @@ export default function ReportsScreen() {
     listAccounts(true).then(
       (accounts) => {
         setSheetOpen(false);
+        setSelectedCat(null);
         setDetail({ tx, accounts });
       },
       (e) => showAlert('Couldn’t open this entry', errorMessage(e))
@@ -218,6 +226,22 @@ export default function ReportsScreen() {
     (c: CategoryBreakdownItem) => openCategory(c.categoryId),
     [openCategory]
   );
+  const pickChange = useCallback(
+    (c: CategoryChange) => {
+      // A category that has stopped spending has no row to open in Breakdown; its page does.
+      if (c.nowMinor === 0) return openCategory(c.categoryId);
+      setFlow('expense');
+      setGroup('category');
+      pickCategory(c.categoryId);
+      setPage('cats');
+    },
+    [openCategory, pickCategory]
+  );
+  const changeFilter = useCallback((f: SpendFilter) => {
+    setFilter(f);
+    setCatExpanded(false);
+    setSelectedCat(null);
+  }, []);
   const changeFlow = useCallback((f: 'expense' | 'income') => {
     setFlow(f);
     setCatExpanded(false);
@@ -273,7 +297,7 @@ export default function ReportsScreen() {
     <>
       <Header key={today} cursor={cursor} onChange={setCursor} />
       <View style={styles.pageTabs}>
-        <SheetTabs underline options={pages} value={page} onChange={setPage} />
+        <SheetTabs options={pages} value={page} onChange={setPage} />
       </View>
     </>
   );
@@ -298,6 +322,16 @@ export default function ReportsScreen() {
     );
   }
   const { current, previous } = comparison;
+  const sameDays = prior?.sameDays ?? false;
+  const inProgress = range.end >= today;
+  const comparedTo =
+    sameDays && prior
+      ? `by ${cursor.granularity === 'year' ? dayMonthYear(prior.range.end) : dayMonth(prior.range.end)}`
+      : isCustomWindow(cursor)
+        ? 'the period before'
+        : previousPeriodLabel(cursor);
+  const wholeLabel =
+    cursor.granularity === 'year' ? 'Whole year' : isCustomWindow(cursor) ? 'Whole period' : 'Whole month';
   // One failure can stop several reads: each reason is said once, under one Retry.
   const detailErrors = [
     ...new Set([...Object.values(details.errors), ...(sectionError ? [sectionError] : [])]),
@@ -364,6 +398,15 @@ export default function ReportsScreen() {
               today={today}
               current={current}
               previous={previous}
+              comparedTo={comparedTo}
+              sameDays={sameDays}
+              inProgress={inProgress}
+              basis={basis}
+              onBasis={setBasis}
+              wholeLabel={wholeLabel}
+              filter={filter}
+              onFilter={changeFilter}
+              onPickChange={pickChange}
               detailsReady={sectionReady}
               detailsFailed={sectionError != null}
               daily={daily}
@@ -396,6 +439,12 @@ export default function ReportsScreen() {
                 group={group}
                 current={current}
                 previous={previous}
+                comparedTo={comparedTo}
+                sameDays={sameDays}
+                filter={filter}
+                onFilter={changeFilter}
+                version={version}
+                onOpenEntry={openEntry}
                 catById={catById}
                 startingBalanceNames={startingBalanceNames}
                 selectedCat={selectedCat}

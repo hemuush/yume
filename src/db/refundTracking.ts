@@ -3,6 +3,8 @@ import { sensitiveOf } from './spendSql';
 import { newId } from '@/lib/id';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { rebuildAttentionNotificationsAfterCommit, rebuildNotificationsAfterCommit } from './afterCommit';
+import type { TransactionRow } from './rows';
+import { recheckSpendAlerts } from './spendAlerts';
 import { assertValidTransactionInput, insertTransactionRow } from './transactions';
 
 export interface ExpectedRefund {
@@ -110,6 +112,67 @@ export async function listExpectedRefunds(): Promise<ExpectedRefund[]> {
     receipts: [],
   }));
 }
+/** The purchase a refund can be for: an ordinary expense, not a loan payment or money with a friend. */
+async function purchaseOn(db: AppDb, transactionId: string): Promise<{ amount_minor: number; date: string }> {
+  const purchase = await db.getFirstAsync<{ amount_minor: number; date: string }>(
+    `SELECT t.amount_minor, t.date FROM transactions t
+       WHERE t.id = ? AND t.type = 'expense' AND t.loan_id IS NULL AND t.loan_payment_id IS NULL
+         AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)
+         AND NOT EXISTS (SELECT 1 FROM person_ledger_entries pe WHERE pe.transaction_id = t.id)`,
+    [transactionId]
+  );
+  if (!purchase) throw new Error('Choose an ordinary purchase to track a refund.');
+  return purchase;
+}
+
+/**
+ * Makes room for money that came back without being expected (or beyond what was): the purchase gets a refund record if
+ * it has none, expecting just what has been received with this. Never more than the purchase cost.
+ */
+async function expectWhatCameOn(db: AppDb, transactionId: string, amountMinor: number): Promise<void> {
+  const purchase = await purchaseOn(db, transactionId);
+  const refund = await readOn(db, transactionId);
+  const total = (refund?.receivedMinor ?? 0) + amountMinor;
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0 || total > purchase.amount_minor)
+    throw new Error(
+      refund?.receivedMinor
+        ? 'With what already came back, that is more than this purchase cost.'
+        : 'A refund can’t be more than the purchase.'
+    );
+  if (!refund) {
+    await db.runAsync(
+      'INSERT INTO refund_expectations (id, transaction_id, expected_amount_minor, planned_minor) VALUES (?, ?, ?, 0)',
+      [newId(), transactionId, amountMinor]
+    );
+  } else if (refund.closed || total > refund.expectedMinor) {
+    // What was no longer expected stays so: only the money received with this is added.
+    await db.runAsync(
+      `UPDATE refund_expectations SET closed = 0, expected_amount_minor = ?,
+         planned_minor = CASE WHEN closed = 1 THEN ? ELSE COALESCE(planned_minor, expected_amount_minor) END
+       WHERE id = ?`,
+      [total, refund.receivedMinor, refund.id]
+    );
+  }
+}
+
+/** After a receipt is taken back, only what the person expected is waited for again; with nothing left, the record goes. */
+async function settleExpectationOn(db: AppDb, expectationId: string): Promise<void> {
+  const row = await db.getFirstAsync<{ planned_minor: number | null; received: number }>(
+    `SELECT r.planned_minor, COALESCE((SELECT SUM(t.amount_minor) FROM refund_receipts rr
+       JOIN transactions t ON t.id = rr.transaction_id WHERE rr.expectation_id = r.id), 0) AS received
+     FROM refund_expectations r WHERE r.id = ?`,
+    [expectationId]
+  );
+  if (row?.planned_minor == null) return;
+  const expected = Math.max(row.planned_minor, row.received);
+  if (expected === 0) await db.runAsync('DELETE FROM refund_expectations WHERE id = ?', [expectationId]);
+  else
+    await db.runAsync('UPDATE refund_expectations SET expected_amount_minor = ? WHERE id = ?', [
+      expected,
+      expectationId,
+    ]);
+}
+
 export async function expectRefund(
   transactionId: string,
   amountMinor: number,
@@ -121,17 +184,7 @@ export async function expectRefund(
   await (
     await getDb()
   ).withTransactionAsync(async (db) => {
-    const purchase = await db.getFirstAsync<{
-      amount_minor: number;
-      date: string;
-    }>(
-      `SELECT t.amount_minor, t.date FROM transactions t
-       WHERE t.id = ? AND t.type = 'expense' AND t.loan_id IS NULL AND t.loan_payment_id IS NULL
-         AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)
-         AND NOT EXISTS (SELECT 1 FROM person_ledger_entries pe WHERE pe.transaction_id = t.id)`,
-      [transactionId]
-    );
-    if (!purchase) throw new Error('Choose an ordinary purchase to track a refund.');
+    const purchase = await purchaseOn(db, transactionId);
     if (amountMinor > purchase.amount_minor) throw new Error('Expected refund can’t exceed this purchase.');
     if (dueDate && dueDate < purchase.date) throw new Error('Expected date can’t be before the purchase.');
     const current = await readOn(db, transactionId);
@@ -139,7 +192,7 @@ export async function expectRefund(
       throw new Error('Expected amount can’t be below money already received.');
     if (current)
       await db.runAsync(
-        'UPDATE refund_expectations SET expected_amount_minor = ?, due_date = ?, closed = 0 WHERE id = ?',
+        'UPDATE refund_expectations SET expected_amount_minor = ?, due_date = ?, closed = 0, planned_minor = NULL WHERE id = ?',
         [amountMinor, dueDate, current.id]
       );
     else
@@ -152,12 +205,28 @@ export async function expectRefund(
 }
 export async function receiveRefund(
   transactionId: string,
-  input: { amountMinor: number; date: string; accountId: string; existingRefundId?: string }
+  input: {
+    amountMinor: number;
+    date: string;
+    accountId: string;
+    existingRefundId?: string;
+    /** "Received now": the money came whether or not it was expected; up to what the purchase cost. */
+    receivedNow?: boolean;
+  }
 ): Promise<void> {
   assertValidIsoDate(input.date);
   const db = await getDb();
   let createdReceipt = false;
   await db.withTransactionAsync(async (tx) => {
+    if (input.receivedNow) {
+      const linked = input.existingRefundId
+        ? await tx.getFirstAsync<{ amount_minor: number }>(
+            'SELECT amount_minor FROM transactions WHERE id = ?',
+            [input.existingRefundId]
+          )
+        : null;
+      await expectWhatCameOn(tx, transactionId, linked?.amount_minor ?? input.amountMinor);
+    }
     const refund = await readOn(tx, transactionId);
     const purchase = await tx.getFirstAsync<{ category_id: string; date: string; note: string }>(
       'SELECT category_id, date, note FROM transactions WHERE id = ?',
@@ -250,7 +319,7 @@ export async function closeExpectedRefund(transactionId: string): Promise<void> 
   await rebuildAttentionNotificationsAfterCommit('refundAlerts');
 }
 export async function undoRefundReceipt(receiptId: string): Promise<void> {
-  let deletedEntry = false;
+  const deleted: TransactionRow[] = [];
   await (
     await getDb()
   ).withTransactionAsync(async (db) => {
@@ -262,13 +331,19 @@ export async function undoRefundReceipt(receiptId: string): Promise<void> {
     if (!row) throw new Error('This receipt has already been removed.');
     await db.runAsync('DELETE FROM refund_receipts WHERE id = ?', [receiptId]);
     if (row.created_transaction) {
+      deleted.push(
+        ...(await db.getAllAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [
+          row.transaction_id,
+        ]))
+      );
       await db.runAsync('DELETE FROM transactions WHERE id = ?', [row.transaction_id]);
-      deletedEntry = true;
     }
     await db.runAsync('UPDATE refund_expectations SET closed = 0 WHERE id = ?', [row.expectation_id]);
+    await settleExpectationOn(db, row.expectation_id);
   });
-  // The mirror of receiveRefund: removing an entry can also bring back today's log nudge.
-  if (deletedEntry) await rebuildNotificationsAfterCommit();
+  // The mirror of receiveRefund: removing an entry can also bring back today's log nudge, and without the refund the
+  // category's budget can be used up again.
+  if (deleted.length > 0) await recheckSpendAlerts(deleted);
   else await rebuildAttentionNotificationsAfterCommit('refundAlerts');
 }
 export async function refundCandidates(transactionId: string) {

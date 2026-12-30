@@ -70,6 +70,36 @@ describe('getCategoryOverview', () => {
   });
 });
 
+describe('a year still running', () => {
+  beforeAll(() =>
+    jest.useFakeTimers({ now: new Date(2026, 8, 25, 12), doNotFake: ['setImmediate', 'nextTick'] })
+  );
+  afterAll(() => jest.useRealTimers());
+
+  it('ends its six months with this one, not with the months still to come', async () => {
+    const year = { start: '2026-01-01', end: '2026-12-31' };
+    const { totalMinor, months } = await getCategoryOverview(food, 'expense', year);
+    expect(totalMinor).toBe(105000);
+    expect(months.map((m) => m.month)).toEqual([
+      '2026-04',
+      '2026-05',
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+    ]);
+    expect(months[5].totalMinor).toBe(65000);
+  });
+
+  it('keeps a finished period’s own last month', async () => {
+    const july = { start: '2026-07-01', end: '2026-07-31' };
+    expect((await getCategoryOverview(food, 'expense', july)).months[5]).toEqual({
+      month: '2026-07',
+      totalMinor: 40000,
+    });
+  });
+});
+
 describe('usualMonthly', () => {
   it('averages the three months before the last, only when all three had spending', () => {
     const run = (...totals: number[]) => totals.map((totalMinor) => ({ totalMinor }));

@@ -9,6 +9,7 @@ import { useStacked } from '@/hooks/useStacked';
 import { asSentence } from '@/lib/sentence';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
+import { setDialogOpen } from './dialogOpen';
 
 interface DialogButton {
   text: string;
@@ -84,6 +85,11 @@ export function AppDialogHost() {
       if (pending && cancelOf(pending)) replacePending(null);
     };
   }, []);
+  const shown = !!dialog;
+  useEffect(() => {
+    setDialogOpen(shown);
+    return () => setDialogOpen(false);
+  }, [shown]);
   if (!dialog) return null;
 
   const stacked = dialog.buttons.length > 2 || narrow;

@@ -47,6 +47,7 @@ const mockRule = {
   current: null as null | {
     visible: boolean;
     onClose: () => void;
+    editing?: object | null;
     onSaved: (saved?: { nextRunDate: string }) => void;
     prefill?: { nextRunDate: string; amountMinor: number };
   },
@@ -58,8 +59,16 @@ jest.mock('@/features/recurring/RuleModal', () => ({
   },
 }));
 const mockLink = { current: null as null | { kind: string; loanPaymentId?: string }, fail: false };
+const mockFrom = { current: null as null | { name: string; rule: object } };
+const mockSame = { current: null as null | { name: string; rule: object } };
+jest.mock('@/db/entryRule', () => ({
+  getEntryRule: jest.fn(async () => mockFrom.current),
+  findSameSchedule: jest.fn(async () => mockSame.current),
+}));
+jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   createTransaction: jest.fn(async () => ({ id: 'again' })),
+  listAccounts: jest.fn(async () => [{ id: 'fund', investment: {} }]),
   deleteTransaction: jest.fn(),
   restoreTransaction: jest.fn(),
   getTransactionLink: jest.fn(async () => {
@@ -68,7 +77,7 @@ jest.mock('@/db/ledger', () => ({
   }),
 }));
 jest.mock('@/db/loans', () => ({ undoInstallmentPayment: jest.fn() }));
-jest.mock('@/db/people', () => ({ undoPersonTransaction: jest.fn() }));
+jest.mock('@/db/people', () => ({ undoPersonTransaction: jest.fn(), restoreLedgerEntry: jest.fn() }));
 
 import { TransactionDetailModal } from './TransactionDetailModal';
 import { createTransaction, deleteTransaction } from '@/db/ledger';
@@ -366,6 +375,7 @@ it('offers one refund action with separate received and expected choices', async
   const dialog = require('@/components/AppDialog');
   const alert = jest.spyOn(dialog, 'showAlert').mockImplementation(() => {});
   try {
+    (router.push as jest.Mock).mockClear();
     const tree = await render();
     const named = tree.root.findAll(
       (n) => /refund/i.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
@@ -375,9 +385,10 @@ it('offers one refund action with separate received and expected choices', async
     const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
     expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Received now', 'Expecting later']);
     act(() => buttons.find((b) => b.text === 'Received now')!.onPress!());
-    expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('refund=1'));
-    // The whole price is filled in, the usual refund.
-    expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining(`&amount=${lunch.amountMinor}`));
+    // Recorded on the purchase itself, never as a loose entry that could be saved a second time.
+    expect(router.push).not.toHaveBeenCalled();
+    const tracker = tree.root.findByType(require('./RefundTracker').RefundTracker);
+    expect(tracker.props.request).toEqual(expect.objectContaining({ mode: 'receive' }));
   } finally {
     alert.mockRestore();
   }
@@ -468,5 +479,133 @@ describe('an entry that moves money into or out of an investment', () => {
   });
   it('stays a Transfer between ordinary accounts', async () => {
     expect(await kickerOf(transfer({ accountId: 'bank', toAccountId: 'cash' }))).toBe('Transfer');
+  });
+});
+
+describe('an entry a schedule recorded', () => {
+  const rent = { ...lunch, note: 'Rent', ruleId: 'r1' };
+  afterEach(() => {
+    mockFrom.current = null;
+  });
+
+  it('names its schedule, opens it, and does not offer a second one', async () => {
+    mockFrom.current = { name: 'Rent', rule: { id: 'r1' } };
+    const tree = await render(rent);
+    expect(rows(tree, 'Schedule it')).toHaveLength(0);
+    expect(rows(tree, 'Log again today').length).toBeGreaterThan(0);
+    act(() => rows(tree, 'From Scheduled')[0].props.onPress());
+    expect(mockRule.current).toMatchObject({ visible: true, editing: { id: 'r1' } });
+  });
+
+  it('can be scheduled again once that schedule is deleted', async () => {
+    const tree = await render(rent);
+    expect(rows(tree, 'From Scheduled')).toHaveLength(0);
+    expect(rows(tree, 'Schedule it').length).toBeGreaterThan(0);
+  });
+
+  it('says so before making a second schedule just like a running one, and can open that one', async () => {
+    const dialog = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
+    mockSame.current = { name: 'Lunch', rule: { id: 'r9', nextRunDate: '2030-02-15' } };
+    try {
+      const tree = await render();
+      act(() => rows(tree, 'Schedule it')[0].props.onPress());
+      expect(mockRule.current?.visible).toBe(false);
+      const [title, message, buttons] = dialog.mock.calls[0] as [
+        string,
+        string,
+        { text: string; onPress: () => void }[],
+      ];
+      expect(title).toBe('Already scheduled');
+      expect(message).toContain('2030');
+      expect(message).not.toContain('110');
+      const press = (text: string) => act(() => buttons.find((b) => b.text === text)!.onPress());
+      press('Open it');
+      expect(mockRule.current).toMatchObject({ visible: true, editing: { id: 'r9' } });
+      await act(async () => mockRule.current!.onClose());
+      press('Add another');
+      expect(mockRule.current).toMatchObject({ visible: true, editing: null });
+      // It was not recorded by that schedule, so it is not said to come from it.
+      expect(rows(tree, 'From Scheduled')).toHaveLength(0);
+    } finally {
+      mockSame.current = null;
+      dialog.mockRestore();
+    }
+  });
+});
+
+it('asks before undoing a Friends & family entry, then offers to put both sides back', async () => {
+  const people = jest.requireMock('@/db/people');
+  const alert = jest.mocked(jest.requireMock('@/components/AppDialog').showAlert as jest.Mock);
+  const removed = [{ table: 'transactions', row: { id: 't1' } }];
+  people.undoPersonTransaction.mockResolvedValueOnce(removed);
+  mockShowUndo.mockClear();
+  mockLink.current = { kind: 'person' };
+  try {
+    const tree = await render();
+    const undo = tree.root.find(
+      (n) => n.props.title === 'Undo entry' && typeof n.props.onPress === 'function'
+    );
+    act(() => undo.props.onPress());
+    expect(alert.mock.calls.at(-1)![0]).toBe('Undo this entry?');
+    expect(people.undoPersonTransaction).not.toHaveBeenCalled();
+    await act(async () => alert.mock.calls.at(-1)![2][1].onPress());
+    expect(people.undoPersonTransaction).toHaveBeenCalledWith('t1');
+    expect(mockShowUndo).toHaveBeenCalledWith('Removed the Friends & family entry', expect.any(Function));
+    await act(async () => mockShowUndo.mock.calls.at(-1)![1]());
+    expect(people.restoreLedgerEntry).toHaveBeenCalledWith(removed);
+    // A failed undo offers no way back from something that never happened.
+    mockShowUndo.mockClear();
+    people.undoPersonTransaction.mockRejectedValueOnce(new Error('disk full'));
+    act(() => undo.props.onPress());
+    await act(async () => alert.mock.calls.at(-1)![2][1].onPress());
+    expect(alert).toHaveBeenLastCalledWith('Couldn’t undo', 'disk full');
+    expect(mockShowUndo).not.toHaveBeenCalled();
+  } finally {
+    mockLink.current = null;
+  }
+});
+
+it('keeps the note when a withdrawal logged again goes through Add', async () => {
+  (router.push as jest.Mock).mockClear();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <TransactionDetailModal
+        tx={
+          {
+            ...lunch,
+            type: 'transfer',
+            accountId: 'fund',
+            toAccountId: 'bank',
+            categoryId: null,
+            note: 'Fees & books',
+          } as any
+        }
+        accounts={
+          [
+            { id: 'bank', name: 'Bank' },
+            { id: 'fund', name: 'Fund', investment: {} },
+          ] as any[]
+        }
+        categories={[]}
+        onClose={jest.fn()}
+        onEdit={jest.fn()}
+        onChanged={jest.fn()}
+      />
+    );
+  });
+  mounted.push(tree);
+  await act(async () => {
+    await rows(tree, 'Log again today')[0].props.onPress();
+  });
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/add-transaction',
+    params: {
+      type: 'transfer',
+      accountId: 'fund',
+      toAccountId: 'bank',
+      amount: '11000',
+      note: 'Fees & books',
+    },
   });
 });

@@ -48,6 +48,15 @@ describe('buildComingUp', () => {
     expect(keys(items)).toEqual(['late', 'rent']);
   });
 
+  it('lists pay that is due and waits to be recorded, not pay still to come', () => {
+    const pay = (key: string, days: number) => payment(key, days, { sign: '+', toRecord: true });
+    const items = buildComingUp({
+      upcoming: upcoming([pay('late pay', -3), pay('pay today', 0), pay('next pay', 2), payment('rent', 1)]),
+      today,
+    });
+    expect(keys(items)).toEqual(['late pay', 'pay today', 'rent']);
+  });
+
   it('falls back to items and next when the full schedule is not given', () => {
     const items = buildComingUp({
       upcoming: { items: [payment('now', 0)], next: payment('next', 10) },
@@ -55,4 +64,13 @@ describe('buildComingUp', () => {
     });
     expect(keys(items)).toEqual(['now', 'next']);
   });
+});
+
+it('lists a transfer or SIP that waits to be recorded from its due day, and no other transfer', () => {
+  const move = (key: string, days: number, toRecord = true) => payment(key, days, { sign: '', toRecord });
+  const items = buildComingUp({
+    upcoming: upcoming([move('late sip', -2), move('next sip', 1), move('automatic', 0, false)]),
+    today,
+  });
+  expect(keys(items)).toEqual(['late sip']);
 });

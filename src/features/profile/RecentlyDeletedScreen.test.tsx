@@ -16,6 +16,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn() } }));
+jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null, SheetFooter: () => null }));
 jest.mock('@/db/categories', () => ({
   listCategories: async () => [
     { id: 'food', name: 'Food & Dining', icon: 'food', color: '#FF9E7D', isSensitive: false },
@@ -37,6 +38,7 @@ jest.mock('@/db/recentlyDeleted', () => ({
 
 import RecentlyDeletedScreen from '../../../app/recently-deleted';
 import { showAlert } from '@/components/AppDialog';
+import { RestoreElsewhereSheet } from '@/features/recentlyDeleted/RestoreElsewhereSheet';
 
 const entry = (over: Record<string, unknown>) => ({
   id: 't1',
@@ -50,6 +52,7 @@ const entry = (over: Record<string, unknown>) => ({
   deletedAt: new Date().toISOString(),
   daysLeft: 30,
   blockedReason: null,
+  needs: { account: false, toAccount: false, category: false },
   ...over,
 });
 
@@ -143,16 +146,29 @@ describe('Recently deleted screen', () => {
     act(() => r.unmount());
   });
 
-  it('shows why an entry can’t come back, with no Restore button', async () => {
-    mockEntries.current = [entry({ blockedReason: 'Its account no longer exists' })];
+  it('says why an entry can’t simply come back, and offers to restore it somewhere else', async () => {
+    mockEntries.current = [
+      entry({
+        blockedReason: 'Its account no longer exists',
+        needs: { account: true, toAccount: false, category: false },
+      }),
+    ];
     const r = await render();
     expect(texts(r)).toContain('Its account no longer exists');
-    expect(
-      r.root.findAll(
-        (n) =>
-          typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Restore')
-      )
-    ).toHaveLength(0);
+    expect(texts(r)).toContain('Restore to…');
+    mockRestore.mockClear();
+    const restore = r.root.find(
+      (n) =>
+        n.props.accessibilityLabel ===
+          'Restore Food & Dining, Lunch. Its account no longer exists, so pick another' && !!n.props.onPress
+    );
+    act(() => restore.props.onPress());
+    // It opens the sheet to pick in; nothing is restored yet.
+    expect(mockRestore).not.toHaveBeenCalled();
+    const sheet = r.root.findByType(RestoreElsewhereSheet);
+    await act(async () => sheet.props.onRestore({ accountId: 'bank' }));
+    expect(mockRestore).toHaveBeenCalledWith('t1');
+    expect(r.root.findAllByType(RestoreElsewhereSheet)).toHaveLength(0);
     act(() => r.unmount());
   });
 

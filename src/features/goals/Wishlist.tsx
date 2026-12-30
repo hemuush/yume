@@ -22,6 +22,7 @@ import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
+import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { homeInk } from '@/theme/ink';
@@ -54,6 +55,7 @@ export function Wishlist({
   const { hideAmounts, toggleHideAmounts } = usePrivacy();
   const [data, setData] = useState<WishData>();
   const today = useToday();
+  const stacked = useStacked();
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const filtered = useHasChanged(filter);
@@ -149,6 +151,8 @@ export function Wishlist({
         <ChoiceRow<Filter>
           label="Wishlist filter"
           intrinsic
+          // Larger text: a second line, as the last choice (Removed) ran off the screen.
+          wrap={stacked}
           options={[
             { value: 'all', label: 'Active' },
             { value: 'ready', label: 'Ready' },

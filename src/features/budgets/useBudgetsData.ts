@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listBudgetsForMonth, listLapsedBudgets, type BudgetProgress, type LapsedBudget } from '@/db/budgets';
+import { carryBudgetsForward } from '@/db/budgetCarry';
 import { listAccounts, listCategories } from '@/db/ledger';
 import { reuseUnchanged, reuseUnchangedBy } from '@/lib/stableData';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
@@ -42,6 +43,10 @@ export function useBudgetsData(periodMonth: string, hideAmounts: boolean) {
 
   const loadBudgets = useCallback(async () => {
     const id = ++request.current;
+    // The month can turn while Yume is open. A failure only leaves last month's budgets on the Continue card.
+    await carryBudgetsForward(periodMonth).catch((e) =>
+      console.warn('Budgets could not be carried over:', e)
+    );
     const [budgets, lapsed, categories, accounts] = await Promise.all([
       listBudgetsForMonth(periodMonth, hideAmounts),
       listLapsedBudgets(periodMonth, hideAmounts),

@@ -1,4 +1,4 @@
-import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { recheckSpendAlerts } from './spendAlerts';
 import { getDb, AppDb } from './client';
 import { restoreRow, RowSnapshot } from './undoSnapshot';
 import { KEEP_DAYS, DAY_MS, retentionCutoff } from './deletedRetention';
@@ -29,6 +29,26 @@ export async function forgetDeletedEntry(db: AppDb, id: string): Promise<void> {
   await db.runAsync('DELETE FROM deleted_entries WHERE id = ?', [id]);
 }
 
+/**
+ * How many entries still waiting to be restored use one of these accounts or categories: deleting it would strand
+ * them. (JSON.stringify wrote the snapshot, so the key and the id always sit together like this.)
+ */
+export async function countDeletedEntriesUsing(
+  db: AppDb,
+  kind: 'account' | 'category',
+  ids: string[],
+  now: Date = new Date()
+): Promise<number> {
+  const keys = kind === 'account' ? ['account_id', 'to_account_id'] : ['category_id'];
+  const needles = ids.flatMap((id) => keys.map((key) => `"${key}":${JSON.stringify(id)}`));
+  const row = await db.getFirstAsync<{ n: number }>(
+    `SELECT COUNT(*) AS n FROM deleted_entries
+     WHERE deleted_at >= ? AND (${needles.map(() => 'instr(snapshot, ?) > 0').join(' OR ')})`,
+    [retentionCutoff(now), ...needles]
+  );
+  return row?.n ?? 0;
+}
+
 export interface DeletedEntry {
   id: string;
   type: TransactionRow['type'];
@@ -38,6 +58,8 @@ export interface DeletedEntry {
   note: string;
   categoryId: string | null;
   accountId: string;
+  /** Money back for a purchase: it goes under a spending category. */
+  isRefund: boolean;
   /** A transfer's destination; null otherwise. */
   toAccountId: string | null;
   deletedAt: string;
@@ -45,6 +67,15 @@ export interface DeletedEntry {
   daysLeft: number;
   /** Why its current account/category cannot accept it, or null when it can be restored. */
   blockedReason: string | null;
+  /** What has to be picked again before it can go back: gone for good, or an account that no longer takes it. */
+  needs: { account: boolean; toAccount: boolean; category: boolean };
+}
+
+/** Picked in place of what is gone. Each is used only where the entry's own can't be. */
+export interface RestoreChoice {
+  accountId?: string;
+  toAccountId?: string;
+  categoryId?: string;
 }
 
 export function daysLeftOf(deletedAt: string, now: Date = new Date()): number {
@@ -52,7 +83,7 @@ export function daysLeftOf(deletedAt: string, now: Date = new Date()): number {
   return Math.max(1, Math.ceil(KEEP_DAYS - age / DAY_MS));
 }
 
-async function restoreReferences(db: AppDb) {
+export async function restoreReferences(db: AppDb) {
   // Archived references are valid for historical restoration; only their existence and account type matter.
   const accounts = new Map(
     (await db.getAllAsync<{ id: string; type: string }>('SELECT id, type FROM accounts')).map((r) => [
@@ -83,8 +114,26 @@ function restoreBlockedReason(
   return null;
 }
 
-export async function assertRestorableEntry(db: AppDb, row: RowSnapshot['row']): Promise<void> {
-  const reason = restoreBlockedReason(row, await restoreReferences(db));
+/** Which of an entry's references can't take it back as things stand (the parts of restoreBlockedReason). */
+function restoreNeeds(
+  row: { account_id?: unknown; to_account_id?: unknown; category_id?: unknown; type?: unknown },
+  references: Awaited<ReturnType<typeof restoreReferences>>
+): DeletedEntry['needs'] {
+  const accountType = references.accounts.get(String(row.account_id));
+  return {
+    account: accountType === undefined || (row.type !== 'transfer' && accountType === 'savings'),
+    toAccount: row.to_account_id != null && !references.accounts.has(String(row.to_account_id)),
+    category: row.category_id != null && !references.categories.has(String(row.category_id)),
+  };
+}
+
+export async function assertRestorableEntry(
+  db: AppDb,
+  row: RowSnapshot['row'],
+  /** Already read, when many go back together. */
+  references?: Awaited<ReturnType<typeof restoreReferences>>
+): Promise<void> {
+  const reason = restoreBlockedReason(row, references ?? (await restoreReferences(db)));
   if (reason) throw new Error(reason);
 }
 
@@ -114,10 +163,12 @@ export async function listDeletedEntries(now: Date = new Date()): Promise<Delete
       note: row.note ?? '',
       categoryId: row.category_id,
       accountId: row.account_id,
+      isRefund: row.is_refund === 1,
       toAccountId: row.to_account_id ?? null,
       deletedAt: r.deleted_at,
       daysLeft: daysLeftOf(r.deleted_at, now),
       blockedReason: restoreBlockedReason(row, references),
+      needs: restoreNeeds(row, references),
     });
   }
   return out;
@@ -133,9 +184,17 @@ export async function countDeletedEntries(now: Date = new Date()): Promise<numbe
   return row?.n ?? 0;
 }
 
-/** Puts one back exactly as it was, and takes it off the list. */
-export async function restoreDeletedEntry(id: string, now: Date = new Date()): Promise<void> {
+/**
+ * Puts one back exactly as it was, and takes it off the list. When its account or category is gone, `choice` says what
+ * to file it under instead; everything else about it stays as it was.
+ */
+export async function restoreDeletedEntry(
+  id: string,
+  now: Date = new Date(),
+  choice: RestoreChoice = {}
+): Promise<void> {
   const db = await getDb();
+  let restored: RowSnapshot['row'][] = [];
   await db.withTransactionAsync(async (tx) => {
     const kept = await tx.getFirstAsync<{ snapshot: string }>(
       'SELECT snapshot FROM deleted_entries WHERE id = ? AND deleted_at >= ?',
@@ -177,14 +236,49 @@ export async function restoreDeletedEntry(id: string, now: Date = new Date()): P
         entry.id,
       ]);
       if (!exists) {
-        const blockedReason = restoreBlockedReason(entry.row, references);
+        const needs = restoreNeeds(entry.row, references);
+        const replaced =
+          (needs.account && choice.accountId) ||
+          (needs.toAccount && choice.toAccountId) ||
+          (needs.category && choice.categoryId);
+        const row = !replaced
+          ? entry.row
+          : {
+              ...entry.row,
+              ...(needs.account && choice.accountId ? { account_id: choice.accountId } : {}),
+              ...(needs.toAccount && choice.toAccountId ? { to_account_id: choice.toAccountId } : {}),
+              ...(needs.category && choice.categoryId ? { category_id: choice.categoryId } : {}),
+            };
+        const blockedReason = restoreBlockedReason(row, references);
         if (blockedReason) throw new Error(blockedReason);
-        await restoreRow(tx, { table: 'transactions', row: entry.row });
+        if (replaced) await assertRefiledEntry(tx, row);
+        await restoreRow(tx, { table: 'transactions', row });
       }
       await tx.runAsync('DELETE FROM deleted_entries WHERE id = ?', [entry.id]);
     }
+    restored = together.map((entry) => entry.row);
   });
-  await rebuildNotificationsAfterCommit();
+  await recheckSpendAlerts(restored);
+}
+
+/** An entry filed somewhere new has to fit there, as one typed in would: the right kind of category, a real transfer. */
+async function assertRefiledEntry(tx: AppDb, row: RowSnapshot['row']): Promise<void> {
+  if (row.type === 'transfer') {
+    if (row.account_id === row.to_account_id) throw new Error('Pick two different accounts.');
+    const accounts = await tx.getAllAsync<{ currency: string }>(
+      'SELECT currency FROM accounts WHERE id IN (?, ?)',
+      [row.account_id, row.to_account_id]
+    );
+    if (new Set(accounts.map((a) => a.currency)).size > 1)
+      throw new Error('Pick two accounts in the same currency.');
+    return;
+  }
+  const category = await tx.getFirstAsync<{ kind: string }>('SELECT kind FROM categories WHERE id = ?', [
+    row.category_id,
+  ]);
+  const wanted = row.type === 'expense' || row.is_refund === 1 ? 'expense' : 'income';
+  if (category?.kind !== wanted)
+    throw new Error(wanted === 'expense' ? 'Pick a spending category.' : 'Pick an income category.');
 }
 
 /** Empties the list for good. */

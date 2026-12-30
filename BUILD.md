@@ -74,6 +74,21 @@ The repository's `EXPO_TOKEN` secret must authorize the configured project. Loca
 
 Actions are pinned to commits and workflows use read-only repository permissions. Review staged files and exclude personal backups, signing files and tokens before pushing. Never put secrets into client-visible `EXPO_PUBLIC_*` configuration.
 
+## GitHub APK build
+
+[APK Build](.github/workflows/apk-build.yml) builds the preview APK on GitHub's runners, beside EAS, with no Expo account or token. It runs after CI passes on main, or from Actions > APK Build > Run workflow. It applies the preview profile's settings (arm64-v8a, no Internet permission). Download the APK from the run's Artifacts, kept for 30 days.
+
+Without signing secrets the APK is signed with Android's public debug key and named `yume-test-<commit>`. It is for testing only: it cannot be installed over an app signed with another key.
+
+To sign it with the release key, download the keystore from EAS with `npx eas-cli credentials` (Android > preview > credentials.json > Download). This writes credentials.json and the keystore file, both of which must stay out of Git. Then add these under the repository's Settings > Secrets and variables > Actions:
+
+| Secret                      | Value                                   |
+| --------------------------- | --------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`   | The keystore file, encoded as base64    |
+| `ANDROID_KEYSTORE_PASSWORD` | `keystorePassword` from credentials.json |
+| `ANDROID_KEY_ALIAS`         | `keyAlias` from credentials.json         |
+| `ANDROID_KEY_PASSWORD`      | `keyPassword` from credentials.json      |
+
 ## Android acceptance
 
 Use [release device checks](docs/RELEASE_DEVICE_CHECKS.md) with copied data and record the artifact, device and OS. Check cold start/upgrade, authentication/capture, Add and sheets with the keyboard, back gestures, 200% text/TalkBack, realistic scrolling/motion, widgets/launcher changes, notification delivery, print/share and restore/revoked-folder failures. A JavaScript bundle, native-config check or earlier APK does not establish acceptance for a newer revision. Leave unperformed checks open.

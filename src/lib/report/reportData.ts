@@ -1,6 +1,9 @@
 import type { Account, Category, Loan, Transaction } from '@/types';
-import { investLines, investRole, investmentIdsOf } from '@/lib/investment';
+import { investLines, investRole, investTypeLabel, investmentIdsOf } from '@/lib/investment';
+import { savingsAccountIdsOf } from '@/lib/account';
+import { isSavingsEntry } from '@/lib/privateSummary';
 import type { PersonWithBalance } from '@/db/people';
+import { addMonthsToIsoDate } from '@/lib/date';
 import {
   MONTH_SHORT,
   ReportPeriod,
@@ -28,6 +31,13 @@ export interface ReportInput {
   period: ReportPeriod;
   /** Today as YYYY-MM-DD, so a running month or year is averaged over the days so far. */
   today: string;
+  /**
+   * "Hide amounts" is on: savings and investment entries stay in the list but leave every total, so nothing can
+   * be worked back to them, and savings balances are not to be printed.
+   */
+  hideSavings?: boolean;
+  /** The month of the first entry ever (`YYYY-MM`), to tell whether the year before is complete. */
+  firstMonth?: string;
 }
 
 export interface CategoryRow {
@@ -57,6 +67,12 @@ export interface ReportEntry {
   color: string;
   /** Currency of the account the entry sits in. */
   currency: string;
+  /** What the printed list puts under Entry, Category and Account. */
+  name: string;
+  kind: string;
+  account: string;
+  /** A savings or investment entry while amounts are hidden: its amount is not printed. */
+  hidden: boolean;
 }
 
 export interface Report {
@@ -84,12 +100,16 @@ export interface Report {
     incomeMinor: number;
     current: { spentMinor: number; incomeMinor: number };
   } | null;
+  /** The year before, when it isn't compared because the entries start part-way through it. */
+  incompletePrevious: string | null;
+  hideSavings: boolean;
   biggestDay: { date: string; spentMinor: number } | null;
   spendByCategory: CategoryRow[];
   incomeByCategory: CategoryRow[];
   series: { kind: 'days' | 'months' | 'years'; points: BarPoint[] };
   weekday: { label: string; avgMinor: number; totalMinor: number }[];
-  topExpenses: ReportEntry[];
+  /** The five biggest spends; the same title and amount again (rent each month) is one, counted in `times`. */
+  topExpenses: (ReportEntry & { times: number })[];
   frequent: { label: string; count: number; totalMinor: number }[];
   accountActivity: {
     name: string;
@@ -97,6 +117,7 @@ export interface Report {
     balanceMinor: number;
     spentMinor: number;
     incomeMinor: number;
+    hidden: boolean;
   }[];
   months: { label: string; incomeMinor: number; spentMinor: number; netMinor: number; count: number }[];
   entries: ReportEntry[];
@@ -130,7 +151,12 @@ export function computeReport(input: ReportInput): Report {
   const currencyOf = (t: Transaction) => accountById.get(t.accountId)?.currency ?? currency;
 
   const inRange = input.transactions.filter((t) => inPeriod(t.date, period));
-  const counted = inRange.filter((t) => currencyOf(t) === currency);
+  const hideSavings = !!input.hideSavings;
+  const savingsIds = savingsAccountIdsOf(accounts);
+  for (const a of accounts) if (a.investment) savingsIds.add(a.id);
+  const isHidden = (t: Transaction) => hideSavings && isSavingsEntry(t, categoryById, savingsIds);
+  const inCurrency = inRange.filter((t) => currencyOf(t) === currency);
+  const counted = inCurrency.filter((t) => !isHidden(t));
   const range = periodRange(
     period,
     inRange.map((t) => t.date)
@@ -184,6 +210,31 @@ export function computeReport(input: ReportInput): Report {
     series = { kind: 'days', points: bucket((d) => String(Number(d.slice(8, 10))), labels) };
   } else if (period.kind === 'year') {
     series = { kind: 'months', points: bucket((d) => MONTH_SHORT[Number(d.slice(5, 7)) - 1], MONTH_SHORT) };
+  } else if (period.kind === 'fy') {
+    const labels = [...MONTH_SHORT.slice(3), ...MONTH_SHORT.slice(0, 3)];
+    series = { kind: 'months', points: bucket((d) => MONTH_SHORT[Number(d.slice(5, 7)) - 1], labels) };
+  } else if (period.kind === 'range' && daysBetween(range.from, range.to) < 31) {
+    const days = Array.from({ length: daysBetween(range.from, range.to) + 1 }, (_, i) =>
+      addDays(range.from, i)
+    );
+    series = {
+      kind: 'days',
+      points: bucket((d) => d.slice(0, 10), days).map((p) => ({
+        ...p,
+        label: String(Number(p.label.slice(8))),
+      })),
+    };
+  } else if (period.kind === 'range' && daysBetween(range.from, range.to) < 366) {
+    const keys: string[] = [];
+    for (let m = `${range.from.slice(0, 7)}-01`; m <= range.to; m = addMonthsToIsoDate(m, 1))
+      keys.push(m.slice(0, 7));
+    series = {
+      kind: 'months',
+      points: bucket((d) => d.slice(0, 7), keys).map((p) => ({
+        ...p,
+        label: MONTH_SHORT[Number(p.label.slice(5)) - 1],
+      })),
+    };
   } else {
     const y0 = Number(range.from.slice(0, 4));
     const y1 = Number(range.to.slice(0, 4));
@@ -269,10 +320,16 @@ export function computeReport(input: ReportInput): Report {
     const cat = t.categoryId ? categoryById.get(t.categoryId) : undefined;
     const color =
       (cat?.parentId ? categoryById.get(cat.parentId)?.color : undefined) ?? cat?.color ?? '#CFC8B6';
+    const hidden = isHidden(t);
     const role = investRole(t, investmentIds);
     if (role) {
       const lines = investLines(t, role, (id) => accountName(id));
+      const to = accountName(t.toAccountId);
       return {
+        name: role === 'invest' ? to : role === 'withdraw' ? where : `${where} → ${to}`,
+        kind: investTypeLabel(t, investmentIds) ?? 'Investment',
+        account: role === 'invest' ? where : role === 'withdraw' ? to : '',
+        hidden,
         tx: t,
         title: lines.title,
         detail: lines.sub,
@@ -283,6 +340,10 @@ export function computeReport(input: ReportInput): Report {
     }
     if (t.type === 'transfer') {
       return {
+        name: note || 'Transfer',
+        kind: 'Transfer',
+        account: `${where} → ${accountName(t.toAccountId)}`,
+        hidden,
         tx: t,
         title: note || 'Transfer',
         detail: `Transfer · ${where} → ${accountName(t.toAccountId)}`,
@@ -293,6 +354,10 @@ export function computeReport(input: ReportInput): Report {
     }
     // With no note the title is the category already, so the second line only adds where it was paid from.
     return {
+      name: note || label.split(' › ').pop()!,
+      kind: `${t.isRefund ? 'Refund · ' : ''}${label}`,
+      account: where,
+      hidden,
       tx: t,
       title: note || label,
       detail: `${t.isRefund ? 'Refund · ' : ''}${note ? `${label} · ` : ''}${where}`,
@@ -308,11 +373,15 @@ export function computeReport(input: ReportInput): Report {
     )
     .map(entryOf);
 
-  const topExpenses = counted
-    .filter((t) => t.type === 'expense')
-    .sort((a, b) => b.amountMinor - a.amountMinor)
-    .slice(0, 5)
-    .map(entryOf);
+  const biggest = new Map<string, ReportEntry & { times: number }>();
+  for (const t of counted.filter((x) => x.type === 'expense').sort((a, b) => b.amountMinor - a.amountMinor)) {
+    const e = entryOf(t);
+    const key = `${e.title.toLowerCase()}|${t.amountMinor}`;
+    const same = biggest.get(key);
+    if (same) same.times++;
+    else biggest.set(key, { ...e, times: 1 });
+  }
+  const topExpenses = [...biggest.values()].slice(0, 5);
 
   const oft = new Map<string, { label: string; count: number; total: number }>();
   for (const t of counted) {
@@ -346,18 +415,28 @@ export function computeReport(input: ReportInput): Report {
       balanceMinor: a.currentBalanceMinor,
       spentMinor: Math.max(0, activity.get(a.id)?.spent ?? 0),
       incomeMinor: activity.get(a.id)?.income ?? 0,
+      hidden: hideSavings && savingsIds.has(a.id),
     }));
 
   // ---- the period before, for the comparison line
   let previous: Report['previous'] = null;
   const prev = previousPeriod(period);
   const prevRange = comparisonRange(period, today);
-  if (prev && prevRange) {
+  // A year set against one that has only a few months of entries reads as a huge rise, so it isn't compared.
+  const incompletePrevious =
+    prev &&
+    prevRange &&
+    prev.kind !== 'month' &&
+    input.firstMonth &&
+    input.firstMonth > prevRange.from.slice(0, 7)
+      ? periodLabel(prev)
+      : null;
+  if (prev && prevRange && !incompletePrevious) {
     const before =
       input.comparison === undefined
         ? input.transactions.filter((t) => {
             const day = t.date.slice(0, 10);
-            return day >= prevRange.from && day <= prevRange.to && currencyOf(t) === currency;
+            return day >= prevRange.from && day <= prevRange.to && currencyOf(t) === currency && !isHidden(t);
           })
         : [];
     const name = prev.kind === 'month' ? `${MONTH_SHORT[prev.month - 1]} ${prev.year}` : periodLabel(prev);
@@ -421,8 +500,10 @@ export function computeReport(input: ReportInput): Report {
     noSpendDays,
     entryCount: inRange.filter((t) => t.type !== 'transfer' && !t.isRefund).length,
     transferCount: inRange.filter((t) => t.type === 'transfer').length,
-    otherCurrencyCount: inRange.length - counted.length,
+    otherCurrencyCount: inRange.length - inCurrency.length,
     previous,
+    incompletePrevious,
+    hideSavings,
     biggestDay,
     spendByCategory: group('expense'),
     incomeByCategory: group('income'),

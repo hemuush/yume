@@ -1,4 +1,8 @@
-import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Animated, StyleSheet } from 'react-native';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { theme } from '@/constants/theme';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { NavBarShade } from '@/components/NavBarShade';
 import { getSchemeVersion, subscribeScheme } from './scheme';
 
@@ -17,7 +21,43 @@ export function useSchemeVersion(): number {
  */
 export function SchemeBoundary({ children }: { children: ReactNode }) {
   const version = useSchemeVersion();
-  return <Fragment key={version}>{children}</Fragment>;
+  const reduce = useReduceMotion();
+  const background = theme.colors.background;
+  // The page colour being left, so the redrawn screen can fade in from it.
+  const [mode, setMode] = useState({ version, background, from: null as string | null });
+  if (mode.version !== version) setMode({ version, background, from: mode.background });
+  return (
+    <>
+      <Fragment key={version}>{children}</Fragment>
+      {mode.from && !reduce && <ModeFade key={`fade-${mode.version}`} from={mode.from} />}
+    </>
+  );
+}
+
+/** The page colour just left, clearing off the redrawn screen. Core `Animated`: this file is imported everywhere. */
+function ModeFade({ from }: { from: string }) {
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const fade = Animated.timing(opacity, {
+      toValue: 0,
+      duration: DURATIONS.grow,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    fade.start(({ finished }) => {
+      if (finished) setDone(true);
+    });
+    return () => fade.stop();
+  }, [opacity]);
+  if (done) return null;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: from, opacity }]}
+    />
+  );
 }
 
 /** For a navigator's `screenLayout`: every screen of it is wrapped in a `SchemeBoundary`. */

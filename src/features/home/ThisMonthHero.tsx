@@ -67,6 +67,9 @@ export function ThisMonthHero({
   savingsMinor,
   surplusMinor,
   carryMinor = 0,
+  olderMinor = 0,
+  goalsMinor = 0,
+  comingMinor = 0,
   dueMinor = null,
   today = null,
   todaySpentMinor = null,
@@ -123,6 +126,9 @@ export function ThisMonthHero({
     savingsMinor,
     surplusMinor,
     carryMinor,
+    olderMinor,
+    goalsMinor,
+    comingMinor,
     dueMinor,
     today,
     pace,
@@ -171,7 +177,12 @@ export function ThisMonthHero({
     hasDue,
     freeMinor,
     label: headLabel,
-  } = monthBalance(displayed.surplusMinor, billsMinor, slices);
+  } = monthBalance(
+    displayed.surplusMinor,
+    billsMinor,
+    slices,
+    (displayed.goalsMinor ?? 0) + (displayed.comingMinor ?? 0) > 0
+  );
   // With no income there is nothing to be left or short of: once something has gone out, the figure is that spending.
   const spentOnly = !slices.hasIncome && displayed.spentMinor > 0;
   const shownFigure = slices.hasIncome || spentOnly;

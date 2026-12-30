@@ -32,7 +32,11 @@ Three types:
 - `expense` — decreases an account's balance, requires a category
 - `transfer` — moves money between two accounts, no category (the accounts themselves say what it was: e.g. spending → savings)
 
-A transaction can optionally link to a `loan_payment_id` (it was an EMI payment) — this is how loan repayments show up in both the loan's amortization schedule and the ordinary transaction list without being duplicated data. It can also carry a `loan_id` for a loan's own disbursement, processing-fee, and prepayment transactions (`ON DELETE CASCADE`, so deleting a mis-entered loan removes them with it). Those rows also record which of the four they are in `loan_tx_kind` (`disbursement`, `fee`, `prepayment`, `prepayment_charge`) — only a `prepayment` reduces the loan's principal, which is how the net-worth trend counts it. `getTransactionLink` (`src/db/transactions.ts`) detects both cases so the UI routes edits/deletes of linked rows through the loan or person "undo" flow instead of a raw write.
+A transaction can optionally link to a `loan_payment_id` (it was an EMI payment) — this is how loan repayments show up in both the loan's amortization schedule and the ordinary transaction list without being duplicated data. It can also carry a `loan_id` for a loan's own disbursement, processing-fee, and prepayment transactions (`ON DELETE CASCADE`, so deleting a mis-entered loan removes them with it). Those rows also record which of the four they are in `loan_tx_kind` (`disbursement`, `fee`, `prepayment`, `prepayment_charge`) — only a `prepayment` reduces the loan's principal, which is how the net-worth trend counts it. `getTransactionLink` (`src/db/transactions.ts`) detects both cases so the UI routes edits/deletes of linked rows through the loan or person "undo" flow instead of a raw write. A late fee recorded with an EMI is its own expense with `loan_id`, `loan_tx_kind = 'fee'` and that EMI's `loan_payment_id`; undoing the EMI removes it.
+
+## Balance corrections (`balance_corrections`)
+
+"Set actual balance" (`src/db/balanceCorrections.ts`) keeps the signed difference between what an account really holds and what its entries up to that day add up to (ones dated later are left out: the bank has not had them yet), dated the day it was set. It is part of the balance and of net worth from that date on (`ledgerFlowSql`, `getNetWorthTrend`), and of a card's bill when it lowers what is owed. It is not a transaction, so spending, income, what is carried over, Activity and exports of entries never see it. The account's card says how much it was corrected in all (`correctionText`), and the Excel export's Accounts sheet has a Balance corrections column when there is any. Investments use value updates instead.
 
 ## Loans (`loans`, `loan_payments`)
 
@@ -47,6 +51,8 @@ EMI = P × r × (1+r)^n / ((1+r)^n − 1)
 where `P` = principal, `r` = monthly interest rate (annual rate ÷ 12), `n` = tenure in months. Zero-interest loans fall back to a straight-line split. The last installment absorbs any rounding residue so the outstanding balance hits exactly zero — see `src/lib/loan.ts`.
 
 **Prepayment**: reduces outstanding principal immediately, keeps the EMI fixed, and regenerates the remaining schedule with a shorter tenure (`recalculateAfterPrepayment`). An optional prepayment/foreclosure charge is recorded separately (expense for a borrowed loan, income for a lent loan), never folded into the principal.
+
+**Undoing and correcting** (`loan_changes`, `src/db/loanChanges.ts`): a prepayment, and editing the EMI or balance to the bank's figures (`correctLoan`), each keep the loan's figures and unpaid EMIs as they were just before. The latest one can be undone exactly while the loan still is what it left (no EMI recorded, rate changed or edited since). Correcting rebuilds unpaid EMIs only and records nothing in an account; its `owed_change_minor` moves the net-worth trend from its date. Changes saved before this table existed have no row and stay as they are.
 
 **Floating-rate loans** (`rate_type = 'floating'`): `applyRateChange` records a rate change and offers the borrower's real choice — `keepEmi` (EMI fixed, tenure absorbs the change) or `keepTenure` (EMI recomputed to still finish on the same date). Every change is logged to `loan_rate_changes` so the rate history survives being overwritten.
 
@@ -97,7 +103,7 @@ For legacy manual/following goals, account deletion unlinks the account and rest
 
 ## Budgets (`budgets`)
 
-A per-category monthly spending limit (`src/db/budgets.ts`). Progress is the category's spend this month, subcategories included; a pace marker compares it with an even spread across the month (`src/lib/pace.ts`). Each budget sends at most one notification at 80% and one when over, per month (`budget_nudges_sent` in settings).
+A per-category monthly spending limit (`src/db/budgets.ts`). Progress is the category's spend this month, subcategories included; a pace marker compares it with an even spread across the month (`src/lib/pace.ts`). On a new month last month's budgets are copied into it once (`src/db/budgetCarry.ts`, `budgets_carried_month` in settings), so one deleted afterwards stays deleted; existing rows are never changed. Each budget sends at most one notification at 80% and one when over, per month (`budget_nudges_sent` in settings).
 
 ## Subscriptions and bills (`src/db/subscriptions.ts`)
 

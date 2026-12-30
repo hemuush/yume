@@ -216,7 +216,7 @@ export async function runMigrations(
  * otherwise ran at every launch (tens of ms on a phone) before any screen could read. The stamp lives in the
  * file's settings; backups leave it out and a restore clears it, so restored data is repaired on the next launch.
  */
-export const REPAIRS_VERSION = 5;
+export const REPAIRS_VERSION = 6;
 
 async function applyRepairsOnce(db: AppDb): Promise<void> {
   const hasSettings = await db.getFirstAsync<{ name: string }>(
@@ -268,10 +268,15 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
   await ensureColumn(db, 'accounts', 'units', 'units REAL');
   await ensureColumn(db, 'accounts', 'maturity_date', 'maturity_date TEXT');
   await ensureColumn(db, 'accounts', 'invested_since', 'invested_since TEXT');
+  // Null on values saved before it, which keep counting their whole day (see valuationSql).
+  await ensureColumn(db, 'account_valuations', 'saved_at', 'saved_at TEXT');
+  await ensureColumn(db, 'refund_expectations', 'planned_minor', 'planned_minor INTEGER');
   await ensureColumn(db, 'transactions', 'rule_id', 'rule_id TEXT');
   await ensureColumn(db, 'loans', 'rate_type', `rate_type TEXT NOT NULL DEFAULT 'fixed'`);
   await ensureColumn(db, 'loans', 'person_id', `person_id TEXT REFERENCES people(id) ON DELETE SET NULL`);
   await ensureColumn(db, 'transactions', 'loan_id', `loan_id TEXT REFERENCES loans(id) ON DELETE CASCADE`);
+  // Here and not in CREATE_TABLES_SQL, which runs first: on an install from before loan_id it stopped Yume from opening.
+  await db.execAsync('CREATE INDEX IF NOT EXISTS idx_transactions_loan ON transactions(loan_id)');
   await ensureColumn(db, 'loans', 'asset_label', `asset_label TEXT`);
   await ensureColumn(db, 'loans', 'asset_value_minor', `asset_value_minor INTEGER`);
   const addedIsSensitive = await ensureColumn(

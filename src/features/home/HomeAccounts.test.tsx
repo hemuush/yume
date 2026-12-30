@@ -4,7 +4,7 @@ import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 // Icons draw nothing here: their font load would update state after each test.
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 let mockHideAmounts = true;
 jest.mock('@/theme/PrivacyContext', () => ({

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
 import type { McIconName } from '@/components/iconName';
@@ -119,7 +119,9 @@ const styles = themedStyles(() =>
     identity: {
       flexGrow: 1,
       flexShrink: 1,
+      // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
       flexBasis: 150,
+      minWidth: 150,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,

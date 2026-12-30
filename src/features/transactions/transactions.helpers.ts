@@ -34,9 +34,9 @@ export function weekContaining(anchor: Date): ActivityWeek {
 
 /**
  * Day to anchor on after one week back (-1) or forward (+1): the neighbouring week of the same month, or the
- * last/first week of the neighbouring month at a month edge. Forward stops at today.
+ * last/first week of the neighbouring month at a month edge. Forward stops at `last`: today, or an entry dated ahead.
  */
-export function stepWeekAnchor(anchor: Date, dir: -1 | 1, today: Date): Date {
+export function stepWeekAnchor(anchor: Date, dir: -1 | 1, last: Date): Date {
   const week = weekContaining(anchor);
   let iso: string;
   if (dir < 0) {
@@ -48,7 +48,7 @@ export function stepWeekAnchor(anchor: Date, dir: -1 | 1, today: Date): Date {
     iso =
       week.index < week.ranges.length - 1 ? week.ranges[week.index + 1].start : addDaysToIsoDate(week.end, 1);
   }
-  return iso > toLocalIsoDate(today) ? today : parseLocalIsoDate(iso);
+  return iso > toLocalIsoDate(last) ? last : parseLocalIsoDate(iso);
 }
 
 /**
@@ -176,10 +176,10 @@ export function emptyPeriodTitle(input: {
 
 /**
  * An entry's date in its details: "Thu 1 Oct", and the year once the entry is not from this year (a search or a
- * picked month can open one from years back, and "Thu 1 Oct" alone would not say which).
+ * picked month can open one from years back, and "Thu 1 Oct" alone would not say which). One dated ahead says so.
  */
 export function entryDateLabel(iso: string, today: Date): string {
-  return weekdayDayMonthMaybeYear(iso, today);
+  return `${weekdayDayMonthMaybeYear(iso, today)}${iso > toLocalIsoDate(today) ? ' · coming' : ''}`;
 }
 
 /**
@@ -298,6 +298,13 @@ export function buildDayLane(
     lines.sort((x, y) => top(x) - top(y));
   }
   return { transfers, lines };
+}
+
+/** Every entry on a line of its own, in the same order: what the list shows while entries are being selected. */
+export function unstacked(lines: LaneLine[]): LaneLine[] {
+  return lines.flatMap((line) =>
+    line.kind === 'stack' ? line.items.map((tx) => ({ kind: 'single' as const, tx })) : [line]
+  );
 }
 
 /** The lines with one dragged from `from` to `to` (a new array; out-of-range moves change nothing). */

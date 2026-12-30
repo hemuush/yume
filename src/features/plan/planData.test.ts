@@ -72,6 +72,18 @@ describe('buildPlanData', () => {
     expect(data.today).toBe(TODAY);
   });
 
+  it('opens an entry in another currency from its alert, without adding it to the schedule', () => {
+    const dollars = rule({ id: 'usd', accountId: 'usd-card', note: 'Storage', postingMode: 'confirm' });
+    const data = buildPlanData(
+      input({
+        rules: [rule({}), dollars],
+        accounts: [account({}), account({ id: 'usd-card', name: 'Dollar card', currency: 'USD' })],
+      })
+    );
+    expect(data.ruleDetails.map((r) => r.id)).toEqual(['r1', 'usd']);
+    expect(due(data)).toEqual([['Rent', 1_800_000]]);
+  });
+
   it('says where an investment comes from, starting like the other transfer lines', () => {
     const data = buildPlanData(
       input({

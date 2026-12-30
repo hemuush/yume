@@ -22,7 +22,14 @@ import { privateComparison } from '@/lib/privateSummary';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { onTransactionsChanged } from '@/lib/dataEvents';
-import { isCustomWindow, previousWindowRange, rangeDays, windowRange, type ReportWindow } from '@/lib/period';
+import {
+  isCustomWindow,
+  previousWindowRange,
+  sameDaysRange,
+  rangeDays,
+  windowRange,
+  type ReportWindow,
+} from '@/lib/period';
 import { keepIfEqual, useStableSet } from '@/lib/stableData';
 import { useFreshness } from '@/hooks/useFreshness';
 import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
@@ -34,6 +41,9 @@ const NO_NAMES: string[] = [];
 const NO_DAILY: DailyExpensePoint[] = [];
 const NO_CHART_POINTS: never[] = [];
 
+/** A period still going is set against the same days of the one before, or against all of it. */
+export type ComparisonBasis = 'same' | 'whole';
+
 /**
  * What Reports reads of the ledger for one period (a month, a year or a custom range): the comparison with the period
  * before, then the details used by the selected tab. Only the newest period load can land.
@@ -42,7 +52,7 @@ const NO_CHART_POINTS: never[] = [];
  * counts the loads that landed, for what is fetched on top of them (the biggest spends, a category's subcategories).
  * Whatever a reload did not change stays the very same object.
  */
-export function useReportsData(cursor: ReportWindow) {
+export function useReportsData(cursor: ReportWindow, basis: ComparisonBasis = 'same') {
   const { hideAmounts } = usePrivacy();
   const currency = getCachedCurrency();
   const [rawComparison, setComparison] = useState<PeriodComparison | null>(null);
@@ -51,6 +61,8 @@ export function useReportsData(cursor: ReportWindow) {
     () => privateComparison(rawComparison, hideAmounts),
     [rawComparison, hideAmounts]
   );
+  // The range `comparison.previous` was read over, set with it so a label never names another one.
+  const [prior, setPrior] = useState<{ range: DateRange; sameDays: boolean } | null>(null);
   const [savingsIds, setSavingsIds] = useState<ReadonlySet<string>>(new Set());
   const [trend, setTrend] = useState<TrendPoint[]>([]);
   const [netWorthTrend, setNetWorthTrend] = useState<NetWorthPoint[]>([]);
@@ -104,13 +116,16 @@ export function useReportsData(cursor: ReportWindow) {
       const range = windowRange(c);
       try {
         setStatus('loading');
+        const whole = previousWindowRange(c);
+        const before = basis === 'same' ? sameDaysRange(range, whole, toLocalIsoDate(new Date())) : whole;
         const [cmp, cats, accs] = await Promise.all([
-          getRangeComparison(range, previousWindowRange(c), isCustomWindow(c) ? 'month' : c.granularity),
+          getRangeComparison(range, before, isCustomWindow(c) ? 'month' : c.granularity),
           listCategories(true),
           listAccounts(true),
         ]);
         if (seq !== loadSeq.current) return false;
         setComparison((prev) => keepIfEqual(prev, cmp));
+        setPrior((prev) => keepIfEqual(prev, { range: before, sameDays: before.end !== whole.end }));
         setLoadedKey(`${c.granularity}|${range.start}|${range.end}|${hideAmounts}|${currency}`);
         setSavingsIds(savingsAccountIdsOf(accs));
         setCategories((prev) => keepIfEqual(prev, cats));
@@ -125,7 +140,7 @@ export function useReportsData(cursor: ReportWindow) {
         return false;
       }
     },
-    [currency, hideAmounts]
+    [basis, currency, hideAmounts]
   );
 
   // Even an everyday-only ledger can contain private income or spending that changes net worth.
@@ -294,6 +309,7 @@ export function useReportsData(cursor: ReportWindow) {
     reload,
     hideAmounts,
     comparison,
+    prior,
     savingsIds: useStableSet(savingsIds),
     trend: trendsReady ? trend : NO_CHART_POINTS,
     netWorthTrend: trendsReady && allowNetWorth ? netWorthTrend : NO_CHART_POINTS,

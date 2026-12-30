@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { haptics } from '@/lib/haptics';
 import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
@@ -170,8 +170,9 @@ const styles = themedStyles(() =>
     headText: {
       flexGrow: 1,
       flexShrink: 1,
+      // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
       flexBasis: 116,
-      minWidth: 0,
+      minWidth: 116,
     },
     label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     headSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
@@ -196,6 +197,7 @@ const styles = themedStyles(() =>
     sumLabel: {
       flexGrow: 1,
       flexBasis: 100,
+      minWidth: 100,
       flexShrink: 1,
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -220,6 +222,7 @@ const styles = themedStyles(() =>
     sumTotalLabel: {
       flexGrow: 1,
       flexBasis: 110,
+      minWidth: 110,
       flexShrink: 1,
       fontFamily: theme.font.bodyBold,
       fontSize: 13,

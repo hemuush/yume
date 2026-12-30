@@ -43,8 +43,22 @@ CREATE TABLE IF NOT EXISTS account_valuations (
   account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   date TEXT NOT NULL,
   value_minor INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- When the value was typed in, if that was on its own date: entries of that day recorded later move the value.
+  -- NULL (saved before this column, or for a past day) means the value already holds the whole day.
+  saved_at TEXT
+);
+
+-- "Set actual balance": the signed difference between what an account really held and what its entries added up
+-- to, on the day it was set. Part of the balance from that day on, never spending or income, and not an entry.
+CREATE TABLE IF NOT EXISTS balance_corrections (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor != 0),
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS idx_balance_corrections_account ON balance_corrections(account_id, date);
 
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY,
@@ -158,6 +172,24 @@ CREATE TABLE IF NOT EXISTS transactions (
   CHECK (type != 'transfer' OR to_account_id IS NOT NULL),
   CHECK (type = 'transfer' OR category_id IS NOT NULL)
 );
+
+-- What a loan looked like just before a prepayment or a correction to the bank's figures, so the latest one can be
+-- undone exactly (db/loanChanges.ts). Changes made before this table existed have no row and can't be undone.
+CREATE TABLE IF NOT EXISTS loan_changes (
+  id TEXT PRIMARY KEY,
+  loan_id TEXT NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('prepayment','correction')),
+  date TEXT NOT NULL,
+  -- The entries it recorded (JSON list of ids): the prepayment and its charge. None for a correction.
+  transaction_ids TEXT NOT NULL DEFAULT '[]',
+  -- A correction's effect on what is owed (new less old); 0 for a prepayment, whose own entry says it.
+  owed_change_minor INTEGER NOT NULL DEFAULT 0,
+  -- The loan's figures and its unpaid EMIs before (JSON), and a key of the state it left.
+  before_state TEXT NOT NULL,
+  after_key TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_loan_changes_loan ON loan_changes(loan_id);
 
 CREATE TABLE IF NOT EXISTS savings_goals (
   id TEXT PRIMARY KEY,
@@ -299,15 +331,13 @@ CREATE INDEX IF NOT EXISTS idx_account_valuations_account ON account_valuations(
 CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date);
 CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions(account_id);
 CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id);
--- Added alongside the Budgets/Goals and loan-delete-cascade work: both
--- WHERE loan_id = ? (a loan's own transactions — deleteLoan's cascade
--- capture, the prepayment lookup) and WHERE account_id = ? OR
--- to_account_id = ? (an account's full activity, transfers included) were
--- running a full table scan on transactions with no supporting index.
--- budgets(category_id, period_month) needs no equivalent since its own
--- UNIQUE constraint below already backs that lookup.
-CREATE INDEX IF NOT EXISTS idx_transactions_loan ON transactions(loan_id);
+-- An account's full activity, transfers included (WHERE account_id = ? OR to_account_id = ?), needs this one as well
+-- as the one above. The index on loan_id is made in runMigrations: older installs only get that column there.
 CREATE INDEX IF NOT EXISTS idx_transactions_to_account ON transactions(to_account_id);
+-- Removing an instalment makes SQLite look for entries pointing at it. Without this it read every entry once for each
+-- unpaid EMI, so a prepayment on a long loan got slower with every entry ever made. Only linked entries are in it.
+CREATE INDEX IF NOT EXISTS idx_transactions_loan_payment ON transactions(loan_payment_id)
+  WHERE loan_payment_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_loan_payments_loan ON loan_payments(loan_id);
 CREATE INDEX IF NOT EXISTS idx_loan_rate_changes_loan ON loan_rate_changes(loan_id);
 CREATE INDEX IF NOT EXISTS idx_categories_parent ON categories(parent_id);
@@ -329,7 +359,10 @@ CREATE TABLE IF NOT EXISTS refund_expectations (
   expected_amount_minor INTEGER NOT NULL CHECK(expected_amount_minor > 0),
   due_date TEXT,
   closed INTEGER NOT NULL DEFAULT 0 CHECK(closed IN (0, 1)),
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- What the person said to expect, when more than that came back ("Received now" raises the expected amount to what
+  -- was received; 0 when nothing was expected). NULL: the expected amount is what they said.
+  planned_minor INTEGER
 );
 CREATE TABLE IF NOT EXISTS refund_receipts (
   id TEXT PRIMARY KEY,

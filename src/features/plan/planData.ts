@@ -95,11 +95,9 @@ export function buildPlanData(input: PlanInput): PlanData {
     ...(r.postingMode === 'confirm' ? { confirm: true } : {}),
     ...(r.type === 'transfer' ? { transfer: transferOf(r) } : {}),
   });
-  const visibleRules = recurringRulesInCurrency(
-    rules.filter((r) => !hideAmounts || !isSavingsEntry(r, categoriesById, savingsIds)),
-    accounts,
-    currency
-  );
+  // Any of these can be opened (an alert leads to one in another currency too); only the default currency's are added up.
+  const ruleDetails = rules.filter((r) => !hideAmounts || !isSavingsEntry(r, categoriesById, savingsIds));
+  const visibleRules = recurringRulesInCurrency(ruleDetails, accounts, currency);
   // Every run in the 30 days Plan shows: a weekly bill is due twice in it, not once.
   const dueItems = buildDueItems(
     loansSummary.rows,
@@ -114,7 +112,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     accounts,
     categories,
     loanDetails: loans,
-    ruleDetails: visibleRules,
+    ruleDetails,
     shortfalls: hideAmounts ? [] : accountShortfalls(input, loanPayments, today, dueItems),
     schedule: buildRunway(dueItems, today, PLAN_DAYS),
     // A savings balance stays hidden in privacy mode, so the pay sheet doesn't show it either.

@@ -32,6 +32,32 @@ describe('stripDaysOf', () => {
   });
 });
 
+describe('a day to come with an entry dated ahead', () => {
+  it('can be picked, says so, and stays out of the bars and the average', () => {
+    const onSelect = jest.fn();
+    const daily = new Map([
+      ['2026-12-12', 500000],
+      ['2026-12-11', 2000],
+    ]);
+    const marked = stripDaysOf(week, daily);
+    expect(marked.filter((d) => d.comingMinor).map((d) => [d.key, d.comingMinor])).toEqual([
+      ['2026-12-12', 500000],
+    ]);
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(<ActivityWeekStrip days={marked} selected={null} hideAmounts={false} onSelect={onSelect} />);
+    });
+    const day = r.root.find(
+      (n) => String(n.props.accessibilityLabel).includes('coming') && typeof n.props.onPress === 'function'
+    );
+    expect(day.props.accessibilityLabel).toBe('Sat 12, coming, ₹5,000');
+    expect(day.props.disabled).toBe(false);
+    act(() => day.props.onPress());
+    expect(onSelect).toHaveBeenCalledWith('2026-12-12');
+    act(() => r.unmount());
+  });
+});
+
 describe('ActivityWeekStrip', () => {
   const render = (props: Partial<React.ComponentProps<typeof ActivityWeekStrip>> = {}) => {
     let r!: ReactTestRenderer;

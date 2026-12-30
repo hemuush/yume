@@ -1,3 +1,4 @@
+import { MovingRow } from '@/components/MovingRow';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -121,15 +122,16 @@ export default function LoansWorkspace() {
                   </Text>
                   <View style={style}>
                     {rows.map((loan, index) => (
-                      <LoanListItem
-                        divider={index > 0}
-                        key={loan.id}
-                        loan={loan}
-                        hue={hues[loan.id]}
-                        progress={progress[loan.id]}
-                        onOpen={sheets.openLoan}
-                        onPay={sheets.payLoan}
-                      />
+                      <MovingRow key={loan.id}>
+                        <LoanListItem
+                          divider={index > 0}
+                          loan={loan}
+                          hue={hues[loan.id]}
+                          progress={progress[loan.id]}
+                          onOpen={sheets.openLoan}
+                          onPay={sheets.payLoan}
+                        />
+                      </MovingRow>
                     ))}
                   </View>
                 </View>

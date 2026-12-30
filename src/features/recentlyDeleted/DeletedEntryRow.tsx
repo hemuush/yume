@@ -18,8 +18,8 @@ import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 
 /**
- * One deleted entry: what it was and how long it stays, its amount, and Restore (left out, with the reason in place of
- * the note, when it can no longer go back). On a narrow phone or with large text the amount and Restore go below.
+ * One deleted entry: what it was and how long it stays, its amount, and Restore ("Restore to…", with the reason in place
+ * of the note, when its account or category is gone and another has to be picked). On a narrow phone or with large text the amount and Restore go below.
  */
 export const DeletedEntryRow = memo(function DeletedEntryRow({
   entry,
@@ -86,19 +86,19 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
           {sign}
           <Amount minor={entry.amountMinor} currency={currency} sensitive={sensitive} exact />
         </Text>
-        {!entry.blockedReason && (
-          <ScaleButton
-            onPress={() => onRestore(entry)}
-            disabled={disabled}
-            hitSlop={{ left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}`}
-            accessibilityState={{ disabled, busy: restoring }}
-            style={styles.restore}
-          >
-            <Text style={styles.restoreText}>{restoring ? 'Restoring…' : 'Restore'}</Text>
-          </ScaleButton>
-        )}
+        <ScaleButton
+          onPress={() => onRestore(entry)}
+          disabled={disabled}
+          hitSlop={{ left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}${entry.blockedReason ? `. ${entry.blockedReason}, so pick another` : ''}`}
+          accessibilityState={{ disabled, busy: restoring }}
+          style={styles.restore}
+        >
+          <Text style={styles.restoreText}>
+            {restoring ? 'Restoring…' : entry.blockedReason ? 'Restore to…' : 'Restore'}
+          </Text>
+        </ScaleButton>
       </View>
     </View>
   );

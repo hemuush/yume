@@ -5,3 +5,12 @@
 export * from './loanRecords';
 export * from './loanQueries';
 export * from './loanPayments';
+export {
+  getLastLoanChange,
+  undoLoanChange,
+  previewLoanCorrection,
+  correctLoan,
+  undoLoanCorrection,
+  type LastLoanChange,
+  type LoanCorrection,
+} from './loanChanges';

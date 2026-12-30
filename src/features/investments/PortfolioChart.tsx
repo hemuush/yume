@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useEffect, useState } from 'react';
+import { Animated, View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -23,6 +25,7 @@ export function PortfolioChart({
   masked,
   color,
   controls,
+  range,
 }: {
   points: SeriesPoint[];
   currency: string;
@@ -30,8 +33,14 @@ export function PortfolioChart({
   color: string;
   /** Range chips, beside the key. They stay in place whatever the range has in it. */
   controls: React.ReactNode;
+  /** The chosen stretch: a new one fades in. */
+  range?: string;
 }) {
   const stacked = useStacked();
+  // The stretch the card opened on is simply there; every change after that fades, back to it included.
+  const [opened] = useState(range);
+  const [changed, setChanged] = useState(false);
+  if (!changed && range !== opened) setChanged(true);
   return (
     <View>
       {points.length < 2 ? (
@@ -39,7 +48,9 @@ export function PortfolioChart({
           <Text style={styles.empty}>Nothing changed in this range.</Text>
         </View>
       ) : (
-        <Lines points={points} currency={currency} masked={masked} color={color} />
+        <RangeFade key={range} first={!changed && range === opened}>
+          <Lines points={points} currency={currency} masked={masked} color={color} />
+        </RangeFade>
       )}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
@@ -54,6 +65,27 @@ export function PortfolioChart({
       </View>
     </View>
   );
+}
+
+function RangeFade({ first, children }: { first: boolean; children: React.ReactNode }) {
+  const reduce = useReduceMotion();
+  const [opacity] = useState(() => new Animated.Value(first || reduce ? 1 : 0.15));
+  useEffect(() => {
+    if (reduce) {
+      opacity.setValue(1);
+      return;
+    }
+    const fade = Animated.timing(opacity, {
+      toValue: 1,
+      duration: DURATIONS.grow,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    fade.start();
+    return () => fade.stop();
+  }, [opacity, reduce]);
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
 
 /** The two lines and the dates under them, read out as one picture. */

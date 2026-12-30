@@ -37,3 +37,12 @@ it.each(['expense', 'income'] as const)(
     }
   }
 );
+
+it('works the reminders out again for a card bill paid on an earlier day, not for an old expense', async () => {
+  jest.mocked(rebuildNotifications).mockClear();
+  const base = { accountId: 'a', amountMinor: 100, date: '2020-01-05' };
+  await checkOverspendForNewTransaction({ ...base, type: 'transfer', toAccountId: 'card' });
+  expect(rebuildNotifications).toHaveBeenCalledTimes(1);
+  await checkOverspendForNewTransaction({ ...base, type: 'expense', categoryId: 'c' });
+  expect(rebuildNotifications).toHaveBeenCalledTimes(1);
+});

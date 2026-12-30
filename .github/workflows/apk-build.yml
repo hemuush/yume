@@ -1,0 +1,126 @@
+name: APK Build
+
+# Builds the preview APK on GitHub's own runners, beside the EAS build, with no Expo account or token.
+# Download the APK from this run's Artifacts. Nothing is uploaded to the Play Store or to Releases.
+#
+# Signing: with the four ANDROID_KEYSTORE_* / ANDROID_KEY_* repository secrets set, the APK is signed with
+# that keystore. Without them it is signed with Android's public debug key, so it is for testing only and
+# will not install over an app signed with the release key.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    # Automatic runs only follow a green CI push to main, never a PR.
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The same settings as the preview profile in eas.json. The profile name makes app.config.js block
+      # the Internet permission, and the commit is shown beside the version in the app.
+      EAS_BUILD_PROFILE: preview
+      EAS_BUILD_GIT_COMMIT_HASH: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
+    steps:
+      # Actions are pinned to a commit so a moved tag can't change what runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Build exactly the commit CI validated, not whatever main moved to.
+          ref: ${{ env.EAS_BUILD_GIT_COMMIT_HASH }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # Downloaded libraries and Gradle's build cache. The newest earlier cache is restored when the
+      # dependencies changed, so only what is new gets downloaded and compiled again.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.json', 'plugins/**') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # Lint is skipped: it changes nothing in the APK, and CI has already checked the code.
+      - name: Build the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          signing=()
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            if [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 is set, so ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD are needed too"
+              exit 1
+            fi
+            # Outside the workspace and removed when this step ends, so it is never cached or uploaded.
+            keystore="$RUNNER_TEMP/release.keystore"
+            trap 'rm -f "$keystore"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            signing=(
+              "-Pandroid.injected.signing.store.file=$keystore"
+              "-Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD"
+              "-Pandroid.injected.signing.key.alias=$KEY_ALIAS"
+              "-Pandroid.injected.signing.key.password=$KEY_PASSWORD"
+            )
+          fi
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon --build-cache --parallel \
+            "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
+            -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease \
+            "${signing[@]}"
+      - name: Check the APK
+        env:
+          SIGNED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          permissions="$("$tools/aapt2" dump permissions "$apk")"
+          if grep -q 'android.permission.INTERNET' <<< "$permissions"; then
+            echo "::error::The APK asks for the Internet permission"
+            exit 1
+          fi
+          # The certificate fingerprint is public. Two builds update each other only if it matches.
+          certificate="$("$tools/apksigner" verify --print-certs "$apk" | grep -m1 'SHA-256')"
+          if [ "$SIGNED" = true ]; then
+            kind="Signed with the keystore from the repository secrets."
+            name="yume-${EAS_BUILD_GIT_COMMIT_HASH:0:7}"
+          else
+            kind="**Test build, signed with the debug key.** It will not install over your release app."
+            name="yume-test-${EAS_BUILD_GIT_COMMIT_HASH:0:7}"
+          fi
+          cp "$apk" "$RUNNER_TEMP/$name.apk"
+          echo "APK_NAME=$name" >> "$GITHUB_ENV"
+          {
+            echo "$kind"
+            echo "Size: $(du -h "$apk" | cut -f1)"
+            echo "$certificate"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.APK_NAME }}
+          path: ${{ runner.temp }}/${{ env.APK_NAME }}.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

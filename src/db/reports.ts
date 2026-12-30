@@ -3,6 +3,7 @@ import { toLocalIsoDate, addDaysToIsoDate, isoDatesInRange, dayOfIsoDate } from 
 import { runsBetween } from '@/lib/recurrence';
 import { FIXED_CATEGORY_NAMES } from '@/lib/fixedCategory';
 import { cachedRead } from './readCache';
+import { ledgerFlowSql } from './valuationSql';
 import { rangeDays } from '@/lib/period';
 import { getDefaultCurrency } from './settings';
 import type { Account, DateRange, RecurrenceFrequency } from '@/types';
@@ -27,6 +28,7 @@ import {
 // The period summaries and the trend series live in their own files; everything is still exported from here.
 export * from './reportsCore';
 export * from './reportTrends';
+export { getOlderMoney, type OlderMoney } from './setAside';
 
 type ReportPeriod = 'day' | 'week' | 'month' | 'year';
 
@@ -232,7 +234,7 @@ export interface CategoryOverview {
   count: number;
   /** Per subcategory (the parent's own entries as "Other …"), largest first — see getSubcategoryBreakdown. */
   split: CategoryBreakdownItem[];
-  /** The last `months` calendar months ending with the period's last month, oldest first. */
+  /** The last `months` calendar months ending with the period's last month (this one while it runs), oldest first. */
   months: { month: string; totalMinor: number }[];
 }
 
@@ -265,7 +267,10 @@ export async function getCategoryOverview(
     [currency, range.start, range.end, categoryId, categoryId]
   );
 
-  const [y, m] = range.end.split('-').map(Number);
+  // A year still running ends the bars with this month, not with the ones to come.
+  const today = toIso(new Date());
+  const last = range.start <= today && today < range.end ? today : range.end;
+  const [y, m] = last.split('-').map(Number);
   const monthKeys = Array.from({ length: months }, (_, i) => {
     const d = new Date(y, m - 1 - (months - 1 - i), 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -421,10 +426,11 @@ async function recurringExpensesDue(monthEnd: string, excludeSensitive = false):
   return rules.reduce((sum, r) => sum + r.totalMinor, 0);
 }
 
-/** `recurringExpensesDue`, rule by rule: how many runs are owed and what they come to. */
+/** `recurringExpensesDue`, rule by rule: how many runs are owed and what they come to. Or the same for transfers into savings. */
 async function recurringDueByRule(
   monthEnd: string,
-  excludeSensitive = false
+  excludeSensitive = false,
+  what: 'bills' | 'savings' = 'bills'
 ): Promise<{ id: string; count: number; totalMinor: number }[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
@@ -442,7 +448,12 @@ async function recurringDueByRule(
     `SELECT r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
      FROM recurring_rules r
      JOIN accounts a ON a.id = r.account_id
-     WHERE r.active = 1 AND r.type = 'expense' AND a.currency = ? AND r.next_run_date <= ?${
+     WHERE r.active = 1 AND ${
+       what === 'bills'
+         ? `r.type = 'expense'`
+         : `r.type = 'transfer' AND a.type != 'savings'
+            AND EXISTS (SELECT 1 FROM accounts pot WHERE pot.id = r.to_account_id AND pot.type = 'savings')`
+     } AND a.currency = ? AND r.next_run_date <= ?${
        // A hidden category's repeating payment stays out, like its entries do.
        excludeSensitive ? ` AND NOT ${inPrivateFamily('r.category_id')}` : ''
      }`,
@@ -516,6 +527,58 @@ async function readStillToPayParts(
       .filter((r) => r.count > 0)
       .map((r) => [r.id, { count: r.count, totalMinor: r.totalMinor }] as const),
   ]);
+}
+
+/** Money still in everyday accounts that is spoken for, so it is not free to spend. */
+export interface SetAside {
+  /** Reserved for goals in bank, cash and wallet accounts. */
+  goalsMinor: number;
+  /** SIPs and scheduled transfers into savings and investments still to come this month. */
+  comingMinor: number;
+}
+
+/**
+ * What this month's "left to spend" must not count as free. Goals kept in savings accounts are left out: that money
+ * left the month when it moved there. So is what a goal keeps for a yearly bill due this month, which the bill itself
+ * takes off (unless its category is hidden with `excludeSensitive`, as in getStillToPayParts). A goal counts for no more than its account holds.
+ */
+export async function getSetAside(
+  today: string = toIso(new Date()),
+  excludeSensitive = false
+): Promise<SetAside> {
+  const db = await getDb();
+  const currency = await getDefaultCurrency();
+  const [y, m] = today.split('-').map(Number);
+  const monthEnd = `${today.slice(0, 7)}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  const reserved = await db.getAllAsync<{
+    account: string;
+    balance: number;
+    reserved: number;
+    rule_id: string | null;
+  }>(
+    `SELECT a.id AS account, a.opening_balance_minor + ${ledgerFlowSql('a')} AS balance,
+       g.reserved_amount_minor AS reserved, b.rule_id AS rule_id
+     FROM savings_goals g JOIN accounts a ON a.id = g.linked_account_id
+     LEFT JOIN annual_bill_goals b ON b.goal_id = g.id
+     WHERE g.reserve_account = 1 AND g.reserved_amount_minor > 0
+       AND a.type IN ('bank', 'cash', 'wallet') AND a.currency = ?`,
+    [currency]
+  );
+  const due = reserved.some((r) => r.rule_id)
+    ? new Map((await recurringDueByRule(monthEnd, excludeSensitive)).map((r) => [r.id, r.totalMinor]))
+    : new Map<string, number>();
+  const byAccount = new Map<string, { balance: number; reserved: number }>();
+  for (const r of reserved) {
+    const row = byAccount.get(r.account) ?? { balance: r.balance, reserved: 0 };
+    row.reserved += Math.max(0, r.reserved - ((r.rule_id && due.get(r.rule_id)) || 0));
+    byAccount.set(r.account, row);
+  }
+  const goalsMinor = [...byAccount.values()].reduce(
+    (sum, a) => sum + Math.min(a.reserved, Math.max(0, a.balance)),
+    0
+  );
+  const coming = await recurringDueByRule(monthEnd, false, 'savings');
+  return { goalsMinor, comingMinor: coming.reduce((sum, r) => sum + r.totalMinor, 0) };
 }
 
 export interface DailyGoalStreakPoint {

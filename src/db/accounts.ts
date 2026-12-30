@@ -9,8 +9,17 @@ import { Account, InvestmentKind } from '@/types';
 import { isCycleDay } from '@/lib/cardCycle';
 import { assertValidIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
-import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
+import {
+  correctionsSql,
+  ledgerFlowSql,
+  valuationAdjSql,
+  latestValuedAtSql,
+  latestValueSql,
+} from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { countDeletedEntriesUsing } from './recentlyDeleted';
+
+export { getAccountFlow, type AccountFlow } from './accountFlow';
 
 /** Accounts: balances (always derived from entries), create, edit, archive and delete (re-exported from ./ledger). */
 
@@ -38,9 +47,9 @@ export async function getAccountBalance(accountId: string): Promise<number> {
   );
 
   const ledger = account.opening_balance_minor + (inflow?.total ?? 0) - (outflow?.total ?? 0);
-  // A tracked account is worth its latest valuation plus what moved since.
+  // A tracked account is worth its latest valuation plus what moved since; "Set actual balance" adds its corrections.
   const adj = await db.getFirstAsync<{ adj: number }>(
-    `SELECT ${valuationAdjSql('a')} AS adj FROM accounts a WHERE a.id = ?`,
+    `SELECT ${valuationAdjSql('a')} + ${correctionsSql('a')} AS adj FROM accounts a WHERE a.id = ?`,
     [accountId]
   );
   return ledger + (adj?.adj ?? 0);
@@ -49,6 +58,7 @@ export async function getAccountBalance(accountId: string): Promise<number> {
 /** The extra columns listAccounts selects (investment ones are null for an untracked account). */
 interface BalanceColumns {
   current_balance_minor?: number | null;
+  corrected_minor?: number | null;
   inv_adj?: number | null;
   inv_income?: number | null;
   inv_expense?: number | null;
@@ -78,10 +88,12 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
     archived: !!row.archived,
     createdAt: row.created_at,
   };
+  if (row.corrected_minor) account.correctedMinor = row.corrected_minor;
   if (tracked) {
     const valuedAt = row.inv_valued_at ?? null;
     account.investment = {
-      investedMinor: row.opening_balance_minor + (row.inv_in ?? 0),
+      // Money found by "Set actual balance" before it became an investment was there already, like the opening amount.
+      investedMinor: row.opening_balance_minor + (row.corrected_minor ?? 0) + (row.inv_in ?? 0),
       takenOutMinor: row.inv_out ?? 0,
       // value + taken out − invested, i.e. the valuation's gap plus income less expenses.
       gainMinor: valuedAt ? adj + (row.inv_income ?? 0) - (row.inv_expense ?? 0) : null,
@@ -113,6 +125,7 @@ async function readAccounts(): Promise<Account[]> {
   const rows = await db.getAllAsync<AccountRow & BalanceColumns>(
     `SELECT a.*,
        a.opening_balance_minor + ${ledgerFlowSql('a')} AS current_balance_minor,
+       ${correctionsSql('a')} AS corrected_minor,
        ${valuationAdjSql('a')} AS inv_adj,
        ${flowSum(`CASE WHEN t.type = 'income' AND t.account_id = a.id THEN t.amount_minor ELSE 0 END`)} AS inv_income,
        ${flowSum(`CASE WHEN t.type = 'expense' AND t.account_id = a.id THEN t.amount_minor ELSE 0 END`)} AS inv_expense,
@@ -278,6 +291,7 @@ export async function createAccount(input: {
     const row = await tx.getFirstAsync<AccountRow>('SELECT * FROM accounts WHERE id = ?', [id]);
     created = rowToAccount(found(row, 'account'));
   });
+  if (input.type === 'credit_card') void rebuildNotificationsAfterCommit();
   return found<Account>(created, 'account');
 }
 
@@ -420,6 +434,9 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       ]
     );
   });
+  // A card's bill days or what it owed may have changed, and a scheduled transfer is named by its accounts. The save
+  // doesn't wait for the reminders.
+  void rebuildNotificationsAfterCommit();
   // The summary figures need the grouped query, not the bare row.
   const account = (await listAccounts(true)).find((a) => a.id === id);
   if (!account) throw new Error('Account not found');
@@ -433,68 +450,30 @@ export async function setHoldingUnits(id: string, units: number | null, handle?:
   await db.runAsync('UPDATE accounts SET units = ? WHERE id = ? AND tracked = 1', [units, id]);
 }
 
-export interface AccountFlow {
-  /** Everything in: income plus transfers in from your other accounts. */
-  inMinor: number;
-  /** Everything out: expenses plus transfers out to your other accounts. */
-  outMinor: number;
-  incomeMinor: number;
-  transferInMinor: number;
-  expenseMinor: number;
-  transferOutMinor: number;
-}
-
 /**
- * Money in (income, transfers in) vs out (expenses, transfers out) over an inclusive date range, kept apart
- * so pass-through accounts differ from spending ones. Own currency: no default-currency filter.
+ * How many entries reference this account, either as the source or (for a transfer) the destination, those still in
+ * Recently deleted included: the basis for offering Delete vs. Archive.
  */
-export async function getAccountFlow(
-  accountId: string,
-  /** Without a start: everything up to `end`. */
-  range: { start?: string; end: string }
-): Promise<AccountFlow> {
-  const db = await getDb();
-  // From the beginning, each sum reads the account's covering index (the plus keeps SQLite off the date one, which
-  // would look up every row of the account); a short range finds its few rows by date.
-  const inRange = range.start == null ? '+date <= ?' : 'date >= ? AND date <= ?';
-  const dates = range.start == null ? [range.end] : [range.start, range.end];
-  const sumOf = (type: 'income' | 'expense' | 'transfer', side: 'account_id' | 'to_account_id') =>
-    `(SELECT SUM(amount_minor) FROM transactions WHERE ${side} = ? AND type = '${type}' AND ${inRange})`;
-  const row = await db.getFirstAsync<{
-    income: number | null;
-    transfer_in: number | null;
-    expense: number | null;
-    transfer_out: number | null;
-  }>(
-    `SELECT
-       ${sumOf('income', 'account_id')} AS income,
-       ${sumOf('transfer', 'to_account_id')} AS transfer_in,
-       ${sumOf('expense', 'account_id')} AS expense,
-       ${sumOf('transfer', 'account_id')} AS transfer_out`,
-    [1, 2, 3, 4].flatMap(() => [accountId, ...dates])
-  );
-  const incomeMinor = row?.income ?? 0;
-  const transferInMinor = row?.transfer_in ?? 0;
-  const expenseMinor = row?.expense ?? 0;
-  const transferOutMinor = row?.transfer_out ?? 0;
-  return {
-    inMinor: incomeMinor + transferInMinor,
-    outMinor: expenseMinor + transferOutMinor,
-    incomeMinor,
-    transferInMinor,
-    expenseMinor,
-    transferOutMinor,
-  };
-}
-
-/** How many transactions reference this account, either as the source or (for a transfer) the destination — the basis for offering Delete vs. Archive. */
 export async function getAccountTransactionCount(accountId: string): Promise<number> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ total: number }>(
     'SELECT COUNT(*) as total FROM transactions WHERE account_id = ? OR to_account_id = ?',
     [accountId, accountId]
   );
-  return row?.total ?? 0;
+  return (row?.total ?? 0) + (await countDeletedEntriesUsing(db, 'account', [accountId]));
+}
+
+/**
+ * Whether an account holds records of its own besides entries: balance corrections or value updates. Like entries, they
+ * keep it from being deleted, so it can only be archived.
+ */
+export async function accountHasRecords(accountId: string): Promise<boolean> {
+  const db = await getDb();
+  return !!(await db.getFirstAsync(
+    `SELECT 1 FROM balance_corrections WHERE account_id = ?
+     UNION ALL SELECT 1 FROM account_valuations WHERE account_id = ? LIMIT 1`,
+    [accountId, accountId]
+  ));
 }
 
 /** The recurring entries that post into or out of an account: running now, and paused. */
@@ -529,6 +508,8 @@ export async function archiveAccount(id: string): Promise<void> {
 export async function unarchiveAccount(id: string): Promise<void> {
   const db = await getDb();
   await db.runAsync('UPDATE accounts SET archived = 0 WHERE id = ?', [id]);
+  // A card's bill is to be reminded of again.
+  void rebuildNotificationsAfterCommit();
 }
 
 interface DeletedAccount extends RowSnapshot {
@@ -566,6 +547,15 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
         'This account has value updates against it. Archive it instead of deleting, so its history stays intact.'
       );
     }
+    const corrections = await tx.getFirstAsync<{ total: number }>(
+      'SELECT COUNT(*) AS total FROM balance_corrections WHERE account_id = ?',
+      [id]
+    );
+    if ((corrections?.total ?? 0) > 0) {
+      throw new Error(
+        'This account’s balance has been corrected. Archive it instead of deleting, so its history stays intact.'
+      );
+    }
     const countRow = await tx.getFirstAsync<{ total: number }>(
       'SELECT COUNT(*) as total FROM transactions WHERE account_id = ? OR to_account_id = ?',
       [id, id]
@@ -574,6 +564,12 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
     if (count > 0) {
       throw new Error(
         `This account has ${count} ${count === 1 ? 'entry' : 'entries'} against it. Archive it instead of deleting, so its history stays intact.`
+      );
+    }
+    const waiting = await countDeletedEntriesUsing(tx, 'account', [id]);
+    if (waiting > 0) {
+      throw new Error(
+        `${waiting} ${waiting === 1 ? 'entry' : 'entries'} in Recently deleted ${waiting === 1 ? 'uses' : 'use'} this account and couldn’t be restored without it. Archive it instead, or delete ${waiting === 1 ? 'that entry' : 'those entries'} for good first.`
       );
     }
     // recurring_rules cascade on delete and Undo only restores the account row, so a rule would be lost for good.
@@ -607,6 +603,8 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
       linkedFundedIds: funded.map((a) => a.id),
     };
   });
+  // A card added with money owed has bill reminders already, and nothing would take them back.
+  void rebuildNotificationsAfterCommit();
   return snapshot as unknown as DeletedAccount;
 }
 
@@ -638,4 +636,5 @@ export async function restoreAccount(snapshot: DeletedAccount): Promise<void> {
       );
     }
   });
+  void rebuildNotificationsAfterCommit();
 }

@@ -5,7 +5,7 @@ import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
 import { View, RefreshControl } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { SearchBox } from '@/components/SearchBox';
 import { Text } from '@/components/Text';
 import { usePullRefresh } from '@/hooks/usePullRefresh';

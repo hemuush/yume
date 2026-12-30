@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 let mockHide = false;
@@ -175,5 +175,27 @@ it('says "Due soon" once for payments due the same day, and again on a new day',
     upcoming: { items: [payment('A', 5), payment('B', 5), payment('C', 6)], next: null },
   });
   expect(texts(r).filter((t) => t === 'Due soon')).toHaveLength(2);
+  act(() => r.unmount());
+});
+
+it('shows late pay and a late SIP waiting to be recorded, each with Review and what it is', () => {
+  const waiting = (key: string, sign: '+' | '', amountMinor: number): UpcomingItem => ({
+    ...payment(key, -3),
+    subtitle: 'Overdue by 3 days',
+    sign,
+    amountMinor,
+    toRecord: true,
+    ruleId: key,
+  });
+  const long = 'SIP · A very long fund name that will not fit on one line of a small phone';
+  const r = render({
+    upcoming: { items: [waiting('Salary', '+', 123456789012), waiting(long, '', 500000)], next: null },
+  });
+  expect(texts(r).filter((t) => t === 'Review')).toHaveLength(2);
+  const labels = r.root
+    .findAll((n) => n.props.onPress && typeof n.props.accessibilityLabel === 'string')
+    .map((n) => n.props.accessibilityLabel as string);
+  expect(labels.find((l) => l.startsWith('Salary'))).toMatch(/Overdue by 3 days, \+₹.*Review$/);
+  expect(labels.find((l) => l.startsWith(long))).toMatch(/Overdue by 3 days, ₹5,000.*Review$/);
   act(() => r.unmount());
 });

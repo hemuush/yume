@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import type { CashFlowPoint, CategoryTrack, NetWorthPoint, TrendPoint } from '@/db/reports';
 import { longMonth, longMonthYear } from '@/lib/dateLabels';
 import type { ReportWindow } from '@/lib/period';
@@ -58,6 +58,22 @@ export const TrendsTab = memo(function TrendsTab({
   const historyInProgress =
     cashFlow.filter((p) => p.recorded !== false).at(-1)?.month === today.slice(0, 7) || monthInProgress;
   const rows = useMemo(() => categoriesAgainstUsual(catTracks), [catTracks]);
+  // The months line up with the trend's: both start at the same one.
+  const monthTop = useCallback(
+    (index: number) =>
+      catTracks
+        .filter((t) => (t.totalsMinor[index] ?? 0) > 0)
+        .sort((a, b) => b.totalsMinor[index] - a.totalsMinor[index])
+        .slice(0, 3)
+        .map((t) => ({
+          categoryId: t.categoryId,
+          name: t.name,
+          color: catById.get(t.categoryId)?.color ?? t.color,
+          icon: catById.get(t.categoryId)?.icon ?? 'shape-outline',
+          totalMinor: t.totalsMinor[index],
+        })),
+    [catTracks, catById]
+  );
   const custom = isCustomWindow(cursor);
   const monthLink = useMemo(
     () =>
@@ -93,6 +109,8 @@ export const TrendsTab = memo(function TrendsTab({
         inProgress={monthInProgress}
         netWorthTrend={netWorthTrend}
         monthLink={monthLink}
+        monthTop={monthTop}
+        onOpenCategory={onOpenCategory}
         projectedMinor={paceMinor == null ? null : forecastMinor(paceMinor, spentMinor)}
       />
       <Tracks

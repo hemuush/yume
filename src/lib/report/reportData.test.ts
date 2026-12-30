@@ -203,6 +203,21 @@ describe('computeReport', () => {
     expect(all.months.map((x) => x.label)).toEqual(['Apr 2025', 'Sep 2026']);
   });
 
+  it('runs a financial year’s months from April, and a picked range by day or by month', () => {
+    const t = [tx({ date: '2026-04-03', amountMinor: 500 }), tx({ date: '2027-03-31', amountMinor: 700 })];
+    const fy = computeReport(base(t, { kind: 'fy', year: 2026 }));
+    expect(fy.series.points.map((p) => p.label).join(' ')).toBe(
+      'Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb Mar'
+    );
+    expect(fy.series.points.at(-1)!.spentMinor).toBe(700);
+    expect(fy.spentMinor).toBe(1200);
+    const days = computeReport(base(t, { kind: 'range', from: '2026-03-31', to: '2026-04-30' }));
+    expect(days.series.points).toHaveLength(31);
+    expect(days.series.points[3]).toMatchObject({ label: '3', spentMinor: 500 });
+    const months = computeReport(base(t, { kind: 'range', from: '2026-03-15', to: '2026-05-10' }));
+    expect(months.series.points.map((p) => p.label)).toEqual(['Mar', 'Apr', 'May']);
+  });
+
   it('lists the biggest expenses and repeated notes', () => {
     const r = computeReport(
       base(

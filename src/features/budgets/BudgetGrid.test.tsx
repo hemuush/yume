@@ -1,4 +1,4 @@
-/** The Budgets grid: the two groups, what counts as "Needs a look", and the New budget row. Made-up budgets. */
+/** The Budgets grid: the two groups, what counts as "Needs a look", and no add row under the tiles. Made-up budgets. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import type { BudgetProgress } from '@/db/budgets';
@@ -31,16 +31,16 @@ function render(budgets = BUDGETS) {
   let tree!: ReactTestRenderer;
   const onOpen = jest.fn();
   act(() => {
-    tree = create(<BudgetGrid budgets={budgets} onOpen={onOpen} onMore={jest.fn()} onAdd={jest.fn()} />);
+    tree = create(<BudgetGrid budgets={budgets} onOpen={onOpen} onMore={jest.fn()} />);
   });
   return { tree, onOpen };
 }
 
 describe('BudgetGrid', () => {
-  it('groups what needs a look apart from what is on track, and ends in a New budget row', () => {
+  it('groups what needs a look apart from what is on track, and has no add row under it', () => {
     const { tree } = render();
     const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Needs a look', 'On track', 'New budget']));
+    expect(shown).toEqual(expect.arrayContaining(['Needs a look', 'On track']));
     const headings = tree.root
       .findAllByType(Text)
       .filter((t) => t.props.accessibilityRole === 'header')
@@ -49,7 +49,7 @@ describe('BudgetGrid', () => {
     // Needs a look (Rent, Food) comes before On track (Fun).
     expect(shown.indexOf('Rent')).toBeLessThan(shown.indexOf('On track'));
     expect(shown.indexOf('On track')).toBeLessThan(shown.indexOf('Fun'));
-    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'New budget')).not.toHaveLength(0);
+    expect(shown).not.toContain('New budget');
   });
 
   it('puts the largest overage first and keeps spending visible for ahead-of-pace budgets', () => {
@@ -76,9 +76,7 @@ describe('BudgetGrid', () => {
   it('shows no group heading when every budget is in one group', () => {
     let tree!: ReactTestRenderer;
     act(() => {
-      tree = create(
-        <BudgetGrid budgets={[BUDGETS[2]]} onOpen={jest.fn()} onMore={jest.fn()} onAdd={jest.fn()} />
-      );
+      tree = create(<BudgetGrid budgets={[BUDGETS[2]]} onOpen={jest.fn()} onMore={jest.fn()} />);
     });
     const shown = texts(tree);
     expect(shown).toContain('Fun');

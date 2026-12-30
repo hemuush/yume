@@ -7,9 +7,9 @@ import { stepWeekAnchor, weekContaining } from './transactions.helpers';
  * Which week or month Activity asks for, and every way to change it: the chevrons and the swipes (`stepBack`,
  * `stepForward`), Week | Month (`changeScope`), the picker (`pickMonth`, `pickWeek`) and the way back to today.
  * `direction` is the side the next period comes in from: 0 (crossfade) unless it was a one-step move, as a picked
- * month or a Week | Month switch has none.
+ * month or a Week | Month switch has none. Forward goes as far as today, or as `lastEntry`, an entry dated ahead.
  */
-export function useActivityPeriod(monthAnchor: Date | null) {
+export function useActivityPeriod(monthAnchor: Date | null, lastEntry: string | null = null) {
   // Refreshed on every focus, not frozen at mount: this tab never unmounts, so a `useMemo(..., [])` "today"
   // would report yesterday's date for anyone returning to it after midnight.
   const [todayDate, setTodayDate] = useState(() => new Date());
@@ -20,10 +20,19 @@ export function useActivityPeriod(monthAnchor: Date | null) {
   const week = useMemo(() => weekContaining(anchor), [anchor]);
   const today = toLocalIsoDate(todayDate);
   const yesterday = addDaysToIsoDate(today, -1);
-  const isCurrentWeek = today >= week.start && today <= week.end;
   const isCurrentMonth =
     anchor.getFullYear() === todayDate.getFullYear() && anchor.getMonth() === todayDate.getMonth();
-  const atCurrent = viewScope === 'month' ? isCurrentMonth : isCurrentWeek;
+  // The last day there is anything to see: stepping stops at the week or month that holds it.
+  const lastDay = lastEntry && lastEntry > today ? lastEntry : today;
+  const lastDate = useMemo(
+    () => (lastDay === today ? todayDate : parseLocalIsoDate(lastDay)),
+    [lastDay, today, todayDate]
+  );
+  const anchorEnd =
+    viewScope === 'month'
+      ? toLocalIsoDate(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0))
+      : week.end;
+  const atLast = anchorEnd >= lastDay;
 
   // Shared by the nav row's own chevron buttons and the swipe gestures,
   // so stepping the period is one piece of logic instead of two copies.
@@ -34,22 +43,22 @@ export function useActivityPeriod(monthAnchor: Date | null) {
       setAnchor((a) =>
         viewScope === 'month'
           ? new Date(a.getFullYear(), a.getMonth() - 1, 1)
-          : stepWeekAnchor(a, -1, todayDate)
+          : stepWeekAnchor(a, -1, lastDate)
       );
     },
-    [viewScope, todayDate]
+    [viewScope, lastDate]
   );
   const stepForward = useCallback(
     (feedback = true) => {
       if (feedback) haptics.tap();
       setDirection(1);
       setAnchor((a) => {
-        if (viewScope === 'week') return stepWeekAnchor(a, 1, todayDate);
+        if (viewScope === 'week') return stepWeekAnchor(a, 1, lastDate);
         const next = new Date(a.getFullYear(), a.getMonth() + 1, 1);
-        return next > todayDate ? todayDate : next;
+        return next > lastDate ? lastDate : next;
       });
     },
-    [viewScope, todayDate]
+    [viewScope, lastDate]
   );
 
   const monthRange = useMemo(() => {
@@ -90,10 +99,11 @@ export function useActivityPeriod(monthAnchor: Date | null) {
   };
   const pickMonth = (year: number, month: number) => {
     // Lands on the month's last day (or today, for the month in progress), so the week view would
-    // open on that month's latest week.
+    // open on that month's latest week. A month still to come opens on its first day.
+    const first = new Date(year, month, 1);
     const last = new Date(year, month + 1, 0);
     setDirection(0);
-    setAnchor(last > todayDate ? todayDate : last);
+    setAnchor(first > todayDate ? first : last > todayDate ? todayDate : last);
     setViewScope('month');
   };
   const pickWeek = (start: string) => {
@@ -113,7 +123,8 @@ export function useActivityPeriod(monthAnchor: Date | null) {
     direction,
     setDirection,
     week,
-    atCurrent,
+    atLast,
+    lastDay,
     fromDate,
     toDate,
     stepBack,

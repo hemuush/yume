@@ -13,6 +13,13 @@ import {
   deleteLoan,
   restoreLoan,
   getLoanRateHistory,
+  getLastLoanChange,
+  undoLoanChange,
+  undoLoanCorrection,
+  payDueInstallments,
+  undoInstallmentPayments,
+  LATE_FEE_CATEGORY,
+  LastLoanChange,
   LoanRateChange,
 } from '@/db/loans';
 import { listAccounts, listCategories } from '@/db/ledger';
@@ -29,6 +36,10 @@ import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './loans.styles';
 import { AssetModal } from './AssetModal';
+import { EditLoanModal } from './EditLoanModal';
+import { SheetLink } from '@/components/SheetActions';
+import { dayMonthYear } from '@/lib/dateLabels';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { AccountModal } from './AccountModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { RateChangeModal } from './RateChangeModal';
@@ -39,7 +50,14 @@ import { LoanSchedule } from './LoanSchedule';
 import { LoanOverview } from './LoanOverview';
 import { RateHistory } from './RateHistory';
 import { LoanHero } from './LoanHero';
-import { isOverdueInstallment, isUnpaidInstallment, nextUnpaidInstallment } from './installmentStatus';
+import {
+  isOverdueInstallment,
+  isUnpaidInstallment,
+  nextUnpaidInstallment,
+  pastDueBefore,
+  recordAllTitle,
+  recordFirstMessage,
+} from './installmentStatus';
 import { loanPayoff, payoffMonth } from '@/lib/loanPayoff';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
@@ -72,6 +90,8 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const [loadedLoanId, setLoadedLoanId] = useState<string | null>(null);
   const detailsLoaded = loadedLoanId === loan.id;
   const [rateHistory, setRateHistory] = useState<LoanRateChange[]>([]);
+  const [lastChange, setLastChange] = useState<LastLoanChange | null>(null);
+  const [correctVisible, setCorrectVisible] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [payRequested, setPayRequested] = useState(startWithPay);
@@ -105,18 +125,20 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const load = useCallback(async () => {
     const ticket = ++loadTicket.current;
     try {
-      const [freshLoan, sched, history, accs, cats] = await Promise.all([
+      const [freshLoan, sched, history, accs, cats, change] = await Promise.all([
         getLoanById(loan.id),
         getLoanSchedule(loan.id),
         loan.rateType === 'floating' ? getLoanRateHistory(loan.id) : Promise.resolve([]),
         listAccounts(),
         listCategories(),
+        getLastLoanChange(loan.id),
       ]);
       if (ticket !== loadTicket.current) return;
       if (freshLoan) setLiveLoan(freshLoan);
       setSchedule(sched);
       setLoadedLoanId(loan.id);
       setRateHistory(history);
+      setLastChange(change);
       // EMIs and prepayments are spending or income, which a savings account can't take.
       setAccounts(defaultCurrencyAccountsOf(spendableAccountsOf(accs)));
       // Borrowed-loan repayment is an expense, a lent-loan repayment received is income: only categories of
@@ -158,6 +180,8 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
     categories.find((c) => c.name === emiCategoryName && c.isSystem) ??
     categories.find((c) => c.name === emiCategoryName) ??
     null;
+  // The list holds categories of the loan's own kind, so a loan you gave has none here: a late fee is yours to pay.
+  const feeCategoryId = categories.find((c) => c.name === LATE_FEE_CATEGORY && c.isSystem)?.id ?? null;
   // If the loan's linked account was deleted, this falls back to the first account in the list;
   // `linkedAccountMissing` below surfaces that instead of debiting the wrong account silently.
   const linkedAccountMissing =
@@ -187,6 +211,23 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
     openPay();
   }, [payRequested, detailsLoaded, openPay]);
 
+  // Built whole rather than pushed in place: its press reloads the loan, which reads a ref.
+  const undoChangeItem: ActionSheetItem[] = lastChange
+    ? [
+        {
+          key: 'undo-change',
+          label:
+            lastChange.kind === 'correction'
+              ? 'Undo last edit of EMI or balance'
+              : lastChange.amountMinor != null
+                ? `Undo ${formatMoney(lastChange.amountMinor)} prepayment`
+                : 'Undo last prepayment',
+          icon: 'rotate-ccw',
+          onPress: () => confirmUndoChange(lastChange),
+        },
+      ]
+    : [];
+
   // Pay is the one frequent action so it stays visible; Prepay/Update rate/Delete are rare, behind "⋯"
   // (shared action list) so a 240-month loan's detail screen looks as simple as a 6-month one.
   const moreActionItems: ActionSheetItem[] = [];
@@ -197,7 +238,19 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
       // A loan you lent is prepaid by the borrower: you record it.
       label: liveLoan.direction === 'lent' ? 'Record a prepayment' : 'Make a prepayment',
       icon: 'trending-up',
-      onPress: () => setPrepayVisible(true),
+      onPress: () => {
+        const missing = pastDueBefore(schedule, todayIso, todayIso);
+        if (!missing.length) return setPrepayVisible(true);
+        showAlert('Record past EMIs first', recordFirstMessage(missing, 'A prepayment'), [
+          { text: 'Not now', style: 'cancel' },
+          missing.length > 1
+            ? {
+                text: recordAllTitle(missing.length, liveLoan.direction === 'lent'),
+                onPress: () => confirmPayDue(missing),
+              }
+            : { text: 'Record EMI', onPress: openPay },
+        ]);
+      },
     });
   }
   if (liveLoan.status !== 'closed' && nextInstallment && liveLoan.rateType === 'floating') {
@@ -208,7 +261,15 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
       onPress: () => setRateChangeVisible(true),
     });
   }
-  moreActionItems.push({
+  if (detailsLoaded) {
+    moreActionItems.push({
+      key: 'correct',
+      label: liveLoan.status === 'closed' ? 'Edit name' : 'Edit name, EMI or balance',
+      icon: 'edit-2',
+      onPress: () => setCorrectVisible(true),
+    });
+  }
+  const deleteItem: ActionSheetItem = {
     key: 'delete',
     label: 'Delete loan',
     icon: 'trash-2',
@@ -216,7 +277,94 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
     // A wrapped call, not a direct reference: `confirmDelete` is declared later in this render, so
     // referencing it directly would be a temporal-dead-zone error; by click time it is defined either way.
     onPress: () => confirmDelete(),
-  });
+  };
+
+  /** Prepayments and edits of the figures come off one at a time, the latest first. */
+  const confirmUndoChange = (change: LastLoanChange) => {
+    if (change.blockedReason) {
+      showAlert('Can’t undo it now', change.blockedReason);
+      return;
+    }
+    showAlert(
+      change.kind === 'correction' ? 'Undo this edit?' : 'Undo this prepayment?',
+      change.kind === 'correction'
+        ? `The EMI, the balance and the unpaid EMIs go back to what they were before ${dayMonthYear(change.date)}.`
+        : `The prepayment of ${dayMonthYear(change.date)} is removed from the account, with any charge, and the loan goes back to what it was.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Undo',
+          style: 'destructive',
+          onPress: () =>
+            void runAction(async () => {
+              setBusy(true);
+              try {
+                await undoLoanChange(liveLoan.id, change.id);
+                haptics.warn();
+                emitTransactionsChanged();
+              } catch (e) {
+                showAlert('Couldn’t undo', errorMessage(e));
+                return;
+              } finally {
+                setBusy(false);
+              }
+              await load();
+              await onChanged();
+            }),
+        },
+      ]
+    );
+  };
+
+  const dueInstallments = schedule.filter((p) => isUnpaidInstallment(p) && p.dueDate <= todayIso);
+  /** Catches up on EMIs that left the account while nobody was recording them, each on its own due date. */
+  const confirmPayDue = (due: LoanPayment[]) => {
+    if (!defaultAccount || !emiCategory) return;
+    const lent = liveLoan.direction === 'lent';
+    const total = due.reduce((sum, p) => sum + p.emiAmountMinor, 0);
+    const n = due.length;
+    showAlert(
+      lent ? `Record ${n} EMIs received?` : `Mark ${n} EMIs paid?`,
+      `${formatMoney(total)} in all ${lent ? 'into' : 'from'} ${defaultAccount.name}, each on its due date, ${dayMonthYear(due[0].dueDate)} to ${dayMonthYear(due[n - 1].dueDate)}.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: lent ? 'Record all' : 'Mark all paid',
+          onPress: () =>
+            void runAction(async () => {
+              setBusy(true);
+              let ids: string[];
+              try {
+                ids = await payDueInstallments(liveLoan.id, {
+                  accountId: defaultAccount.id,
+                  categoryId: emiCategory.id,
+                  // Up to the last of these, so one after a new rate's date is left for the new rate.
+                  today: due[n - 1].dueDate,
+                });
+              } catch (e) {
+                showAlert('Couldn’t record them', errorMessage(e));
+                return;
+              } finally {
+                setBusy(false);
+              }
+              haptics.confirm();
+              emitTransactionsChanged();
+              // Offered before the reload: paying the last EMI can take this sheet away with it.
+              showUndo(
+                lent ? `Recorded ${ids.length} EMIs received` : `Marked ${ids.length} EMIs paid`,
+                async () => {
+                  await undoInstallmentPayments(ids);
+                  await load();
+                  await onChanged();
+                }
+              );
+              await load();
+              await onChanged();
+            }),
+        },
+      ]
+    );
+  };
 
   const runDelete = () =>
     runAction(async () => {
@@ -276,6 +424,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             (prepayVisible && defaultAccount && emiCategory) ||
             rateChangeVisible ||
             assetModalVisible ||
+            correctVisible ||
             accountModalVisible ||
             addAccountVisible
           )
@@ -308,7 +457,10 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
         }
       >
         {moreActionsVisible ? (
-          <ActionList items={moreActionItems} onClose={() => setMoreActionsVisible(false)} />
+          <ActionList
+            items={[...moreActionItems, ...undoChangeItem, deleteItem]}
+            onClose={() => setMoreActionsVisible(false)}
+          />
         ) : (
           <>
             {loadError && (
@@ -356,6 +508,18 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
               onChange={setTab}
             />
 
+            {tab === 'overview' && dueInstallments.length > 1 && defaultAccount && emiCategory && (
+              <SheetLink
+                danger={false}
+                disabled={busy}
+                label={
+                  liveLoan.direction === 'lent'
+                    ? `Record all ${dueInstallments.length} due EMIs, on their due dates`
+                    : `Mark all ${dueInstallments.length} due EMIs paid, on their due dates`
+                }
+                onPress={() => confirmPayDue(dueInstallments)}
+              />
+            )}
             {tab === 'overview' ? (
               <LoanOverview
                 loan={liveLoan}
@@ -393,7 +557,9 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
           installment={payment.installment}
           direction={liveLoan.direction}
           account={payment.account}
+          accounts={accounts}
           categoryId={payment.categoryId}
+          feeCategoryId={feeCategoryId}
           linkedAccountMissing={payment.linkedAccountMissing}
           onClose={() => setPayment(null)}
           onPaid={async () => {
@@ -412,6 +578,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
           onClose={() => setPrepayVisible(false)}
           onDone={async () => {
             setPrepayVisible(false);
+            emitTransactionsChanged();
             await load();
             await onChanged();
           }}
@@ -423,9 +590,46 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
           backLabel="Back to loan"
           loan={liveLoan}
           remainingMonths={pendingInstallments.length}
+          unpaid={pendingInstallments}
+          {...(!defaultAccount
+            ? {
+                onAddAccount: () => {
+                  setRateChangeVisible(false);
+                  setAddAccountVisible(true);
+                },
+              }
+            : emiCategory && {
+                onRecordEmi: () => {
+                  setRateChangeVisible(false);
+                  openPay();
+                },
+                onRecordAll: confirmPayDue,
+              })}
           onClose={() => setRateChangeVisible(false)}
           onDone={async () => {
             setRateChangeVisible(false);
+            await load();
+            await onChanged();
+          }}
+        />
+      )}
+
+      {correctVisible && (
+        <EditLoanModal
+          backLabel="Back to loan"
+          loan={liveLoan}
+          dueCount={dueInstallments.length}
+          onClose={() => setCorrectVisible(false)}
+          onDone={async (edit) => {
+            setCorrectVisible(false);
+            setMoreActionsVisible(false);
+            haptics.confirm();
+            emitTransactionsChanged();
+            showUndo('Loan updated', async () => {
+              await undoLoanCorrection(edit);
+              await load();
+              await onChanged();
+            });
             await load();
             await onChanged();
           }}

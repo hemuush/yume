@@ -1,6 +1,7 @@
 import { investRole, investRuleTitle } from '@/lib/investment';
 import { DUE_SOON_DAYS, dueDateLabel, isDueUrgent } from '@/lib/dueDate';
 import { daysUntilIsoDate } from '@/lib/date';
+import { openCardBills } from '@/lib/cardCycle';
 import { payCardRoute, PayCardRoute } from '@/lib/payCard';
 import type { PlanCardBillInput } from '@/features/plan/planOverview';
 import type { RecurringRule } from '@/types';
@@ -19,6 +20,8 @@ export interface UpcomingItem {
   urgent: boolean;
   /** An EMI or card bill to pay: its row ends in a "Pay" pill when pinned. */
   payable: boolean;
+  /** A "Confirm first" entry: from its due day it waits to be recorded. */
+  toRecord?: boolean;
   /** Late, or an EMI or card bill due within DUE_SOON_DAYS: listed first, under "Due soon". */
   pinned: boolean;
 }
@@ -72,10 +75,9 @@ export function buildUpcomingItems(input: {
       pinned: daysUntilIsoDate(loan.nextDueDate) <= DUE_SOON_DAYS,
     });
   }
-  for (const bill of input.cardBills) {
-    if (bill.leftToPayMinor <= 0) continue;
+  for (const bill of openCardBills(input.cardBills)) {
     all.push({
-      key: `card-${bill.accountId}`,
+      key: bill.billKey,
       title: `${bill.accountName} bill`,
       subtitle: dueDateLabel(bill.dueDate),
       amountMinor: bill.leftToPayMinor,
@@ -112,6 +114,7 @@ export function buildUpcomingItems(input: {
       urgent: isDueUrgent(rule.nextRunDate),
       payable: false,
       pinned: daysUntilIsoDate(rule.nextRunDate) < 0,
+      ...(rule.postingMode === 'confirm' ? { toRecord: true } : {}),
     });
   }
   all.sort((a, b) =>

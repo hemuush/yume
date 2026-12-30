@@ -53,7 +53,7 @@ export function PlanMoneyRow({
       <View style={s.icon}>{icon}</View>
       <View style={s.body}>
         <View style={[s.line, stacked && s.stacked]}>
-          <View style={s.copy}>
+          <View style={[s.copy, stacked && s.copyStacked]}>
             <Text style={s.title}>{title}</Text>
             {subtitle}
           </View>
@@ -132,6 +132,8 @@ const s = themedStyles(() =>
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
     copy: { flex: 1, minWidth: 0, gap: 2 },
+    // In a column `flex: 1` is a height of nothing inside a folding panel (a fixed height): the lines overlapped.
+    copyStacked: { flex: 0, alignSelf: 'stretch' },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
@@ -140,7 +142,7 @@ const s = themedStyles(() =>
     },
     figure: { flexShrink: 1, alignItems: 'flex-end', gap: 2 },
     figureStacked: { alignItems: 'flex-start' },
-    track: { height: 5, borderRadius: 3, backgroundColor: theme.colors.home.control, overflow: 'hidden' },
-    fill: { height: 5, borderRadius: 3 },
+    track: { height: 6, borderRadius: 3, backgroundColor: theme.colors.home.control, overflow: 'hidden' },
+    fill: { height: 6, borderRadius: 3 },
   })
 );

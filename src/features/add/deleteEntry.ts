@@ -1,6 +1,7 @@
 import { deleteTransaction, restoreTransaction } from '@/db/ledger';
 import { deleteSplit, restoreSplit } from '@/db/splits';
 import { Transaction } from '@/types';
+import { valueKeptNotice } from '@/features/investments/trackedSource';
 import { showAlert } from '@/components/AppDialog';
 import { haptics } from '@/lib/haptics';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -69,6 +70,7 @@ export function confirmDeleteEntry({
         style: 'destructive',
         onPress: async () => {
           if (!onStart()) return;
+          const notice = await valueKeptNotice(editing);
           let snapshot;
           try {
             snapshot = await deleteTransaction(editing.id);
@@ -79,7 +81,7 @@ export function confirmDeleteEntry({
           emitTransactionsChanged();
           if (!onDeleted()) return;
           haptics.warn();
-          showUndo('Moved to Recently deleted', async () => {
+          showUndo(notice ?? 'Moved to Recently deleted', async () => {
             await restoreTransaction(snapshot);
             emitTransactionsChanged();
           });

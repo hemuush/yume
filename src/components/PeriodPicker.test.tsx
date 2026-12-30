@@ -148,6 +148,34 @@ describe('period picker', () => {
     expect(texts(r)).toContain('This year');
   });
 
+  it('offers months and weeks to come up to an entry dated ahead', async () => {
+    const r = await render({
+      lastDay: '2027-01-05',
+      weeks: {
+        monthLabel: 'October',
+        ranges: [{ start: '2026-10-11', end: '2026-10-17' }],
+        index: null,
+        onPick: jest.fn(),
+      },
+    });
+    expect(button(r, 'December 2026').props.disabled).toBe(false);
+    expect(button(r, 'Week 1 of 1, 11–17').props.disabled).toBe(false);
+    act(() => button(r, '2027').props.onPress());
+    expect(button(r, 'January 2027').props.disabled).toBe(false);
+    expect(button(r, 'February 2027').props.disabled).toBe(true);
+    act(() => r.unmount());
+  });
+
+  it('keeps the year of an entry dated far off, without every year on the way', async () => {
+    const r = await render({ lastDay: '2206-10-08' });
+    expect(button(r, '2031')).toBeTruthy();
+    expect(texts(r)).not.toContain('2032');
+    act(() => button(r, '2206').props.onPress());
+    expect(button(r, 'October 2206').props.disabled).toBe(false);
+    expect(button(r, 'November 2206').props.disabled).toBe(true);
+    act(() => r.unmount());
+  });
+
   it('lists the shown month’s weeks, the future ones off', async () => {
     const onPick = jest.fn();
     const r = await render({

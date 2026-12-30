@@ -208,3 +208,21 @@ describe('NeedsYouRow', () => {
     expect(await iconOf(soon({ action: 'budgets' }))).toBe('pie-chart');
   });
 });
+
+it('reads out several missed EMIs, and pay waiting to be recorded, with long names and big amounts whole', async () => {
+  const name = 'Housing Development Finance Corporation home loan top-up EMI';
+  const missed = await render({
+    ...emi,
+    title: name,
+    detail: '3 EMIs unpaid since 5 Oct',
+    amountMinor: 123456789000,
+  });
+  const spoken = missed.root.find((n) => n.props.accessibilityHint === 'Pay' && n.props.onPress).props
+    .accessibilityLabel;
+  expect(spoken).toMatch(new RegExp(`^${name}, 3 EMIs unpaid since 5 Oct, ₹`));
+  // Nothing is cut off: the name wraps.
+  const title = missed.root.findAllByType(Text).find((t) => t.props.children === name)!;
+  expect(title.props.numberOfLines).toBeUndefined();
+  const pay = await render({ ...emi, action: 'record', title: 'Salary', detail: 'Due today' });
+  expect(texts(pay)).toEqual(expect.arrayContaining(['Salary', 'Due today', 'Review']));
+});

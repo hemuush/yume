@@ -102,7 +102,7 @@ const HistoryRow = memo(function HistoryRow({
 });
 
 /**
- * A person's history tab: each entry, and the ⋯ menu that deletes one. The menu's own state lives here, so opening it
+ * A person's history tab: each entry, and the ⋯ menu that edits or deletes one. The menu's own state lives here, so opening it
  * draws the menu, not the whole sheet.
  */
 export const PersonHistory = memo(function PersonHistory({
@@ -111,6 +111,7 @@ export const PersonHistory = memo(function PersonHistory({
   loaded,
   loadError,
   saving,
+  onEdit,
   onDelete,
 }: {
   ledger: PersonLedgerEntry[];
@@ -120,6 +121,7 @@ export const PersonHistory = memo(function PersonHistory({
   loaded: boolean;
   loadError: string | null;
   saving: boolean;
+  onEdit: (entry: PersonLedgerEntry) => void;
   onDelete: (entry: PersonLedgerEntry) => void;
 }) {
   // The entry whose ⋯ menu is open.
@@ -164,6 +166,12 @@ export const PersonHistory = memo(function PersonHistory({
         items={
           menuEntry
             ? [
+                {
+                  key: 'edit',
+                  label: 'Edit entry',
+                  icon: 'edit-2',
+                  onPress: () => onEdit(menuEntry),
+                },
                 {
                   key: 'delete',
                   label: 'Delete entry',

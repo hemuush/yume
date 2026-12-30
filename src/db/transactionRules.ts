@@ -16,6 +16,8 @@ export interface CreateTransactionInput {
   note?: string;
   /** Runs in the write transaction before commit. */
   afterWrite?: (tx: AppDb) => Promise<void>;
+  /** What an investment this takes money out of is worth afterwards, saved as today's value with the entry. */
+  holdingsLeft?: { accountId: string; valueMinor: number; units?: number | null }[];
   paymentMode?: PaymentMode | null;
   loanPaymentId?: string | null;
   /** Set on each part of a split payment (see db/splits.ts). */
@@ -24,6 +26,8 @@ export interface CreateTransactionInput {
   isRefund?: boolean;
   /** Set by the recurring-rule runner on the entries it posts, so Activity can call a SIP a SIP. */
   ruleId?: string | null;
+  /** The scheduled payment this entry is, by the person's own yes: it is linked to it, and the schedule moves on. */
+  settles?: { ruleId: string; dueDate: string } | null;
 }
 
 export async function assertActiveRuleTargets(

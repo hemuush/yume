@@ -11,7 +11,7 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: m
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
 jest.mock('@/components/Amount', () => ({ Amount: () => null }));
 jest.mock('@/hooks/useStacked', () => ({ useStacked: () => true }));
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => 'MaterialCommunityIcons');
+jest.mock('@/components/MaterialCommunityIcons', () => 'MaterialCommunityIcons');
 jest.mock('@expo/vector-icons/Feather', () => 'Feather');
 
 import { AccountPickList } from './AccountPickList';

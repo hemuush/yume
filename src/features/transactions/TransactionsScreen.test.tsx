@@ -85,11 +85,13 @@ jest.mock('@/db/reports', () => ({
     return { period: 'week', current: empty, previous: empty, incomeChangePct: null, expenseChangePct: null };
   },
 }));
+jest.mock('./useLastEntryDay', () => ({ useLastEntryDay: () => null }));
 jest.mock('@/db/ledger', () => ({
   listTransactions: jest.fn(async () => mockLedger.transactions),
   listAccounts: async () => mockLedger.accounts,
   listCategories: async () => mockLedger.categories,
   searchTransactions: (...args: unknown[]) => mockSearchTransactions(...args),
+  getSearchTotals: jest.fn(async () => null),
   setDayOrder: jest.fn(),
 }));
 
@@ -653,6 +655,22 @@ describe('Activity search results', () => {
     expect(texts(tree)).toContain('Newest 50 matches. Add a word to narrow it.');
   });
 
+  it('offers the rest under a capped list, and says so when it cannot be read', async () => {
+    const rows = Array.from({ length: 60 }, (_, i) => entry(`e${i}`, '2026-03-04'));
+    const tree = await searchFor(rows.slice(0, 51));
+    const more = () =>
+      tree.root
+        .findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
+        .find((n) => n.findAll((c) => c.props.children === 'Show 50 more').length > 0)!;
+    mockSearchTransactions.mockRejectedValueOnce(new Error('db locked'));
+    await act(async () => more().props.onPress());
+    expect(texts(tree)).toContain('Couldn’t load more. Try again.');
+    mockSearchTransactions.mockResolvedValue(rows);
+    await act(async () => more().props.onPress());
+    expect(texts(tree)).toContain('60 matches');
+    expect(texts(tree)).not.toContain('Couldn’t load more. Try again.');
+  });
+
   it('names the year of a result that is not from this year, since search spans the whole ledger', async () => {
     const { dayMonth, dayMonthYear } = require('@/lib/dateLabels');
     const year = new Date().getFullYear();
@@ -1022,4 +1040,56 @@ describe('Activity: two swipes, two jobs', () => {
     expect(shown).toContain('Nothing logged this week');
     act(() => tree.unmount());
   });
+});
+
+it('selects entries on the list and gives them back when done or on the phone’s back button', async () => {
+  const { SelectionBar } = require('./SelectionBar');
+  const backs: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, run) => {
+    backs.push(run);
+    return { remove: () => void backs.splice(backs.indexOf(run), 1) };
+  });
+  mockLedger.categories = [{ id: 'food', name: 'Food', kind: 'expense', parentId: null } as Category];
+  const { toLocalIsoDate } = require('@/lib/date');
+  mockLedger.transactions = ['a', 'b'].map(
+    (id) =>
+      ({
+        id,
+        type: 'expense',
+        accountId: 'bank',
+        categoryId: 'food',
+        amountMinor: 100,
+        date: toLocalIsoDate(new Date()),
+        note: id,
+        createdAt: '',
+      }) as Transaction
+  );
+  const tree = await render();
+  const press = (label: string) =>
+    act(async () => tree.root.find((n) => n.props.label === label && !!n.props.onPress).props.onPress());
+  await press('Select entries');
+  const lines = () =>
+    tree.root.findAll(
+      (n) => n.props.accessibilityRole === 'checkbox' && typeof n.props.onPress === 'function',
+      {
+        deep: false,
+      }
+    );
+  // Two of one category stack on the plain list; each has its own tick here.
+  expect(lines()).toHaveLength(2);
+  await act(async () => lines()[0].props.onPress());
+  expect(lines()[0].props.accessibilityState).toEqual({ checked: true });
+  expect(tree.root.findByType(SelectionBar).props.selected.map((t: Transaction) => t.id)).toEqual(['a']);
+  const room = () =>
+    tree.root.findAll((n) => n.props.contentContainerStyle?.paddingBottom != null)[0].props
+      .contentContainerStyle.paddingBottom;
+  const usual = room();
+  act(() => tree.root.findByType(SelectionBar).props.onHeight(116));
+  expect(room()).toBe(usual + 52);
+  act(() => void backs.at(-1)!({} as Parameters<(typeof backs)[number]>[0]));
+  expect(tree.root.findAllByType(SelectionBar)).toHaveLength(0);
+  await press('Select entries');
+  expect(tree.root.findByType(SelectionBar).props.selected).toEqual([]);
+  await press('Done selecting');
+  expect(lines()).toHaveLength(0);
 });

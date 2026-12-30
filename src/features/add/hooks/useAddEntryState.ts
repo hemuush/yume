@@ -148,6 +148,9 @@ export function useAddEntryState(input: Input) {
   // The account(s) of the entry being edited, kept on offer even if archived (see load).
   const editingAccountIdsRef = useRef<string[]>([]);
 
+  // The categories of the entry being edited (every part's, for a split), kept on offer the same way.
+  const editingCategoryIdsRef = useRef<string[]>([]);
+
   // The pending "done → back"; cleared on unmount so a swipe-back in that window can't pop a second screen.
   const backTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -244,6 +247,7 @@ export function useAddEntryState(input: Input) {
     addDefaultsRef,
     accountPickedByHandRef,
     editingAccountIdsRef,
+    editingCategoryIdsRef,
     backTimerRef,
     mountedRef,
     loadRequestRef,

@@ -274,6 +274,11 @@ describe('entryDateLabel', () => {
     expect(entryDateLabel('2024-03-04', today)).toBe(weekdayDayMonthYear('2024-03-04'));
     expect(entryDateLabel('2024-03-04', today)).toContain('2024');
   });
+
+  it('says when an entry is still to come', () => {
+    expect(entryDateLabel('2026-11-13', today)).toBe(`${weekdayDayMonth('2026-11-13')} · coming`);
+    expect(entryDateLabel('2026-11-12', today)).not.toContain('coming');
+  });
 });
 
 describe('searchSuggestionsFor', () => {

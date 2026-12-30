@@ -156,6 +156,17 @@ describe('buildExportWorkbook', () => {
     ]);
   });
 
+  it('names what "Set actual balance" added in a last column, only when something was corrected', () => {
+    const [sbi, savings] = data.accounts;
+    const sheet = buildExportWorkbook({ ...data, accounts: [{ ...sbi, correctedMinor: -24_750 }, savings] })
+      .Sheets['Accounts'];
+    const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: '' });
+    expect(rows[0]).toEqual(['Account', 'Type', 'Balance', 'Currency', 'Balance corrections']);
+    expect(rows[1]).toEqual(['SBI', 'bank', 5000, 'INR', -247.5]);
+    expect(rows[2].at(-1)).toBe('');
+    expect(sheet['E2'].s.numFmt).toBe(sheet['C2'].s.numFmt);
+  });
+
   it('adds Invested and Gain columns to the Accounts sheet only when an account is tracked', () => {
     const plain = XLSX.utils.sheet_to_json<string[]>(buildExportWorkbook(data).Sheets['Accounts'], {
       header: 1,

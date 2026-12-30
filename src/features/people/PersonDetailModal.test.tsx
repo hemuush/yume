@@ -34,6 +34,8 @@ jest.mock('@/db/people', () => ({
   recordMoneyReceivedFromPerson: jest.fn(),
   deleteLedgerEntry: jest.fn(),
   restoreLedgerEntry: jest.fn(),
+  updateLedgerEntry: jest.fn(),
+  undoLedgerEntryEdit: jest.fn(),
 }));
 jest.mock('@/db/ledger', () => ({
   listAccounts: jest.fn(async () => []),
@@ -51,7 +53,10 @@ import {
   recordMoneyGivenToPerson,
   recordMoneyReceivedFromPerson,
   deleteLedgerEntry,
+  updateLedgerEntry,
+  undoLedgerEntryEdit,
 } from '@/db/people';
+import { EditLedgerEntrySheet } from './EditLedgerEntrySheet';
 import { Chip } from '@/components/Chip';
 import { listAccounts, listCategories } from '@/db/ledger';
 import { listLoansForPerson } from '@/db/loans';
@@ -369,4 +374,32 @@ it('says which way an entry went, whatever its note', async () => {
   act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
   const row = tree.root.findAll((n) => n.props.accessibilityHint === 'Opens entry actions')[0];
   expect(row.props.accessibilityLabel).toMatch(/^Dinner, \+₹1,200, /);
+});
+
+it('edits an entry from the history, closes, and offers Undo even when the list behind can’t refresh', async () => {
+  const before = [{ table: 'person_ledger_entries', row: { id: 'entry' } }];
+  (updateLedgerEntry as jest.Mock).mockResolvedValue(before);
+  const onClose = jest.fn();
+  const onChanged = jest.fn().mockRejectedValueOnce(new Error('busy'));
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(<PersonDetailModal person={person} onClose={onClose} onChanged={onChanged} />);
+  });
+  trees.push(tree);
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
+  const history = tree.root.findAll((n) => typeof n.props.onEdit === 'function')[0];
+  act(() => history.props.onEdit(ledger[0]));
+  const sheet = tree.root.findByType(EditLedgerEntrySheet);
+  act(() => sheet.findByProps({ testID: 'amount' }).props.onChangeText('1300'));
+  await act(async () => sheet.findByType(PrimaryButton).props.onPress());
+  expect(updateLedgerEntry).toHaveBeenCalledWith('entry', {
+    amountMinor: 130_000,
+    date: '2026-10-09',
+    note: 'Dinner',
+  });
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(mockShowUndo).toHaveBeenCalledWith('Entry updated', expect.any(Function));
+  await act(async () => mockShowUndo.mock.calls[0][1]());
+  expect(undoLedgerEntryEdit).toHaveBeenCalledWith(before);
+  expect(onChanged).toHaveBeenCalledTimes(2);
 });

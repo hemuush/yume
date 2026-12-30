@@ -1,5 +1,6 @@
+import { ChangedGlow } from '@/components/ChangedGlow';
 import { Pressable, StyleSheet, View } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
 import { LOAN_ATTENTION_DAYS } from './loanTotals';
@@ -53,7 +54,7 @@ export function LoanTile({
   const when = !dueDate
     ? ''
     : late
-      ? `Overdue ${lateDays}d`
+      ? `Overdue by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}`
       : days === 0
         ? 'today'
         : days === 1
@@ -70,6 +71,12 @@ export function LoanTile({
     const urgent = late || soon;
     return (
       <View style={divider && styles.divider}>
+        <ChangedGlow
+          id={`loan:${loan.id}`}
+          signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
+          createdAt={loan.createdAt}
+          radius={0}
+        />
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
@@ -119,6 +126,12 @@ export function LoanTile({
 
   return (
     <View style={[styles.card, !dueDate && styles.noPayment]}>
+      <ChangedGlow
+        id={`loan:${loan.id}`}
+        signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
+        createdAt={loan.createdAt}
+        radius={theme.radius.xl}
+      />
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -177,8 +190,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    fill: { height: 5 },
-    track: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
+    fill: { height: 6 },
+    track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
     pressed: { opacity: theme.opacity.pressed },
     card: {
       borderRadius: theme.radius.xl,
@@ -193,7 +206,8 @@ const styles = themedStyles(() =>
     cardBody: { paddingEnd: 4, gap: 8 },
     noPayment: { paddingBottom: 12 },
     cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-    cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
+    // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
+    cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     amount: {
@@ -216,8 +230,8 @@ const styles = themedStyles(() =>
     payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
     rowIcon: { backgroundColor: theme.colors.primaryTint },
-    rowTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
-    rowFill: { height: 5, backgroundColor: theme.colors.link },
+    rowTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
+    rowFill: { height: 6, backgroundColor: theme.colors.link },
     rowSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
     rowLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     rowPaid: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
@@ -235,6 +249,7 @@ const styles = themedStyles(() =>
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 110,
+      minWidth: 110,
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: homeInk.text,

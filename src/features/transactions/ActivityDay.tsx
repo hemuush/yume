@@ -48,10 +48,11 @@ export function ActivityDay({
           }
           dateLabel={
             searching && !isToday
-              ? longWeekday(date)
+              ? `${longWeekday(date)}${date > today ? ' · coming' : ''}`
               : isToday || isYesterday
                 ? weekdayDayMonth(date)
-                : dayMonth(date)
+                : // Dated ahead: it is listed, but has not happened yet.
+                  `${dayMonth(date)}${date > today ? ' · coming' : ''}`
           }
           // Today and yesterday are named alone, as in Home; any other day says its date too.
           dateInHeading={!isToday && !isYesterday}

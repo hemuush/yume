@@ -1,7 +1,7 @@
 /** The loan form's two small controls: the either/or option cards and the count stepper (kept between 0 and max). */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8' }),

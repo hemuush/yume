@@ -12,7 +12,7 @@ jest.mock('react-native-reanimated', () => ({
   ...require('@/test-support/reanimatedMock').createReanimatedMock(),
   withTiming: (target: number) => mockTiming(target),
 }));
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 
 import { PlanMoneyRow } from './PlanMoneyRow';

@@ -201,6 +201,11 @@ const mockCategories = [
 let mockUsual: unknown[] = [];
 let mockFrequent: number[] = [];
 let mockLastAccount: string | null = null;
+const mockDue = { current: null as null | object };
+jest.mock('@/db/dueRule', () => ({
+  findDueRule: async () => mockDue.current,
+  unsettleOccurrence: jest.fn(),
+}));
 jest.mock('@/db/ledger', () => ({
   listAccounts: jest.fn(async () => mockAccounts),
   listCategories: jest.fn(async () => mockCategories),
@@ -1192,4 +1197,40 @@ it('asks before leaving once an amount is in, and not before or after saving', a
   await press(tree, 'Today');
   await press(tree, 'Save');
   expect(asks()).toBe(false);
+});
+
+it('asks about a scheduled payment, saves nothing when put away, and ties it to the schedule on yes', async () => {
+  mockDue.current = {
+    ruleId: 'r1',
+    name: 'Mess bill',
+    dueDate: '2030-01-31',
+    nextDate: null,
+    oneOff: {},
+  };
+  try {
+    const tree = await open();
+    await press(tree, 'Add Expense');
+    await press(tree, 'Food & Dining');
+    await pad(tree, '850');
+    await press(tree, 'SBI');
+    await press(tree, 'Yesterday');
+    const answer = async (text: string) => {
+      const [title, message, buttons] = jest.mocked(showAlert).mock.calls.at(-1)!;
+      expect([title, message]).toEqual([
+        'Is this your Mess bill?',
+        expect.stringContaining('the schedule ends here'),
+      ]);
+      await act(async () => buttons!.find((b) => b.text === text)!.onPress!());
+    };
+    await press(tree, 'Save');
+    await answer('Cancel');
+    expect(persistStaged).not.toHaveBeenCalled();
+    // The answers are still there to save.
+    expect(control(tree, 'Save')).toBeTruthy();
+    await press(tree, 'Save');
+    await answer('Yes, it is');
+    expect(saved()).toMatchObject({ settles: { ruleId: 'r1', dueDate: '2030-01-31' } });
+  } finally {
+    mockDue.current = null;
+  }
 });

@@ -8,8 +8,8 @@ export type AlertKey = 'billAlerts' | 'overspendAlerts' | 'recurringAlerts' | 'r
 const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
   billAlerts: {
     icon: 'credit-card-outline',
-    label: 'Loan EMIs due',
-    sub: 'Due day, then daily for a week',
+    label: 'Payments due',
+    sub: 'EMIs, card bills, and entries you confirm first',
   },
   overspendAlerts: {
     icon: 'alert-outline',
@@ -18,8 +18,8 @@ const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
   },
   recurringAlerts: {
     icon: 'repeat',
-    label: 'Scheduled expense heads-up',
-    sub: 'Day before a scheduled expense',
+    label: 'Scheduled payment heads-up',
+    sub: 'Day before a bill, SIP or transfer',
   },
   refundAlerts: {
     icon: 'cash-refund',

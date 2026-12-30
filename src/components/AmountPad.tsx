@@ -17,6 +17,8 @@ const ROWS: PadKey[][] = [
   ['1', '2', '3', '−'],
   ['.', '0', 'back', '+'],
 ];
+/** Add's pad shares the screen with the amount and the categories, so its rows stop growing here (at 130% text). */
+const SKY_KEY_SCALE = 1.15;
 const LABELS: Partial<Record<PadKey, string>> = {
   '÷': 'divide',
   '×': 'times',
@@ -109,7 +111,9 @@ export function PadButton({
         {
           minHeight: Math.max(
             theme.accessibility.minTouchTarget,
-            Math.ceil((compact ? 42 : ledgerStyle ? 44 : 46) * uiScale)
+            Math.ceil(
+              (compact ? 42 : ledgerStyle ? 44 : 46) * (sky ? Math.min(uiScale, SKY_KEY_SCALE) : uiScale)
+            )
           ),
         },
         ledgerStyle && styles.ledgerKey,

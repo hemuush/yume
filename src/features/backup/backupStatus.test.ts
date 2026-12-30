@@ -1,5 +1,5 @@
 import { theme } from '@/constants/theme';
-import { backupStatus, formatBytes } from './backupStatus';
+import { backupStatus, elsewhereLine, formatBytes } from './backupStatus';
 
 const NOW = new Date('2026-10-03T12:00:00');
 const base = {
@@ -69,5 +69,13 @@ describe('backupStatus', () => {
     expect(old.title).toContain('2025');
     expect(old.when).toContain('2025');
     expect(backupStatus({ ...base, lastAt: '2026-10-01T08:00:00' }).when).not.toContain('2026');
+  });
+});
+
+describe('elsewhereLine', () => {
+  it('says a folder backup is only on this phone, until a copy is kept elsewhere', () => {
+    expect(elsewhereLine(null, false, NOW)).toBeNull();
+    expect(elsewhereLine(null, true, NOW)).toContain('Only on this phone.');
+    expect(elsewhereLine('2026-10-01T08:00:00', true, NOW)).toMatch(/^Copy outside this phone: /);
   });
 });

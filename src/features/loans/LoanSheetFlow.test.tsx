@@ -2,7 +2,7 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Modal } from 'react-native';
 jest.unmock('@/components/SheetFlow');
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: unknown }) => children,
@@ -59,6 +59,7 @@ jest.mock('@/db/loans', () => ({
   getLoanById: async () => ({ ...mockLoan }),
   getLoanSchedule: async () => [],
   getLoanRateHistory: async () => [],
+  getLastLoanChange: async () => null,
   updateLoanAccount: (...args: [string, string]) => mockUpdate(...args),
 }));
 jest.mock('@/db/ledger', () => ({

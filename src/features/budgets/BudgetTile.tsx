@@ -1,3 +1,6 @@
+import { ChangedGlow } from '@/components/ChangedGlow';
+import Animated from 'react-native-reanimated';
+import { ROW_EXIT, ROW_LAYOUT } from '@/lib/animation';
 import { memo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { GrowFill } from '@/components/GrowFill';
@@ -54,48 +57,56 @@ export const BudgetTile = memo(function BudgetTile({
     ...(perDay ? [perDay] : []),
   ].join(', ');
   return (
-    <Pressable
-      onPress={() => onOpen(progress.budget.id)}
-      onLongPress={() => onMore(progress)}
-      style={withPressedSurface(accent, theme.colors.home.surface, [
-        styles.tile,
-        { width },
-        over && styles.tileOver,
-      ])}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint="Press and hold for more options"
-    >
-      <View style={styles.top}>
-        <CategoryIcon name={progress.categoryIcon} color={progress.categoryColor} square={30} size={16} />
-        <View style={styles.title}>
-          <Text style={styles.name}>{progress.categoryName}</Text>
-          {showParent && progress.parentName && <Text style={styles.parent}>{progress.parentName}</Text>}
+    <Animated.View layout={ROW_LAYOUT} exiting={ROW_EXIT} needsOffscreenAlphaCompositing>
+      <Pressable
+        onPress={() => onOpen(progress.budget.id)}
+        onLongPress={() => onMore(progress)}
+        style={withPressedSurface(accent, theme.colors.home.surface, [
+          styles.tile,
+          { width },
+          over && styles.tileOver,
+        ])}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Press and hold for more options"
+      >
+        <ChangedGlow
+          id={`budget:${progress.budget.id}`}
+          signature={`${progress.spentMinor}|${progress.effectiveLimitMinor}`}
+          radius={theme.radius.xl}
+        />
+        <View style={styles.top}>
+          <CategoryIcon name={progress.categoryIcon} color={progress.categoryColor} square={30} size={16} />
+          <View style={styles.title}>
+            <Text style={styles.name}>{progress.categoryName}</Text>
+            {showParent && progress.parentName && <Text style={styles.parent}>{progress.parentName}</Text>}
+          </View>
         </View>
-      </View>
-      <View>
-        <Text style={[styles.left, over && styles.bad]} numberOfLines={1} adjustsFontSizeToFit>
-          {`${left} ${over ? 'over' : 'left'}`}
-        </Text>
-        {perDay && <Text style={[styles.caption, ahead && styles.ahead]}>{perDay}</Text>}
-        <View style={[styles.track, over && styles.trackOver]}>
-          <GrowFill
-            animKey={`budget-tile:${progress.budget.id}`}
-            pct={progress.percentUsed}
-            style={[styles.fill, { backgroundColor: bar }]}
-          />
-          {pace && <View style={[styles.tick, { left: `${pace.expectedFraction * 100}%` }]} />}
+        <View>
+          <Text style={[styles.left, over && styles.bad]} numberOfLines={1} adjustsFontSizeToFit>
+            {`${left} ${over ? 'over' : 'left'}`}
+          </Text>
+          {perDay && <Text style={[styles.caption, ahead && styles.ahead]}>{perDay}</Text>}
+          <View style={[styles.track, over && styles.trackOver]}>
+            <GrowFill
+              animKey={`budget-tile:${progress.budget.id}`}
+              pct={progress.percentUsed}
+              style={[styles.fill, { backgroundColor: bar }]}
+            />
+            {pace && <View style={[styles.tick, { left: `${pace.expectedFraction * 100}%` }]} />}
+          </View>
+          <Text style={styles.caption}>{caption}</Text>
+          {ahead && <Text style={[styles.caption, styles.ahead]}>{BUDGET_PACE_LABEL.ahead}</Text>}
         </View>
-        <Text style={styles.caption}>{caption}</Text>
-        {ahead && <Text style={[styles.caption, styles.ahead]}>{BUDGET_PACE_LABEL.ahead}</Text>}
-      </View>
-    </Pressable>
+      </Pressable>
+    </Animated.View>
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
     tile: {
+      flexGrow: 1,
       minHeight: 116,
       gap: 8,
       padding: 12,

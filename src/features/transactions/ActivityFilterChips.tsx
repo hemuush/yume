@@ -13,6 +13,8 @@ import { HeaderIconButton } from '@/components/AppHeader';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import type { SearchTotals } from '@/db/ledger';
+import { formatMoney } from '@/lib/money';
 import type { ActivityType } from './activityFilter';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -203,6 +205,7 @@ export function SearchStatus({
   failed = false,
   capped = false,
   limit,
+  totals,
   onRetry,
   suggestions = [],
   recent = [],
@@ -218,6 +221,8 @@ export function SearchStatus({
   capped?: boolean;
   /** How many the list holds, named when it is capped. */
   limit?: number;
+  /** Everything that matched, not only what the list holds. */
+  totals?: SearchTotals | null;
   onRetry?: () => void;
   /** Things to try, from the user's own entries (a category, an amount, a day). */
   suggestions?: string[];
@@ -231,7 +236,9 @@ export function SearchStatus({
       <View style={styles.searchEmpty}>
         <EmptyScene scene="search" />
         <Text style={styles.searchEmptyTitle}>Search everything</Text>
-        <Text style={styles.searchEmptySub}>Labels, notes, categories, accounts, amounts and days.</Text>
+        <Text style={styles.searchEmptySub}>
+          Labels, notes, categories, accounts, friends, amounts and dates.
+        </Text>
         {suggestions.length > 0 && (
           <View style={styles.searchSuggest}>
             {suggestions.map((s) => (
@@ -308,13 +315,33 @@ export function SearchStatus({
       </EmptyState>
     );
   }
-  // With results: how many, so the list below is not a guess. A capped list says it is the newest, and how to see
-  // the rest (a longer search narrows it).
+  // With results: how many and what they add up to, so the list below is not a guess. A capped list says it is the
+  // newest ones; "Show more" under it brings the rest.
+  const sums = totals && searchSums(totals);
   return (
-    <Text style={styles.searchCount} accessibilityLiveRegion="polite">
-      {capped
-        ? `Newest ${limit ?? resultCount} matches. Add a word to narrow it.`
-        : `${resultCount} ${resultCount === 1 ? 'match' : 'matches'}`}
-    </Text>
+    <View>
+      <Text style={styles.searchCount} accessibilityLiveRegion="polite">
+        {capped
+          ? totals
+            ? `Newest ${resultCount} of ${totals.count} matches`
+            : `Newest ${limit ?? resultCount} matches. Add a word to narrow it.`
+          : `${resultCount} ${resultCount === 1 ? 'match' : 'matches'}`}
+      </Text>
+      {!!sums && <Text style={styles.searchSums}>{sums}</Text>}
+    </View>
   );
+}
+
+/** "₹12,340 spent · ₹500 received": what all the matches add up to, and whether some are not counted in it. */
+function searchSums({ spentMinor, receivedMinor, movedMinor, leftOut }: SearchTotals): string {
+  return [
+    // Refunds alone can bring spending below zero: that money came back.
+    spentMinor > 0 && `${formatMoney(spentMinor)} spent`,
+    spentMinor < 0 && `${formatMoney(-spentMinor)} refunded`,
+    receivedMinor > 0 && `${formatMoney(receivedMinor)} received`,
+    movedMinor > 0 && `${formatMoney(movedMinor)} moved`,
+    leftOut > 0 && `${leftOut} not counted`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }

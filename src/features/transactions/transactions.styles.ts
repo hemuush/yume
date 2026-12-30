@@ -45,6 +45,15 @@ export const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textMuted,
     },
+    searchSums: {
+      paddingHorizontal: 16,
+      paddingBottom: 2,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    searchMoreError: { marginTop: 10, marginHorizontal: 16, textAlign: 'center' },
     // Search before anything is typed: what it looks at, things to try, and past searches.
     searchEmpty: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
     searchEmptyTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
@@ -183,8 +192,9 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      paddingHorizontal: 10,
+      // Tight, so that "Schedule" stays whole in a third of a 360 dp phone (see quickMinWidth).
+      gap: 6,
+      paddingHorizontal: 6,
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,

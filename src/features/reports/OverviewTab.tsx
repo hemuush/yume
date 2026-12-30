@@ -10,10 +10,12 @@ import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
-import { findTopGrowingCategory } from '@/db/reports';
 import { weekdayDayLongMonth } from '@/lib/dateLabels';
 import { roundedMinor } from '@/lib/round';
-import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
+import { isCustomWindow, type ReportWindow } from '@/lib/period';
+import { WhatChanged } from './WhatChanged';
+import type { CategoryChange, SpendFilter } from './whatChanged';
+import type { ComparisonBasis } from './useReportsData';
 import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
@@ -51,6 +53,15 @@ export const OverviewTab = memo(function OverviewTab({
   today,
   current,
   previous,
+  comparedTo,
+  sameDays,
+  inProgress,
+  basis,
+  onBasis,
+  wholeLabel,
+  filter,
+  onFilter,
+  onPickChange,
   detailsReady,
   detailsFailed,
   daily,
@@ -88,6 +99,16 @@ export const OverviewTab = memo(function OverviewTab({
   today: string;
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
+  /** What `previous` is called: "by 22 Nov", "the month before". */
+  comparedTo: string;
+  sameDays: boolean;
+  inProgress: boolean;
+  basis: ComparisonBasis;
+  onBasis: (basis: ComparisonBasis) => void;
+  wholeLabel: string;
+  filter: SpendFilter;
+  onFilter: (filter: SpendFilter) => void;
+  onPickChange: (change: CategoryChange) => void;
   detailsReady: boolean;
   detailsFailed: boolean;
   daily: DailyExpensePoint[];
@@ -120,26 +141,17 @@ export const OverviewTab = memo(function OverviewTab({
   const hasSpend = current.expenseMinor !== 0;
   // A period with money in but nothing spent still has an Income breakdown and Trends to show.
   const hasData = hasSpend || current.incomeMinor > 0;
-  const inProgress = range.end >= today;
 
   // The period "in short" as expandable insights (see buildStoryCards). The daily
   // pattern reads describe a month's shape, so a year view gets none.
   const stories = useMemo(() => {
     if (!detailsReady || !hasSpend) return [];
-    const topGrowing = findTopGrowingCategory(current.categoryBreakdown, previous.categoryBreakdown);
     const { recurringMinor, discretionaryMinor } = recurringVsDiscretionary(current.categoryBreakdown);
     return buildStoryCards({
       categories: current.categoryBreakdown,
-      mover: topGrowing
-        ? {
-            categoryId: topGrowing.categoryId,
-            name: topGrowing.name,
-            pctChange: topGrowing.pctChange,
-            totalMinor:
-              current.categoryBreakdown.find((c) => c.categoryId === topGrowing.categoryId)?.totalMinor ?? 0,
-          }
-        : null,
-      comparisonLabel: isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor),
+      // What changed, above, names every category that moved.
+      mover: null,
+      comparisonLabel: comparedTo,
       patterns: byMonth ? [] : patternFacts(daily, range, today),
       recurringMinor,
       discretionaryMinor,
@@ -151,7 +163,7 @@ export const OverviewTab = memo(function OverviewTab({
     detailsReady,
     hasSpend,
     current,
-    previous,
+    comparedTo,
     cursor,
     custom,
     isYear,
@@ -199,8 +211,27 @@ export const OverviewTab = memo(function OverviewTab({
       onJump={onJump}
       onOpen={onOpen}
       periodName={periodName}
-      comparedTo={isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor)}
+      comparedTo={comparedTo}
+      sameDays={sameDays}
       inProgress={inProgress}
+      below={
+        // Only once there is an earlier period to set this one against.
+        (series?.previous?.length ?? 0) > 0 && (
+          <WhatChanged
+            current={current}
+            previous={previous}
+            comparedTo={comparedTo}
+            inProgress={inProgress}
+            basis={basis}
+            onBasis={onBasis}
+            wholeLabel={wholeLabel}
+            filter={filter}
+            onFilter={onFilter}
+            catById={catById}
+            onPick={onPickChange}
+          />
+        )
+      }
     >
       <Hero
         animKey={cursorKey}
@@ -212,7 +243,8 @@ export const OverviewTab = memo(function OverviewTab({
         budget={budget}
         incomeMinor={roundedMinor(current.incomeMinor)}
         previousIncomeMinor={roundedMinor(previous.incomeMinor)}
-        comparedTo={isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor)}
+        comparedTo={comparedTo}
+        sameDays={sameDays}
       />
     </MoneyFlow>
   );

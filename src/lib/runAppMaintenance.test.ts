@@ -1,6 +1,7 @@
 jest.mock('@/db/afterCommit', () => ({ rebuildNotificationsAfterCommit: jest.fn(async () => {}) }));
 import { rebuildNotificationsAfterCommit } from '@/db/afterCommit';
 jest.mock('@/db/recurring', () => ({ runDueRecurringRules: jest.fn() }));
+jest.mock('@/db/budgetCarry', () => ({ carryBudgetsForward: jest.fn(async () => 0) }));
 jest.mock('./localBackup', () => ({ runLocalBackupIfDue: jest.fn(async () => {}) }));
 jest.mock('./dataEvents', () => ({ emitTransactionsChanged: jest.fn() }));
 jest.mock('@/db/loanWholeRupees', () => ({

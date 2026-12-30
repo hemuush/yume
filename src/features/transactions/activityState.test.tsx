@@ -35,12 +35,48 @@ describe('the period', () => {
   it('steps weeks inside the month and stops at today', () => {
     const { result } = renderHook(useActivityPeriod, null);
     expect(range(result.current)).toEqual(['week', '2026-12-20', '2026-12-26', 0]);
-    expect(result.current.atCurrent).toBe(true);
+    expect(result.current.atLast).toBe(true);
     act(() => result.current.stepBack());
     expect(range(result.current)).toEqual(['week', '2026-12-13', '2026-12-19', -1]);
     act(() => result.current.stepForward());
     act(() => result.current.stepForward());
     expect(range(result.current)).toEqual(['week', '2026-12-20', '2026-12-26', 1]);
+  });
+
+  it('reaches as far ahead as an entry is dated, and no further', () => {
+    const { result } = renderHook((p: null) => useActivityPeriod(p, '2027-02-10'), null);
+    expect(result.current.atLast).toBe(false);
+    act(() => result.current.changeScope('month'));
+    act(() => result.current.stepForward());
+    act(() => result.current.stepForward());
+    expect(range(result.current)).toEqual(['month', '2027-02-01', '2027-02-28', 1]);
+    expect(result.current.atLast).toBe(true);
+    act(() => result.current.stepForward());
+    expect(result.current.fromDate).toBe('2027-02-01');
+    act(() => result.current.pickMonth(2027, 0));
+    expect(range(result.current)).toEqual(['month', '2027-01-01', '2027-01-31', 0]);
+    act(() => result.current.changeScope('week'));
+    expect(result.current.fromDate).toBe('2027-01-01');
+    act(() => result.current.goToToday());
+    expect(result.current.fromDate).toBe('2026-12-20');
+  });
+
+  it('steps back from a period to come once its last entry is gone, across a year end too', () => {
+    const { result, rerender } = renderHook(
+      (last: string | null) => useActivityPeriod(null, last),
+      '2027-01-05' as string | null
+    );
+    act(() => result.current.stepForward());
+    expect(range(result.current)).toEqual(['week', '2026-12-27', '2026-12-31', 1]);
+    act(() => result.current.stepForward());
+    expect(range(result.current)).toEqual(['week', '2027-01-01', '2027-01-02', 1]);
+    act(() => result.current.stepForward());
+    expect(range(result.current)).toEqual(['week', '2027-01-03', '2027-01-09', 1]);
+    expect(result.current.atLast).toBe(true);
+    rerender(null);
+    expect(result.current.atLast).toBe(true);
+    act(() => result.current.stepBack());
+    expect(result.current.fromDate <= '2026-12-22').toBe(true);
   });
 
   it('opens on a linked month, and turning it to weeks lands on its first one', () => {
@@ -174,6 +210,33 @@ describe('the picked day', () => {
       expect(result.current.pickBar('2026-12-20')).toBe(true);
     });
     expect(result.current.selectedDay).toBe('2026-12-21');
+  });
+
+  it('picks a day to come that has an entry dated ahead, and steps no further than the last of them', () => {
+    const { result } = renderHook(useDayPick, {
+      ...props,
+      days: [{ date: '2027-01-02' }, { date: '2026-12-25' }, { date: '2026-12-21' }],
+    });
+    act(() => result.current.toggleDay('2026-12-25'));
+    expect(result.current.selectedDay).toBe('2026-12-25');
+    expect([result.current.canStepBack, result.current.canStepForward]).toEqual([true, false]);
+    act(() => result.current.stepDay(-1));
+    expect([result.current.selectedDay, result.current.canStepForward]).toEqual(['2026-12-24', true]);
+    act(() => result.current.toggleDay('2027-01-02'));
+    expect(result.current.selectedDay).toBeNull();
+  });
+
+  it('works in a month still to come', () => {
+    const { result } = renderHook(useDayPick, {
+      ...props,
+      loadedPeriod: { fromDate: '2027-01-01', toDate: '2027-01-31', scope: 'month' as const },
+      days: [{ date: '2027-01-15' }],
+    });
+    expect(result.current.selectedDay).toBeNull();
+    act(() => result.current.toggleDay('2027-01-15'));
+    expect(result.current.selectedDay).toBe('2027-01-15');
+    act(() => result.current.stepDay(1));
+    expect(result.current.selectedDay).toBe('2027-01-15');
   });
 
   it('steps aside while searching', () => {

@@ -4,7 +4,13 @@ import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 let mockDb = createRealDataTestDb();
 jest.mock('./client', () => ({ getDb: async () => mockDb }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
-jest.mock('./spendAlerts', () => ({ queueSpendAlerts: jest.fn(async () => {}) }));
+jest.mock('./spendAlerts', () => ({
+  queueSpendAlerts: jest.fn(async () => {}),
+  recheckSpendAlerts: jest.fn(async () => {}),
+  rearmBudgetAlerts: jest.fn(async () => []),
+  rearmAfterDelete: jest.fn(async () => {}),
+  recheckAfterUndo: jest.fn(async () => {}),
+}));
 
 import { CREATE_TABLES_SQL } from './schema';
 import { createAccount, createCategory } from './ledger';

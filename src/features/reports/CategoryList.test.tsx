@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
   ModalSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
@@ -37,7 +37,7 @@ const list = (over: Partial<React.ComponentProps<typeof CategoryList>> = {}) => 
   <CategoryList
     breakdown={[item('Shopping', 10_000, true)]}
     spentMinor={10_000}
-    deltas={new Map()}
+    changes={new Map()}
     expanded={false}
     onToggleExpanded={jest.fn()}
     selectedId="Shopping"
@@ -83,9 +83,9 @@ it('reads out a row’s amount, share and change, which its label replaces', () 
     list({
       breakdown: [item('Shopping', 995_000, true), item('Tea', 5_000)],
       spentMinor: 1_000_000,
-      deltas: new Map([
-        ['Shopping', 24],
-        ['Tea', 3],
+      changes: new Map([
+        ['Shopping', { diffMinor: 192_600, isNew: false }],
+        ['Tea', { diffMinor: 0, isNew: false }],
       ]),
       selectedId: null,
       split: null,
@@ -94,8 +94,8 @@ it('reads out a row’s amount, share and change, which its label replaces', () 
   const value = (name: string) =>
     r.root.find((n) => n.props.accessibilityLabel === `${name}. Open breakdown` && n.props.onPress).props
       .accessibilityValue.text;
-  expect(value('Shopping')).toBe('₹9,950, 100%, up 24%');
-  // A change too small to be marked on screen is not spoken either.
+  expect(value('Shopping')).toBe('₹9,950, 100%, ₹1,926 more');
+  // No change is neither marked on screen nor spoken.
   expect(value('Tea')).toBe('₹50, <1%');
   act(() => r.unmount());
 });

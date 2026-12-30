@@ -25,6 +25,9 @@ const DEVICE_BOUND_SETTINGS = [
   'local_backup_folder_uri',
   'last_local_backup_at',
   'last_local_backup_result',
+  'last_off_phone_copy_at',
+  // "Later" on the source phone's reminder must not silence a phone that has no backup of its own yet.
+  'backup_nudge_snoozed_until',
   // Whether this phone has been asked for notification permission: a new phone must be asked again.
   'notification_permission_asked',
   // A different phone has not scheduled the source phone's reminder topics.
@@ -33,13 +36,14 @@ const DEVICE_BOUND_SETTINGS = [
 
 /**
  * Preferences where the phone's value wins if set, else the backup's returns: an older backup must not
- * flip the app lock, but a fresh install/new phone should get the user's preference back.
+ * flip the app lock or show hidden amounts again (which otherwise takes the phone's unlock), but a fresh
+ * install/new phone should get the user's preference back.
  */
-const CURRENT_WINS_SETTINGS = ['app_lock_enabled', 'hide_widget_values'];
+const CURRENT_WINS_SETTINGS = ['app_lock_enabled', 'hide_widget_values', 'hide_sensitive_amounts'];
 
 const PHONE_SETTINGS = [...DEVICE_BOUND_SETTINGS, ...CURRENT_WINS_SETTINGS];
 
-export const BACKUP_FORMAT_VERSION = 7;
+export const BACKUP_FORMAT_VERSION = 8;
 
 /** Amounts the app adds up or works out itself, so they can pass the most one typed amount can be. */
 const DERIVED_MINOR = new Set([
@@ -56,13 +60,29 @@ const DERIVED_MINOR = new Set([
 const isDerivedAmount = (table: string, column: string) =>
   DERIVED_MINOR.has(column) || (table === 'goal_activity' && column === 'amount_minor');
 
+/** Plain numbers that aren't amounts. SQLite would store text here as it is, and every figure worked out from it is NaN. */
+const NUMBER_COLUMNS = [
+  'interest_rate_annual_bp',
+  'old_rate_annual_bp',
+  'new_rate_annual_bp',
+  'min_due_bp',
+  'tenure_months',
+  'installment_number',
+  'statement_day',
+  'due_day',
+  'anchor_day',
+  'units',
+];
+
 const TABLES = [
   'accounts',
   'account_valuations',
+  'balance_corrections',
   'categories',
   'loans',
   'loan_payments',
   'loan_rate_changes',
+  'loan_changes',
   'transactions',
   'refund_expectations',
   'refund_receipts',
@@ -98,6 +118,23 @@ function withoutNotificationAcceptance(row: BackupRow): BackupRow {
           delete copy.scheduledNotificationId;
           return copy;
         })
+      ),
+    };
+  } catch {
+    return row;
+  }
+}
+
+/** Backup warnings put away on the phone the backup came from: this phone's backups are its own story. */
+function withoutBackupDismissals(row: BackupRow): BackupRow {
+  if (row.key !== 'needs_you_dismissed' || typeof row.value !== 'string') return row;
+  try {
+    const parsed: unknown = JSON.parse(row.value);
+    if (!Array.isArray(parsed)) return row;
+    return {
+      ...row,
+      value: JSON.stringify(
+        parsed.filter((key: unknown) => typeof key !== 'string' || !key.startsWith('backup-'))
       ),
     };
   } catch {
@@ -210,9 +247,12 @@ function validateRows(snapshot: BackupSnapshot) {
             (!isDerivedAmount(table, key) && Math.abs(value as number) > MAX_AMOUNT_MINOR))
       )
     );
-    if (badAmount) {
+    const badNumber = rows.some((r) =>
+      NUMBER_COLUMNS.some((column) => r[column] != null && typeof r[column] !== 'number')
+    );
+    if (badAmount || badNumber) {
       throw new Error(
-        `This backup file is damaged (an amount in “${table}” isn’t a number). Nothing was changed.`
+        `This backup file is damaged (${badAmount ? 'an amount' : 'a figure'} in “${table}” isn’t a number). Nothing was changed.`
       );
     }
   }
@@ -495,7 +535,9 @@ export async function restoreFromSnapshotOn(
       for (const sourceRow of rows) {
         const row: BackupRow =
           table === 'settings'
-            ? withoutNotificationAcceptance(sourceRow)
+            ? source === 'import'
+              ? withoutBackupDismissals(withoutNotificationAcceptance(sourceRow))
+              : withoutNotificationAcceptance(sourceRow)
             : table === 'wishlist_items' && detached.has(sourceRow)
               ? { ...sourceRow, purchase_id: null }
               : sourceRow;

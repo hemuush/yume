@@ -174,13 +174,13 @@ describe('loan integrity', () => {
       amountMinor: 300000,
       accountId,
       categoryId: emiCategoryId,
-      date: '2026-01-15',
+      date: '2026-01-01',
     });
     const afterPrepay = await getLoanSchedule(loan.id);
     expect(afterPrepay.length).toBeLessThan(12);
     await applyRateChange(loan.id, {
       newAnnualRateBp: 900,
-      effectiveDate: '2026-01-20',
+      effectiveDate: '2026-01-01',
       mode: 'keepTenure',
     });
     const after = await getLoanSchedule(loan.id);
@@ -202,7 +202,7 @@ describe('loan integrity', () => {
     const before = await getLoanSchedule(loan.id);
     await applyRateChange(loan.id, {
       newAnnualRateBp: 1200,
-      effectiveDate: '2026-02-01',
+      effectiveDate: '2026-01-31',
       mode: 'keepTenure',
     });
     const after = await getLoanSchedule(loan.id);
@@ -218,7 +218,7 @@ describe('loan integrity', () => {
     await mockTestDb.runAsync('UPDATE loans SET outstanding_principal_minor = 40 WHERE id = ?', [loan.id]);
     const before = await getLoanSchedule(loan.id);
     await expect(
-      applyRateChange(loan.id, { newAnnualRateBp: 900, effectiveDate: '2026-02-01', mode: 'keepTenure' })
+      applyRateChange(loan.id, { newAnnualRateBp: 900, effectiveDate: '2026-01-01', mode: 'keepTenure' })
     ).rejects.toThrow('nothing was changed');
     expect(await getLoanSchedule(loan.id)).toEqual(before);
     expect((await getLoanById(loan.id))?.interestRateAnnualBp).toBe(1200);
@@ -237,7 +237,7 @@ describe('loan integrity', () => {
       amountMinor: 50000,
       accountId,
       categoryId: repaymentCategoryId,
-      date: '2026-01-10',
+      date: '2026-01-01',
       chargeAmountMinor: 1000,
     });
     const rows = await mockTestDb.getAllAsync<{ type: string; category_id: string; loan_tx_kind: string }>(
@@ -256,7 +256,7 @@ describe('loan integrity', () => {
       amountMinor: 50000,
       accountId,
       categoryId: emiCategoryId,
-      date: '2026-01-10',
+      date: '2026-01-01',
       chargeAmountMinor: 1000,
     });
     const charge = await mockTestDb.getFirstAsync<{ category_id: string }>(
@@ -293,7 +293,7 @@ describe('loan integrity', () => {
       amountMinor: 10000,
       accountId,
       categoryId: emiCategoryId,
-      date: '2026-01-05',
+      date: '2026-01-01',
     });
     kinds = await mockTestDb.getAllAsync<{ loan_tx_kind: string }>(
       'SELECT loan_tx_kind FROM transactions WHERE loan_id = ? ORDER BY loan_tx_kind',
@@ -311,7 +311,7 @@ describe('loan integrity', () => {
       amountMinor: 150000,
       accountId,
       categoryId: emiCategoryId,
-      date: '2026-01-20',
+      date: '2026-01-01',
     });
     const after = (await getNetWorthTrend(1, reference))[0].netWorthMinor;
     expect(after).toBe(before);
@@ -325,7 +325,7 @@ describe('loan integrity', () => {
       amountMinor: 600000,
       accountId,
       categoryId: emiCategoryId,
-      date: '2026-01-20',
+      date: '2026-01-01',
     });
     expect((await getLoanById(loan.id))!.status).toBe('closed');
     const after = (await getNetWorthTrend(1, reference))[0].netWorthMinor;
@@ -427,11 +427,11 @@ describe('loan integrity', () => {
 
   it('previewPrepayment returns null for an amount that could not be applied', async () => {
     const loan = await borrowed('Preview Null Bank');
-    expect(await previewPrepayment(loan.id, 0, '2026-01-10')).toBeNull();
-    expect(await previewPrepayment(loan.id, Number.NaN, '2026-01-10')).toBeNull();
-    expect(await previewPrepayment(loan.id, 600001, '2026-01-10')).toBeNull(); // more than owed
-    expect(await previewPrepayment('no-such-loan', 1000, '2026-01-10')).toBeNull();
-    const full = await previewPrepayment(loan.id, 600000, '2026-01-10');
+    expect(await previewPrepayment(loan.id, 0, '2026-01-01')).toBeNull();
+    expect(await previewPrepayment(loan.id, Number.NaN, '2026-01-01')).toBeNull();
+    expect(await previewPrepayment(loan.id, 600001, '2026-01-01')).toBeNull(); // more than owed
+    expect(await previewPrepayment('no-such-loan', 1000, '2026-01-01')).toBeNull();
+    const full = await previewPrepayment(loan.id, 600000, '2026-01-01');
     expect(full).toMatchObject({ newRemainingCount: 0, neverPaysOff: false });
   });
 });

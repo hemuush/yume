@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { GoalRing } from '@/components/GoalRing';
 import { Skeleton } from '@/components/Skeleton';
