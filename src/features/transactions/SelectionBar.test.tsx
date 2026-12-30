@@ -143,6 +143,19 @@ it('offers accounts in use that can be spent from, and keeps the sheet when the 
   expect(move()).toMatchObject({ title: 'Move', disabled: false });
 });
 
+it('leaves out an account in a currency none of the ticked entries is in', async () => {
+  const dollars = { id: 'usd', name: 'Dollars', type: 'bank', currency: 'USD', archived: false } as Account;
+  await render([tx('a', { accountId: 'bank' })], { accounts: [...accounts, dollars] });
+  act(() => button('Account, 1 entry').onPress());
+  expect(tree.root.findAllByType(Chip).map((c) => c.props.label)).toEqual(['Bank']);
+  act(() => tree.unmount());
+  await render([tx('a', { accountId: 'bank' }), tx('b', { accountId: 'usd' })], {
+    accounts: [...accounts, dollars],
+  });
+  act(() => button('Account, 2 entries').onPress());
+  expect(tree.root.findAllByType(Chip).map((c) => c.props.label)).toEqual(['Bank', 'Dollars']);
+});
+
 it('says so when there is no account to move to', async () => {
   await render([tx('a')], { accounts: [accounts[1]] });
   act(() => button('Account, 1 entry').onPress());
