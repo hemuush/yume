@@ -100,8 +100,8 @@ const styles = themedStyles(() =>
     todayOver: { fontFamily: theme.font.bodyMedium, color: summaryInk.negative },
     track: {
       flexDirection: 'row',
-      height: 4,
-      borderRadius: 2,
+      height: 6,
+      borderRadius: 3,
       overflow: 'hidden',
       backgroundColor: summaryInk.rest,
     },

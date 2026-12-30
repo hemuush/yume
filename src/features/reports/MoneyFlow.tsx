@@ -245,7 +245,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                   <GrowFill
                     animKey={'snapshot:' + periodName + label}
                     pct={(100 * value) / Math.max(1, income, spent)}
-                    style={{ height: 4, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
+                    style={{ height: 6, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
                   />
                 </View>
               </ScaleButton>
