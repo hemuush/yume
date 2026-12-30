@@ -47,8 +47,11 @@ jest.mock('@/components/Chip', () => ({
   Chip: (props: object) => require('react').createElement(require('react-native').View, props),
 }));
 jest.mock('@/components/AmountField', () => ({
-  AmountField: ({ onChangeText }: { onChangeText: (v: string) => void }) =>
-    require('react').createElement(require('react-native').View, { testID: 'amount', onChangeText }),
+  AmountField: (all: { error?: string | null }) => {
+    const render = ({ onChangeText }: { onChangeText: (v: string) => void }) =>
+      require('react').createElement(require('react-native').View, { testID: 'amount', onChangeText });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('./GoalDraftHero', () => ({ GoalDraftHero: () => null }));

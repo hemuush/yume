@@ -37,12 +37,18 @@ jest.mock('./GoalDraftHero', () => ({
     require('react').createElement(require('react-native').View, { testID: 'card', ...p }),
 }));
 jest.mock('@/components/FormInput', () => ({
-  FormInput: (p: { label: string }) =>
-    require('react').createElement(require('react-native').View, { testID: p.label, ...p }),
+  FormInput: (all: { error?: string | null }) => {
+    const render = (p: { label: string }) =>
+      require('react').createElement(require('react-native').View, { testID: p.label, ...p });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('@/components/AmountField', () => ({
-  AmountField: (p: { label: string }) =>
-    require('react').createElement(require('react-native').View, { testID: p.label, ...p }),
+  AmountField: (all: { error?: string | null }) => {
+    const render = (p: { label: string }) =>
+      require('react').createElement(require('react-native').View, { testID: p.label, ...p });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('@/components/DateField', () => ({
   DateField: (p: { label: string }) =>

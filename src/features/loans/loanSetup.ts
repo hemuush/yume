@@ -140,3 +140,19 @@ export function buildLoanInput(
     },
   };
 }
+
+export type LoanField = 'rate' | 'tenure' | 'account' | 'emiDate' | 'paid' | 'fee' | 'asset';
+
+/** Which field of the new-loan sheet one of the checks above is about; null for the ones about several at once. */
+export function loanField(message: string): LoanField | null {
+  if (message.startsWith('Enter the interest rate') || message.startsWith('Interest rate')) return 'rate';
+  if (message.startsWith('Tenure must')) return 'tenure';
+  // The fee's category is chosen for you, so there is no field to say it under.
+  if (message.startsWith('Pick a category')) return null;
+  if (message.startsWith('Pick a')) return 'account';
+  if (message.startsWith('The first EMI')) return 'emiDate';
+  if (/already paid|already, but|can’t be paid already/.test(message)) return 'paid';
+  if (message.startsWith('Enter a valid processing fee')) return 'fee';
+  if (message.startsWith('Enter a valid current value')) return 'asset';
+  return null;
+}

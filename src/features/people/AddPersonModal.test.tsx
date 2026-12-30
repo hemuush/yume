@@ -12,8 +12,11 @@ jest.mock('@/components/ModalSheet', () => ({
     require('react').createElement(require('react').Fragment, null, children, footer),
 }));
 jest.mock('@/components/FormInput', () => ({
-  FormInput: (p: { label: string }) =>
-    require('react').createElement(require('react-native').View, { testID: 'name', ...p }),
+  FormInput: (all: { error?: string | null }) => {
+    const render = (p: { label: string }) =>
+      require('react').createElement(require('react-native').View, { testID: 'name', ...p });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 
 import { AddPersonModal } from './AddPersonModal';

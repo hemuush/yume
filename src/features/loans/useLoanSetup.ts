@@ -1,3 +1,4 @@
+import { useFieldError } from '@/hooks/useFieldError';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createLoan } from '@/db/loans';
 import { listAccounts, listCategories } from '@/db/ledger';
@@ -10,7 +11,14 @@ import { calculateEmi } from '@/lib/loan';
 import { rateProblem, tenureProblem } from '@/lib/loanLimits';
 import { toWholeMinor } from '@/lib/money';
 import type { Account, Category, LoanDirection, LoanRateType } from '@/types';
-import { buildLoanInput, emisDueBy, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
+import {
+  buildLoanInput,
+  emisDueBy,
+  problemWithLoanBasics,
+  type LoanSetupForm,
+  loanField,
+  type LoanField,
+} from './loanSetup';
 
 /**
  * Everything the Loan setup sheet holds: what is typed and picked, the accounts and people it offers, the EMI worked out
@@ -154,6 +162,14 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
     return calculateEmi(principalMinor, rateBp, tenureMonths);
   }, [principalMinor, rateBp, tenureMonths]);
 
+  const problem = useFieldError<LoanField>(error, setError);
+  /** Says it under the field it is about; beside the button when it is about several. */
+  const say = (message: string) => {
+    const field = loanField(message);
+    if (field) problem.fail(field, message);
+    else setError(message);
+  };
+
   const reset = () => {
     setDirection('borrowed');
     setError(null);
@@ -207,11 +223,11 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
   const nextStep = () => {
     setError(null);
     // A blank rate is not 0%: an interest-free loan has to be typed as 0.
-    const problem = rate.trim()
+    const wrong = rate.trim()
       ? problemWithLoanBasics(form)
       : 'Enter the interest rate, or 0 if there is none';
-    if (problem) {
-      setError(problem);
+    if (wrong) {
+      say(wrong);
       return;
     }
     setWizardStep(2);
@@ -221,7 +237,7 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
     setError(null);
     const built = buildLoanInput(form, toLocalIsoDate(new Date()));
     if ('error' in built) {
-      setError(built.error);
+      say(built.error);
       return;
     }
     setSaving(true);
@@ -295,7 +311,9 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
     repayAccountId,
     disbFee,
     saving,
-    error,
+    /** What is said beside the button; `errorAt` has what is said under a field. */
+    error: problem.rest,
+    errorAt: problem.at,
     pickDirection,
     typeCounterparty,
     pickPerson,

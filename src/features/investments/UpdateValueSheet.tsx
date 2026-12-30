@@ -11,6 +11,7 @@ import { DateField } from '@/components/DateField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useUndoToast } from '@/components/UndoToast';
 import { showAlert } from '@/components/AppDialog';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
@@ -66,6 +67,7 @@ export function UpdateValueSheet({
   const [price, setPrice] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'value'>(error, setError);
 
   // The form starts fresh at each opening (or for another valuation); `today` only matters at open.
   const resetForm = useEffectEvent(() => {
@@ -125,7 +127,7 @@ export function UpdateValueSheet({
       const valueMinor =
         !value.trim() && byPrice != null ? byPrice : toMinor(value.trim() ? Number(value) : NaN);
       if (!Number.isFinite(valueMinor) || valueMinor < 0) {
-        setError('Enter what it is worth');
+        problem.fail('value', 'Enter what it is worth');
         return;
       }
       setSaving(true);
@@ -182,7 +184,7 @@ export function UpdateValueSheet({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <SheetFooter
             onDelete={valuation ? remove : undefined}
             deleteLabel="Delete this value"
@@ -214,6 +216,7 @@ export function UpdateValueSheet({
         label={
           date === today ? 'What is it worth today?' : `What was it worth on ${dayMonthMaybeYear(date)}?`
         }
+        error={problem.at('value')}
         value={value}
         onChangeText={setValue}
         placeholder="e.g. 44560"

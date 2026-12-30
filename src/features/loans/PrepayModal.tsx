@@ -19,6 +19,7 @@ import { DateField } from '@/components/DateField';
 import { errorMessage } from '@/lib/errorMessage';
 import { plural } from '@/lib/plural';
 import { CompletionCard } from '@/components/CompletionCard';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -188,6 +189,7 @@ export function PrepayModal({
   const [paidOn, setPaidOn] = useState(todayIso);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount' | 'charge'>(error, setError);
   // Set once the prepayment succeeds: swaps the form for a reveal of what it bought (interest saved, months
   // shaved) instead of silently closing, using the comparison `applyPrepayment` already computes.
   const [result, setResult] = useState<PrepaymentSummary | null>(null);
@@ -236,11 +238,12 @@ export function PrepayModal({
     runAction(async () => {
       setError(null);
       if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-        setError('Enter a valid amount');
+        problem.fail('amount', 'Enter a valid amount');
         return;
       }
       if (tooMuch) {
-        setError(
+        problem.fail(
+          'amount',
           `Amount can’t exceed the outstanding balance of ${formatMoney(roundedMinor(loan.outstandingPrincipalMinor))}`
         );
         return;
@@ -250,7 +253,7 @@ export function PrepayModal({
           (value) => !value.trim() || (Number.isFinite(Number(value)) && Number(value) >= 0)
         )
       ) {
-        setError('Enter the charge as a percentage, or leave it blank');
+        problem.fail('charge', 'Enter the charge as a percentage, or leave it blank');
         return;
       }
       showAlert(
@@ -307,7 +310,7 @@ export function PrepayModal({
       title={lent ? 'Record a prepayment' : 'Make a prepayment'}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : lent ? 'Record prepayment' : 'Apply prepayment'}
@@ -319,6 +322,7 @@ export function PrepayModal({
     >
       <AmountField
         label={lent ? 'Amount they paid' : 'Amount'}
+        error={problem.at('amount')}
         value={amount}
         onChangeText={setAmount}
         placeholder="0"
@@ -340,6 +344,7 @@ export function PrepayModal({
 
       <AmountField
         label={lent ? 'Charge they paid you, if any (%)' : 'Prepayment charge, if any (%)'}
+        error={problem.at('charge')}
         value={chargePercent}
         onChangeText={setChargePercent}
         placeholder="0"

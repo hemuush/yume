@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormInput } from '@/components/FormInput';
 import { TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { RevealContext } from '@/components/revealContext';
 import { NavBarShade } from '@/components/NavBarShade';
 import { theme } from '@/constants/theme';
 import { PadButton } from '@/components/AmountPad';
@@ -54,6 +55,8 @@ interface PadHost {
     node: RefObject<ViewInstance | null>
   ) => void;
   close: (id: string) => void;
+  /** Brings something a field says (why it is wrong) into view; returns the undo. */
+  reveal: (node: RefObject<ViewInstance | null>) => () => void;
   /** Lists a field so the pad's Next key can reach it; returns the undo. */
   register: (id: string, node: RefObject<ViewInstance | null>, focus: () => void) => () => void;
 }
@@ -64,7 +67,13 @@ interface PadField {
 }
 
 const PadHostContext = createContext<PadHost | null>(null);
-export const AmountPadHostProvider = PadHostContext.Provider;
+export function AmountPadHostProvider({ value, children }: { value: PadHost; children: ReactNode }) {
+  return (
+    <PadHostContext.Provider value={value}>
+      <RevealContext.Provider value={value.reveal}>{children}</RevealContext.Provider>
+    </PadHostContext.Provider>
+  );
+}
 
 const ROWS: PadKey[][] = [
   ['7', '8', '9'],
@@ -129,38 +138,46 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
     return () => clearTimeout(timer);
   }, [active, waiting]);
 
+  /** Scrolls `node` clear of the header and of what is docked below; returns a way to drop the measurement. */
+  const scrollIntoView = useCallback(
+    (node: RefObject<ViewInstance | null>) => {
+      let current = true;
+      // Give the scroll view time to resize for the pad before measuring.
+      const timer = setTimeout(() => {
+        const scroll = scrollRef.current;
+        const target = node.current;
+        if (!scroll || !target) return;
+        (scroll as unknown as ViewInstance).measureInWindow((_sx, sy, _sw, sh) => {
+          if (!current) return;
+          target.measureInWindow((_fx, fy, _fw, fh) => {
+            if (!current) return;
+            const margin = 16;
+            if (fy < sy + margin) {
+              scroll.scrollTo({
+                y: Math.max(0, (scrollY?.get() ?? scrollOffset.current) - (sy + margin - fy)),
+                animated: !reduceMotion,
+              });
+            } else if (fy + fh > sy + sh - margin) {
+              scroll.scrollTo({
+                y: (scrollY?.get() ?? scrollOffset.current) + (fy + fh - (sy + sh) + margin),
+                animated: !reduceMotion,
+              });
+            }
+          });
+        });
+      }, 120);
+      return () => {
+        current = false;
+        clearTimeout(timer);
+      };
+    },
+    [reduceMotion, scrollY]
+  );
+
   useLayoutEffect(() => {
     if (!active || waiting) return;
-    let current = true;
-    // Give the scroll view time to resize for the pad before measuring.
-    const timer = setTimeout(() => {
-      const scroll = scrollRef.current;
-      const node = active.node.current;
-      if (!scroll || !node) return;
-      (scroll as unknown as ViewInstance).measureInWindow((_sx, sy, _sw, sh) => {
-        if (!current) return;
-        node.measureInWindow((_fx, fy, _fw, fh) => {
-          if (!current) return;
-          const margin = 16;
-          if (fy < sy + margin) {
-            scroll.scrollTo({
-              y: Math.max(0, (scrollY?.get() ?? scrollOffset.current) - (sy + margin - fy)),
-              animated: !reduceMotion,
-            });
-          } else if (fy + fh > sy + sh - margin) {
-            scroll.scrollTo({
-              y: (scrollY?.get() ?? scrollOffset.current) + (fy + fh - (sy + sh) + margin),
-              animated: !reduceMotion,
-            });
-          }
-        });
-      });
-    }, 120);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [active, waiting, reduceMotion, scrollY]);
+    return scrollIntoView(active.node);
+  }, [active, waiting, scrollIntoView]);
 
   const host = useMemo<PadHost>(() => {
     return {
@@ -173,6 +190,7 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
         if (owner.current?.id === id) owner.current = null;
         setActive((cur) => (cur?.id === id ? null : cur));
       },
+      reveal: scrollIntoView,
       register: (id, node, focus) => {
         fields.current.set(id, { node, focus });
         setFieldCount(fields.current.size);
@@ -182,7 +200,7 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
         };
       },
     };
-  }, [hideIme]);
+  }, [hideIme, scrollIntoView]);
 
   /**
    * Moves to the amount field after `id` (by where they sit on screen, top to bottom, left to right), or closes the
@@ -307,6 +325,8 @@ function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNex
 interface Props extends Omit<TextInputProps, 'keyboardType' | 'inputMode' | 'showSoftInputOnFocus'> {
   /** Omit for a bare input that brings its own styling and label. */
   label?: string;
+  /** Why this field's figure is refused, said under it. Needs a label. */
+  error?: string | null;
   /** False for whole numbers only — months, days, counts. */
   decimal?: boolean;
   /** Digits after the point, where money's two are too few (fund units, a price per unit). */
@@ -318,7 +338,7 @@ interface Props extends Omit<TextInputProps, 'keyboardType' | 'inputMode' | 'sho
  * (see `useAmountPadHost`) so Save stays in view. Outside a host it falls back to a plain numeric input.
  */
 export const AmountField = forwardRef<TextInputInstance, Props>(function AmountField(
-  { label, decimal = true, places, value, onChangeText, onFocus, onBlur, style, ...rest },
+  { label, error, decimal = true, places, value, onChangeText, onFocus, onBlur, style, ...rest },
   ref
 ) {
   const host = useContext(PadHostContext);
@@ -383,6 +403,7 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
         <FormInput
           ref={setInput}
           label={label}
+          error={error}
           value={value}
           onChangeText={change}
           style={[styles.figure, style]}

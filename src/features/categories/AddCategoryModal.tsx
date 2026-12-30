@@ -15,6 +15,7 @@ import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { SwitchRow } from '@/components/SwitchRow';
 import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import {
   CATEGORY_COLOR_NAMES,
@@ -75,6 +76,7 @@ export function AddCategoryModal({
   const [isSensitive, setIsSensitive] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'name'>(error, setError);
 
   // The form starts fresh each time the sheet opens (or switches to another category). Done while rendering
   // rather than in an effect, so the first painted frame is already the reset form, not last time's.
@@ -130,7 +132,7 @@ export function AddCategoryModal({
   const submit = async () => {
     setError(null);
     if (!name.trim()) {
-      setError('Enter a name');
+      problem.fail('name', 'Enter a name');
       return;
     }
     // Switched off, or moved out from under a sensitive parent: its hidden amounts would show.
@@ -157,7 +159,10 @@ export function AddCategoryModal({
       }
       onSaved();
     } catch (e) {
-      setError(errorMessage(e));
+      const message = errorMessage(e);
+      if (message.includes('a category called') || message.includes('category called “'))
+        problem.fail('name', message);
+      else setError(message);
     } finally {
       setSaving(false);
     }
@@ -204,7 +209,7 @@ export function AddCategoryModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : category ? 'Save changes' : 'Create category'}
@@ -225,6 +230,7 @@ export function AddCategoryModal({
         <View style={styles.identityName}>
           <FormInput
             label="Name"
+            error={problem.at('name')}
             value={name}
             onChangeText={setName}
             maxLength={80}

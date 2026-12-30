@@ -1,6 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { AmountField } from '@/components/AmountField';
+import { FieldError } from '@/components/FieldError';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -20,6 +21,7 @@ export function CreditCardFields({
   onMinDuePct,
   minDueFloor,
   onMinDueFloor,
+  errorAt,
 }: {
   limit: string;
   onLimit: (v: string) => void;
@@ -31,6 +33,7 @@ export function CreditCardFields({
   onMinDuePct: (v: string) => void;
   minDueFloor: string;
   onMinDueFloor: (v: string) => void;
+  errorAt: (field: 'statement' | 'minDue' | 'minDueFloor') => string | null;
 }) {
   return (
     <>
@@ -57,11 +60,13 @@ export function CreditCardFields({
           />
         </View>
       </View>
+      <FieldError message={errorAt('statement')} />
       <Text style={styles.hint}>Both are on your card statement. Leave empty to skip bill tracking.</Text>
       <View style={styles.row}>
         <View style={styles.half}>
           <AmountField
             label="Minimum due (%)"
+            error={errorAt('minDue')}
             value={minDuePct}
             onChangeText={onMinDuePct}
             placeholder="e.g. 5"
@@ -71,6 +76,7 @@ export function CreditCardFields({
         <View style={styles.half}>
           <AmountField
             label="At least"
+            error={errorAt('minDueFloor')}
             value={minDueFloor}
             onChangeText={onMinDueFloor}
             placeholder="e.g. 200"

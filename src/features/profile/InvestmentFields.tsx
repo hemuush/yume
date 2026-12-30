@@ -34,6 +34,7 @@ export function InvestmentFields({
   choices,
   rate,
   onRate,
+  rateError,
   maturity,
   onMaturity,
   since,
@@ -46,6 +47,7 @@ export function InvestmentFields({
   choices: Account[];
   /** A deposit's or provident fund's yearly rate, in percent as typed. */
   rate: string;
+  rateError?: string | null;
   onRate: (v: string) => void;
   /** A fixed deposit's maturity date (YYYY-MM-DD), or '' for none. */
   maturity: string;
@@ -92,6 +94,7 @@ export function InvestmentFields({
         <>
           <AmountField
             label="Interest rate (% a year)"
+            error={rateError}
             value={rate}
             onChangeText={onRate}
             placeholder="e.g. 7.1"

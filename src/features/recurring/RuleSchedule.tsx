@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
+import { FieldError } from '@/components/FieldError';
 import { DateField } from '@/components/DateField';
 import { DateTile } from '@/components/DateTile';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -42,6 +43,8 @@ export function RuleSchedule({
   onEndDate,
   anchorDay,
   onNextOccurrence,
+  intervalError,
+  endError,
 }: {
   editing: RecurringRule | null;
   postingMode: 'automatic' | 'confirm';
@@ -62,6 +65,8 @@ export function RuleSchedule({
   /** A new entry's real day of the month, when its first date is a clamped one. */
   anchorDay: number | undefined;
   onNextOccurrence: () => void;
+  intervalError?: string | null;
+  endError?: string | null;
 }) {
   const { accent } = useAccent();
   const upcoming = previewRuns({
@@ -97,6 +102,7 @@ export function RuleSchedule({
       <AmountField
         decimal={false}
         label={`Every how many ${frequencyNoun(frequency, 2)}`}
+        error={intervalError}
         value={interval}
         onChangeText={onInterval}
         placeholder="1"
@@ -109,6 +115,7 @@ export function RuleSchedule({
       {endDate !== null && (
         <DateField label="Ends on" value={suggestedEndDate} onChange={onEndDate} minDate={startDate} />
       )}
+      <FieldError message={endError} />
       {/* None while the end is before the start: Save says so. */}
       {upcoming.length > 0 && (
         <>

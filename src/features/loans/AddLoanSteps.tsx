@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
+import { FieldError } from '@/components/FieldError';
 import { Chip } from '@/components/Chip';
 import { DateField } from '@/components/DateField';
 import { FormInput } from '@/components/FormInput';
@@ -73,6 +74,7 @@ export function LoanBasicsStep({ setup }: { setup: LoanSetup }) {
         <View style={styles.pairCell}>
           <AmountField
             label="Interest rate (% a year)"
+            error={setup.errorAt('rate')}
             value={rate}
             onChangeText={setup.setRate}
             placeholder="e.g. 9.5"
@@ -102,6 +104,7 @@ export function LoanBasicsStep({ setup }: { setup: LoanSetup }) {
         <AmountField
           decimal={false}
           label="Tenure (months)"
+          error={setup.errorAt('tenure')}
           value={tenure}
           onChangeText={setup.setTenure}
           placeholder="e.g. 60"
@@ -139,6 +142,7 @@ export function LoanBasicsStep({ setup }: { setup: LoanSetup }) {
               <View style={styles.pairCell}>
                 <AmountField
                   label="Worth now (optional)"
+                  error={setup.errorAt('asset')}
                   value={assetValue}
                   onChangeText={setup.setAssetValue}
                   placeholder="e.g. 3500000"
@@ -185,14 +189,17 @@ export function LoanStartStep({ setup }: { setup: LoanSetup }) {
               />
             </View>
           </View>
+          <FieldError message={setup.errorAt('emiDate')} />
           <Text style={styles.fieldLabel}>
             {direction === 'borrowed' ? 'Deposit into' : 'Pay from'} account
           </Text>
           <AccountChips accounts={accounts} selectedId={disbAccountId} onPick={setup.setDisbAccountId} />
+          <FieldError message={setup.errorAt('account')} />
           {direction === 'borrowed' && (
             <>
               <AmountField
                 label="Processing fee deducted (optional)"
+                error={setup.errorAt('fee')}
                 value={disbFee}
                 onChangeText={setup.setDisbFee}
                 placeholder="0"
@@ -221,10 +228,12 @@ export function LoanStartStep({ setup }: { setup: LoanSetup }) {
               />
             </View>
           </View>
+          <FieldError message={setup.errorAt('paid')} />
           <Text style={styles.fieldLabel}>
             {direction === 'lent' ? 'Future repayments arrive in' : 'Future EMIs come out of'}
           </Text>
           <AccountChips accounts={accounts} selectedId={repayAccountId} onPick={setup.setRepayAccountId} />
+          <FieldError message={setup.errorAt('account')} />
           <Text style={styles.hintText}>Nothing is recorded for money that moved before Yume.</Text>
         </>
       )}

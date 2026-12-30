@@ -18,11 +18,18 @@ jest.mock('@/components/ModalSheet', () => ({
 }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 function mockStub(testID: string) {
-  return (p: object) => require('react').createElement(require('react-native').View, { testID, ...p });
+  return (p: { error?: string | null }) =>
+    require('@/test-support/withFieldError').withFieldError(
+      p,
+      require('react').createElement(require('react-native').View, { testID, ...p })
+    );
 }
 jest.mock('@/components/FormInput', () => ({
-  FormInput: (p: { label: string }) =>
-    require('react').createElement(require('react-native').View, { testID: `input:${p.label}`, ...p }),
+  FormInput: (p: { label: string; error?: string }) =>
+    require('@/test-support/withFieldError').withFieldError(
+      p,
+      require('react').createElement(require('react-native').View, { testID: `input:${p.label}`, ...p })
+    ),
 }));
 jest.mock('@/components/AmountField', () => ({ AmountField: mockStub('target') }));
 jest.mock('@/components/DateField', () => ({ DateField: mockStub('date') }));

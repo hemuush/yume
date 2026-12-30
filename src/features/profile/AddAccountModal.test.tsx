@@ -22,11 +22,17 @@ jest.mock('@/components/DraftCard', () => ({
   DraftCard: (p: { icon: string }) =>
     require('react').createElement(require('react-native').View, { testID: 'draft', icon: p.icon }),
 }));
-jest.mock('@/components/FormInput', () => ({ FormInput: () => null }));
+jest.mock('@/components/FormInput', () => ({
+  FormInput: (p: { error?: string | null }) =>
+    require('@/test-support/withFieldError').withFieldError(p, null),
+}));
 jest.mock('@/components/Chip', () => ({ Chip: () => null }));
 jest.mock('@/components/PrimaryButton', () => ({ PrimaryButton: () => null }));
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
-jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
+jest.mock('@/components/AmountField', () => ({
+  AmountField: (p: { error?: string | null }) =>
+    require('@/test-support/withFieldError').withFieldError(p, null),
+}));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 
 const mockCreateAccount = jest.fn();
