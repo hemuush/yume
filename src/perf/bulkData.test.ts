@@ -168,6 +168,12 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
     it.each([false, true])(
       'uses older money for savings month by month as the rows say (private categories hidden: %p)',
       async (hide) => {
+        // Which seeded months save more than they keep depends on today's date, so one is made certain.
+        await mockTestDb.runAsync(
+          `INSERT INTO transactions (id, type, account_id, to_account_id, amount_minor, date)
+           VALUES ('older-money', 'transfer', 'bank1', 'sav1', 10000000000, ?)`,
+          [addMonthsToIsoDate(toLocalIsoDate(new Date()), -6)]
+        );
         const notPrivate = hide ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
         const months = await mockRaw.getAllAsync<MonthMoney>(
           `SELECT substr(t.date, 1, 7) AS month,
@@ -183,6 +189,7 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
           const { usedMinor } = await getOlderMoney({ start: `${month}-01`, end: `${month}-31` }, hide);
           expect([month, usedMinor]).toEqual([month, used.get(month) ?? 0]);
         }
+        await mockTestDb.runAsync(`DELETE FROM transactions WHERE id = 'older-money'`);
       }
     );
 
