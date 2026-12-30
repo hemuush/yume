@@ -3,7 +3,7 @@ import { Animated, Text } from 'react-native';
 import { CountUpAmount } from './CountUpAmount';
 import { formatMoney } from '@/lib/money';
 
-it('shows each amount at once and never starts an animation, so figures cannot make a screen janky', () => {
+it('shows each amount at once, never rolls, and fades once per change on the native side', () => {
   const timing = jest.spyOn(Animated, 'timing');
   const listener = jest.spyOn(Animated.Value.prototype, 'addListener');
   let tree!: ReactTestRenderer;
@@ -22,7 +22,9 @@ it('shows each amount at once and never starts an animation, so figures cannot m
     // On screen a negative figure takes the true minus sign, like every other amount.
     act(() => tree.update(<CountUpAmount minor={-30000} currency="USD" />));
     expect(text()).toBe('−$300');
-    expect(timing).not.toHaveBeenCalled();
+    // One fade for each of the three changes, none on first show, and nothing that works in JavaScript.
+    expect(timing).toHaveBeenCalledTimes(3);
+    expect(timing.mock.calls.every(([, config]) => config.useNativeDriver)).toBe(true);
     expect(listener).not.toHaveBeenCalled();
   } finally {
     act(() => tree.unmount());

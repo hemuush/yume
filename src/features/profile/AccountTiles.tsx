@@ -1,3 +1,5 @@
+import { ChangedGlow } from '@/components/ChangedGlow';
+import { MovingRow } from '@/components/MovingRow';
 import { memo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -47,23 +49,14 @@ export function AccountTiles({
   onPress: (account: Account) => void;
 }) {
   const stacked = useStacked();
-  const columns = compact || stacked ? 1 : 2;
-  const rows: Account[][] = [];
-  for (let i = 0; i < accounts.length; i += columns) rows.push(accounts.slice(i, i + columns));
+  const oneColumn = compact || stacked;
+  // One wrapping list, not a row per pair: a tile keeps its identity when others come or go, so it can slide.
   return (
     <View style={styles.grid}>
-      {rows.map((row, r) => (
-        <View key={r} style={styles.row}>
-          {row.map((account) => (
-            <AccountTile
-              key={account.id}
-              account={account}
-              compact={compact}
-              archived={archived}
-              onPress={onPress}
-            />
-          ))}
-        </View>
+      {accounts.map((account) => (
+        <MovingRow key={account.id} style={[styles.cell, oneColumn && styles.cellWide]}>
+          <AccountTile account={account} compact={compact} archived={archived} onPress={onPress} />
+        </MovingRow>
       ))}
     </View>
   );
@@ -124,6 +117,12 @@ const AccountTile = memo(function AccountTile({
         inline && styles.inline,
       ])}
     >
+      <ChangedGlow
+        id={`account:${account.id}`}
+        signature={`${account.currentBalanceMinor}|${account.name}`}
+        createdAt={account.createdAt}
+        radius={compact ? theme.radius.lg : theme.radius.xl}
+      />
       <View style={[styles.head, inline && styles.inlineHead]}>
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
@@ -172,10 +171,11 @@ const AccountTile = memo(function AccountTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    grid: { marginHorizontal: SCREEN.gutter, gap: GAP },
-    row: { flexDirection: 'row', gap: GAP },
+    grid: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+    cell: { flexGrow: 1, flexBasis: '47%', minWidth: 0 },
+    cellWide: { flexBasis: '100%' },
     tile: {
-      flex: 1,
+      flexGrow: 1,
       minWidth: 0,
       minHeight: 76,
       paddingVertical: 9,

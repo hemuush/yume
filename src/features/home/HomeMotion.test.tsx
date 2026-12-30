@@ -68,7 +68,7 @@ it('shows settled money immediately when opening a screen by default', () => {
   expect(timing).not.toHaveBeenCalled();
 });
 
-it('changes a figure at once instead of rolling it, with no animation or listener', () => {
+it('changes a figure at once instead of rolling it, fading only with motion allowed', () => {
   const timing = jest.spyOn(Animated, 'timing');
   const r = render(<CountUpAmount minor={100000} />);
   expect(text(r)).toContain('₹1,000');
@@ -76,12 +76,13 @@ it('changes a figure at once instead of rolling it, with no animation or listene
     r.update(<CountUpAmount minor={300000} />);
   });
   expect(text(r)).toContain('₹3,000');
+  expect(timing).toHaveBeenCalledTimes(1);
   mockReduce = true;
   act(() => {
     r.update(<CountUpAmount minor={500000} />);
   });
   expect(text(r)).toContain('₹5,000');
-  expect(timing).not.toHaveBeenCalled();
+  expect(timing).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the month label, figures and current-month chips together through interrupted transitions', () => {
