@@ -63,20 +63,6 @@ export function recurringVsDiscretionary(breakdown: CategoryBreakdownItem[]): {
   return { recurringMinor, discretionaryMinor };
 }
 
-/** Per-category % change vs the same category last period, keyed by categoryId. */
-export function categoryDeltas(
-  current: CategoryBreakdownItem[],
-  previous: CategoryBreakdownItem[]
-): Map<string, number | null> {
-  const prev = new Map(previous.map((c) => [c.categoryId, c.totalMinor]));
-  const out = new Map<string, number | null>();
-  for (const c of current) {
-    const p = prev.get(c.categoryId) ?? 0;
-    out.set(c.categoryId, p === 0 ? null : ((c.totalMinor - p) / p) * 100);
-  }
-  return out;
-}
-
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** One notable thing about a period's daily-spend shape, as a story card: its label, headline and detail. */

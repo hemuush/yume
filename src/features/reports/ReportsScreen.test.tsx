@@ -312,6 +312,7 @@ const pressText = async (tree: ReactTestRenderer, label: string) => {
       n.findAllByType(Text).some((t) => [].concat(t.props.children).join('') === label)
   );
   const node = matches.find((n) => !matches.some((m) => m !== n && n.findAll((x) => x === m).length > 0))!;
+  if (!node) throw new Error('nothing to press: ' + label);
   await act(async () => {
     node.props.onPress();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -582,7 +583,7 @@ describe('Reports screen', () => {
     expect(compare().props.accessibilityState.expanded).toBe(false);
     await act(async () => compare().props.onPress());
     expect(compare().props.accessibilityState.expanded).toBe(true);
-    expect(texts(tree)).toContain('The previous period includes all days.');
+    expect(texts(tree)).toContain('Both count the same number of days.');
     await act(async () => byLabel(tree, 'Close').props.onPress());
     expect(compare().props.accessibilityState.expanded).toBe(false);
     await act(async () => compare().props.onPress());
@@ -943,7 +944,11 @@ it.each(['light', 'dark'] as const)(
       const tree = await render();
       const toggle = async (label: string) => act(async () => byLabel(tree, label).props.onPress());
       await pressText(tree, 'Money flow');
-      await pressText(tree, 'Food');
+      // The flow's own Food, not What changed's row above it.
+      const flowFood = tree.root.find(
+        (n) => typeof n.props.onPress === 'function' && /^Food, ₹[\d,]+$/.test(n.props.accessibilityLabel)
+      );
+      await act(async () => flowFood.props.onPress());
       await pressText(tree, 'Calendar');
       expect(texts(tree)).toContain('Highest spending day');
       const day = (n: string) => tree.root.findByProps({ testID: 'spending-day-2026-10-' + n });
@@ -1048,4 +1053,26 @@ it('opens refund dates even when all spending was refunded', async () => {
   expect(day.props.accessibilityLabel).toContain('net refund');
   await act(async () => day.props.onPress());
   expect(texts(tree)).toContain('1 entry');
+});
+
+it('compares a month still going day for day until the whole month is asked for', async () => {
+  const read = jest.mocked(getRangeComparison);
+  await render();
+  expect(read).toHaveBeenLastCalledWith(
+    { start: '2026-10-01', end: '2026-10-31' },
+    { start: '2026-09-01', end: '2026-09-20' },
+    'month'
+  );
+});
+
+it('reads the whole month before once What changed is switched to it', async () => {
+  const read = jest.mocked(getRangeComparison);
+  const tree = await render();
+  await pressText(tree, 'Whole month');
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(read).toHaveBeenLastCalledWith(
+    { start: '2026-10-01', end: '2026-10-31' },
+    { start: '2026-09-01', end: '2026-09-30' },
+    'month'
+  );
 });

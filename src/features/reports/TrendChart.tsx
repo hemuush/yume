@@ -10,6 +10,7 @@ import Svg, {
   Line,
   Polygon,
   Polyline,
+  Rect,
   Text as SvgText,
 } from 'react-native-svg';
 import { Text } from '@/components/Text';
@@ -23,6 +24,9 @@ import { haptics } from '@/lib/haptics';
 import { styles } from './reports.styles';
 import { withPressed } from '@/lib/pressed';
 import { toLocalIsoDate } from '@/lib/date';
+import { compactMoney } from '@/lib/compactMoney';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { Amount } from '@/components/Amount';
 
 /** A trend needs at least this many points to be worth drawing. */
 export const MIN_TREND_POINTS = 3;
@@ -31,6 +35,17 @@ const PLOT_TOP = 14;
 const PLOT_BOTTOM = 110;
 const LABEL_Y = 138;
 const PAD_X = 14;
+const BAR_WIDTH = 28;
+/** Room above the tallest bar for its amount. */
+const BAR_TOP = 24;
+/** A month's largest categories, named under the spending bars. */
+export interface MonthCategory {
+  categoryId: string;
+  name: string;
+  color: string;
+  icon: string;
+  totalMinor: number;
+}
 
 type Kind = 'spend' | 'netWorth';
 
@@ -52,7 +67,8 @@ function TrendLine({ coords, color }: { coords: { x: number; y: number }[]; colo
 }
 
 /**
- * The Trends line chart: spending against a dashed average (Reports' headline baseline), or net worth's path. Touch/drag picks a month; one off-screen can offer `monthLink` to move Reports to it.
+ * The Trends chart: spending as monthly bars against a dashed average (Reports' headline baseline), with the picked
+ * month's largest categories, or net worth's path. Touch/drag picks a month; one off-screen can offer `monthLink` to move Reports to it.
  */
 export function TrendChart({
   trend,
@@ -61,6 +77,8 @@ export function TrendChart({
   monthLink,
   fixedKind,
   projectedMinor = null,
+  monthTop,
+  onOpenCategory,
 }: {
   trend: TrendPoint[];
   baseline: number | null;
@@ -69,6 +87,9 @@ export function TrendChart({
   fixedKind: Kind;
   /** Where the month still going ends at its pace so far (spending only): a dashed step above its point. */
   projectedMinor?: number | null;
+  /** The picked month's largest categories (spending only). */
+  monthTop?: (index: number) => MonthCategory[];
+  onOpenCategory?: (categoryId: string) => void;
   /** For the picked point (its index and the point count): the month it stands for and how to open it; null if it can't be. */
   monthLink?: (index: number, count: number) => { name: string; open: () => void } | null;
 }) {
@@ -106,11 +127,15 @@ export function TrendChart({
   const projected =
     showing === 'spend' && projectedMinor != null && projectedMinor > 0 ? projectedMinor : null;
 
+  const bars = showing === 'spend';
   const values = points.filter((p) => p.available).map((p) => p.value);
-  const lo = Math.min(...values, avg ?? Infinity);
+  // Bars stand on zero; net worth's line uses the room between its own lowest and highest.
+  const lo = bars ? 0 : Math.min(...values);
   const hi = Math.max(...values, avg ?? -Infinity, partialProjection(projected));
-  const pad = (hi - lo) * 0.12 || Math.abs(hi) * 0.1 || 1;
-  const y = (v: number) => PLOT_BOTTOM - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * (PLOT_BOTTOM - PLOT_TOP);
+  const pad = bars ? 0 : (hi - lo) * 0.12 || Math.abs(hi) * 0.1 || 1;
+  const top = bars ? BAR_TOP : PLOT_TOP;
+  const span = hi - lo + 2 * pad || 1;
+  const y = (v: number) => PLOT_BOTTOM - ((v - (lo - pad)) / span) * (PLOT_BOTTOM - top);
   const x = (i: number) => PAD_X + (i * (width - 2 * PAD_X)) / Math.max(1, points.length - 1);
   const lastI = points.findLastIndex((p) => p.available);
   // The last point is a month still going: drawn dashed and hollow, and read as "so far".
@@ -150,6 +175,11 @@ export function TrendChart({
     return `${p.label}: ${money} net worth · ${diff >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
   })();
   const link = monthLink ? monthLink(selI, points.length) : null;
+  const categories = bars ? (monthTop?.(selI) ?? []) : [];
+  const spacing = x(1) - x(0);
+  const barWidth = Math.max(4, Math.min(BAR_WIDTH, spacing * 0.64));
+  // Amounts over every bar only while they have room beside each other.
+  const valueEverywhere = spacing >= 40;
   const read = `${pointRead}${partial && selI === lastI ? ' · so far' : ''}`;
 
   return (
@@ -161,7 +191,7 @@ export function TrendChart({
           )}
           {partial && projected != null && (
             <Text style={styles.trendRead}>
-              {'○ Projected ' + formatMoneyDisplay(roundedMinor(projected))}
+              {'┆ Projected ' + formatMoneyDisplay(roundedMinor(projected))}
             </Text>
           )}
         </View>
@@ -190,101 +220,145 @@ export function TrendChart({
                 <Stop offset="1" stopColor={accent} stopOpacity={0.025} />
               </LinearGradient>
             </Defs>
-            {avg != null && (
-              <Line
-                x1={PAD_X}
-                x2={width - PAD_X}
-                y1={y(avg)}
-                y2={y(avg)}
-                stroke={theme.colors.textMuted}
-                strokeDasharray="4 4"
-                strokeWidth={1.2}
-              />
-            )}
-            {/* A faint area of the theme colour under the line gives the chart weight. */}
-            {solidSegments.map(
-              (coords, i) =>
-                coords.length > 1 && (
-                  <Polygon
-                    key={`area-${i}`}
-                    points={`${coords[0].x},${PLOT_BOTTOM} ${coords.map((c) => `${c.x},${c.y}`).join(' ')} ${coords[coords.length - 1].x},${PLOT_BOTTOM}`}
-                    fill="url(#historyArea)"
-                  />
-                )
-            )}
-            {solidSegments.map((coords, i) => (
-              <TrendLine key={i} coords={coords} color={color} />
-            ))}
-            {partial && points[lastI - 1].available && (
-              <Line
-                x1={x(lastI - 1)}
-                y1={y(points[lastI - 1].value)}
-                x2={x(lastI)}
-                y2={y(points[lastI].value)}
-                stroke={color}
-                strokeOpacity={0.75}
-                strokeWidth={2.2}
-                strokeDasharray="3 5"
-                strokeLinecap="round"
-              />
-            )}
-            {partial && projected != null && (
+            {bars ? (
               <>
+                {points.map((p, i) => {
+                  if (!p.available) return null;
+                  const on = i === selI;
+                  const height = Math.max(p.value > 0 ? 3 : 2, PLOT_BOTTOM - y(p.value));
+                  return (
+                    <Rect
+                      key={`b-${i}`}
+                      x={x(i) - barWidth / 2}
+                      y={PLOT_BOTTOM - height}
+                      width={barWidth}
+                      height={height}
+                      rx={6}
+                      fill={color}
+                      fillOpacity={on ? 1 : 0.45}
+                    />
+                  );
+                })}
+                {partial && projected != null && projected > points[lastI].value && (
+                  <Rect
+                    x={x(lastI) - barWidth / 2}
+                    y={y(projected)}
+                    width={barWidth}
+                    height={y(points[lastI].value) - y(projected)}
+                    rx={6}
+                    fill="none"
+                    stroke={color}
+                    strokeWidth={1.2}
+                    strokeDasharray="3 3"
+                  />
+                )}
+                {avg != null && (
+                  <Line
+                    x1={PAD_X}
+                    x2={width - PAD_X}
+                    y1={y(avg)}
+                    y2={y(avg)}
+                    stroke={theme.colors.textMuted}
+                    strokeDasharray="4 4"
+                    strokeWidth={1.2}
+                  />
+                )}
+                {points.map((p, i) => {
+                  if (!p.available || (!valueEverywhere && i !== selI)) return null;
+                  const at =
+                    partial && i === lastI && projected != null ? Math.max(p.value, projected) : p.value;
+                  const amount = compactMoney(roundedMinor(p.value));
+                  const center = Math.max(18, Math.min(width - 18, x(i)));
+                  return [
+                    // The card's own colour behind the amount, so the average line never strikes it through.
+                    <Rect
+                      key={`g-${i}`}
+                      x={center - amount.length * 3.5}
+                      y={y(at) - 16}
+                      width={amount.length * 7}
+                      height={13}
+                      fill={theme.colors.home.surface}
+                    />,
+                    <SvgText
+                      key={`v-${i}`}
+                      x={center}
+                      y={y(at) - 6}
+                      textAnchor="middle"
+                      fontFamily={i === selI ? theme.font.bodyBold : theme.font.body}
+                      fontSize={11}
+                      fill={i === selI ? theme.colors.textPrimary : theme.colors.textSecondary}
+                    >
+                      {amount}
+                    </SvgText>,
+                  ];
+                })}
+              </>
+            ) : (
+              <>
+                {/* A faint area of the theme colour under the line gives the chart weight. */}
+                {solidSegments.map(
+                  (coords, i) =>
+                    coords.length > 1 && (
+                      <Polygon
+                        key={`area-${i}`}
+                        points={`${coords[0].x},${PLOT_BOTTOM} ${coords.map((c) => `${c.x},${c.y}`).join(' ')} ${coords[coords.length - 1].x},${PLOT_BOTTOM}`}
+                        fill="url(#historyArea)"
+                      />
+                    )
+                )}
+                {solidSegments.map((coords, i) => (
+                  <TrendLine key={i} coords={coords} color={color} />
+                ))}
+                {partial && points[lastI - 1].available && (
+                  <Line
+                    x1={x(lastI - 1)}
+                    y1={y(points[lastI - 1].value)}
+                    x2={x(lastI)}
+                    y2={y(points[lastI].value)}
+                    stroke={color}
+                    strokeOpacity={0.75}
+                    strokeWidth={2.2}
+                    strokeDasharray="3 5"
+                    strokeLinecap="round"
+                  />
+                )}
+                <Circle cx={x(selI)} cy={y(points[selI].value)} r={11} fill={color} fillOpacity={0.13} />
                 <Line
-                  x1={x(lastI)}
-                  x2={x(lastI)}
-                  y1={y(points[lastI].value)}
-                  y2={y(projected)}
-                  stroke={theme.colors.ink}
-                  strokeWidth={1.6}
-                  strokeDasharray="3 4"
-                  strokeLinecap="round"
+                  x1={x(selI)}
+                  x2={x(selI)}
+                  y1={PLOT_TOP - 6}
+                  y2={PLOT_BOTTOM + 4}
+                  stroke={color}
+                  strokeDasharray="3 3"
+                  strokeOpacity={0.6}
+                  strokeWidth={1}
                 />
-                <Circle
-                  cx={x(lastI)}
-                  cy={y(projected)}
-                  r={4.5}
-                  fill={theme.colors.surface}
-                  stroke={theme.colors.ink}
-                  strokeWidth={1.6}
-                />
+                {points.map((p, i) => {
+                  if (!p.available) return null;
+                  const last = i === lastI;
+                  const on = i === selI;
+                  const hollow = last && partial && !on;
+                  const filled = (last && !hollow) || on;
+                  return (
+                    <Circle
+                      key={`d-${i}`}
+                      cx={x(i)}
+                      cy={y(p.value)}
+                      r={on ? 6 : last ? 5 : 3}
+                      fill={
+                        filled
+                          ? color
+                          : avg != null && p.value > avg && !last
+                            ? theme.colors.slice.spent
+                            : theme.colors.surface
+                      }
+                      stroke={on ? theme.colors.surface : color}
+                      strokeWidth={on ? 2 : filled ? 0 : 1.5}
+                    />
+                  );
+                })}
               </>
             )}
-            <Circle cx={x(selI)} cy={y(points[selI].value)} r={11} fill={color} fillOpacity={0.13} />
-            <Line
-              x1={x(selI)}
-              x2={x(selI)}
-              y1={PLOT_TOP - 6}
-              y2={PLOT_BOTTOM + 4}
-              stroke={color}
-              strokeDasharray="3 3"
-              strokeOpacity={0.6}
-              strokeWidth={1}
-            />
-            {points.map((p, i) => {
-              if (!p.available) return null;
-              const last = i === lastI;
-              const on = i === selI;
-              const hollow = last && partial && !on;
-              const filled = (last && !hollow) || on;
-              return (
-                <Circle
-                  key={`d-${i}`}
-                  cx={x(i)}
-                  cy={y(p.value)}
-                  r={on ? 6 : last ? 5 : 3}
-                  fill={
-                    filled
-                      ? color
-                      : avg != null && p.value > avg && !last
-                        ? theme.colors.slice.spent
-                        : theme.colors.surface
-                  }
-                  stroke={on ? theme.colors.surface : color}
-                  strokeWidth={on ? 2 : filled ? 0 : 1.5}
-                />
-              );
-            })}
             {points.map((p, i) => {
               const last = i === selI;
               if (!last && (i % labelStep !== 0 || Math.abs(x(i) - x(selI)) < 38)) return null;
@@ -316,6 +390,21 @@ export function TrendChart({
           <Feather name="info" size={18} color={theme.colors.link} />
         </Pressable>
       </View>
+      {categories.map((c) => (
+        <Pressable
+          key={c.categoryId}
+          onPress={() => onOpenCategory?.(c.categoryId)}
+          style={withPressed(styles.monthRow)}
+          accessibilityRole="button"
+          accessibilityLabel={`${c.name}, ${formatMoney(roundedMinor(c.totalMinor))} in ${points[selI].label}. Open`}
+        >
+          <CategoryIcon name={c.icon} color={c.color} size={14} square={28} round />
+          <Text style={styles.monthName} numberOfLines={2}>
+            {c.name}
+          </Text>
+          <Amount minor={roundedMinor(c.totalMinor)} style={styles.monthAmount} />
+        </Pressable>
+      ))}
       {link && (
         <Pressable
           onPress={link.open}
@@ -336,7 +425,11 @@ export function TrendChart({
             : avg != null
               ? 'The dashed horizontal line is the average of your recorded months. '
               : 'More finished months are needed for an average. '}
-          {partial ? 'The dashed segment is the current month so far. ' : ''}
+          {partial
+            ? bars
+              ? 'A dashed outline is where this month is heading at its pace. '
+              : 'The dashed segment is the current month so far. '
+            : ''}
           {points.some((p) => !p.available) ? 'Gaps are before tracking or in the future.' : ''}
         </Text>
       </ModalSheet>

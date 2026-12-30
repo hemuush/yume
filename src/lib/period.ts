@@ -130,6 +130,16 @@ export function previousWindowRange(w: ReportWindow, reference: Date = new Date(
   return isCustomWindow(w) ? windowRange(shiftCustomRange(w, -1)) : previousPeriodRange(w, reference);
 }
 
+/**
+ * `previous` cut to as many days as `current` has had by `today`, so a period still going is set against the same days
+ * of the one before. A finished period (or one not started) keeps the whole of `previous`.
+ */
+export function sameDaysRange(current: DateRange, previous: DateRange, today: string): DateRange {
+  if (current.end <= today || current.start > today) return previous;
+  const end = addDaysToIsoDate(previous.start, wholeDaysBetween(current.start, today));
+  return { start: previous.start, end: end < previous.end ? end : previous.end };
+}
+
 /** A custom range can step forward while its next step still starts on or before today. */
 export function canStepWindowForward(w: ReportWindow, today: string = toLocalIsoDate(new Date())): boolean {
   return isCustomWindow(w) ? shiftCustomRange(w, 1).start <= today : canStepForward(w);

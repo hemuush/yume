@@ -28,6 +28,7 @@ export function ReportHero({
   previousSpentMinor = 0,
   previousIncomeMinor,
   comparedTo,
+  sameDays = false,
   animKey,
 }: {
   periodName: string;
@@ -40,6 +41,8 @@ export function ReportHero({
   previousSpentMinor?: number;
   previousIncomeMinor: number;
   comparedTo: string;
+  /** Both periods counted to the same day. */
+  sameDays?: boolean;
   animKey: string;
 }) {
   const stacked = useStacked();
@@ -85,7 +88,11 @@ export function ReportHero({
             <View key={i} style={{ gap: 5 }}>
               <View style={styles.budgetHead}>
                 <Text style={styles.kpiSub}>
-                  {i ? comparedTo : periodName + (inProgress ? ' so far' : '')}
+                  {i
+                    ? sameDays
+                      ? comparedTo.charAt(0).toUpperCase() + comparedTo.slice(1)
+                      : comparedTo
+                    : periodName + (inProgress ? ' so far' : '')}
                 </Text>
                 <Text style={styles.balance}>{money(value)}</Text>
               </View>
@@ -100,7 +107,9 @@ export function ReportHero({
           ))}
           <Text style={styles.kpiSub}>
             {inProgress
-              ? 'The previous period includes all days.'
+              ? sameDays
+                ? 'Both count the same number of days.'
+                : 'The previous period includes all days.'
               : difference === 0
                 ? 'Spending was unchanged.'
                 : money(Math.abs(difference)) + (difference > 0 ? ' more spent' : ' less spent')}
@@ -135,7 +144,9 @@ export function ReportHero({
           {/* A period still going is not like for like with the whole one before, so a percentage ("↓ 65%") would alarm
               for nothing: it says what the other one came to, and the reader sets the two side by side. */}
           {inProgress && previousIncomeMinor > 0 && (
-            <Text style={styles.kpiSub}>{`${money(previousIncomeMinor)} in ${comparedTo}`}</Text>
+            <Text style={styles.kpiSub}>
+              {`${money(previousIncomeMinor)} ${sameDays ? '' : 'in '}${comparedTo}`}
+            </Text>
           )}
           {!inProgress && incomeChange != null && incomeChange !== 0 && (
             <Text style={[styles.kpiSub, incomeChange > 0 && styles.good]}>
