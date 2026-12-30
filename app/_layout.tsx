@@ -14,13 +14,12 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 // Scoped per-weight imports (not the package root) so Metro bundles only the font files used; the root
-// import pulls in every weight of the family.
-import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
-import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
+// import pulls in every weight of the family. The other three weights are not imported at all: the widgets
+// already put them in the APK (see registerEmbeddedFonts).
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
 import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
-import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { getDb } from '@/db/client';
+import { registerEmbeddedFonts } from '@/lib/embeddedFonts';
 import { DURATIONS } from '@/lib/motionTimings';
 import { linkedPath } from '@/lib/linkedPath';
 import { shouldRelock } from '@/lib/appLock';
@@ -76,6 +75,7 @@ export const unstable_settings = {
 // The splash stays up until the first screen is ready, in place of a spinner and then a half-loaded Home.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
 const SPLASH_LIMIT_MS = 4000;
+void registerEmbeddedFonts();
 
 /**
  * The colour mode is decided above everything, so even the first spinner (or a failed start) is drawn in the right mode
@@ -103,11 +103,8 @@ function RootGate() {
   // Bumped by "Retry" so the startup effect runs again after a failed database start.
   const [startAttempt, setStartAttempt] = useState(0);
   const [fontsLoaded, fontsError] = useFonts({
-    Archivo_400Regular,
-    Archivo_600SemiBold,
     Archivo_700Bold,
     Fredoka_500Medium,
-    Fredoka_600SemiBold,
   });
 
   useEffect(() => {

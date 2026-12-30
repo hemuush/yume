@@ -27,7 +27,7 @@ beforeAll(() => {
 });
 afterAll(() => jest.useRealTimers());
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));

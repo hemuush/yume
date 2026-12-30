@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
 import type { McIconName } from '@/components/iconName';

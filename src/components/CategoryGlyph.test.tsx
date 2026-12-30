@@ -1,7 +1,7 @@
 /** One component draws every category icon: a built-in name as an icon, the person's own emoji as text. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from './MaterialCommunityIcons';
 import { CategoryGlyph } from './CategoryGlyph';
 import { CategoryIcon } from './CategoryIcon';
 import { categoryTone } from '@/lib/categoryTone';

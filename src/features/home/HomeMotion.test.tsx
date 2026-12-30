@@ -16,7 +16,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8' }),

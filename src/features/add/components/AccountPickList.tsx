@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import type { McIconName } from '@/components/iconName';
 import { Amount } from '@/components/Amount';
 import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';

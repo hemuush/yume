@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from './MaterialCommunityIcons';
 import type { McIconName } from '@/components/iconName';
 import { isEmojiIcon } from '@/lib/categoryIcon';
 import { themedStyles } from '@/theme/themedStyles';
