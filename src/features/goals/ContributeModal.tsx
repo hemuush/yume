@@ -135,7 +135,7 @@ function ContributionForm({
   const submit = async () => {
     if (!active.current || committed.current || running.current) return;
     setError(null);
-    const amountMinor = toMinor(parseFloat(amount || '0'));
+    const amountMinor = toMinor(Number(amount || '0'));
     if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
       setError('Enter a valid amount');
       return;

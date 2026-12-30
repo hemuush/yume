@@ -100,8 +100,8 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
     if (!emiTouched) setEmiStartDate(addMonthsToIsoDate(startDate, 1));
   }, [startDate, emiTouched]);
 
-  const principalMinor = toWholeMinor(parseFloat(principal || '0'));
-  const rateBp = Math.round(parseFloat(rate || '0') * 100);
+  const principalMinor = toWholeMinor(Number(principal || '0'));
+  const rateBp = Math.round(Number(rate || '0') * 100);
   const tenureMonths = parseInt(tenure || '0', 10);
   const alreadyPaidCount = parseInt(alreadyPaid || '0', 10);
 

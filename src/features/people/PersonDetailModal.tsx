@@ -161,7 +161,7 @@ export function PersonDetailModal({
     if (running.current || !detailsLoaded || loadError) return;
     setError(null);
     const { amount, note, dateIso: date, accountId } = form.get();
-    const amountMinor = toMinor(parseFloat(amount || '0'));
+    const amountMinor = toMinor(Number(amount || '0'));
     if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
       setError('Enter a valid amount');
       return;

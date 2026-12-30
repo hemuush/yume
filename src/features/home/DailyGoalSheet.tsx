@@ -65,14 +65,14 @@ export function DailyGoalSheet({
     }
   });
   const save = () => {
-    const minor = toMinor(parseFloat(input || '0'));
+    const minor = toMinor(Number(input || '0'));
     if (!Number.isFinite(minor) || minor <= 0) {
       setError('Enter a valid daily amount');
       return;
     }
     return run(minor);
   };
-  const typed = toMinor(parseFloat(input || '0'));
+  const typed = toMinor(Number(input || '0'));
   return (
     <ModalSheet
       visible={visible}

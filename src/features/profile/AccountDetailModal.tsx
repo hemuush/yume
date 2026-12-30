@@ -201,7 +201,7 @@ export function AccountDetailModal({
           ? null
           : keptLimit
             ? account.creditLimitMinor
-            : toMinor(parseFloat(creditLimit)),
+            : toMinor(Number(creditLimit)),
         statementDay,
         dueDay,
         minDuePct,

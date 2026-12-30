@@ -99,7 +99,7 @@ function GoalDetailForm({
       if (!name.trim()) {
         throw new Error('Enter a name');
       }
-      const targetAmountMinor = toMinor(parseFloat(target || '0'));
+      const targetAmountMinor = toMinor(Number(target || '0'));
       if (!Number.isFinite(targetAmountMinor) || targetAmountMinor <= 0) {
         throw new Error('Enter a valid target amount');
       }

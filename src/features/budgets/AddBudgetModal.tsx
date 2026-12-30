@@ -80,7 +80,7 @@ function BudgetForm({
   const submit = () =>
     run(async () => {
       // Whole units by design: the field takes digits only, so the limit is never fractional.
-      const limitAmountMinor = toMinor(parseFloat(limit || '0'));
+      const limitAmountMinor = toMinor(Number(limit || '0'));
       if (!Number.isFinite(limitAmountMinor) || limitAmountMinor <= 0) {
         throw new Error('Enter a valid monthly limit');
       }

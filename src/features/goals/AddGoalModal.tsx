@@ -80,7 +80,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
       setError('Enter a name');
       return;
     }
-    const targetAmountMinor = toMinor(parseFloat(target || '0'));
+    const targetAmountMinor = toMinor(Number(target || '0'));
     if (!Number.isFinite(targetAmountMinor) || targetAmountMinor <= 0) {
       setError('Enter a valid target amount');
       return;

@@ -87,7 +87,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const createPickedAccounts = async (): Promise<boolean> => {
     for (const starter of starterAccounts()) {
       if (!picked[starter.key] || createdKeys.current.has(starter.key)) continue;
-      const typedMinor = toMinor(parseFloat(openings[starter.key] || '0'));
+      const typedMinor = toMinor(Number(openings[starter.key] || '0'));
       try {
         await createAccount({
           name: starter.name,
@@ -103,7 +103,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   };
 
   const monthMinor = (key: MonthRowKey) => {
-    const minor = toMinor(parseFloat(monthAmounts[key] || '0'));
+    const minor = toMinor(Number(monthAmounts[key] || '0'));
     return Number.isFinite(minor) && minor > 0 ? minor : 0;
   };
   const payMinor = monthMinor('pay');

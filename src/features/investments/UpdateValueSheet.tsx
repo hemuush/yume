@@ -93,8 +93,8 @@ export function UpdateValueSheet({
   const priced = inv.kind !== 'fixed_deposit' && inv.kind !== 'ppf_epf';
   // Only the latest value changes the units on the account (see db/valuations).
   const pastValue = !!inv.valuedAt && date < inv.valuedAt;
-  const unitsNum = parseFloat(units);
-  const priceNum = parseFloat(price);
+  const unitsNum = Number(units);
+  const priceNum = Number(price);
   const byPrice =
     priced && unitsNum > 0 && priceNum > 0 && Number.isFinite(unitsNum * priceNum)
       ? Math.round(unitsNum * priceNum * 100)
@@ -122,7 +122,8 @@ export function UpdateValueSheet({
     runAction(async () => {
       setError(null);
       // Units and a price with no value typed: what they come to is the value.
-      const valueMinor = !value.trim() && byPrice != null ? byPrice : toMinor(parseFloat(value || ''));
+      const valueMinor =
+        !value.trim() && byPrice != null ? byPrice : toMinor(value.trim() ? Number(value) : NaN);
       if (!Number.isFinite(valueMinor) || valueMinor < 0) {
         setError('Enter what it is worth');
         return;

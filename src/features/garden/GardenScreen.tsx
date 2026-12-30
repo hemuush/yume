@@ -88,7 +88,7 @@ export default function GardenScreen() {
   // A positive amount, saved as the daily goal (the same setting Home's goal sheet writes).
   const startGoal = async () => {
     setGoalError(null);
-    const minor = toMinor(parseFloat(goalInput || '0'));
+    const minor = toMinor(Number(goalInput || '0'));
     if (!Number.isFinite(minor) || minor <= 0) {
       setGoalError('Enter a valid daily amount');
       return;

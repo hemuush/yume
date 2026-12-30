@@ -192,15 +192,15 @@ export function PrepayModal({
   // shaved) instead of silently closing, using the comparison `applyPrepayment` already computes.
   const [result, setResult] = useState<PrepaymentSummary | null>(null);
 
-  const amountMinor = toWholeMinor(parseFloat(amount || '0'));
-  const chargeBaseMinor = Math.round(amountMinor * (parseFloat(chargePercent || '0') / 100));
+  const amountMinor = toWholeMinor(Number(amount || '0'));
+  const chargeBaseMinor = Math.round(amountMinor * (Number(chargePercent || '0') / 100));
   // Rounded to a whole rupee like every other stored amount, so the "Charge +
   // amount = total debited" line the user sees actually adds up.
   const chargeMinor = roundedMinor(
     // Tax on the charge is for a lender's fee you pay; a charge paid to you has no field for it.
     Math.max(
       0,
-      chargeBaseMinor + (lent ? 0 : Math.round(chargeBaseMinor * (parseFloat(taxPercent || '0') / 100)))
+      chargeBaseMinor + (lent ? 0 : Math.round(chargeBaseMinor * (Number(taxPercent || '0') / 100)))
     )
   );
   const taxPreset = TAX_ON_FEE_PRESETS[account.currency];
@@ -347,7 +347,7 @@ export function PrepayModal({
       <Text style={styles.hintText}>
         {lent ? 'Only if your agreement asks for one.' : 'Your loan agreement says if there is one.'}
       </Text>
-      {!lent && parseFloat(chargePercent || '0') > 0 && (
+      {!lent && Number(chargePercent || '0') > 0 && (
         <>
           <AmountField
             label="Tax on that charge, if any (%)"

@@ -37,7 +37,7 @@ export function EditLedgerEntrySheet({
   const [dateIso, setDateIso] = useState(entry.date);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const amountMinor = amount === openedText ? opened : toMinor(parseFloat(amount || '0'));
+  const amountMinor = amount === openedText ? opened : toMinor(Number(amount || '0'));
   const changed = amountMinor !== opened || note.trim() !== entry.note || dateIso !== entry.date;
 
   const save = useSaveOnce(async () => {

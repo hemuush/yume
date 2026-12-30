@@ -77,7 +77,7 @@ export function RateChangeModal({
           ? { title: 'Add an account', onPress: onAddAccount }
           : null;
   const firstChanged = unpaid.find((p) => p.dueDate >= effectiveDate);
-  const rateBp = Math.round(parseFloat(newRate || '0') * 100);
+  const rateBp = Math.round(Number(newRate || '0') * 100);
   const previewNewEmi =
     mode === 'keepTenure' &&
     newRate.trim() && // a blank rate is not 0%

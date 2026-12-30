@@ -145,7 +145,7 @@ export function AddAccountModal({
         tracked,
         kind,
         openingBalanceMinor: openingToMinor(type, opening),
-        creditLimitMinor: creditLimit ? toMinor(parseFloat(creditLimit)) : null,
+        creditLimitMinor: creditLimit ? toMinor(Number(creditLimit)) : null,
         statementDay,
         dueDay,
         minDuePct,
@@ -158,7 +158,7 @@ export function AddAccountModal({
         return;
       }
       const { openingBalanceMinor } = read.values;
-      const worthMinor = tracked && worth.trim() ? toMinor(parseFloat(worth)) : null;
+      const worthMinor = tracked && worth.trim() ? toMinor(Number(worth)) : null;
       if (worthMinor !== null && (!Number.isFinite(worthMinor) || worthMinor < 0)) {
         setError('Enter what it is worth today');
         return;

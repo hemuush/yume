@@ -19,7 +19,7 @@ const clean = (n: number) => (n === 0 ? 0 : n);
 
 /** The typed opening-balance text as the amount stored: a card's text is what it owes, so it is negated. */
 export function openingToMinor(type: Account['type'], text: string): number {
-  const minor = toMinor(parseFloat(text || '0'));
+  const minor = toMinor(Number(text || '0'));
   return clean(isCard(type) && Number.isFinite(minor) ? -minor : minor);
 }
 

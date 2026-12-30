@@ -98,7 +98,7 @@ export function buildLoanInput(
   // A processing fee is only asked for on a borrowed loan, so a stale value from before switching to
   // "I lent" is ignored rather than recorded.
   const feeAmountMinor =
-    f.loanTiming === 'new' && f.direction === 'borrowed' && f.disbFee ? toMinor(parseFloat(f.disbFee)) : 0;
+    f.loanTiming === 'new' && f.direction === 'borrowed' && f.disbFee ? toMinor(Number(f.disbFee)) : 0;
   if (!Number.isFinite(feeAmountMinor) || feeAmountMinor < 0)
     return { error: 'Enter a valid processing fee, or leave it blank' };
   if (feeAmountMinor > 0 && f.direction === 'borrowed' && !f.feeCategoryId)
@@ -107,7 +107,7 @@ export function buildLoanInput(
   // when actually provided.
   let assetValueMinor: number | null = null;
   if (f.direction === 'borrowed' && f.trackAsset && f.assetValue.trim()) {
-    assetValueMinor = toWholeMinor(parseFloat(f.assetValue));
+    assetValueMinor = toWholeMinor(Number(f.assetValue));
     if (!Number.isFinite(assetValueMinor) || assetValueMinor <= 0)
       return { error: 'Enter a valid current value for the asset, or leave it blank for now' };
   }

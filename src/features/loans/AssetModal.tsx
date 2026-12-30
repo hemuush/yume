@@ -41,7 +41,7 @@ export function AssetModal({
       // provided; equity math in Reports/Profile treats "no value" as "not tracked" until one is set.
       let valueMinor: number | null = null;
       if (value.trim()) {
-        valueMinor = toWholeMinor(parseFloat(value));
+        valueMinor = toWholeMinor(Number(value));
         if (!Number.isFinite(valueMinor) || valueMinor <= 0) {
           setError('Enter a valid current value, or leave it blank for now');
           return;
