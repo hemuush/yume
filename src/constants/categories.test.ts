@@ -1,4 +1,4 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { BUILT_IN_ICON_UPGRADES, DEFAULT_CATEGORIES } from './categories';
 
 const glyphs = MaterialCommunityIcons.glyphMap as Record<string, number>;

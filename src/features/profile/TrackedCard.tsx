@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { haptics } from '@/lib/haptics';
 import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';

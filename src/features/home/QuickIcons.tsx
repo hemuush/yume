@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
 import { haptics } from '@/lib/haptics';

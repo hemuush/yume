@@ -4,7 +4,7 @@ import type { ExpectedRefund } from '@/db/refundTracking';
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
+jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 import { HomeRefunds } from './HomeRefunds';

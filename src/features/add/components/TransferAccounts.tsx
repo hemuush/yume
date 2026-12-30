@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { Account } from '@/types';

@@ -1,7 +1,7 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { memo } from 'react';
 import { View } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { PersonWithBalance } from '@/db/people';

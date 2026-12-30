@@ -1,5 +1,5 @@
 import { View, StyleSheet } from 'react-native';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import type { McIconName } from '@/components/iconName';

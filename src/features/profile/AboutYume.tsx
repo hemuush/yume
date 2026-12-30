@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { Collapsible } from '@/components/Collapsible';
