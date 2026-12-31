@@ -3,12 +3,16 @@
  * the delete/undo round trip, against the real `UNIQUE (category_id, period_month)` schema.
  */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
+import { REAL_TIMERS } from '@/test-support/realTimers';
 
 const mockTestDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({
   getDb: async () => mockTestDb,
 }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
+
+// A month counts entries only up to today, and these tests write January 2027's: read it from its last day.
+jest.useFakeTimers({ doNotFake: REAL_TIMERS, now: new Date(2027, 0, 31, 12) });
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listTransactions } from '@/db/ledger';
