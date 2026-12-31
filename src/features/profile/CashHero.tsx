@@ -8,6 +8,7 @@ import { homeInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 import { ROW_LAYOUT } from '@/lib/animation';
 import ReanimatedAnimated from 'react-native-reanimated';
 
@@ -45,6 +46,8 @@ export function shareParts(shares: MoneyShare[]): (MoneyShare & { percent: numbe
 
 function ShareBar({ shares }: { shares: MoneyShare[] }) {
   const parts = shareParts(shares);
+  // Large text or a narrow screen: one name to a line, so none is cut.
+  const stacked = useStacked();
   if (parts.length < 2) return null;
   const colors = SHARE_COLORS();
   return (
@@ -64,7 +67,7 @@ function ShareBar({ shares }: { shares: MoneyShare[] }) {
       </View>
       <View style={styles.legend}>
         {parts.map((p, i) => (
-          <View key={p.id} style={styles.legendItem}>
+          <View key={p.id} style={[styles.legendItem, stacked && styles.legendItemWide]}>
             <View style={[styles.dot, { backgroundColor: colors[i] }]} />
             <Text style={styles.legendName} numberOfLines={1}>
               {p.name}
@@ -162,10 +165,12 @@ const styles = themedStyles(() =>
     bar: { flexDirection: 'row', gap: 3, height: 8 },
     // A sliver stays visible however small its share.
     barPart: { flexBasis: 6, borderRadius: 5 },
-    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 3 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+    // Two even columns, so the percentages line up.
+    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 3 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4, width: '46%' },
+    legendItemWide: { width: '100%' },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    legendName: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.text },
+    legendName: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.text },
     legendPercent: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
     sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
   })

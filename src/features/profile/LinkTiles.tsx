@@ -47,7 +47,10 @@ function Stat({
   );
 }
 
-/** One card with three shortcuts: an icon beside the count, its name under them, each opening its screen. */
+/**
+ * One card with three shortcuts: an icon beside the count, its name under them, each opening its screen.
+ * `children` are further rows of the same card, under them.
+ */
 export function LinkTiles({
   entries,
   loans,
@@ -55,6 +58,7 @@ export function LinkTiles({
   onEntries,
   onLoans,
   onFriends,
+  children,
 }: {
   entries: number;
   loans: number;
@@ -62,40 +66,44 @@ export function LinkTiles({
   onEntries: () => void;
   onLoans: () => void;
   onFriends: () => void;
+  children?: React.ReactNode;
 }) {
   const stacked = useStacked();
   return (
-    <View style={[styles.strip, stacked && styles.stripStacked]}>
-      <Stat
-        first
-        icon="list"
-        value={entries}
-        label={entries === 1 ? 'Entry' : 'Entries'}
-        stacked={stacked}
-        onPress={onEntries}
-      />
-      <Stat
-        icon="credit-card"
-        value={loans}
-        label={loans === 1 ? 'Active loan' : 'Active loans'}
-        stacked={stacked}
-        onPress={onLoans}
-      />
-      <Stat
-        icon="users"
-        value={friends}
-        label={friends === 1 ? 'Friend' : 'Friends'}
-        stacked={stacked}
-        onPress={onFriends}
-      />
+    <View style={styles.card}>
+      <View style={[styles.strip, stacked && styles.stripStacked]}>
+        <Stat
+          first
+          icon="list"
+          value={entries}
+          label={entries === 1 ? 'Entry' : 'Entries'}
+          stacked={stacked}
+          onPress={onEntries}
+        />
+        <Stat
+          icon="credit-card"
+          value={loans}
+          label={loans === 1 ? 'Active loan' : 'Active loans'}
+          stacked={stacked}
+          onPress={onLoans}
+        />
+        <Stat
+          icon="users"
+          value={friends}
+          label={friends === 1 ? 'Friend' : 'Friends'}
+          stacked={stacked}
+          onPress={onFriends}
+        />
+      </View>
+      {children}
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    strip: {
-      flexDirection: 'row',
+    card: {
+      overflow: 'hidden',
       marginHorizontal: SCREEN.gutter,
       borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
@@ -103,6 +111,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
+    strip: { flexDirection: 'row' },
     stripStacked: { flexDirection: 'column' },
     stat: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
     dividerBefore: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.home.edge },

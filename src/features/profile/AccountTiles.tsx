@@ -34,7 +34,8 @@ const GAP = 8;
 /**
  * The accounts as tiles, two to a row (one with large text or on a narrow screen): the type's icon beside the
  * account's name and type, with its balance under them. Accounts that hold something come first; the ones at
- * zero follow in quieter ink, so a long list never buries the ones that matter.
+ * zero follow in quieter ink, so a long list never buries the ones that matter. An odd last account reads as
+ * one row instead of a wide, half-empty tile (a card with a limit keeps its tile, for the usage bar).
  */
 export function AccountTiles({
   accounts,
@@ -53,11 +54,21 @@ export function AccountTiles({
   // One wrapping list, not a row per pair: a tile keeps its identity when others come or go, so it can slide.
   return (
     <View style={styles.grid}>
-      {accounts.map((account) => (
-        <MovingRow key={account.id} style={[styles.cell, oneColumn && styles.cellWide]}>
-          <AccountTile account={account} compact={compact} archived={archived} onPress={onPress} />
-        </MovingRow>
-      ))}
+      {accounts.map((account, i) => {
+        const lone =
+          !oneColumn && accounts.length % 2 === 1 && i === accounts.length - 1 && !cardUsage(account);
+        return (
+          <MovingRow key={account.id} style={[styles.cell, (oneColumn || lone) && styles.cellWide]}>
+            <AccountTile
+              account={account}
+              compact={compact}
+              lone={lone}
+              archived={archived}
+              onPress={onPress}
+            />
+          </MovingRow>
+        );
+      })}
     </View>
   );
 }
@@ -78,17 +89,20 @@ const AccountTile = memo(function AccountTile({
   account,
   archived,
   compact,
+  lone,
   onPress,
 }: {
   account: Account;
   archived: boolean;
   compact: boolean;
+  /** The odd one at the end of the grid, laid out as a row. */
+  lone: boolean;
   onPress: (account: Account) => void;
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const inline = compact && !stacked;
+  const inline = (compact || lone) && !stacked;
   const minor = roundedMinor(account.currentBalanceMinor);
   const masked = hideAmounts && account.type === 'savings';
   const quiet = archived || (!masked && minor === 0);
@@ -114,6 +128,7 @@ const AccountTile = memo(function AccountTile({
       style={withPressedSurface(accent, theme.colors.surface, [
         styles.tile,
         compact && styles.compact,
+        lone && styles.lone,
         inline && styles.inline,
       ])}
     >
@@ -188,6 +203,7 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     compact: { minHeight: 56, paddingVertical: 7, borderRadius: theme.radius.lg },
+    lone: { minHeight: 56, paddingVertical: 7 },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0, gap: 10 },
     caption: { flex: 1, minWidth: 0 },

@@ -236,19 +236,17 @@ export function YouSection({
           onEntries={goEntries}
           onLoans={goLoans}
           onFriends={goFriends}
-        />
-      </View>
-
-      <View style={{ marginTop: 8 }}>
-        <ListCard style={styles.settingsCard}>
+        >
           <SettingsRow
+            compact
+            divider
             icon="file-account-outline"
             tone="sky"
             label="Family sheet"
             sub="One page for your family"
             onPress={goFamilySheet}
           />
-        </ListCard>
+        </LinkTiles>
       </View>
 
       <YouSheets sheets={sheets} reload={load} />
