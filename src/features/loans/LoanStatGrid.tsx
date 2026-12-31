@@ -44,8 +44,8 @@ const styles = themedStyles(() =>
     cardStacked: { flexDirection: 'column' },
     cell: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8 },
     cellStacked: { flex: 0, alignItems: 'flex-start', paddingHorizontal: 0 },
-    dividerLeft: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.divider },
-    dividerTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
+    dividerLeft: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
+    dividerTop: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,

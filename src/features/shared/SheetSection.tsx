@@ -35,7 +35,7 @@ const styles = themedStyles(() =>
       paddingTop: 8,
       paddingBottom: 14,
       marginBottom: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, rowGap: 2 },

@@ -3,6 +3,7 @@ import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import type { McIconName } from '@/components/iconName';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
 import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
@@ -23,7 +24,8 @@ export function LoanCard({
   divider?: boolean;
 }) {
   return (
-    <View style={[styles.card, divider && styles.divider]}>
+    <View style={styles.card}>
+      {divider && <View style={[h.rowRule, styles.rule]} />}
       <ScaleButton
         onPress={onPress}
         accessibilityRole="button"
@@ -49,7 +51,8 @@ export function LoanCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: { paddingVertical: 4 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    // Past the icon and its gap (16, tightened to 13.5).
+    rule: { left: ROW_ICON + 13.5 },
     details: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: ROW_GAP },
     copy: { flex: 1, minWidth: 0 },
     name: {

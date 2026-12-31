@@ -9,7 +9,7 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
@@ -292,8 +292,9 @@ export default function ExportScreen() {
                 accessibilityLabel={choice.title}
                 accessibilityHint={choice.hint}
                 accessibilityState={{ checked: on, selected: on, disabled: busy }}
-                style={[styles.format, choice.value === 'excel' && styles.formatNext]}
+                style={styles.format}
               >
+                {choice.value === 'excel' && <View style={h.rowRule} />}
                 <View style={styles.formatIcon}>
                   <Feather name={choice.icon} size={18} color={theme.colors.link} />
                 </View>
@@ -331,7 +332,6 @@ const styles = themedStyles(() =>
     formats: {},
     format: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
     formatText: { flex: 1, minWidth: 0 },
-    formatNext: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     formatIcon: { width: 30, alignItems: 'center' },
     formatTitle: {
       fontFamily: theme.font.bodyMedium,
@@ -374,7 +374,7 @@ const styles = themedStyles(() =>
       paddingTop: 8,
       gap: 8,
       backgroundColor: theme.colors.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     stepper: {

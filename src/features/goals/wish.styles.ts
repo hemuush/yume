@@ -30,7 +30,7 @@ export const wishStyles = themedStyles(() =>
       paddingVertical: 10,
       paddingRight: 28,
       gap: 2,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.divider,
     },
     // The picked expense: a tick in the room kept for it, so choosing one never moves the rows under it.

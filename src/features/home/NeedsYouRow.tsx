@@ -73,7 +73,8 @@ export function NeedsYouRow({
   const icon = ACTION_ICON[item.action] ?? tone.icon;
   const restoring = dismissLabel !== 'Dismiss';
   return (
-    <View style={divider && styles.divider}>
+    <View>
+      {divider && <View style={[h.rowRule, styles.rule]} />}
       <View style={styles.rowShell}>
         <AnimatedPressable
           onPress={onPress}
@@ -172,7 +173,8 @@ const styles = themedStyles(() =>
     rowShell: { flexDirection: 'row', alignItems: 'center', marginRight: -12 },
     // Padding said again: `h.row` is already the compact one, and this sheet would tighten it a second time.
     row: { ...h.row, flex: 1, minWidth: 0, paddingVertical: 8, paddingRight: 0, flexWrap: 'wrap', gap: 12 },
-    divider: h.divider,
+    // Past the 24 icon and its gap (12, tightened to 10).
+    rule: { left: HOME_MARK + 10 },
     iconWrap: { width: HOME_MARK, alignItems: 'center' },
     mid: h.mid,
     // Large text: the name keeps a readable width, and the button goes under it when it no longer fits beside.

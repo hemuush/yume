@@ -30,13 +30,6 @@ export const flatSection = () =>
     borderColor: theme.colors.borderSoft,
   }) as const;
 
-/** A group of rows: no fill, no box and no lift. The rows' own dividers are all that separates them. */
-export const groupedSurface = themedStyles(() =>
-  StyleSheet.create({
-    frame: { backgroundColor: 'transparent' },
-  })
-);
-
 export const screenStyles = themedStyles(() =>
   StyleSheet.create({
     // No card boxes: a section is its rows on the page, on the same gutter as its heading.
@@ -52,6 +45,17 @@ export const screenStyles = themedStyles(() =>
       minHeight: SCREEN.rowMinHeight,
     },
     divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
+    // The rule between two rows of one list: it starts where the words do, past the 30 icon and the gap (8, drawn as 7:
+    // `themedStyles` tightens it). Drawn as the
+    // row's own child; `divider` is the full-width rule.
+    rowRule: {
+      position: 'absolute',
+      top: 0,
+      left: 37,
+      right: 0,
+      height: 1,
+      backgroundColor: theme.colors.borderSoft,
+    },
     mid: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,

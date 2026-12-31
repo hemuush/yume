@@ -10,11 +10,11 @@ const BLOCK_GAP = SCREEN.sectionGap;
 // Shared by the Reports screen and its pieces (PeriodRow, DayCard, CategoryList, TrendChart and the rest).
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    // The fine rule above a row, starting where the names start: past the 30 icon and its 8 gap.
+    // The fine rule above a row, starting where the names start: past the 30 icon and its gap (8 tightened to 7).
     rowRule: {
       position: 'absolute',
       top: 0,
-      left: 38,
+      left: 37,
       right: 0,
       height: 1,
       backgroundColor: theme.colors.borderSoft,

@@ -6,9 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { theme } from '@/constants/theme';
-import { AVATAR_COLORS } from '@/lib/hueFor';
 import { accountHue } from '@/lib/account';
-import { TYPE_WASH, typeWash } from '@/features/add/addEntry';
 import { PALETTES } from '@/theme/palette';
 import { contrastRatio as contrast } from '@/lib/color';
 
@@ -47,20 +45,6 @@ describe('text contrast', () => {
     expect(lines.length).toBeGreaterThan(0);
     expect(lines.filter((line) => line.includes('idCoralDeep'))).toEqual([]);
   });
-
-  it.each(Object.entries(TYPE_WASH))(
-    'keeps %s entry labels readable on their keypad and card',
-    (_type, wash) => {
-      expect(contrast(wash.accent, wash.bg)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(wash.accent, c.surface)).toBeGreaterThanOrEqual(4.5);
-    }
-  );
-
-  it('keeps transfer labels readable on the sky', () => {
-    const wash = typeWash('transfer', c.primary);
-    expect(contrast(wash.accent, wash.bg)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(wash.accent, c.surface)).toBeGreaterThanOrEqual(4.5);
-  });
 });
 
 describe('graphic contrast', () => {
@@ -69,18 +53,13 @@ describe('graphic contrast', () => {
   });
 });
 
-describe('avatar initials', () => {
-  it.each(AVATAR_COLORS)('ink initials read on %s', (background) => {
-    expect(contrast(c.ink, background)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  // Add's avatars and account marks keep their colour in dark mode, so what is on them stays dark there too.
+describe('account marks', () => {
+  // Account marks keep their colour in dark mode, so what is on them stays dark there too.
   it.each(['light', 'dark'] as const)('the marks on Add read on their discs in %s', (mode) => {
     const p = PALETTES[mode];
-    for (const disc of [
-      ...AVATAR_COLORS,
-      ...(['bank', 'cash', 'wallet', 'credit_card', 'savings'] as const).map((t) => accountHue(t, p.primary)),
-    ])
+    for (const disc of (['bank', 'cash', 'wallet', 'credit_card', 'savings'] as const).map((t) =>
+      accountHue(t, p.primary)
+    ))
       expect(contrast(p.onFlat, disc)).toBeGreaterThanOrEqual(4.5);
   });
 });

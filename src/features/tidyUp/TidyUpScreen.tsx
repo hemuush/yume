@@ -234,7 +234,8 @@ export default function TidyUpScreen() {
                 <Section compact title="Same entry twice?">
                   <ListCard>
                     {report.repeats.slice(0, shown).map((g, i) => (
-                      <View key={g.key} style={[styles.item, i > 0 && h.divider]}>
+                      <View key={g.key} style={styles.item}>
+                        {i > 0 && <View style={[h.rowRule, styles.itemRule]} />}
                         <View style={styles.itemTop}>
                           <CategoryIcon
                             name={g.type === 'transfer' ? 'swap-horizontal' : (g.categoryIcon ?? 'tag')}
@@ -290,7 +291,8 @@ export default function TidyUpScreen() {
                         ? dayMonthMaybeYear(g.firstDate)
                         : `${g.ids.length} entries, ${noBreak(`${shortMonthYear(g.firstDate)} – ${shortMonthYear(g.lastDate)}`)}`;
                       return (
-                        <View key={g.key} style={[styles.item, i > 0 && h.divider]}>
+                        <View key={g.key} style={styles.item}>
+                          {i > 0 && <View style={[h.rowRule, styles.itemRule]} />}
                           <View style={styles.itemTop}>
                             <CategoryIcon name="arrow-collapse-down" color={theme.colors.warnInk} />
                             <View style={h.mid}>
@@ -361,7 +363,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 48,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
@@ -375,7 +377,7 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 8,
       minHeight: 44,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     afterText: {
@@ -387,6 +389,8 @@ const styles = themedStyles(() =>
     },
     afterBold: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     item: { paddingVertical: 12, gap: 8 },
+    // Past the 34 icon and its gap.
+    itemRule: { left: 41 },
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
     action: { flexGrow: 1, flexBasis: 140 },

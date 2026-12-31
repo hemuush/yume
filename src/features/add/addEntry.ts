@@ -1,13 +1,10 @@
 import { Account, Category, TransactionType, PaymentMode } from '@/types';
 import { theme } from '@/constants/theme';
-import { shade } from '@/lib/color';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { parentNameOf } from '@/lib/categoryLabel';
 import { formatMoneyExact } from '@/lib/money';
-import { themeInk } from '@/theme/interactionColors';
 
-import { themedValue } from '@/theme/themedStyles';
 import type { EntryType, Staged, StagedTx } from '@/types/entry';
 export type { EntryType, Staged };
 
@@ -18,24 +15,6 @@ export const ADD_TYPES: { label: string; value: EntryType }[] = [
   { label: 'Friend', value: 'friend' },
 ];
 export const EDIT_TYPES = ADD_TYPES.slice(0, 3);
-
-/**
- * A wash colour + readable accent per entry type (four existing theme tokens), so the type reads from the
- * top of the screen, as colour already does for Income/Spent on Home.
- */
-// Text needs the deep theme ink; a fixed mid-lightness hue fails for green and gold theme packs.
-export const TYPE_WASH = themedValue<Record<EntryType, { bg: string; accent: string }>>(() => ({
-  expense: { bg: theme.colors.idCoral, accent: theme.colors.expenseText },
-  income: { bg: theme.colors.incomeTint, accent: theme.colors.incomeText },
-  transfer: { bg: theme.colors.primaryTint, accent: themeInk(theme.colors.primary) },
-  friend: { bg: theme.colors.accentTint, accent: themeInk(theme.colors.accent) },
-}));
-
-/** TYPE_WASH, with Transfer's sky wash following the picked theme's accent when one is given. */
-export function typeWash(type: EntryType, accent?: string): { bg: string; accent: string } {
-  if (type !== 'transfer' || !accent) return TYPE_WASH[type];
-  return { bg: shade(accent, 95), accent: themeInk(accent) };
-}
 
 /**
  * What makes two entries "the same" for the repeat check: type, account(s), category, amount, date.

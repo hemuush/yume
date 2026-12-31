@@ -47,7 +47,7 @@ const styles = themedStyles(() =>
       gap: 4,
       paddingHorizontal: 0,
     },
-    divider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    divider: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,

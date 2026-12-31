@@ -2,6 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -40,7 +41,8 @@ export function BackupRow({
   timeline?: { first: boolean; last: boolean };
 }) {
   return (
-    <View style={[styles.row, (divider || (!!timeline && !timeline.first)) && styles.divider]}>
+    <View style={styles.row}>
+      {(divider || (!!timeline && !timeline.first)) && <View style={h.rowRule} />}
       {timeline ? (
         <View style={styles.tile} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Feather
@@ -82,7 +84,6 @@ export function BackupRow({
 const styles = themedStyles(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
-    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     tile: { width: 30, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, minWidth: 0 },
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },

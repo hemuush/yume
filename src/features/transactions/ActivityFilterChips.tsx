@@ -1,13 +1,6 @@
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useRef } from 'react';
-import {
-  View,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-  useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+import { View, Pressable, ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -15,6 +8,7 @@ import { theme } from '@/constants/theme';
 import type { SearchTotals } from '@/db/ledger';
 import { formatMoney } from '@/lib/money';
 import type { ActivityType } from './activityFilter';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './transactions.styles';
@@ -291,11 +285,7 @@ export function SearchStatus({
     );
   }
   if (loading) {
-    return (
-      <View style={styles.searchLoading}>
-        <ActivityIndicator accessibilityLabel="Searching" color={theme.colors.ink} />
-      </View>
-    );
+    return <CardRowsSkeleton rows={5} subtitle label="Searching" />;
   }
   if (failed) {
     return (

@@ -195,7 +195,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       paddingVertical: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     year: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
@@ -203,7 +203,7 @@ const styles = themedStyles(() =>
     paidFold: {
       minHeight: 44,
       justifyContent: 'center',
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     paidFoldText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },

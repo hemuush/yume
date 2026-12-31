@@ -26,13 +26,16 @@ export function CardRowsSkeleton({
   rows = 2,
   subtitle,
   meter,
+  label = 'Loading',
 }: {
   rows?: number;
   subtitle?: boolean;
   meter?: boolean;
+  /** What a screen reader hears while they show. */
+  label?: string;
 }) {
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading" style={styles.card}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.card}>
       {Array.from({ length: rows }, (_, i) => (
         <RowSkeleton key={i} subtitle={subtitle} meter={meter} />
       ))}

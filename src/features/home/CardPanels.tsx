@@ -72,6 +72,7 @@ export function CardBill({
   account,
   cycle,
   failed,
+  onRetry,
   money,
   feesCategoryId,
   onPayBill,
@@ -82,6 +83,8 @@ export function CardBill({
   cycle: AccountCardCycle | null;
   /** The bill could not be read. */
   failed: boolean;
+  /** Reads the bill again. */
+  onRetry: () => void;
   money: (minor: number) => string;
   /** The Fees & Charges category, when it exists, so a charge opens with it chosen. */
   feesCategoryId: string | null;
@@ -100,7 +103,7 @@ export function CardBill({
     <>
       {failed && (
         <View style={styles.failed}>
-          <ErrorNotice title="Couldn’t load this card’s bill." titleRole="alert" />
+          <ErrorNotice title="Couldn’t load this card’s bill." onRetry={onRetry} titleRole="alert" />
         </View>
       )}
       {cycle && (

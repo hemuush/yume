@@ -118,6 +118,7 @@ export function AccountSummarySheet({
   const [cycleError, setCycleError] = useState(false);
   const loadSeq = useRef(0);
   const cycleSeq = useRef(0);
+  const [cycleAttempt, setCycleAttempt] = useState(0);
 
   const accountId = account?.id;
   const valueKey = account?.investment ? `${account.investment.valuedAt}|${account.currentBalanceMinor}` : '';
@@ -167,7 +168,7 @@ export function AccountSummarySheet({
         setCycleData(null);
         setCycleError(true);
       });
-  }, [account]);
+  }, [account, cycleAttempt]);
 
   // `accounts` only names the source account of the next SIP, so it is read without re-running the load.
   const accountName = useEffectEvent((id: string) => accounts.find((a) => a.id === id)?.name);
@@ -311,6 +312,7 @@ export function AccountSummarySheet({
             account={account}
             cycle={cycle}
             failed={cycleError}
+            onRetry={() => setCycleAttempt((n) => n + 1)}
             money={money}
             feesCategoryId={feesCategoryId}
             onPayBill={onPayBill}

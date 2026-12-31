@@ -97,7 +97,7 @@ const styles = themedStyles(() =>
     underlineRow: {
       padding: 0,
       gap: 0,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     underlineTab: { minHeight: 48 },

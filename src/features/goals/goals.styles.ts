@@ -65,7 +65,7 @@ export const styles = themedStyles(() =>
       gap: ROW_GAP,
       minHeight: 48,
       paddingVertical: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.divider,
     },
     followOptFirst: { borderTopWidth: 0 },

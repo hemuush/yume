@@ -147,7 +147,7 @@ const s = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.divider,
     },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
@@ -162,7 +162,6 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     hint: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    error: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
     arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     off: { opacity: theme.opacity.limit },
   })

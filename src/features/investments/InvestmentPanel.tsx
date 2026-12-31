@@ -225,7 +225,7 @@ const styles = themedStyles(() =>
     // One under another a stat takes its own height, not a share of none.
     statStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: 6 },
     stat: { flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
-    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    statDivider: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     statLabel: { ...EYEBROW, letterSpacing: 1, textAlign: 'center' },
     statValue: {
       fontFamily: theme.font.bodyMedium,
@@ -248,7 +248,7 @@ const styles = themedStyles(() =>
       minHeight: 54,
       paddingVertical: 6,
     },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     rowText: { flex: 1, minWidth: 0 },
     rowValue: {
       fontFamily: theme.font.bodyMedium,

@@ -61,7 +61,8 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
         .join(' · ');
   const sign = entry.type === 'expense' ? '−' : entry.type === 'income' ? '+' : '';
   return (
-    <View style={[h.row, stacked && styles.stacked, divider && h.divider]}>
+    <View style={[h.row, stacked && styles.stacked]}>
+      {divider && <View style={h.rowRule} />}
       <DaysLeftRing daysLeft={entry.daysLeft}>
         <CategoryIcon
           name={isTransfer ? 'swap-horizontal' : (category?.icon ?? 'tag')}

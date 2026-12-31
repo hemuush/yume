@@ -72,6 +72,8 @@ export const styles = themedStyles(() =>
       marginBottom: 6,
     },
     pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 7 },
+    // Past the 44 code and its gap (10, tightened to 8.5).
+    pickerRule: { left: 52.5 },
     codeBubble: { width: 44, justifyContent: 'center' },
     codeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
 

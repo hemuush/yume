@@ -175,7 +175,7 @@ const styles = themedStyles(() =>
       minHeight: 54,
       marginTop: 14,
       marginHorizontal: SCREEN.gutter,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     stripCopy: { flex: 1, minWidth: 0, paddingVertical: 8 },

@@ -109,7 +109,7 @@ const s = themedStyles(() =>
       paddingVertical: 9,
       minHeight: 54,
     },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     // A coral rule in the margin marks a bill due soon, instead of a panel; the row itself does not move.
     highlight: {
       marginLeft: -12,

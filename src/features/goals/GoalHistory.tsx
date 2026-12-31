@@ -137,7 +137,7 @@ const styles = themedStyles(() =>
       gap: 12,
       paddingVertical: 8,
     },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     copy: { flex: 1, minWidth: 0, gap: 1 },
     amounts: { alignItems: 'flex-end', gap: 1, flexShrink: 1 },
     added: { color: theme.colors.incomeText },

@@ -131,7 +131,7 @@ const styles = themedStyles(() =>
       top: 0,
       left: 0,
       right: 0,
-      height: StyleSheet.hairlineWidth,
+      height: 1,
       backgroundColor: theme.colors.borderSoft,
     },
     ruleAfterIcon: { left: ROW_ICON + ROW_GAP },

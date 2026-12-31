@@ -146,7 +146,7 @@ const styles = themedStyles(() =>
     // Digits keep their places in a right-to-left language, as on every phone's pad.
     row: { flexDirection: 'row', direction: 'ltr' },
     // Plain digits on the page, a fine rule between the rows: no key boxes. The sum keys are in the link colour.
-    ruled: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    ruled: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     actions: { flexDirection: 'row', gap: 12 },
     key: {
       flex: 1,

@@ -1,5 +1,5 @@
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import { groupedSurface, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
@@ -34,10 +34,7 @@ export const summaryNote = themedValue(() => ({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    frame: {
-      marginHorizontal: SCREEN.gutter,
-      ...groupedSurface.frame,
-    },
+    frame: { marginHorizontal: SCREEN.gutter, backgroundColor: 'transparent' },
     card: {
       marginTop: theme.layout.screenTopGap,
       paddingVertical: 10,

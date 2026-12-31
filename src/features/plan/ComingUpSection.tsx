@@ -263,7 +263,7 @@ const s = themedStyles(() =>
     actionRow: { flexDirection: 'row', alignItems: 'center' },
     rowBeforeAction: { flex: 1, paddingRight: 8 },
     recordTarget: { minHeight: 48, justifyContent: 'center' },
-    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    rowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     dayBlock: { marginTop: 18 },
     card: { marginHorizontal: SCREEN.gutter },
     dayHead: {

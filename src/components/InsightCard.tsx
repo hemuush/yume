@@ -78,7 +78,7 @@ export function InsightDisclosure({
 }
 const insight = themedStyles(() =>
   StyleSheet.create({
-    section: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.borderSoft },
+    section: { borderBottomWidth: 1, borderBottomColor: theme.colors.borderSoft },
     main: { flexGrow: 1, flexBasis: 120, minWidth: 0, gap: 3 },
     caption: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
@@ -97,7 +97,7 @@ const insight = themedStyles(() =>
       gap: 8,
       minHeight: 48,
       paddingVertical: 9,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     disclosure: {

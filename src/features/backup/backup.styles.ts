@@ -14,7 +14,6 @@ export const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
-    fileDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     tileDimmed: { opacity: theme.opacity.disabled },
     fileIcon: { width: 30, alignItems: 'center', justifyContent: 'center' },
     fileCopy: { flex: 1, minWidth: 0 },

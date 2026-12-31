@@ -3,6 +3,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { AmountField } from '@/components/AmountField';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed } from '@/lib/pressed';
@@ -54,7 +55,8 @@ export function MonthCard({
   return (
     <View style={styles.card}>
       {MONTH_ROWS.map((row, i) => (
-        <View key={row.key} style={[styles.row, i > 0 && styles.divider]}>
+        <View key={row.key} style={styles.row}>
+          {i > 0 && <View style={h.rowRule} />}
           <CategoryIcon
             name={row.icon}
             color={row.tone === 'primary' ? theme.colors.primary : theme.colors.expenseText}
@@ -92,7 +94,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: {},
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4, paddingBottom: 12, gap: 8 },
-    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     mid: { flex: 1, minWidth: 0 },
     line: { flexDirection: 'row', alignItems: 'center' },
     // Large text: the amount goes under its name, where all of it fits.

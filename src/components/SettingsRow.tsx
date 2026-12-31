@@ -157,7 +157,7 @@ const styles = themedStyles(() =>
       top: 0,
       left: ICON + GAP,
       right: 0,
-      height: StyleSheet.hairlineWidth,
+      height: 1,
       backgroundColor: theme.colors.borderSoft,
     },
     dimmed: { opacity: theme.opacity.disabled },

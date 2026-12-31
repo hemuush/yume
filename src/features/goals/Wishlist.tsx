@@ -322,7 +322,7 @@ const s = themedStyles(() =>
     row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, paddingVertical: 10, minHeight: 52 },
     rule: { marginLeft: ROW_TEXT },
     plainRule: {
-      height: StyleSheet.hairlineWidth,
+      height: 1,
       marginLeft: ROW_TEXT,
       backgroundColor: theme.colors.borderSoft,
     },

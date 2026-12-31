@@ -38,7 +38,7 @@ const styles = themedStyles(() =>
       gap: 12,
       paddingVertical: 10,
       marginBottom: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
     copy: { flex: 1, minWidth: 0 },

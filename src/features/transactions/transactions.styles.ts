@@ -36,7 +36,6 @@ export const styles = themedStyles(() =>
       padding: 0,
     },
     searchClearButton: { marginRight: -12 },
-    searchLoading: { paddingVertical: 40, alignItems: 'center' },
     // Above the results: how many matched (or that this is only the newest of more).
     searchCount: {
       paddingHorizontal: SCREEN.gutter,

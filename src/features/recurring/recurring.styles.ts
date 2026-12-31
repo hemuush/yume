@@ -17,7 +17,7 @@ export const styles = themedStyles(() =>
     // The Later, Paused and Not set up yet cards: rows with a hairline between.
     list: {},
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    rowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     rowMuted: { opacity: 0.6 },
     rowTitle: {
       fontFamily: theme.font.bodyMedium,

@@ -17,7 +17,8 @@ import { styles } from './profile.styles';
 
 function AboutFact({ icon, text, first }: { icon: McIconName; text: string; first?: boolean }) {
   return (
-    <View style={[styles.aboutFactRow, !first && h.divider]}>
+    <View style={styles.aboutFactRow}>
+      {!first && <View style={h.rowRule} />}
       <View style={styles.aboutFactIcon}>
         <MaterialCommunityIcons name={icon} size={17} color={theme.colors.link} />
       </View>

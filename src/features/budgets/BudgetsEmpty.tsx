@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { listBudgetSuggestions, type BudgetSuggestion } from '@/db/budgetSuggestions';
@@ -78,7 +78,8 @@ export function BudgetsEmpty({
           </Text>
           <View style={styles.card}>
             {suggestions.map((item, index) => (
-              <View key={item.categoryId} style={[styles.row, index > 0 && styles.divider]}>
+              <View key={item.categoryId} style={styles.row}>
+                {index > 0 && <View style={[h.rowRule, styles.rule]} />}
                 <CategoryIcon
                   name={item.categoryIcon}
                   color={item.categoryColor}
@@ -141,7 +142,8 @@ const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: 54 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    // Past the icon and its gap (16, tightened to 13.5).
+    rule: { left: ROW_ICON + 13.5 },
     names: { flex: 1, minWidth: 0, paddingVertical: 8 },
     name: {
       fontFamily: theme.font.bodyMedium,

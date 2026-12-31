@@ -36,8 +36,9 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
           accessibilityRole="button"
           accessibilityLabel={tile.label}
           accessibilityHint={tile.sub}
-          style={[h.row, i > 0 && h.divider]}
+          style={h.row}
         >
+          {i > 0 && <View style={h.rowRule} />}
           <View style={styles.icon}>
             <MaterialCommunityIcons name={tile.icon} size={17} color={tones[tile.tone]} />
           </View>

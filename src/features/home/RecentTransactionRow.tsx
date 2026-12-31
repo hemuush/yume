@@ -74,15 +74,11 @@ export function RecentTransactionRow({
           dayLabel(tx.date),
         ]);
 
-  const rowStyle = [
-    styles.row,
-    dense && styles.denseRow,
-    stacked && styles.stackedRow,
-    divider && styles.divider,
-  ];
+  const rowStyle = [styles.row, dense && styles.denseRow, stacked && styles.stackedRow];
   const content = (
     <>
       <JustAddedGlow ids={[tx.id]} surface="home" />
+      {divider && <View style={[h.rowRule, styles.rule]} />}
       <View style={styles.lead}>
         <CategoryIcon
           name={
@@ -142,7 +138,8 @@ const styles = themedStyles(() =>
     lead: { width: HOME_MARK, alignItems: 'center', justifyContent: 'center' },
     stackedRow: { flexWrap: 'wrap', rowGap: 6 },
     stackedMid: { flexGrow: 1, flexBasis: '70%' },
-    divider: h.divider,
+    // Past the 24 icon and its gap (12, tightened to 10).
+    rule: { left: HOME_MARK + 10 },
     mid: h.mid,
     title: h.title,
     sub: {

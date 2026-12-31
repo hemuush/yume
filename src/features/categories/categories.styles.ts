@@ -37,7 +37,7 @@ export const styles = themedStyles(() =>
       paddingVertical: 8,
     },
     gridMore: { width: 44, minHeight: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
-    gridPanel: { paddingStart: 38, paddingBottom: 8 },
+    gridPanel: { paddingStart: 37, paddingBottom: 8 },
     unused: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,

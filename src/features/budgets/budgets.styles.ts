@@ -13,7 +13,7 @@ export const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     lapsedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },

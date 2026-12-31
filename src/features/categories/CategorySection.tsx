@@ -14,6 +14,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
+import { screenStyles as h } from '@/components/screenStyles';
 import { styles } from './categories.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -187,16 +188,16 @@ export function CategoryRows<T extends { id: string }>({
   return (
     <View style={styles.categoryList}>
       {items.map((item, index) => {
-        const style = index > 0 ? styles.categoryDivider : undefined;
-        const content = renderRow(item);
+        const content = (
+          <>
+            {renderRow(item)}
+            {index > 0 && <View style={h.rowRule} />}
+          </>
+        );
         return searching ? (
-          <View key={item.id} style={style}>
-            {content}
-          </View>
+          <View key={item.id}>{content}</View>
         ) : (
-          <MovingRow key={item.id} style={style}>
-            {content}
-          </MovingRow>
+          <MovingRow key={item.id}>{content}</MovingRow>
         );
       })}
     </View>
@@ -295,7 +296,7 @@ export function CategorySection({
     return (
       <View style={styles.grid}>
         {list.map((cat, i) => (
-          <MovingRow key={cat.id} moving={!gliding} style={i > 0 ? styles.categoryDivider : undefined}>
+          <MovingRow key={cat.id} moving={!gliding}>
             <MemoCategoryTile
               grid
               category={cat}
@@ -307,6 +308,7 @@ export function CategorySection({
               onLongPress={onManage}
             />
             {panel(cat)}
+            {i > 0 && <View style={h.rowRule} />}
           </MovingRow>
         ))}
       </View>
