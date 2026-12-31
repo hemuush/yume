@@ -15,6 +15,7 @@ import { styles } from './reports.styles';
 import { withPressed } from '@/lib/pressed';
 import { toLocalIsoDate } from '@/lib/date';
 import { compactMoney } from '@/lib/compactMoney';
+import { longMonth } from '@/lib/dateLabels';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
 
@@ -344,7 +345,12 @@ export function TrendChart({
           )}
         </View>
       )}
-      {categories.map((c) => (
+      {categories.length > 0 && points[selI].month && (
+        <Text style={styles.monthTitle} accessibilityRole="header">
+          {longMonth(`${points[selI].month}-01`)}’s biggest
+        </Text>
+      )}
+      {categories.map((c, i) => (
         <Pressable
           key={c.categoryId}
           onPress={() => onOpenCategory?.(c.categoryId)}
@@ -352,6 +358,7 @@ export function TrendChart({
           accessibilityRole="button"
           accessibilityLabel={`${c.name}, ${formatMoney(roundedMinor(c.totalMinor))} in ${points[selI].label}. Open`}
         >
+          {i > 0 && <View style={styles.rowRule} />}
           <CategoryIcon name={c.icon} color={c.color} size={19} square={30} />
           <Text style={styles.monthName} numberOfLines={2}>
             {c.name}

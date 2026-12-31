@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
 import { ChartTouch } from './ChartTouch';
@@ -44,13 +44,15 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
   }
   return rows;
 }
+/** The chart's width until it has been measured. */
 const W = 300;
-function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string) {
+const PAD = 6;
+function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string, width: number) {
   const now = running(series.current, range, today);
   const past = series.previous?.length ? running(series.previous, prior, today) : [];
   const values = [...now, ...past].map((r) => r.total);
   const peak = Math.max(1, ...values);
-  const x = (i: number) => 6 + (288 * i) / Math.max(1, Math.max(now.length, past.length) - 1);
+  const x = (i: number) => PAD + ((width - 2 * PAD) * i) / Math.max(1, Math.max(now.length, past.length) - 1);
   const y = (n: number) => 106 - (98 * n) / peak;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
   return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
@@ -69,17 +71,17 @@ export const RunningSpend = memo(function RunningSpend({
   today: string;
   onOpenDay?: (iso: string) => void;
 }) {
+  // Drawn at its real width, so nothing on it is stretched.
+  const [width, setWidth] = useState(W);
   const { daily, now, past, x, y, current, previous } = useMemo(
-    () => plot(series, range, prior, today),
-    [series, range, prior, today]
+    () => plot(series, range, prior, today, width),
+    [series, range, prior, today, width]
   );
   const [picked, pick] = useState<number | null>(null);
-  const width = useRef(W);
   const last = now.length - 1;
   const i = Math.min(last, picked ?? last);
   const row = now[i];
-  const move = (pos: number) =>
-    pick(Math.max(0, Math.min(last, Math.round(((pos * W) / width.current - 6) / (x(1) - 6)))));
+  const move = (pos: number) => pick(Math.max(0, Math.min(last, Math.round((pos - PAD) / (x(1) - PAD)))));
   // Set against the same day of the period before, where it has one.
   const then = past[i];
   const gap = then ? row.total - then.total : null;
@@ -121,9 +123,7 @@ export const RunningSpend = memo(function RunningSpend({
       <ChartTouch
         onPick={move}
         style={{ height: 114 }}
-        onLayout={(e) => {
-          width.current = e.nativeEvent.layout.width || W;
-        }}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width || W)}
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Running spending total"
@@ -134,8 +134,8 @@ export const RunningSpend = memo(function RunningSpend({
         }
       >
         <View pointerEvents="none">
-          <Svg width="100%" height={114} viewBox="0 0 300 114" preserveAspectRatio="none">
-            <Line x1={0} x2={300} y1={106} y2={106} stroke={theme.colors.borderSoft} />
+          <Svg width="100%" height={114} viewBox={`0 0 ${width} 114`} preserveAspectRatio="none">
+            <Line x1={0} x2={width} y1={106} y2={106} stroke={theme.colors.borderSoft} />
             {previous ? (
               <Path
                 d={previous}

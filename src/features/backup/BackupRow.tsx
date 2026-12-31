@@ -82,7 +82,7 @@ export function BackupRow({
 const styles = themedStyles(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     tile: { width: 30, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, minWidth: 0 },
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },

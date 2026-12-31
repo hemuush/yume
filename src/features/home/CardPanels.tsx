@@ -1,6 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import { PaceBar } from '@/components/Frost';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
@@ -97,7 +98,11 @@ export function CardBill({
       : null;
   return (
     <>
-      {failed && <Text style={styles.note}>Couldn’t load this card’s bill.</Text>}
+      {failed && (
+        <View style={styles.failed}>
+          <ErrorNotice title="Couldn’t load this card’s bill." titleRole="alert" />
+        </View>
+      )}
       {cycle && (
         <>
           <Text style={styles.label}>Bill</Text>
@@ -191,6 +196,7 @@ const styles = themedStyles(() =>
     usageLine: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     usageBold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     note: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
+    failed: { marginTop: 12 },
     action: { marginTop: 8 },
     lines: { ...flatSection(), marginTop: 8 },
     billLine: {

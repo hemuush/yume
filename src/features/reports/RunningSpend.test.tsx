@@ -110,3 +110,23 @@ it.each(['light', 'dark'] as const)('keeps chart labels and selected days legibl
     expect(contrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
   }
 });
+
+it('draws the chart at its measured width, so its end dot stays round', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <RunningSpend series={{ current, previous: null }} range={range} prior={range} today="2024-02-03" />
+    );
+  });
+  try {
+    const chart = () => tree.root.findByProps({ accessibilityLabel: 'Running spending total' });
+    act(() => chart().props.onLayout({ nativeEvent: { layout: { width: 345, height: 114 } } }));
+    expect(tree.root.findAll((n) => n.props.viewBox === '0 0 345 114').length).toBeGreaterThan(0);
+    expect(tree.root.findAll((n) => n.props.r === 4.5 && n.props.cx === 339).length).toBeGreaterThan(0);
+    const surface = chart().findAll((n) => typeof n.props?.onPress === 'function')[0];
+    act(() => surface.props.onPress({ nativeEvent: { locationX: 172 } }));
+    expect(chart().props.accessibilityValue.now).toBe(1);
+  } finally {
+    act(() => tree.unmount());
+  }
+});

@@ -432,7 +432,7 @@ const styles = themedStyles(() =>
     },
     nameInputFocused: { borderBottomColor: theme.colors.action },
     card: {},
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     accountRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     accountHead: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
     // Large text: the balance goes under the name, where a whole amount fits.

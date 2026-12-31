@@ -346,7 +346,7 @@ const styles = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.textSecondary,
     },
-    rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.borderSoft },
+    rule: { height: 1, backgroundColor: theme.colors.borderSoft },
     slots: { marginHorizontal: SCREEN.gutter },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
     warn: {

@@ -100,7 +100,6 @@ export function BiggestSpends({
               style={withPressedTint(accent, [
                 styles.dayRow,
                 compact.row,
-                i === 0 && { borderTopWidth: 0 },
                 openIso === e.date && { backgroundColor: softTint(accent, 0.16) },
               ])}
               accessibilityRole="button"
@@ -112,6 +111,7 @@ export function BiggestSpends({
                 }),
               }}
             >
+              {i > 0 && <View style={styles.rowRule} />}
               <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>

@@ -15,9 +15,9 @@ import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
 
-function AboutFact({ icon, text }: { icon: McIconName; text: string }) {
+function AboutFact({ icon, text, first }: { icon: McIconName; text: string; first?: boolean }) {
   return (
-    <View style={[styles.aboutFactRow, h.divider]}>
+    <View style={[styles.aboutFactRow, !first && h.divider]}>
       <View style={styles.aboutFactIcon}>
         <MaterialCommunityIcons name={icon} size={17} color={theme.colors.link} />
       </View>
@@ -64,7 +64,7 @@ export const AboutYume = memo(function AboutYume() {
         {() => (
           <View>
             <View style={h.card}>
-              <AboutFact icon="wifi-off" text="Works offline. No sign-up, no server." />
+              <AboutFact first icon="wifi-off" text="Works offline. No sign-up, no server." />
               <AboutFact icon="lock-outline" text="Your data stays on this phone unless you save a copy." />
               <AboutFact icon="file-document-outline" text="Backups are plain JSON files you can read." />
             </View>

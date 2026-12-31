@@ -155,8 +155,8 @@ export function TrackedCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
     head: {
@@ -214,7 +214,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       paddingTop: 7,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     sumTotalLabel: {
@@ -232,7 +232,7 @@ const styles = themedStyles(() =>
       gap: 8,
       minHeight: 44,
       paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     hintText: {

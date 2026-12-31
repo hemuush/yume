@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MAX_FONT_SCALE, Text } from '@/components/Text';
+import { Skeleton } from '@/components/Skeleton';
 import { SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import type { AccountFlow } from '@/db/ledger';
@@ -43,7 +44,7 @@ export function AccountFlowPanel({
       <View style={styles.flows}>
         <FlowRow
           label="In"
-          value={flow ? `+${money(flow.inMinor)}` : '…'}
+          value={flow ? `+${money(flow.inMinor)}` : null}
           fraction={flow && maxFlow > 0 ? flow.inMinor / maxFlow : 0}
           ownShare={flow && flow.inMinor > 0 ? flow.incomeMinor / flow.inMinor : 1}
           detail={flow ? detail(flow.incomeMinor, 'Income', flow.transferInMinor, 'from your accounts') : ''}
@@ -52,7 +53,7 @@ export function AccountFlowPanel({
         />
         <FlowRow
           label="Out"
-          value={flow ? `−${money(flow.outMinor)}` : '…'}
+          value={flow ? `−${money(flow.outMinor)}` : null}
           fraction={flow && maxFlow > 0 ? flow.outMinor / maxFlow : 0}
           ownShare={flow && flow.outMinor > 0 ? flow.expenseMinor / flow.outMinor : 1}
           detail={flow ? detail(flow.expenseMinor, 'Spent', flow.transferOutMinor, 'to your accounts') : ''}
@@ -60,6 +61,12 @@ export function AccountFlowPanel({
           fillColor={theme.colors.textPrimary}
         />
       </View>
+      {!flow && (
+        <View style={styles.netRow}>
+          <Text style={[styles.netLabel, { width: labelWidth }]}>Net</Text>
+          <LoadingValue label="Net" />
+        </View>
+      )}
       {flow && (
         <View style={styles.netRow}>
           <Text style={[styles.netLabel, { width: labelWidth }]}>Net</Text>
@@ -77,6 +84,20 @@ export function AccountFlowPanel({
         </View>
       )}
     </>
+  );
+}
+
+/** A figure's place while it is read, so the lines do not move when it lands. */
+function LoadingValue({ label }: { label: string }) {
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={`${label}, loading`}
+      style={styles.loadingValue}
+    >
+      <Skeleton width={84} height={13} radius={4} />
+    </View>
   );
 }
 
@@ -100,7 +121,8 @@ function FlowRow({
   fillColor,
 }: {
   label: string;
-  value: string;
+  /** Null while it loads. */
+  value: string | null;
   fraction: number;
   /** 0–1: how much of this bar is real income/spending rather than transfers. */
   ownShare: number;
@@ -120,9 +142,13 @@ function FlowRow({
     <View>
       <View style={styles.flowRow}>
         <Text style={[styles.flowLabel, { width: labelWidth }]}>{label}</Text>
-        <Text style={[styles.flowValue, { color }]} numberOfLines={1}>
-          {value}
-        </Text>
+        {value === null ? (
+          <LoadingValue label={label} />
+        ) : (
+          <Text style={[styles.flowValue, { color }]} numberOfLines={1}>
+            {value}
+          </Text>
+        )}
       </View>
       {!!detail && <Text style={styles.flowDetail}>{detail}</Text>}
       {/* The row’s own rule is its bar. */}
@@ -141,6 +167,7 @@ const styles = themedStyles(() =>
     label: SECTION_TITLE,
     sectionGap: { marginTop: 18 },
     flows: { gap: 6, marginTop: 4 },
+    loadingValue: { marginLeft: 'auto' },
     flowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
     flowLabel: {
       fontFamily: theme.font.bodyMedium,

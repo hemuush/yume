@@ -140,7 +140,7 @@ const styles = themedStyles(() =>
     factsStacked: { flexDirection: 'column', gap: 12 },
     fact: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
     factStacked: { flex: 0 },
-    factBeside: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    factBeside: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     factLabel: { ...EYEBROW, letterSpacing: 1.6, color: theme.colors.textSecondary },
     factValue: {
       fontFamily: theme.font.bodyMedium,

@@ -153,7 +153,7 @@ const styles = themedStyles(() =>
     figures: { alignSelf: 'stretch', flexDirection: 'row', marginTop: 20 },
     figure: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
     figureLabel: { ...EYEBROW, letterSpacing: 1.6, color: homeInk.secondary },
-    figureLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
+    figureLine: { borderLeftWidth: 1, borderLeftColor: homeInk.divider },
     figureValue: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,

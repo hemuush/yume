@@ -239,7 +239,7 @@ const styles = themedStyles(() =>
       alignItems: 'flex-start',
       gap: 8,
       paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: homeInk.divider,
     },
     kpisStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },

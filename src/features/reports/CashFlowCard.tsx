@@ -231,39 +231,44 @@ export function CashFlowCard({
         )}
       </View>
       {summary && (
-        <View style={[styles.stripCard, stacked && styles.stripCardStack]}>
-          <View style={cell}>
-            <Text style={styles.stripLabel}>Avg kept</Text>
-            <CountUpAmount
-              minor={roundedMinor(summary.avgKeptMinor)}
-              style={[
-                styles.stripValue,
-                { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            />
-            <Text style={styles.stripSub}>a month</Text>
-          </View>
-          <View style={[cell, divided]}>
-            <Text style={styles.stripLabel}>Best month</Text>
-            <CountUpAmount
-              minor={roundedMinor(summary.best.keptMinor)}
-              style={styles.stripValue}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            />
-            <Text style={styles.stripSub}>
-              {summary.best.label}
-              {summary.best.ratePct != null ? `, ${summary.best.ratePct}% kept` : ''}
-            </Text>
-          </View>
-          <View style={[cell, divided]}>
-            <Text style={styles.stripLabel}>Months kept</Text>
-            <Text style={styles.stripValue} numberOfLines={1}>
-              {summary.inBlack} of {summary.months}
-            </Text>
-            <Text style={styles.stripSub}>finished months</Text>
+        <View style={styles.finished}>
+          <Text style={styles.trendTitle} accessibilityRole="header">
+            Finished months
+          </Text>
+          <View style={[styles.stripCard, stacked && styles.stripCardStack]}>
+            <View style={cell}>
+              <Text style={styles.stripLabel}>Avg kept</Text>
+              <CountUpAmount
+                minor={roundedMinor(summary.avgKeptMinor)}
+                style={[
+                  styles.stripValue,
+                  { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
+              <Text style={styles.stripSub}>a month</Text>
+            </View>
+            <View style={[cell, divided]}>
+              <Text style={styles.stripLabel}>Best month</Text>
+              <CountUpAmount
+                minor={roundedMinor(summary.best.keptMinor)}
+                style={styles.stripValue}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              />
+              <Text style={styles.stripSub}>
+                {summary.best.label}
+                {summary.best.ratePct != null ? `, ${summary.best.ratePct}% kept` : ''}
+              </Text>
+            </View>
+            <View style={[cell, divided]}>
+              <Text style={styles.stripLabel}>Months kept</Text>
+              <Text style={styles.stripValue} numberOfLines={1}>
+                {summary.inBlack} of {summary.months}
+              </Text>
+              <Text style={styles.stripSub}>finished months</Text>
+            </View>
           </View>
         </View>
       )}

@@ -259,7 +259,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: FIRST_FILL,
     },

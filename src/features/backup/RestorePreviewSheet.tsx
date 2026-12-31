@@ -99,7 +99,7 @@ const styles = themedStyles(() =>
       paddingTop: 12,
       paddingBottom: 14,
       gap: 4,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     label: { ...EYEBROW, lineHeight: 16, color: theme.colors.textSecondary },

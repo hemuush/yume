@@ -55,6 +55,7 @@ export function ReportInsights({
           const label = [card.kicker, card.big, card.detail, card.foot, card.cta].filter(Boolean).join('. ');
           const body = (
             <>
+              {index > 0 && <View style={shared.rowRule} />}
               <View style={s.mark}>
                 {card.moonFraction != null ? (
                   <MoonPhase size={24} litFraction={card.moonFraction} accent={accent} />
@@ -75,7 +76,7 @@ export function ReportInsights({
               {card.action && <Feather name="chevron-right" size={17} color={theme.colors.link} />}
             </>
           );
-          const style = [s.tile, index > 0 && s.divider];
+          const style = s.tile;
           return card.action ? (
             <Pressable
               key={card.key}
@@ -118,7 +119,6 @@ const s = themedStyles(() =>
     block: { marginTop: 16, marginBottom: 8 },
     tile: { paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     content: { flex: 1, gap: 2 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     more: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
     moreText: { fontSize: 13, fontFamily: theme.font.bodyMedium, color: theme.colors.link },
     mark: {

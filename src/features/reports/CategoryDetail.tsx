@@ -8,6 +8,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
+import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { withPressed, withPressedTint } from '@/lib/pressed';
@@ -139,7 +140,7 @@ export function CategoryDetail({
               </View>
             )}
           </View>
-          {sorted.slice(0, SHOWN).map((tx) => {
+          {sorted.slice(0, SHOWN).map((tx, i) => {
             const account = accounts.find((a) => a.id === tx.accountId);
             const cat = categories.find((c) => c.id === tx.categoryId);
             const back = kind === 'expense' && tx.type === 'income';
@@ -151,6 +152,7 @@ export function CategoryDetail({
                 accessibilityRole="button"
                 accessibilityLabel={`${tx.note || name}, ${dayMonth(tx.date)}. Open entry`}
               >
+                {i > 0 && <View style={shared.rowRule} />}
                 <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
                 <View style={styles.mid}>
                   <Text style={styles.name} numberOfLines={2}>
@@ -205,8 +207,6 @@ const styles = themedStyles(() =>
       gap: 8,
       minHeight: 52,
       paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
     },
     mid: { flex: 1, minWidth: 0 },
     name: {

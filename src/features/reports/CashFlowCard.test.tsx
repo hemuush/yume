@@ -33,7 +33,7 @@ describe('CashFlowCard', () => {
     const shown = texts(render(<CashFlowCard points={flow} inProgress />));
     expect(shown.some((t) => t.startsWith('Oct so far · '))).toBe(true);
     expect(shown).toEqual(
-      expect.arrayContaining(['Money in and out', 'Avg kept', 'Best month', 'Months kept'])
+      expect.arrayContaining(['Money in and out', 'Finished months', 'Avg kept', 'Best month', 'Months kept'])
     );
     expect(shown).toContain('5 of 6');
   });

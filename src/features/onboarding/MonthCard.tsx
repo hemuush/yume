@@ -92,7 +92,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: {},
     row: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4, paddingBottom: 12, gap: 8 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     mid: { flex: 1, minWidth: 0 },
     line: { flexDirection: 'row', alignItems: 'center' },
     // Large text: the amount goes under its name, where all of it fits.

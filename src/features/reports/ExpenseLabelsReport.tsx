@@ -13,6 +13,7 @@ import { theme } from '@/constants/theme';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
 import { DateRange } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
+import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export function ExpenseLabelsReport({
@@ -112,8 +113,9 @@ export function ExpenseLabelsReport({
             : 'By label'}
         </Text>
       )}
-      {matching.slice(0, limit).map((row) => (
+      {matching.slice(0, limit).map((row, i) => (
         <View key={row.label} style={s.row}>
+          {i > 0 && <View style={shared.rowRule} />}
           <View style={s.icon}>
             <Feather name="file-text" size={18} color={theme.colors.warnInk} />
           </View>
@@ -160,8 +162,6 @@ const s = themedStyles(() =>
       gap: 8,
       minHeight: 52,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.borderSoft,
     },
     icon: { width: 30, alignItems: 'center' },
     names: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 100 },

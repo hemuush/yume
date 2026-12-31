@@ -10,6 +10,15 @@ const BLOCK_GAP = SCREEN.sectionGap;
 // Shared by the Reports screen and its pieces (PeriodRow, DayCard, CategoryList, TrendChart and the rest).
 export const styles = themedStyles(() =>
   StyleSheet.create({
+    // The fine rule above a row, starting where the names start: past the 30 icon and its 8 gap.
+    rowRule: {
+      position: 'absolute',
+      top: 0,
+      left: 38,
+      right: 0,
+      height: 1,
+      backgroundColor: theme.colors.borderSoft,
+    },
     // Report cards have no outer margin. The page owns their shared gutter.
     pageTabs: { paddingHorizontal: SCREEN.gutter, paddingVertical: 6 },
     scrollContent: { paddingTop: theme.layout.screenTopGap, paddingHorizontal: SCREEN.gutter },
@@ -85,7 +94,7 @@ export const styles = themedStyles(() =>
     dayFoot: {
       marginTop: 4,
       paddingTop: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
 
@@ -145,6 +154,8 @@ export const styles = themedStyles(() =>
     flowBarLive: { opacity: 0.55 },
     flowLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     flowLabelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
+    // The finished months: their heading, then three facts.
+    finished: { gap: 10 },
     stripCard: { flexDirection: 'row' },
     // The picked month's three figures, under the chart.
     stripInCard: { flexDirection: 'row' },
@@ -158,8 +169,8 @@ export const styles = themedStyles(() =>
       gap: 2,
     },
     stripFull: { flex: 0 },
-    stripCellStacked: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    stripCellDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    stripCellStacked: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
+    stripCellDivided: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     stripLabel: { ...EYEBROW, letterSpacing: 1.2, textAlign: 'center', color: theme.colors.textSecondary },
     stripValue: {
       fontVariant: ['tabular-nums'],
@@ -209,14 +220,13 @@ export const styles = themedStyles(() =>
     trackFootText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     trackFootLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
+    monthTitle: { ...SECTION_TITLE, marginTop: 6 },
     monthRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
       paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
     },
     monthName: {
       flex: 1,
@@ -332,8 +342,6 @@ export const styles = themedStyles(() =>
       gap: 8,
       minHeight: 52,
       paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
     },
     dayMid: { flex: 1, minWidth: 0 },
     dayName: {

@@ -15,7 +15,7 @@ export function FileRow({
   dimmed,
   divider,
 }: {
-  icon: 'download' | 'upload';
+  icon: 'share' | 'folder';
   label: string;
   sub: string;
   onPress?: () => void;

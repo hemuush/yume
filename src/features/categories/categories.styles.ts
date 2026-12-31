@@ -24,7 +24,7 @@ export const styles = themedStyles(() =>
     },
     categorySearch: { flex: 1, minWidth: 0 },
     categoryList: { marginHorizontal: SCREEN.gutter },
-    categoryDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    categoryDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     grid: { marginHorizontal: SCREEN.gutter },
     gridCard: { flexDirection: 'row', alignItems: 'center' },
     gridBody: {

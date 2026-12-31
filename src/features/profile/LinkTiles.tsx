@@ -104,8 +104,8 @@ const styles = themedStyles(() =>
     strip: { flexDirection: 'row', paddingBottom: 12 },
     stripStacked: { flexDirection: 'column', paddingBottom: 0 },
     stat: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    dividerBefore: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
-    dividerAbove: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    dividerBefore: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
+    dividerAbove: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     statStacked: { flex: 0, minHeight: 48, flexDirection: 'row', justifyContent: 'flex-start', gap: 10 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     value: {

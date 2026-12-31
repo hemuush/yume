@@ -17,7 +17,6 @@ import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
 import { softTint } from '@/components/softTint';
 import { theme } from '@/constants/theme';
 import { styles } from './reports.styles';
-import { screenStyles as h } from '@/components/screenStyles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 
@@ -116,7 +115,6 @@ export function CategoryList({
               onPress={() => onSelect(row)}
               style={withPressedTint(accent, [
                 styles.catRow,
-                i > 0 && h.divider,
                 selectedId === row.categoryId && { backgroundColor: softTint(accent, 0.16) },
               ])}
               accessibilityRole="button"
@@ -129,6 +127,7 @@ export function CategoryList({
               }}
               accessibilityState={{ selected: selectedId === row.categoryId }}
             >
+              {i > 0 && <View style={styles.rowRule} />}
               <CategoryIcon
                 name={iconOf?.(row.categoryId) ?? fallbackIcon}
                 color={row.color}

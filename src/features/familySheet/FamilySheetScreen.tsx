@@ -298,7 +298,7 @@ const styles = themedStyles(() =>
       alignSelf: 'center',
       overflow: 'hidden',
       borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: theme.colors.home.edge,
     },
     footer: {
@@ -306,7 +306,7 @@ const styles = themedStyles(() =>
       paddingTop: 8,
       gap: 6,
       backgroundColor: theme.colors.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     foot: {

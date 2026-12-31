@@ -120,7 +120,7 @@ export function WhatChanged({
           <SheetTabs options={SPEND_FILTERS} value={filter} onChange={onFilter} />
         </View>
         {moved.length === 0 && <Text style={s.none}>No category changed.</Text>}
-        {shown.map((c) => {
+        {shown.map((c, i) => {
           const masked = hideAmounts && !!c.isSensitive;
           return (
             <Pressable
@@ -130,6 +130,7 @@ export function WhatChanged({
               accessibilityRole="button"
               accessibilityLabel={`${c.name}, ${formatMaskableMoney(Math.abs(c.diffMinor), { masked })} ${c.diffMinor > 0 ? 'more' : 'less'}. Open`}
             >
+              {i > 0 && <View style={shared.rowRule} />}
               <CategoryIcon
                 name={catById.get(c.categoryId)?.icon ?? 'tag'}
                 color={c.color}
@@ -151,7 +152,8 @@ export function WhatChanged({
           );
         })}
         {rest.length > 0 && (
-          <View style={s.row} accessible>
+          <View style={[s.row, s.rest]} accessible>
+            <View style={shared.rowRule} />
             <Text style={[s.sub, s.mid]}>{`${rest.length} more`}</Text>
             <Text style={[s.diff, restDiff > 0 ? s.more : restDiff < 0 && s.less]}>{signed(restDiff)}</Text>
           </View>
@@ -188,9 +190,9 @@ const s = themedStyles(() =>
       gap: 8,
       minHeight: 52,
       paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
     },
+    // No icon of its own, so its words start under the names.
+    rest: { paddingLeft: 38 },
     mid: { flex: 1, minWidth: 0 },
     name: {
       fontFamily: theme.font.bodyMedium,

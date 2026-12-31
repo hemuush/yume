@@ -471,6 +471,7 @@ describe('AccountSummarySheet — credit card bill', () => {
     mockCycle.mockRejectedValue(new Error('disk'));
     const tree = await render({ account: card, accounts: [card] });
     expect(texts(tree)).toContain('Couldn’t load this card’s bill.');
+    expect(tree.root.findAll((n) => n.props.accessibilityRole === 'alert').length).toBeGreaterThan(0);
     expect(texts(tree)).toContain('Money in and out');
   });
 });

@@ -52,11 +52,14 @@ export function DayCard({
               key={tx.id}
               onPress={() => onOpen?.(tx)}
               accessibilityRole="button"
-              style={withPressed([styles.dayRow, i === 0 && { borderTopWidth: 0 }])}
+              style={withPressed(styles.dayRow)}
             >
+              {i > 0 && <View style={styles.rowRule} />}
               <CategoryIcon
                 name={cat?.icon ?? (tx.type === 'transfer' ? 'swap-horizontal' : 'tag')}
                 color={cat?.color}
+                size={19}
+                square={30}
               />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>

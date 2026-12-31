@@ -10,6 +10,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { SoftLight } from '@/components/SoftLight';
 import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
+import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -391,8 +392,9 @@ export const MoneyFlow = memo(function MoneyFlow({
               value: money(gap || kept),
               color: outcomeColor,
             },
-          ].map((row) => (
+          ].map((row, i) => (
             <View key={row.label} style={s.sumRow} accessible>
+              {i > 0 && <View style={shared.rowRule} />}
               <Feather name={row.icon} size={18} color={row.color} style={s.sumIcon} />
               <Text style={s.name}>{row.label}</Text>
               <Text style={[s.value, { color: row.color }]}>{row.value}</Text>
@@ -436,11 +438,11 @@ const s = themedStyles(() =>
     },
     metrics: { flexDirection: 'row', marginTop: 16, marginBottom: 8 },
     metric: { minHeight: 48, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
-    metricBeside: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    metricBeside: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     metricBelow: {
       marginTop: 10,
       paddingTop: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     caption: { ...EYEBROW, letterSpacing: 1.6, color: theme.colors.textSecondary },
@@ -467,8 +469,6 @@ const s = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.borderSoft,
     },
     views: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, marginBottom: 8 },
     view: {

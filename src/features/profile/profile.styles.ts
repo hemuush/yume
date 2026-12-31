@@ -61,7 +61,7 @@ export const styles = themedStyles(() =>
     // Opens in place under the row that opened it, on the same page.
     accordionBody: {
       paddingVertical: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     pickerHint: {
