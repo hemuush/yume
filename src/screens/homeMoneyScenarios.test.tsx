@@ -480,15 +480,15 @@ const SCENARIOS: Scenario[] = [
     },
     shows: {
       label: 'Left to spend',
-      figure: '₹100,000',
+      figure: '₹1,00,000',
       rows: [
-        ['Income', '₹100,000'],
+        ['Income', '₹1,00,000'],
         ['Spent', '₹0'],
         ['Saved', '₹0'],
-        ['Left to spend', '₹100,000'],
+        ['Left to spend', '₹1,00,000'],
         ['Likely spent by 31 Dec', 'about ₹0'],
       ],
-      inHand: '₹100,000',
+      inHand: '₹1,00,000',
     },
   },
   {
