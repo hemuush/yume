@@ -13,8 +13,9 @@ import { WorkingRow } from './WorkingRow';
 /** About the height of the sum, so it can start opening before it has been measured. */
 const WORKING_ESTIMATE = 200;
 
-/** An amount as it enters the sum: taken off, unless it is negative and so adds. */
-const takenOff = (minor: number) => `${minor < 0 ? '+' : '−'}${formatMoney(Math.abs(minor))}`;
+/** An amount as it enters the sum: taken off, unless it is negative and so adds. Nothing has no sign. */
+const takenOff = (minor: number) =>
+  minor === 0 ? formatMoney(0) : `${minor < 0 ? '+' : '−'}${formatMoney(Math.abs(minor))}`;
 
 /** "How it adds up": the sum behind the month card's figure, opened in place. */
 export function HeroSum({
