@@ -28,7 +28,7 @@ export function AddEntryLoadNotice({ model }: Props): ReactElement {
         </View>
       )}
       {isLinked && (
-        <View style={[styles.fieldCard, styles.linkedNote]}>
+        <View style={styles.linkedNote}>
           <Text style={styles.linkedText}>This entry is tied to a loan or a person. Edit it from there.</Text>
         </View>
       )}

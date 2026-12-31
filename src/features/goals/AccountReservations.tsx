@@ -1,3 +1,4 @@
+import { flatSection } from '@/components/screenStyles';
 import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
@@ -94,13 +95,7 @@ export function AccountReservations({
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      padding: 14,
-      gap: 8,
-      marginBottom: 14,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surfaceAlt,
-    },
+    card: { paddingVertical: 14, gap: 8, marginBottom: 14, ...flatSection() },
     hint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     warning: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
   })

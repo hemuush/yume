@@ -9,7 +9,7 @@ import { join } from 'path';
 const ROOT = join(__dirname, '..', '..');
 const ROW_STYLES: [file: string, styles: string[]][] = [
   ['src/features/loans/LoanCard.tsx', ['name']],
-  ['src/features/loans/LoanTile.tsx', ['name', 'rowName']],
+  ['src/features/loans/LoanTile.tsx', ['name', 'amount']],
   ['src/features/people/people.styles.ts', ['tileName']],
   ['src/features/recurring/recurring.styles.ts', ['rowTitle', 'ruleAmount']],
 ];
@@ -25,8 +25,8 @@ describe.each(ROW_STYLES)('%s', (file, styles) => {
   });
 });
 
-it('keeps the goal tile title and amount in their grid weights', () => {
+it('keeps the goal row title and amount in the shared row weight', () => {
   const source = readFileSync(join(ROOT, 'src/features/goals/GoalTile.tsx'), 'utf8');
-  expect(fontOf(source, 'name')).toBe('bodyBold');
-  expect(fontOf(source, 'amounts')).toBe('body');
+  expect(fontOf(source, 'name')).toBe('bodyMedium');
+  expect(fontOf(source, 'saved')).toBe('bodyMedium');
 });

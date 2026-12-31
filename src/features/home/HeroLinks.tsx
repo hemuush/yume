@@ -1,24 +1,22 @@
 import { Pressable, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { withPressed } from '@/lib/pressed';
-import { homeInk } from '@/theme/ink';
 import { styles } from './hero.styles';
 
-function LinkChip({
-  icon,
+function TextLink({
   label,
   spokenLabel = label,
   active = false,
   expanded,
+  onPressIn,
   onPress,
 }: {
-  icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
   spokenLabel?: string;
   active?: boolean;
-  /** Set on a chip that opens something over the card. */
+  /** Set on a link that opens something: a list over the page, or the sum under it. */
   expanded?: boolean;
+  onPressIn?: () => void;
   onPress: () => void;
 }) {
   return (
@@ -26,16 +24,16 @@ function LinkChip({
       accessibilityRole="button"
       accessibilityLabel={spokenLabel}
       accessibilityState={expanded == null ? undefined : { expanded }}
+      onPressIn={onPressIn}
       onPress={onPress}
-      style={withPressed([styles.linkChip, active && styles.activeDay])}
+      style={withPressed(styles.link)}
     >
-      <Feather name={icon} size={15} color={homeInk.link} />
-      <Text style={styles.linkChipText}>{label}</Text>
+      <Text style={[styles.linkText, active && styles.linkTextOn]}>{label}</Text>
     </Pressable>
   );
 }
 
-/** The month card's own links under the dial: the spending bars, a day of the month, and Reports. */
+/** The month's own links under its figures: the spending bars, a day of the month, Reports, and the sum. */
 export function HeroLinks({
   spendingLabel,
   onSpending,
@@ -43,6 +41,7 @@ export function HeroLinks({
   pickerOpen,
   onChooseDay,
   onInsights,
+  sum,
 }: {
   /** What the bars show for this period; null when there are none. */
   spendingLabel: string | null;
@@ -52,14 +51,15 @@ export function HeroLinks({
   pickerOpen: boolean;
   onChooseDay?: () => void;
   onInsights?: () => void;
+  /** The sum behind the figure, which opens right under these links; null when there is nothing to add up. */
+  sum: { open: boolean; onWarm: () => void; onToggle: () => void } | null;
 }) {
-  if (!spendingLabel && !onChooseDay && !onInsights) return null;
+  if (!spendingLabel && !onChooseDay && !onInsights && !sum) return null;
   return (
     <View style={styles.linkRow}>
-      {spendingLabel && <LinkChip icon="bar-chart-2" label={spendingLabel} onPress={onSpending} />}
+      {spendingLabel && <TextLink label={spendingLabel} onPress={onSpending} />}
       {onChooseDay && (
-        <LinkChip
-          icon="calendar"
+        <TextLink
           label={pickedDay ? `Day ${pickedDay.day}` : 'Choose day'}
           spokenLabel={pickedDay ? `Change day, ${pickedDay.name}` : 'Choose day'}
           active={pickedDay != null}
@@ -67,12 +67,14 @@ export function HeroLinks({
           onPress={onChooseDay}
         />
       )}
-      {onInsights && (
-        <LinkChip
-          icon="pie-chart"
-          label="Insights"
-          spokenLabel="See spending insights"
-          onPress={onInsights}
+      {onInsights && <TextLink label="Insights" spokenLabel="See spending insights" onPress={onInsights} />}
+      {sum && (
+        <TextLink
+          label={sum.open ? 'Hide breakdown' : 'How it adds up'}
+          spokenLabel="How it adds up"
+          expanded={sum.open}
+          onPressIn={sum.onWarm}
+          onPress={sum.onToggle}
         />
       )}
     </View>

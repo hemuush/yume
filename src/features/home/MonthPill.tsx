@@ -3,6 +3,7 @@ import { Pressable, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { FIGURE_LABEL } from '@/constants/textStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { HEADER } from '@/components/headerMetrics';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -114,7 +115,7 @@ export function PeriodButton({
           numberOfLines={1}
           // "December 2025 · Whole month" is wider than a 360 dp phone has between the arrows.
           adjustsFontSizeToFit={line}
-          minimumFontScale={0.7}
+          minimumFontScale={0.6}
         >
           {label}
         </Text>
@@ -143,9 +144,8 @@ const styles = themedStyles(() =>
       minHeight: HEADER.actionSize,
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
       borderWidth: 1,
-      borderColor: theme.colors.home.edge,
+      borderColor: theme.colors.borderSoft,
       maxWidth: 140,
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.ink, flexShrink: 1 },
@@ -156,8 +156,8 @@ const styles = themedStyles(() =>
       maxWidth: undefined,
       paddingHorizontal: 0,
       borderWidth: 0,
-      backgroundColor: 'transparent',
     },
-    pillTextLine: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center' },
+    // Spaced capitals like the other labels, a little closer so the year fits between the arrows.
+    pillTextLine: { ...FIGURE_LABEL, letterSpacing: 1.6, color: theme.colors.ink },
   })
 );

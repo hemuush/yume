@@ -138,14 +138,14 @@ describe('Reports & exports', () => {
     const tree = await render();
     expect(texts(tree)).toContain('September 2026');
     expect(texts(tree)).toEqual(expect.arrayContaining(['Sep 2026', 'Dec 2025']));
-    // Only the picked month carries the selected tint.
+    // Only the picked month is filled.
     const chip = (name: string) =>
       StyleSheet.flatten(
         tree.root.find((n) => n.props.accessibilityLabel === name && typeof n.props.onPress === 'function')
           .props.style
       ).backgroundColor;
-    expect(chip('Sep 2026')).toBe(theme.colors.home.selected);
-    expect(chip('Dec 2025')).toBe(theme.colors.home.surface);
+    expect(chip('Sep 2026')).toBe(theme.colors.ink);
+    expect(chip('Dec 2025')).toBeUndefined();
     expect(texts(tree)).toContain('Entries');
     expect(texts(tree)).toContain('312');
     expect(createButton(tree).props.title).toBe('Create PDF');

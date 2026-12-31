@@ -37,20 +37,20 @@ const subs = (tree: ReactTestRenderer) =>
   tree.root
     .findAllByType(Text)
     .map((t) => [t.props.children].flat(Infinity).join(''))
-    .filter((t) => t.includes('·'));
+    .filter((t) => /^(investment|savings)\b/.test(t));
 const icons = (tree: ReactTestRenderer) =>
   tree.root.findAll((n) => (n.type as unknown) === 'MaterialCommunityIcons').map((n) => n.props.name);
 
 describe('AccountPickList', () => {
   it('names an investment as an investment, with its kind and that kind’s icon', () => {
     const tree = render([account({ investment: { kind: 'mutual_fund' } as Account['investment'] })]);
-    expect(subs(tree)[0]).toMatch(/^investment · mutual fund/);
+    expect(subs(tree)[0]).toMatch(/^investment · mutual fund$/);
     expect(icons(tree)).toEqual(['chart-areaspline']);
   });
 
   it('keeps a plain savings account as savings with the piggy bank', () => {
     const tree = render([account({ name: 'HDFC Savings' })]);
-    expect(subs(tree)[0]).toMatch(/^savings/);
+    expect(subs(tree)[0]).toBe('savings');
     expect(icons(tree)).toEqual(['piggy-bank']);
   });
 

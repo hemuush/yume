@@ -1,5 +1,3 @@
-import type { McIconName } from '@/components/iconName';
-import { loanIcon } from './loanIdentity';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -32,7 +30,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import { ActionList, ActionSheetItem } from '@/components/ActionSheet';
-import { theme, modalFooterStyles as f } from '@/constants/theme';
+import { modalFooterStyles as f } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './loans.styles';
 import { AssetModal } from './AssetModal';
@@ -68,7 +66,6 @@ type LoanDetailProps = {
   /** May be async: the sheet waits for it before it finishes. */
   onChanged: () => void | Promise<void>;
   startWithPay?: boolean;
-  hue?: string;
 };
 
 /** A different loan owns a fresh sheet session, including its pending requests and child forms. */
@@ -80,7 +77,7 @@ export function LoanDetailModal(props: LoanDetailProps) {
   );
 }
 
-function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue }: LoanDetailProps) {
+function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false }: LoanDetailProps) {
   const { show: showUndo } = useUndoToast();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -471,10 +468,6 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             )}
 
             <LoanHero
-              hue={
-                hue ?? (liveLoan.direction === 'borrowed' ? theme.colors.idCoralDeep : theme.colors.secondary)
-              }
-              icon={loanIcon(liveLoan) as McIconName}
               title={liveLoan.counterparty}
               kicker={`${(liveLoan.interestRateAnnualBp / 100).toFixed(2)}% · ${
                 liveLoan.rateType === 'floating' ? 'floating' : 'fixed'

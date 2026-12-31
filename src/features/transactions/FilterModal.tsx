@@ -4,6 +4,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Keyboard } from 'react-native';
 import { Text } from '@/components/Text';
+import { theme } from '@/constants/theme';
 import { SearchBox } from '@/components/SearchBox';
 import type { Account, Category } from '@/types';
 import { SheetTabs } from '@/components/SheetTabs';
@@ -12,9 +13,7 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { orderCategoriesForPicker, topLevelOnly, childrenOf } from '@/lib/categoryTree';
 import { styles } from './transactions.styles';
-import { accountHue, accountIcon } from '@/lib/account';
-import { shade } from '@/lib/color';
-import { useAccent } from '@/theme/AccentContext';
+import { accountIcon } from '@/lib/account';
 
 const FILTER_TYPES: { label: string; value: ActivityType }[] = [
   { label: 'All', value: 'all' },
@@ -49,7 +48,6 @@ export function FilterModal({
   /** How many entries a filter would show in the period on screen, for the "Show N entries" button. */
   countFor?: (filter: ActivityFilter) => number;
 }) {
-  const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const [labelSnapshot, setLabels] = useState<{ hideAmounts: boolean; labels: string[] } | null>(null);
   const labels = labelSnapshot?.hideAmounts === hideAmounts ? labelSnapshot.labels : [];
@@ -173,16 +171,16 @@ export function FilterModal({
       footer={
         <View style={styles.filterFoot}>
           <PrimaryButton
-            title="Clear filters"
-            variant="secondary"
-            onPress={() => apply({ type: 'all', categoryIds: [], accountIds: [] })}
-            style={styles.filterClear}
-          />
-          <PrimaryButton
             title={applyTitle}
             accessibilityLabel={`Apply. ${applyTitle}`}
             onPress={() => apply(draft)}
-            style={styles.filterApply}
+          />
+          <PrimaryButton
+            title="Clear filters"
+            variant="secondary"
+            textColor={theme.colors.link}
+            onPress={() => apply({ type: 'all', categoryIds: [], accountIds: [] })}
+            style={styles.filterClear}
           />
         </View>
       }
@@ -199,7 +197,6 @@ export function FilterModal({
                 key={acc.id}
                 label={acc.name}
                 icon={accountIcon(acc.type, acc.investment)}
-                iconColor={shade(accountHue(acc.type, accent), 88)}
                 active={draftAccountIds.includes(acc.id)}
                 onPress={() =>
                   setDraftAccountIds((prev) =>

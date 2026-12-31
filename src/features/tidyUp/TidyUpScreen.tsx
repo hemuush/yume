@@ -1,5 +1,4 @@
-import { BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
-import { useStacked } from '@/hooks/useStacked';
+import { SoftLight } from '@/components/SoftLight';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
@@ -25,6 +24,8 @@ import { haptics } from '@/lib/haptics';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { theme } from '@/constants/theme';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -35,15 +36,12 @@ import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
-import { screenStyles as h } from '@/components/screenStyles';
 import { dayMonthMaybeYear, longMonth, shortMonthYear } from '@/lib/dateLabels';
 import { noBreak } from '@/lib/keepTogether';
 import { errorMessage } from '@/lib/errorMessage';
 import { categoryPath } from '@/lib/categoryLabel';
 import { showAlert } from '@/components/AppDialog';
 import { useAccent } from '@/theme/AccentContext';
-import Feather from '@expo/vector-icons/Feather';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ListCard } from '@/components/SummaryCard';
 import { homeInk } from '@/theme/ink';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
@@ -74,13 +72,6 @@ const savedTimes = (savedAt: string[]) => {
 function Check({ label, found }: { label: string; found: string | null }) {
   return (
     <View style={styles.check} accessible accessibilityLabel={`${label}: ${found ?? 'none found'}`}>
-      <View style={[styles.checkMark, found ? styles.checkTodo : styles.checkOk]}>
-        <Feather
-          name={found ? 'alert-circle' : 'check'}
-          size={13}
-          color={found ? theme.colors.expenseText : theme.colors.incomeText}
-        />
-      </View>
       <Text style={styles.checkLabel}>{label}</Text>
       <Text style={[styles.checkFound, !!found && styles.checkFoundTodo]}>{found ?? 'None'}</Text>
     </View>
@@ -98,7 +89,6 @@ export default function TidyUpScreen() {
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('tidy-up');
   const { show: showUndo } = useUndoToast();
   const { hideAmounts } = usePrivacy();
-  const stacked = useStacked();
   // Savings and investment amounts stay masked here too while hidden.
   const money = (minor: number, savings: boolean, currency: string) =>
     formatMaskableMoney(minor, { currency, masked: hideAmounts && savings });
@@ -219,25 +209,21 @@ export default function TidyUpScreen() {
             </>
           ) : (
             <>
-              <LinearGradient
-                colors={[homeInk.panelTop, homeInk.panelBottom]}
-                style={[balance.card, styles.hero]}
-              >
-                <View style={[balance.lead, stacked && balance.leadStacked]}>
-                  <View style={balance.leadText}>
-                    <BalanceLabel icon="broom">{allTidy ? 'All tidy' : 'To look at'}</BalanceLabel>
-                    <Text style={balance.figure} numberOfLines={1} adjustsFontSizeToFit>
-                      {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
-                    </Text>
-                  </View>
-                  {!allTidy && (
-                    <View style={styles.pill}>
-                      <Text style={styles.pillText}>Fixes can be undone</Text>
-                    </View>
-                  )}
+              <View style={styles.hero}>
+                <View style={styles.lead}>
+                  <SoftLight />
+                  <Text style={styles.leadLabel}>{allTidy ? 'All tidy' : 'To look at'}</Text>
+                  <Text
+                    style={[styles.leadFigure, allTidy && { color: theme.colors.incomeText }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
+                  </Text>
+                  {!allTidy && <Text style={styles.leadSub}>Fixes can be undone</Text>}
                 </View>
                 {checklist}
-              </LinearGradient>
+              </View>
 
               {report.repeats.length > 0 && (
                 <Section compact title="Same entry twice?">
@@ -301,7 +287,7 @@ export default function TidyUpScreen() {
                       return (
                         <View key={g.key} style={[styles.item, i > 0 && h.divider]}>
                           <View style={styles.itemTop}>
-                            <CategoryIcon name="arrow-collapse-down" color={theme.colors.idCoralDeep} />
+                            <CategoryIcon name="arrow-collapse-down" color={theme.colors.warnInk} />
                             <View style={h.mid}>
                               <Text style={h.title} numberOfLines={2}>
                                 {money(g.totalMinor, g.isSavings, g.currency)} · {g.categoryName} ·{' '}
@@ -359,52 +345,45 @@ export default function TidyUpScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    hero: { marginTop: theme.layout.screenTopGap },
-    pill: {
-      marginTop: 2,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: theme.radius.pill,
-      backgroundColor: homeInk.chip,
+    hero: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    lead: { alignItems: 'center' },
+    leadLabel: FIGURE_LABEL,
+    leadFigure: { ...FIGURE, marginTop: 4 },
+    leadSub: FIGURE_SUB,
+    checks: { marginTop: 16 },
+    check: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 48,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.borderSoft,
     },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
-    checks: {
-      marginTop: 8,
-      paddingTop: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
-    check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
-    checkMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    checkOk: { backgroundColor: theme.colors.incomeTint },
-    checkTodo: { backgroundColor: theme.colors.expenseTint },
-    checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
-    checkFoundTodo: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.secondary },
-    // What a fix changes: one small pane per line under the item.
+    checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
+    checkFoundTodo: { color: theme.colors.warnInk },
+    checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.secondary },
+    // What a fix changes: one ruled line each under the item.
     afterPane: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
       columnGap: 8,
-      marginLeft: 50,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.tray,
+      minHeight: 44,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.borderSoft,
     },
     afterText: {
       flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 13,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
     },
-    afterBold: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
-    item: { paddingHorizontal: 14, paddingVertical: 8, gap: 6 },
-    itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
-    action: { flexShrink: 1 },
+    afterBold: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    item: { paddingVertical: 12, gap: 8 },
+    itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
+    action: { flexGrow: 1, flexBasis: 140 },
   })
 );

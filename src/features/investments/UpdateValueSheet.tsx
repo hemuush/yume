@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { AmountField } from '@/components/AmountField';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
@@ -14,13 +14,10 @@ import { showAlert } from '@/components/AppDialog';
 import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { accountHue, accountIcon } from '@/lib/account';
 import { formatMaskableMoney, inputMinor, toMinor } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
-import { shade } from '@/lib/color';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
 import { gainLabel, estimatedValue } from '@/lib/investment';
@@ -52,7 +49,6 @@ export function UpdateValueSheet({
   /** After a delete, once the undo toast is up — the caller closes whatever sits behind this sheet. */
   onDeleted: () => void;
 }) {
-  const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const { guarded, reveal } = useUnlockToReveal();
   const { show: showUndo } = useUndoToast();
@@ -201,9 +197,7 @@ export function UpdateValueSheet({
         </View>
       }
     >
-      <DraftCard
-        hue={accountHue(account.type, accent)}
-        icon={accountIcon(account.type, inv)}
+      <DraftFigure
         title={account.name}
         kicker="Investment"
         figure={money(account.currentBalanceMinor)}
@@ -229,11 +223,7 @@ export function UpdateValueSheet({
               if (!guarded || (await reveal())) setValue(String(estimate / 100));
             }}
             hitSlop={8}
-            style={({ pressed }) => [
-              styles.estimateChip,
-              { backgroundColor: shade(accent, 95) },
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.estimateChip, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={`Use the estimate ${money(estimate)}`}
           >
@@ -276,11 +266,7 @@ export function UpdateValueSheet({
             <Pressable
               onPress={() => setValue(String(byPrice / 100))}
               hitSlop={8}
-              style={({ pressed }) => [
-                styles.estimateChip,
-                { backgroundColor: shade(accent, 95) },
-                pressed && styles.pressed,
-              ]}
+              style={({ pressed }) => [styles.estimateChip, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel={`Use units times price, ${money(byPrice)}`}
             >
@@ -315,8 +301,11 @@ const styles = themedStyles(() =>
     estimateChip: {
       alignSelf: 'flex-start',
       borderRadius: theme.radius.pill,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
+      minHeight: 40,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     pressed: { opacity: theme.opacity.pressed },
     estimateText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
@@ -330,13 +319,7 @@ const styles = themedStyles(() =>
     // Side by side, wrapping to separate rows at large text.
     unitsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
     unitsHalf: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
-    strip: {
-      backgroundColor: theme.colors.inkWash,
-      borderRadius: theme.radius.lg,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      marginTop: 4,
-    },
+    strip: { paddingVertical: 10, marginTop: 4 },
     stripText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })
 );

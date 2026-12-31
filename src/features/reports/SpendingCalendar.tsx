@@ -4,7 +4,8 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
-import { softTint } from '@/components/softTint';
+import { AccentRule } from '@/components/AccentRule';
+import { homeInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { parseLocalIsoDate } from '@/lib/date';
@@ -51,21 +52,16 @@ export const SpendingCalendar = memo(function SpendingCalendar({
     <View style={s.card}>
       {peak ? (
         <ScaleButton
-          style={[s.top, { backgroundColor: softTint(c.coral, 0.12) }]}
+          style={s.top}
           accessibilityRole="button"
           accessibilityHint="Open entries for this day"
           onPress={() => onOpen(peak.iso)}
         >
-          <View style={s.peakIcon}>
-            <Feather name="trending-up" size={17} color={c.onCoral} />
+          <View style={{ flex: 1, minWidth: 110 }}>
+            <Text style={s.title}>Highest spending day</Text>
+            <Text style={s.label}>{weekdayDayMonth(peak.iso)}</Text>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.label}>Highest spending day</Text>
-            <View style={s.peakFigures}>
-              <Text style={s.title}>{weekdayDayMonth(peak.iso)}</Text>
-              <Text style={[s.title, { flexShrink: 1, color: c.expenseText }]}>{money(peak.amount)}</Text>
-            </View>
-          </View>
+          <Text style={s.title}>{money(peak.amount)}</Text>
           <Feather name="chevron-right" size={16} color={c.textSecondary} />
         </ScaleButton>
       ) : (
@@ -90,7 +86,7 @@ export const SpendingCalendar = memo(function SpendingCalendar({
           const high = d === peak;
           const refund = d.amount < 0;
           const chosen = d.iso === selected;
-          const ink = chosen ? c.onInk : high ? c.onCoral : refund ? c.incomeText : c.link;
+          const ink = chosen ? c.background : refund ? c.incomeText : c.ink;
           const share = peak ? Math.max(0, d.amount) / peak.amount : 0;
           return (
             <Pressable
@@ -112,23 +108,15 @@ export const SpendingCalendar = memo(function SpendingCalendar({
               }
               onPress={future ? undefined : () => onOpen(d.iso)}
             >
-              <View
-                style={[
-                  s.tile,
-                  !future &&
-                    d.amount !== 0 && { backgroundColor: softTint(ink, refund ? 0.12 : 0.08 + 0.13 * share) },
-                  high && { backgroundColor: c.coral },
-                  d.iso === today && { borderColor: c.link },
-                  chosen && { borderColor: c.ink, backgroundColor: c.ink },
-                ]}
-              >
+              <View style={[s.tile, chosen && { backgroundColor: c.ink }]}>
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   style={[
                     s.day,
-                    future && { color: c.textMuted },
-                    (chosen || high) && { fontFamily: theme.font.bodyBold, color: ink },
+                    future && { color: homeInk.rest },
+                    (high || d.iso === today) && { fontFamily: theme.font.bodyBold },
+                    chosen && { fontFamily: theme.font.bodyBold, color: ink },
                   ]}
                 >
                   {d.day}
@@ -141,13 +129,13 @@ export const SpendingCalendar = memo(function SpendingCalendar({
                       <View
                         style={{
                           backgroundColor: ink,
-                          height: 4,
-                          borderRadius: 2,
-                          width: `${Math.max(9, share * 100)}%`,
+                          height: 2,
+                          width: 6 + 12 * share,
                         }}
                       />
                     ) : null)}
                 </View>
+                {d.iso === today && !chosen && <AccentRule style={s.today} />}
               </View>
             </Pressable>
           );
@@ -166,61 +154,42 @@ export const SpendingCalendar = memo(function SpendingCalendar({
 });
 const s = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-      padding: 10,
-      marginBottom: 12,
-    },
+    card: { marginBottom: 12 },
     top: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
-      paddingHorizontal: 10,
+      minHeight: 52,
       paddingVertical: 8,
-      borderRadius: theme.radius.md,
       marginBottom: 8,
     },
-    peakFigures: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      columnGap: 8,
+    title: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontFamily: theme.font.bodyMedium,
+      color: theme.colors.textPrimary,
     },
-    peakIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.coral,
-    },
-    title: { fontSize: 17, fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    label: { color: theme.colors.textSecondary, fontSize: 12, fontFamily: theme.font.body },
+    label: { color: theme.colors.textSecondary, fontSize: 11, lineHeight: 16, fontFamily: theme.font.body },
     grid: { flexDirection: 'row', flexWrap: 'wrap' },
-    weekday: { fontFamily: theme.font.bodyMedium, width: '14.2857%', textAlign: 'center', paddingBottom: 4 },
-    slot: { width: '14.2857%', minHeight: 44, padding: 2 },
+    weekday: { fontFamily: theme.font.bodyBold, width: '14.2857%', textAlign: 'center', paddingBottom: 4 },
+    slot: { width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     tile: {
-      flex: 1,
-      borderRadius: theme.radius.md,
-      borderWidth: 1,
-      borderColor: 'transparent',
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       justifyContent: 'center',
       alignItems: 'center',
-      paddingVertical: 2,
+      paddingTop: 6,
     },
     day: {
       fontSize: 13,
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    bar: { height: 10, width: '72%', justifyContent: 'center', alignItems: 'center' },
+    today: { position: 'absolute', bottom: 0, width: 12 },
+    bar: { height: 10, justifyContent: 'center', alignItems: 'center' },
     caption: {
       marginTop: 6,
       flexDirection: 'row',

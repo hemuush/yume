@@ -1,3 +1,6 @@
+import { View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { theme } from '@/constants/theme';
 import { Text } from '@/components/Text';
 import { FormError } from '@/components/FormError';
 import { LoadingRows } from '@/components/ListSkeleton';
@@ -58,7 +61,7 @@ export function ExpensePicker({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected?.id === row.id }}
             onPress={() => onPick(row)}
-            style={[s.match, selected?.id === row.id && s.matchOn]}
+            style={s.match}
           >
             <Text style={s.title}>
               {row.label} · {money(row.amount)}
@@ -66,6 +69,11 @@ export function ExpensePicker({
             <Text style={s.meta}>
               {dayMonthYear(row.date)} · {row.account}
             </Text>
+            {selected?.id === row.id && (
+              <View style={s.matchTick}>
+                <Feather name="check" size={18} color={theme.colors.ink} />
+              </View>
+            )}
           </ScaleButton>
         ))}
       {loading ? (

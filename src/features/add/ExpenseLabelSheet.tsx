@@ -8,7 +8,7 @@ import { Chip } from '@/components/Chip';
 import { listExpenseLabels } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL } from '@/constants/textStyles';
+import { EYEBROW } from '@/constants/textStyles';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -131,17 +131,20 @@ const s = themedStyles(() =>
   StyleSheet.create({
     input: {
       minHeight: 48,
-      paddingHorizontal: 14,
       paddingVertical: 10,
       fontFamily: theme.font.body,
-      fontSize: 15,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
+      fontSize: 17,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
       color: theme.colors.textPrimary,
     },
-    heading: { ...FIELD_LABEL, marginTop: 12, marginBottom: 8 },
+    heading: {
+      ...EYEBROW,
+      letterSpacing: 2,
+      color: theme.colors.textSecondary,
+      marginTop: 16,
+      marginBottom: 10,
+    },
     labels: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     error: {
       marginTop: 12,
@@ -150,7 +153,7 @@ const s = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.expenseText,
     },
-    action: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-    link: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    action: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
+    link: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

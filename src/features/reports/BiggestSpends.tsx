@@ -1,5 +1,4 @@
 import Feather from '@expo/vector-icons/Feather';
-import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -70,7 +69,7 @@ export function BiggestSpends({
             }}
             style={withPressed({ minHeight: 44, flexDirection: 'row', gap: 4, alignItems: 'center' })}
           >
-            <Text style={{ fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link }}>
+            <Text style={{ fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link }}>
               {expanded ? 'Show less' : `See all ${items.length}`}
             </Text>
             <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
@@ -79,27 +78,13 @@ export function BiggestSpends({
           <Text style={styles.storyPos}>Top {shown.length}</Text>
         )}
       </View>
-      <View style={styles.bigCard}>
+      <View>
         {share !== null && (
           <View style={compact.summary}>
             <Text style={compact.foot}>
               <Text style={styles.bigFootStrong}>{share === 0 && together > 0 ? '<1' : share}%</Text> of
               spending{inProgress ? ' so far' : ''}
             </Text>
-            <View style={compact.bar}>
-              {shown.map((item) => (
-                <View
-                  key={item.id}
-                  style={{
-                    flex: item.amountMinor,
-                    backgroundColor: chartColor(
-                      (item.categoryId && catById.get(item.categoryId)?.color) || accent
-                    ),
-                  }}
-                />
-              ))}
-              {shareOfMinor > together && <View style={{ flex: shareOfMinor - together }} />}
-            </View>
           </View>
         )}
         {shown.map((e, i) => {
@@ -127,7 +112,7 @@ export function BiggestSpends({
                 }),
               }}
             >
-              <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={15} square={32} round />
+              <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>
                   {note ?? catName}
@@ -150,17 +135,9 @@ export function BiggestSpends({
 // This list only: the day sheet's rows keep the shared, roomier size.
 const compact = themedStyles(() =>
   StyleSheet.create({
-    row: { minHeight: 48, gap: 8, paddingVertical: 6, paddingHorizontal: 12 },
-    sub: { fontFamily: theme.font.body, fontSize: 12, marginTop: 1 },
-    summary: { paddingHorizontal: 12, paddingVertical: 8, gap: 7 },
-    bar: {
-      height: 6,
-      backgroundColor: theme.colors.inkHairline,
-      flexDirection: 'row',
-      borderRadius: 3,
-      overflow: 'hidden',
-      gap: 2,
-    },
-    foot: { color: theme.colors.textSecondary, fontFamily: theme.font.body, fontSize: 12 },
+    row: { gap: 8 },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, marginTop: 0 },
+    summary: { paddingBottom: 4 },
+    foot: { color: theme.colors.textSecondary, fontFamily: theme.font.body, fontSize: 13, lineHeight: 19 },
   })
 );

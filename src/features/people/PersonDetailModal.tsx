@@ -29,7 +29,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetLink } from '@/components/SheetActions';
 import { FormInput } from '@/components/FormInput';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { SheetTabs } from '@/components/SheetTabs';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
@@ -47,7 +47,6 @@ import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
-import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 
 const LOAN_STATUS: Record<Loan['status'], string> = {
@@ -68,7 +67,6 @@ export function PersonDetailModal({
   onChanged: () => void | Promise<void>;
 }) {
   const { show: showUndo } = useUndoToast();
-  const { accent } = useAccent();
   const stacked = useStacked();
   const [ledger, setLedger] = useState<PersonLedgerEntry[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -407,20 +405,18 @@ export function PersonDetailModal({
         )
       }
     >
-      {/* The balance as a card, mint when they owe you and coral when you owe them, then two pages: record money
+      {/* The balance, green when they owe you and red when you owe them, then two pages: record money
           either way, and the history. */}
-      <DraftCard
-        hue={
-          dispBalanceMinor > 0
-            ? theme.colors.secondary
-            : dispBalanceMinor < 0
-              ? theme.colors.idCoralDeep
-              : accent
-        }
-        icon="account-outline"
+      <DraftFigure
         kicker={dispBalanceMinor > 0 ? 'Owes you' : dispBalanceMinor < 0 ? 'You owe' : 'All square'}
         figure={formatMoney(Math.abs(dispBalanceMinor))}
-        figureColor={dispBalanceMinor < 0 ? theme.colors.expenseText : undefined}
+        figureColor={
+          dispBalanceMinor > 0
+            ? theme.colors.incomeText
+            : dispBalanceMinor < 0
+              ? theme.colors.expenseText
+              : undefined
+        }
         per="balance"
         title={name}
         meta={

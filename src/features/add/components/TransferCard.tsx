@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
-import type { McIconName } from '@/components/iconName';
+import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { categoryTone } from '@/lib/categoryTone';
 import { Amount } from '@/components/Amount';
 import { accountHue, accountIcon } from '@/lib/account';
 import { Text } from '@/components/Text';
@@ -41,34 +41,36 @@ export function TransferCard({
         }
       }
     >
-      <View
-        style={[
-          styles.transferIcon,
-          { backgroundColor: account ? accountHue(account.type, accent) : theme.colors.surfaceAlt },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name={(account ? accountIcon(account.type, account.investment) : 'bank-outline') as McIconName}
-          size={18}
-          color={account ? theme.colors.onFlat : theme.colors.textSecondary}
+      <View style={styles.transferIcon}>
+        <CategoryGlyph
+          name={account ? accountIcon(account.type, account.investment) : 'bank-outline'}
+          size={19}
+          color={
+            account
+              ? (categoryTone(accountHue(account.type, accent))?.glyph ?? theme.colors.ink)
+              : theme.colors.textSecondary
+          }
         />
       </View>
       <View style={styles.transferMid}>
-        <Text style={styles.transferLabel}>{label}</Text>
         <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
           {account ? account.name : 'Pick an account'}
         </Text>
-        {account && (
-          <Amount
-            minor={account.currentBalanceMinor}
-            currency={account.currency}
-            sensitive={account.type === 'savings'}
-            style={styles.transferBal}
-            numberOfLines={1}
-          />
-        )}
+        <Text style={styles.transferSub} numberOfLines={stacked ? undefined : 1}>
+          <Text>{label}</Text>
+          {account && (
+            <>
+              {' · '}
+              <Amount
+                minor={account.currentBalanceMinor}
+                currency={account.currency}
+                sensitive={account.type === 'savings'}
+              />
+            </>
+          )}
+        </Text>
       </View>
-      <Feather name="chevron-down" size={16} color={theme.colors.textMuted} />
+      <Feather name="chevron-right" size={15} color={theme.colors.textSecondary} />
     </Pressable>
   );
 }

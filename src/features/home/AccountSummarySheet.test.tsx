@@ -28,7 +28,7 @@ jest.mock('@/components/ModalSheet', () => ({
 function mockStub(testID: string) {
   return (p: object) => require('react').createElement(require('react-native').View, { testID, ...p });
 }
-jest.mock('@/components/DraftCard', () => ({ DraftCard: mockStub('card') }));
+jest.mock('./AccountFigure', () => ({ AccountFigure: mockStub('card') }));
 jest.mock('@/components/SheetTabs', () => ({ SheetTabs: mockStub('tabs') }));
 jest.mock('./RecentTransactionRow', () => ({ RecentTransactionRow: mockStub('row') }));
 jest.mock('@/features/transactions/TransactionDetailModal', () => ({
@@ -529,7 +529,7 @@ describe('AccountSummarySheet — tracked account', () => {
       },
     ]);
     const tree = await render({ account: tracked, accounts: [tracked] });
-    expect(byId(tree, 'card').props.kicker).toBe('Investment');
+    expect(byId(tree, 'card').props.kind).toBe('Investment');
     expect(has(tree, 'panel')).toBe(true);
     expect(byId(tree, 'panel').props.valuations).toEqual([{ id: 'v1' }]);
     expect(byId(tree, 'panel').props.nextSip).toEqual({

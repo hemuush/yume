@@ -26,7 +26,7 @@ const tone = (color: string, i: number) => hexToRgba(chartColor(color), TONES[Ma
 const colorOf = (item: SplitItem, color: string, i: number) =>
   item.color ? chartColor(item.color) : tone(color, i);
 
-/** One stacked bar for the whole category and a legend row per place: share, then amount. */
+/** A row per place, its share then its amount; the rule under it is that share drawn. */
 export function SplitBreakdown({
   items,
   totalMinor,
@@ -43,25 +43,31 @@ export function SplitBreakdown({
   );
   return (
     <View>
-      <View style={styles.stack}>
-        {items.map((s, i) => (
-          <View key={s.key} style={{ flex: Math.max(s.minor, 1), backgroundColor: colorOf(s, color, i) }} />
-        ))}
-      </View>
-      <View style={styles.legend}>
+      <View>
         {items.map((s, i) => {
           const visits = s.visits ?? (s.count && s.count > 1 ? visitsLine(s.count, s.minor) : undefined);
           return (
-            <View key={s.key} style={styles.row}>
-              <View style={[styles.dot, { backgroundColor: colorOf(s, color, i) }]} />
-              <View style={styles.names}>
-                <Text style={styles.name} numberOfLines={2}>
-                  {s.name}
-                </Text>
-                {!!visits && <Text style={styles.visits}>{visits}</Text>}
+            <View key={s.key}>
+              <View style={styles.row}>
+                <View style={[styles.dot, { backgroundColor: colorOf(s, color, i) }]} />
+                <View style={styles.names}>
+                  <Text style={styles.name} numberOfLines={2}>
+                    {s.name}
+                  </Text>
+                  {!!visits && <Text style={styles.visits}>{visits}</Text>}
+                </View>
+                <Text style={styles.share}>{shareOf > 0 ? sharePct(s.minor / shareOf) : ''}</Text>
+                <Text style={styles.amount}>{formatMoney(s.minor)}</Text>
               </View>
-              <Text style={styles.share}>{shareOf > 0 ? sharePct(s.minor / shareOf) : ''}</Text>
-              <Text style={styles.amount}>{formatMoney(s.minor)}</Text>
+              {/* The rule under a row is its share. */}
+              <View style={styles.track}>
+                <View
+                  style={[
+                    styles.fill,
+                    { width: `${shareOf > 0 ? Math.max(0, (s.minor / shareOf) * 100) : 0}%` },
+                  ]}
+                />
+              </View>
             </View>
           );
         })}
@@ -72,17 +78,22 @@ export function SplitBreakdown({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    stack: { flexDirection: 'row', height: 12, borderRadius: theme.radius.pill, overflow: 'hidden', gap: 2 },
-    legend: { marginTop: 8 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
-    dot: { width: 9, height: 9, borderRadius: 5 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 8 },
+    dot: { width: 6, height: 6, borderRadius: 3 },
     names: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    visits: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 1 },
-    share: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    visits: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    share: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
+    track: { height: 2, backgroundColor: theme.colors.borderSoft },
+    fill: { height: 2, backgroundColor: theme.colors.ink },
     amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
       minWidth: 62,

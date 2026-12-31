@@ -7,84 +7,59 @@ import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
 import { useBalanceDialSize, MONTH_DIAL_SIZE } from './MonthDial';
-import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
+import { HOME_MARK, homeRow } from './homeRow';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
 import { TodayRowSkeleton } from './TodayRow';
 import { SCREEN } from '@/components/screenStyles';
-import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-
-export { CardRowsSkeleton } from '@/components/ListSkeleton';
 
 /**
  * Matches the balance and breakdown while the overview loads.
  */
 export function ThisMonthHeroSkeleton() {
-  const innerWidth = Math.max(0, useContentWidth() - 94);
+  const innerWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   const stacked = useStacked();
-  const beside = !useStacked('early');
   const balanceSize = useBalanceDialSize();
   const dialSize = stacked ? MONTH_DIAL_SIZE : balanceSize;
-  const metrics = (
-    <View style={[legendStyles.list, beside && legendStyles.sideList, stacked && legendStyles.listStacked]}>
-      {[0, 1, 2].map((i) => (
-        <View
-          key={i}
-          style={[
-            legendStyles.metric,
-            beside && legendStyles.sideMetric,
-            stacked && legendStyles.metricStacked,
-          ]}
-        >
-          <Skeleton width={46} height={12} radius={4} />
-          <Skeleton width={65} height={17} radius={4} />
-        </View>
-      ))}
+  const figure = (
+    <View style={styles.figure}>
+      <Skeleton width={100} height={11} radius={4} />
+      <Skeleton width={180} height={40} radius={10} />
+      <Skeleton width={140} height={11} radius={4} />
     </View>
   );
   return (
     <>
-      <View style={[hero.card, hero.surface]}>
+      <View style={hero.card}>
         <View style={hero.bar}>
           <View style={styles.stepSlot} />
-          <Skeleton width={Math.min(170, innerWidth)} height={16} radius={4} />
+          <Skeleton width={Math.min(170, innerWidth)} height={11} radius={4} />
           <View style={styles.stepSlot} />
         </View>
         <View style={hero.body}>
-          <View style={[hero.dialTop, beside && hero.dialInline, stacked && hero.dialTopStacked]}>
-            {stacked && (
-              <View style={[hero.balanceValue, hero.figureValue]}>
-                <Skeleton width={Math.min(100, innerWidth)} height={14} radius={4} />
-                <Skeleton width={Math.min(130, innerWidth)} height={42} radius={8} />
+          {stacked && figure}
+          {/* The ring’s own room, empty: it draws itself in when the figures arrive. */}
+          <View style={[styles.dial, { height: dialSize }]}>{!stacked && figure}</View>
+          <View style={[legendStyles.list, stacked && legendStyles.listStacked]}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[legendStyles.metric, stacked && legendStyles.metricStacked]}>
+                <Skeleton width={46} height={11} radius={4} />
+                <Skeleton width={65} height={17} radius={4} />
               </View>
-            )}
-            <View style={styles.dial}>
-              <Skeleton width={dialSize} height={dialSize} radius={dialSize / 2} />
-            </View>
-            {beside && metrics}
+            ))}
           </View>
-          {!beside && metrics}
         </View>
         <View style={[hero.linkRow, styles.links]}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} width={Math.min(60, innerWidth / 3)} height={14} />
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} width={Math.min(60, innerWidth / 5)} height={13} radius={4} />
           ))}
         </View>
-        {/* With the balance in the ring the card ends under its links; otherwise this holds the place of "How it adds up",
-            so the page does not move when the figures arrive. */}
-        {stacked ? (
-          <View style={hero.breakdown}>
-            <Skeleton width={92} height={12} radius={4} />
-          </View>
-        ) : (
-          <View style={hero.noBreakdown} />
-        )}
       </View>
+      <HeroActionsSkeleton />
       <View style={hero.card}>
         <TodayRowSkeleton />
       </View>
-      <HeroActionsSkeleton />
     </>
   );
 }
@@ -119,12 +94,22 @@ export function HomeSectionSkeleton({
   );
 }
 
-export function AccountTilesSkeleton() {
-  const width = useAccountTileWidth();
+/** Two rows as Upcoming and the accounts draw them, while they load. */
+export function HomeRowsSkeleton({ rows = 2 }: { rows?: number }) {
   return (
-    <View style={styles.accountTiles}>
-      {[0, 1, 2].map((i) => (
-        <Skeleton key={i} width={width} height={TILE_HEIGHT} radius={theme.radius.xl} />
+    <View style={styles.rows}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i}>
+          {i > 0 && <View style={homeRow.divider} />}
+          <View style={homeRow.row}>
+            <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
+            <View style={[homeRow.copy, styles.lines]}>
+              <Skeleton width={130} height={13} radius={4} />
+              <Skeleton width={80} height={10} radius={4} />
+            </View>
+            <Skeleton width={64} height={13} radius={4} />
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -132,16 +117,13 @@ export function AccountTilesSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    dial: { alignSelf: 'center' },
+    dial: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
     heading: { flex: 1, minWidth: 0, gap: 1 },
     headingLine: { height: 17, justifyContent: 'center' },
     stepSlot: { width: 44, height: 44 },
     links: { minHeight: 44, alignItems: 'center' },
-    accountTiles: {
-      marginHorizontal: SCREEN.gutter,
-      flexDirection: 'row',
-      gap: TILE_GAP,
-      overflow: 'hidden',
-    },
+    figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
+    rows: { marginHorizontal: SCREEN.gutter },
+    lines: { gap: 6 },
   })
 );

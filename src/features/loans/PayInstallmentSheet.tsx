@@ -14,8 +14,8 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DateField } from '@/components/DateField';
 import { useUndoToast } from '@/components/UndoToast';
-import { modalFooterStyles as f, theme } from '@/constants/theme';
-import { DraftCard } from '@/components/DraftCard';
+import { modalFooterStyles as f } from '@/constants/theme';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -197,9 +197,7 @@ export function PayInstallmentSheet({
         </View>
       }
     >
-      <DraftCard
-        hue={lent ? theme.colors.secondary : theme.colors.idCoralDeep}
-        icon="calendar-check"
+      <DraftFigure
         title={`${lent ? 'Into' : 'From'} ${account?.name ?? '—'}`}
         kicker={`EMI #${installment.installmentNumber} · ${noBreak(`due ${weekdayDayMonthMaybeYear(installment.dueDate)}`)}`}
         figure={formatMoneyDisplay(installment.emiAmountMinor)}

@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL } from '@/constants/textStyles';
+import { FIELD_LABEL, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Savings Goals screen and its GoalTile / AddGoalModal /
@@ -10,25 +11,23 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    grid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
+    // The goals as rows, one to a line; their own rules part them.
+    list: { marginHorizontal: SCREEN.gutter },
+    listHeading: {
+      ...SECTION_TITLE,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
+      marginTop: SECTION_GAP.top,
+      marginBottom: SECTION_GAP.bottom,
     },
-    // A slim dashed row under the grid, as on Budgets, so it never grows into an empty card.
-    tabsSpace: { height: 68 },
-    tileSkeleton: {
-      flexGrow: 1,
-      flexBasis: '47%',
-      minHeight: 128,
-      justifyContent: 'space-between',
-      padding: 12,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
+    tabsSpace: { height: 60 },
+    rowSkeleton: {
+      minHeight: 68,
+      justifyContent: 'center',
+      gap: 8,
+      paddingLeft: ROW_TEXT,
+      borderBottomWidth: 2,
+      borderBottomColor: theme.colors.divider,
     },
-    tileSkeletonWide: { flexBasis: '100%' },
 
     errorText: {
       fontFamily: theme.font.body,
@@ -57,52 +56,47 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
     },
     noteInput: { minHeight: 56, textAlignVertical: 'top', paddingTop: 12 },
-    // One rounded card for the three choices, 12 below the chips above it like every gap in the sheet; the picked row's
-    // fill is clipped to its corners.
-    followGroup: {
-      marginBottom: 12,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      overflow: 'hidden',
-    },
+    // The three choices as plain rows, parted by rules; a filled dot marks the picked one.
+    followGroup: { marginBottom: 12 },
     followOpt: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: 8,
-      minHeight: theme.accessibility.minTouchTarget,
-      paddingHorizontal: 12,
-      paddingVertical: 12,
+      gap: ROW_GAP,
+      minHeight: 48,
+      paddingVertical: 10,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.divider,
     },
     followOptFirst: { borderTopWidth: 0 },
     followDot: {
-      width: 16,
-      height: 16,
-      borderRadius: 8,
+      width: ROW_ICON,
+      height: ROW_ICON,
+      borderRadius: ROW_ICON / 2,
       borderWidth: 1.5,
-      borderColor: theme.colors.borderSoft,
-      marginTop: 1,
+      borderColor: theme.colors.textSecondary,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
-    followDotOn: { borderWidth: 5, borderColor: theme.colors.action },
-    followTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    followDotOn: { borderColor: theme.colors.ink },
+    followDotFill: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.ink },
+    followTitle: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
     followSub: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-      marginTop: 2,
+      fontSize: 11,
       lineHeight: 16,
+      color: theme.colors.textSecondary,
+      marginTop: 2,
     },
     followWarn: {
       fontFamily: theme.font.body,
       fontSize: 12,
       lineHeight: 17,
-      color: theme.colors.textPrimary,
-      backgroundColor: theme.colors.idGold,
-      borderRadius: theme.radius.lg,
-      padding: 10,
+      color: theme.colors.warnInk,
       marginBottom: 8,
     },
     letterNote: {

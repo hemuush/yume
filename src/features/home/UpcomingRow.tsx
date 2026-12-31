@@ -1,19 +1,19 @@
 import { View, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { DateTile } from '@/components/DateTile';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { ScaleButton } from '@/components/ScaleButton';
 import { toLocalIsoDate } from '@/lib/date';
+import { dayMonth } from '@/lib/dateLabels';
 import { dueDateLabel } from '@/lib/dueDate';
 import { Text } from '@/components/Text';
-import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
+import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
+import { HOME_MARK, homeRow } from './homeRow';
 
 /**
- * One Upcoming row (loan EMI or recurring rule's next occurrence), the same row as Budgets and Goals: the due
- * date as a tile, the title and when, the amount on the right with a status chip when it is late or close.
- * Sits inside the one shared card.
+ * One Upcoming row (loan EMI, card bill or a recurring rule's next occurrence): its line icon, the title over when it is
+ * due, the amount at the right, and an outlined Pay or Review where there is something to do. The whole row is the button.
  */
 export function UpcomingRow({
   title,
@@ -26,34 +26,34 @@ export function UpcomingRow({
   soon,
   date,
   actionLabel,
-  highlight,
   payInline = false,
   extra,
+  icon,
 }: {
   title: string;
+  /** When it is due, in words; empty when the row above already said it, and the date alone stands. */
   subtitle: string;
   amountMinor: number;
   /** The amount's currency, when it isn't the default one. */
   currency?: string;
   sign?: '+' | '-' | '';
   onPress: () => void;
-  /** Due today or already overdue: the coral "worth a look" tone. */
+  /** Due today or already overdue: in red. */
   urgent?: boolean;
-  /** Due within the next few days but not yet today: the amber tone between neutral and urgent. */
+  /** Due within the next few days but not yet today: in amber. */
   soon?: boolean;
-  /** The due date (YYYY-MM-DD): shown as a date tile ("01 OCT"), as Plan does. */
+  /** The due date (YYYY-MM-DD), said after the words. */
   date: string;
   /** An explicit action at the end of the row. Tapping anywhere on the row opens it. */
   actionLabel?: string;
-  /** Due soon (pinned): the row sits on a pale amber panel so it stands out from the rest of the week. */
-  highlight?: boolean;
-  /** Home's list: a payable bill says its amount beside the due date, leaving Pay as the row's ending. */
+  /** Home's list: beside the action the amount carries no minus and the status is not said twice. */
   payInline?: boolean;
   /** A second line under the date: what else the same loan or rule still owes. */
   extra?: string;
+  /** What kind of payment it is; a calendar when nothing better is known. */
+  icon?: { name: string; color?: string };
 }) {
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
+  const stacked = useStacked();
   const inline = payInline && !!actionLabel;
   // The true minus sign on screen, as every other amount on Home shows it.
   const money = `${sign === '-' ? '−' : sign}${formatMoney(amountMinor, currency)}`;
@@ -64,67 +64,65 @@ export function UpcomingRow({
     : soon
       ? 'Due soon'
       : undefined;
-  const tone = urgent ? planRowText.bad : soon ? planRowText.warn : null;
-  // A bill with a Pay or Review button leads with what it costs, then when ("₹12,455 · Overdue by 400 days"), so the
-  // button is the row's only ending. The button already says it is money going out, so the amount carries no minus.
-  const when = subtitle || chip;
-  const inlineLine = (
-    <Text style={planRowText.subtitle}>
-      <Text style={[styles.inlineAmount, sign === '+' && planRowText.good]}>
-        {sign === '+' ? money : formatMoney(amountMinor, currency)}
+  const tone = urgent ? homeRow.bad : soon ? homeRow.warn : null;
+  const when = subtitle || (inline ? chip : undefined);
+  // The button already says it is money going out, so the amount beside it carries no minus.
+  const amount = (
+    <View style={[styles.figure, stacked && styles.figureStacked]}>
+      <Text
+        style={[homeRow.amount, styles.amount, stacked && styles.amountStacked, sign === '+' && homeRow.good]}
+      >
+        {inline && sign !== '+' ? formatMoney(amountMinor, currency) : money}
       </Text>
-      {when ? <Text style={tone}>{` · ${when}`}</Text> : null}
-      {extra ? `\n${extra}` : null}
-    </Text>
+      {chip && !inline ? <Text style={[homeRow.sub, tone]}>{chip}</Text> : null}
+    </View>
   );
   return (
-    <PlanMoneyRow
-      icon={<DateTile iso={date} background={theme.colors.home.control} urgent={urgent} soon={soon} />}
-      title={title}
-      subtitle={
-        inline ? (
-          inlineLine
-        ) : subtitle || extra ? (
-          <Text style={planRowText.subtitle}>
-            {subtitle ? <Text style={tone}>{subtitle}</Text> : null}
-            {extra ? `${subtitle ? '\n' : ''}${extra}` : null}
-          </Text>
-        ) : undefined
-      }
-      value={
-        inline ? null : <Text style={[planRowText.value, sign === '+' && planRowText.good]}>{money}</Text>
-      }
-      // Beside Pay the line under the title already says how late, so the status isn't said twice.
-      note={chip && !inline ? <Text style={[planRowText.note, tone]}>{chip}</Text> : undefined}
-      trailing={
-        actionLabel ? (
-          <View style={[styles.action, { backgroundColor: ink }]}>
-            <Text style={styles.actionText}>{actionLabel}</Text>
-          </View>
-        ) : undefined
-      }
+    <ScaleButton
       onPress={onPress}
-      highlight={highlight}
+      accessibilityRole="button"
       accessibilityLabel={[title, subtitle || dueDateLabel(date), money, chip, extra, actionLabel]
         .filter(Boolean)
         .join(', ')}
-    />
+      style={homeRow.row}
+    >
+      <CategoryIcon name={icon?.name ?? 'calendar-clock'} color={icon?.color} size={20} square={HOME_MARK} />
+      <View style={homeRow.copy}>
+        <Text style={homeRow.title}>{title}</Text>
+        <Text style={homeRow.sub}>
+          {when ? <Text style={tone}>{when}</Text> : null}
+          {`${when ? ' · ' : ''}${dayMonth(date)}`}
+        </Text>
+        {extra ? <Text style={homeRow.sub}>{extra}</Text> : null}
+        {stacked && amount}
+      </View>
+      {!stacked && amount}
+      {actionLabel ? (
+        <View style={styles.action}>
+          <Text style={styles.actionText}>{actionLabel}</Text>
+        </View>
+      ) : null}
+    </ScaleButton>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // The names give way before the amount does, but never to nothing.
+    figure: { flexShrink: 0, maxWidth: '45%', alignItems: 'flex-end' },
+    figureStacked: { maxWidth: '100%', alignItems: 'flex-start' },
+    amount: { maxWidth: '100%' },
+    amountStacked: { textAlign: 'left' },
     action: {
-      minHeight: 44,
+      minWidth: 54,
+      minHeight: 36,
+      alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 16,
+      paddingHorizontal: 13,
       borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    inlineAmount: {
-      fontFamily: theme.font.bodyBold,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    actionText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
+    actionText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
   })
 );

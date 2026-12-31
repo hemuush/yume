@@ -477,6 +477,14 @@ describe('an entry that moves money into or out of an investment', () => {
     expect((await heroOf(transfer({ accountId: 'bank', toAccountId: 'fund' }))).icon).toBe('trending-up');
     expect((await heroOf(transfer({ accountId: 'fund', toAccountId: 'bank' }))).icon).toBe('trending-down');
   });
+  it('names both accounts in the direction the money went, in place of a category', async () => {
+    const invested = await heroOf(transfer({ accountId: 'bank', toAccountId: 'fund' }));
+    expect(invested.title).toBe('Bank → Nifty 50');
+    expect(invested.onPressTitle).toBeUndefined();
+    expect((await heroOf(transfer({ accountId: 'fund', toAccountId: 'bank' }))).title).toBe(
+      'Nifty 50 → Bank'
+    );
+  });
   it('stays a Transfer between ordinary accounts', async () => {
     expect(await kickerOf(transfer({ accountId: 'bank', toAccountId: 'cash' }))).toBe('Transfer');
   });

@@ -1,6 +1,9 @@
 import { View, Pressable, StyleSheet } from 'react-native';
+import { AccentRule } from '@/components/AccentRule';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { FIGURE_LABEL } from '@/constants/textStyles';
+import { withPressed } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
@@ -8,7 +11,6 @@ import { useStacked } from '@/hooks/useStacked';
 export interface LegendItem {
   key: string;
   label: string;
-  color: string;
   minor: number;
   /** "66%", "<1%": its share of what the month had to spend. */
   share?: string;
@@ -20,14 +22,20 @@ export interface LegendItem {
   selected?: boolean;
 }
 
-/** Metrics beside the dial on roomy phones, below it when space is limited. */
-export function HeroLegend({ items, beside = false }: { items: LegendItem[]; beside?: boolean }) {
+/** The month's figures as columns under the ring, fine rules between them; one under another at large text. */
+export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
   return (
-    <View style={[legendStyles.list, beside && legendStyles.sideList, stacked && legendStyles.listStacked]}>
-      {items.map((it) => {
+    <View style={[legendStyles.list, stacked && legendStyles.listStacked]}>
+      {items.map((it, i) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
+        const box = [
+          legendStyles.metric,
+          i > 0 && legendStyles.metricRule,
+          stacked && legendStyles.metricStacked,
+          stacked && i > 0 && legendStyles.metricStackedRule,
+        ];
         return (
           <Container
             key={it.key}
@@ -37,38 +45,19 @@ export function HeroLegend({ items, beside = false }: { items: LegendItem[]; bes
             accessibilityHint={it.onPress ? it.hint : undefined}
             accessible
             accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
-            style={
-              it.onPress
-                ? ({ pressed }) => [
-                    legendStyles.metric,
-                    beside && legendStyles.sideMetric,
-                    stacked && legendStyles.metricStacked,
-                    it.selected && legendStyles.selected,
-                    pressed && legendStyles.pressed,
-                  ]
-                : [
-                    legendStyles.metric,
-                    beside && legendStyles.sideMetric,
-                    stacked && legendStyles.metricStacked,
-                  ]
-            }
+            style={it.onPress ? withPressed(box) : box}
           >
-            <View style={[legendStyles.labelRow, stacked && legendStyles.labelRowStacked]}>
-              <View style={[legendStyles.dot, { backgroundColor: it.color }]} />
-              <Text style={[legendStyles.label, it.selected && legendStyles.labelSelected]}>{it.label}</Text>
-            </View>
+            <Text style={[legendStyles.label, it.selected && legendStyles.labelSelected]}>{it.label}</Text>
             <Text
-              style={[
-                legendStyles.amount,
-                stacked && legendStyles.amountStacked,
-                it.selected && legendStyles.amountOn,
-              ]}
+              style={[legendStyles.amount, stacked && legendStyles.amountStacked]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
-              minimumFontScale={0.75}
+              minimumFontScale={0.6}
             >
               {amount}
             </Text>
+            {/* Always there, so picking a figure moves nothing. */}
+            {!stacked && <AccentRule style={!it.selected && legendStyles.ruleOff} />}
           </Container>
         );
       })}
@@ -78,60 +67,45 @@ export function HeroLegend({ items, beside = false }: { items: LegendItem[]; bes
 
 export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    list: {
-      flexDirection: 'row',
-      gap: 2,
-      marginTop: 6,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.background,
-      padding: 2,
-    },
-    sideList: { flex: 1, minWidth: 0, flexDirection: 'column', marginTop: 0, gap: 2 },
-    sideMetric: {
-      flex: 0,
-      alignItems: 'flex-start',
-      minHeight: 54,
-      paddingHorizontal: 8,
-    },
-    listStacked: { flexDirection: 'column', gap: 0 },
+    list: { flexDirection: 'row', justifyContent: 'center', marginTop: 4 },
+    listStacked: { flexDirection: 'column' },
     metric: {
       flex: 1,
+      // Two figures stay as wide as three would be, side by side in the middle.
+      maxWidth: 130,
       minWidth: 0,
       minHeight: 48,
-      paddingVertical: 4,
+      paddingVertical: 2,
+      paddingHorizontal: 4,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 2,
-      paddingHorizontal: 4,
-      borderRadius: theme.radius.md,
+      gap: 3,
     },
-    selected: { backgroundColor: theme.colors.home.selected },
-    pressed: { backgroundColor: theme.colors.home.pressed },
+    metricRule: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
     metricStacked: {
-      minHeight: 44,
       flex: 0,
+      maxWidth: undefined,
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
-      alignItems: 'center',
+      columnGap: 12,
+      paddingHorizontal: 0,
+      borderLeftWidth: 0,
     },
-    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    labelRowStacked: { flexShrink: 1 },
-    dot: { width: 7, height: 7, borderRadius: 3.5 },
-    label: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.home.secondaryText,
+    metricStackedRule: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.borderSoft,
     },
+    label: { ...FIGURE_LABEL, flexShrink: 1, letterSpacing: 2 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amount: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,
+      lineHeight: 22,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
     amountStacked: { flexShrink: 1, textAlign: 'right' },
-    amountOn: { fontFamily: theme.font.bodyBold },
+    ruleOff: { opacity: 0 },
   })
 );

@@ -128,12 +128,38 @@ describe('ActivityCalendar', () => {
   });
 });
 
+describe('what a day wears', () => {
+  const rules = (r: ReactTestRenderer) =>
+    r.root
+      .findAll((n) => typeof n.type === 'string')
+      .map((n) => StyleSheet.flatten(n.props.style) ?? {})
+      .filter((f) => f.position === 'absolute' && f.height === 2 && f.bottom === 2)
+      .map((f) => f.width as number);
+
+  it('draws a longer rule under a day that cost more, and none under a day that cost nothing', () => {
+    const r = render();
+    const [quiet, busiest] = rules(r);
+    expect(rules(r)).toHaveLength(2);
+    expect(busiest).toBe(18);
+    expect(quiet).toBeLessThan(busiest);
+    act(() => r.unmount());
+  });
+
+  it('gives every past day the same rule while amounts are hidden', () => {
+    const r = render({ hideAmounts: true });
+    // The 1st to the 13th; today (the 14th) wears the accent rule.
+    expect(rules(r)).toHaveLength(13);
+    expect(new Set(rules(r)).size).toBe(1);
+    act(() => r.unmount());
+  });
+});
+
 describe('round days on Android', () => {
   // A rounded view that only gets its first background after it was drawn shows square on Android, so every day's
-  // circle owns a background from its first render (a day to come has a barely-there tint, not none).
+  // circle owns a background from its first render (a plain day has a barely-there tint, not none).
   const circles = (r: ReactTestRenderer) =>
     r.root.findAll(
-      (n) => typeof n.type === 'string' && n.props.style && StyleSheet.flatten(n.props.style)?.minWidth === 28
+      (n) => typeof n.type === 'string' && n.props.style && StyleSheet.flatten(n.props.style)?.minWidth === 34
     );
 
   it('gives every day circle a background, days to come included', () => {

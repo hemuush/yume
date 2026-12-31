@@ -8,7 +8,7 @@ import { createBudget, updateBudget, BudgetProgress } from '@/db/budgets';
 import { toMinor, formatMoney, inputMinor } from '@/lib/money';
 import { Category } from '@/types';
 import { ModalSheet } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { longMonthYear } from '@/lib/dateLabels';
 import { AmountField } from '@/components/AmountField';
@@ -21,7 +21,6 @@ import { FormError } from '@/components/FormError';
 import { topLevelOnly } from '@/lib/categoryTree';
 import { styles } from './budgets.styles';
 import { categorySentence } from '@/lib/categoryLabel';
-import { useAccent } from '@/theme/AccentContext';
 
 /**
  * The category a new budget starts on: the first top-level one without a budget yet, else any without one,
@@ -65,7 +64,6 @@ function BudgetForm({
   onSaved,
   backLabel,
 }: AddBudgetProps) {
-  const { accent } = useAccent();
   const [categoryId, setCategoryId] = useState<string | null>(
     () =>
       editing?.budget.categoryId ??
@@ -128,9 +126,7 @@ function BudgetForm({
         accessibilityElementsHidden={saving || saved}
         importantForAccessibility={saving || saved ? 'no-hide-descendants' : 'auto'}
       >
-        <DraftCard
-          hue={cat?.color ?? editing?.categoryColor ?? accent}
-          icon={cat?.icon ?? editing?.categoryIcon ?? 'wallet-outline'}
+        <DraftFigure
           kicker={rollover ? 'Monthly · rolls over' : 'Monthly'}
           figure={inputMinor(limit) > 0 ? formatMoney(inputMinor(limit)) : undefined}
           per="a month"

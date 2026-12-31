@@ -18,8 +18,8 @@ jest.mock('@/components/ModalSheet', () => ({
   ),
 }));
 const mockDrawn = { card: 0, rows: 0 };
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (props: any) => {
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (props: any) => {
     mockDrawn.card++;
     return require('react').createElement(require('react-native').View, props);
   },

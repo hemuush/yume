@@ -10,7 +10,8 @@ import { haptics } from '@/lib/haptics';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { withPressed, withPressedTint } from '@/lib/pressed';
-import { softTint } from '@/components/softTint';
+import { AccentRule } from '@/components/AccentRule';
+import { SoftLight } from '@/components/SoftLight';
 import { MIN_TREND_POINTS } from './TrendChart';
 import { cashFlowReadLine, displayedKept, keptSummary } from './reportsInsights';
 import { styles } from './reports.styles';
@@ -41,8 +42,7 @@ function FlowBar({
     <Animated.View
       style={[
         styles.flowBar,
-        styles.flowBarEdge,
-        narrow && { width: 5 },
+        narrow && { width: 2 },
         { backgroundColor: color, height: BAR_MAX, transformOrigin: 'bottom' },
         animatedStyle,
         live && styles.flowBarLive,
@@ -91,6 +91,8 @@ export function CashFlowCard({
   const divided = stacked ? styles.stripCellStacked : styles.stripCellDivided;
   const link = monthLink ? monthLink(selI, points.length) : null;
   const height = (v: number) => (v > 0 ? Math.max(3, (v / max) * BAR_MAX) : 0);
+  const selKept = displayedKept(points[selI]);
+  const selLive = points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI;
   const pick = (i: number) => {
     if (i === selI) return;
     haptics.tap();
@@ -99,21 +101,28 @@ export function CashFlowCard({
 
   return (
     <View style={styles.trendBlock}>
+      <View style={styles.trendReadTray}>
+        <SoftLight />
+        <Text style={styles.trendLabel}>
+          {selKept < 0 ? 'Shortfall' : 'Kept'} · {points[selI].label}
+          {selLive ? ' so far' : ''}
+        </Text>
+        <Text
+          style={[
+            styles.trendFigure,
+            { color: selKept < 0 ? theme.colors.expenseText : theme.colors.incomeText },
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {formatMoneyDisplay(roundedMinor(Math.abs(selKept)))}
+        </Text>
+      </View>
       <View style={styles.trendCard}>
-        <View style={styles.trendHead}>
+        <View>
           <Text style={styles.trendTitle} accessibilityRole="header">
             Money in and out
           </Text>
-          <View style={styles.flowLegend}>
-            <View style={styles.flowLegendItem}>
-              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.incomeText }]} />
-              <Text style={styles.flowLegendText}>In</Text>
-            </View>
-            <View style={styles.flowLegendItem}>
-              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.expenseText }]} />
-              <Text style={styles.flowLegendText}>Out</Text>
-            </View>
-          </View>
         </View>
         <ScrollView
           ref={chartScroll}
@@ -140,7 +149,6 @@ export function CashFlowCard({
                     minWidth: Math.max(44, Math.ceil(26 * fontScale)),
                     opacity: p.recorded === false ? 0.35 : 1,
                   },
-                  on && { backgroundColor: softTint(accent, 0.16) },
                 ])}
                 accessibilityRole="button"
                 accessibilityLabel={
@@ -161,7 +169,7 @@ export function CashFlowCard({
                   <FlowBar
                     animKey={`flow:${p.month ?? p.label}:${i}:out`}
                     heightPx={p.recorded === false ? 0 : height(p.expenseMinor)}
-                    color={theme.colors.expenseText}
+                    color={theme.colors.ink}
                     narrow={narrow}
                     live={live}
                   />
@@ -169,10 +177,21 @@ export function CashFlowCard({
                 <Text style={[styles.flowLabel, on && styles.flowLabelOn]} numberOfLines={1}>
                   {on || (lastI - i) % labelEvery === 0 ? p.label : ''}
                 </Text>
+                <AccentRule style={!on && { opacity: 0 }} />
               </Pressable>
             );
           })}
         </ScrollView>
+        <View style={styles.flowLegend}>
+          <View style={styles.flowLegendItem}>
+            <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.incomeText }]} />
+            <Text style={styles.flowLegendText}>In</Text>
+          </View>
+          <View style={styles.flowLegendItem}>
+            <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.ink }]} />
+            <Text style={styles.flowLegendText}>Out</Text>
+          </View>
+        </View>
         <View style={[styles.stripInCard, stacked && styles.stripCardStack]}>
           {[
             { label: 'Income', value: points[selI].incomeMinor },
@@ -180,11 +199,12 @@ export function CashFlowCard({
             // "Kept", as on Overview: one word, so the three figures share a baseline instead of the third dropping under a two-line label.
             { label: 'Kept', value: displayedKept(points[selI]) },
           ].map((item) => (
-            <View key={item.label} style={cell}>
+            <View key={item.label} style={[cell, item.label !== 'Income' && divided]}>
               <Text style={styles.stripLabel}>{item.label}</Text>
               <Text
                 style={[
                   styles.stripValue,
+                  item.label === 'Income' && { color: theme.colors.incomeText },
                   item.label === 'Kept' && {
                     color: item.value < 0 ? theme.colors.expenseText : theme.colors.incomeText,
                   },
@@ -198,12 +218,7 @@ export function CashFlowCard({
             </View>
           ))}
         </View>
-        <Text style={styles.trendRead}>
-          {cashFlowReadLine(
-            points[selI],
-            points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI
-          )}
-        </Text>
+        <Text style={styles.trendRead}>{cashFlowReadLine(points[selI], selLive)}</Text>
         {link && (
           <Pressable
             onPress={link.open}

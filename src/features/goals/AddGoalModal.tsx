@@ -10,8 +10,8 @@ import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
 import { Account } from '@/types';
 import { ModalSheet } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
-import { modalFooterStyles as f, theme } from '@/constants/theme';
+import { DraftFigure } from '@/features/shared/DraftFigure';
+import { modalFooterStyles as f } from '@/constants/theme';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { AmountField } from '@/components/AmountField';
@@ -131,9 +131,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         accessibilityElementsHidden={saving || saved}
         importantForAccessibility={saving || saved ? 'no-hide-descendants' : 'auto'}
       >
-        <DraftCard
-          hue={theme.colors.secondary}
-          icon="piggy-bank-outline"
+        <DraftFigure
           title={name.trim() || 'New goal'}
           kicker={
             hasTargetDate

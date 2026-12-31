@@ -9,12 +9,10 @@ import { useLoansSheets, type LoansSheets as LoansSheetsStore } from './loansShe
  */
 export const LoansSheets = memo(function LoansSheets({
   sheets,
-  hues,
   reload,
 }: {
   sheets: LoansSheetsStore;
   /** Each loan's identity colour. */
-  hues: Record<string, string>;
   /** Reloads the page in place after something was saved. */
   reload: () => Promise<void>;
 }) {
@@ -30,13 +28,7 @@ export const LoansSheets = memo(function LoansSheets({
         }}
       />
       {loan && (
-        <LoanDetailModal
-          loan={loan}
-          hue={hues[loan.id]}
-          startWithPay={payOnOpen}
-          onClose={sheets.closeLoan}
-          onChanged={reload}
-        />
+        <LoanDetailModal loan={loan} startWithPay={payOnOpen} onClose={sheets.closeLoan} onChanged={reload} />
       )}
     </>
   );

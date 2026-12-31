@@ -35,6 +35,7 @@ import { ActivityListEnd } from './ActivityListEnd';
 import { ActivitySplit } from './ActivitySplit';
 import { spendSplit } from './spendSplit';
 import { ActivityPeriodBar } from './ActivityPeriodBar';
+import { stripDaysOf, weekAverageMinor } from './ActivityWeekStrip';
 import { ActivityPicture } from './ActivityPicture';
 import { ActivitySearchBar } from './ActivitySearchBar';
 import { FilterModal } from './FilterModal';
@@ -398,6 +399,9 @@ export default function TransactionsScreen() {
           calendarOpen={calendarOpen}
           selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
           onToggleCalendar={() => setCalendarOpen((open) => !open)}
+          averageMinor={
+            loadedPeriod.scope === 'week' ? weekAverageMinor(stripDaysOf(bars, dailyTotals), hideAmounts) : 0
+          }
           onInsights={() => {
             haptics.tap();
             setInsightsVisible(true);
@@ -529,14 +533,12 @@ export default function TransactionsScreen() {
             {(selection.on || displayedGroups.some((group) => group.items.length > 0)) && (
               <HeaderIconButton
                 icon={selection.on ? 'check' : 'check-square'}
-                glass
                 onPress={selection.on ? selection.stop : selection.start}
                 label={selection.on ? 'Done selecting' : 'Select entries'}
               />
             )}
             <HeaderIconButton
               icon={searching ? 'x' : 'search'}
-              glass
               onPress={searching ? closeSearch : search.open}
               label={searching ? 'Close search' : 'Search entries'}
             />

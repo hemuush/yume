@@ -11,7 +11,6 @@ export const styles = themedStyles(() =>
       alignItems: 'flex-end',
       justifyContent: 'space-between',
       padding: 16,
-      backgroundColor: theme.colors.surface,
     },
     skeletonPot: { flex: 1, alignItems: 'center', gap: 6 },
     todayRow: {
@@ -24,7 +23,7 @@ export const styles = themedStyles(() =>
     },
     todayText: { flex: 1, minWidth: 0 },
     todayFigure: {
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.body,
       fontSize: 22,
       letterSpacing: -0.3,
       color: theme.colors.textPrimary,

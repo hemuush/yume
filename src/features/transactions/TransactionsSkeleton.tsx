@@ -8,13 +8,14 @@ import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
 import { styles as activity } from './transactions.styles';
 import { useStacked } from '@/hooks/useStacked';
 
-const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
+/** The placeholder week's columns: any seven uneven heights. */
+const WEEK_HEIGHTS = [24, 46, 70, 20, 60, 14, 82];
 /** How many entries each placeholder day holds. */
 const DAYS = [3, 2];
 
 /**
  * Stands in for the page while the first `listTransactions` batch is loading. It is drawn from the same
- * measures as the real page (the Spent card, the filter row, then each day as Home's list card with its heading inside), so
+ * measures as the real page (the figure, the picture under it, the filter row, then each day's heading and rows), so
  * when the data lands the page fills in rather than reflowing.
  */
 export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'month' }) {
@@ -23,27 +24,19 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
   return (
     <View>
       <View style={styles.strip}>
-        <View style={[styles.stripRow, stacked && styles.stacked]}>
-          <View style={styles.lead}>
-            <Skeleton width={96} height={12} radius={4} />
-            <Skeleton width={112} height={25} radius={6} />
-          </View>
-          <View style={styles.insights}>
-            <Skeleton width={84} height={30} radius={15} />
-          </View>
-        </View>
-        <View style={styles.comparison}>
-          <Skeleton width={154} height={12} radius={4} />
+        <View style={styles.lead}>
+          <Skeleton width={120} height={10} radius={5} />
+          <Skeleton width={190} height={38} radius={10} />
+          <Skeleton width={150} height={10} radius={5} />
         </View>
         {week ? (
           <View style={styles.week}>
-            {WEEK_DAYS.map((day) => (
+            {WEEK_HEIGHTS.map((height, day) => (
               <View key={day} style={styles.date}>
                 <View style={styles.column}>
-                  <Skeleton width={28} height={56} radius={14} />
+                  <Skeleton width={3} height={height} radius={1.5} />
                 </View>
-                <Skeleton width={18} height={10} radius={4} style={styles.weekday} />
-                <Skeleton width={24} height={24} radius={12} />
+                <Skeleton width={22} height={9} radius={4} style={styles.weekday} />
               </View>
             ))}
           </View>
@@ -52,13 +45,26 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
             <Skeleton width={112} height={14} radius={5} />
           </View>
         )}
-        {week && <Skeleton width={104} height={9} radius={4} style={styles.average} />}
+        <View style={styles.split}>
+          <View style={styles.splitBar} />
+          <View style={[styles.keys, stacked && styles.stacked]}>
+            {[0, 1, 2].map((key) => (
+              <View key={key} style={styles.key} />
+            ))}
+          </View>
+        </View>
+        <View style={styles.foot}>
+          <Skeleton width={128} height={9} radius={4} />
+          <Skeleton width={48} height={11} radius={4} />
+        </View>
       </View>
 
       <View style={styles.filters}>
-        <Skeleton width={50} height={50} radius={25} />
-        {[44, 62, 64, 84].map((w) => (
-          <Skeleton key={w} width={w} height={40} radius={20} />
+        <View style={styles.filterIcon}>
+          <Skeleton width={20} height={20} radius={6} />
+        </View>
+        {[22, 38, 46, 58].map((w) => (
+          <Skeleton key={w} width={w} height={12} radius={4} />
         ))}
       </View>
       <View style={activity.filterGap} />
@@ -68,7 +74,7 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
           <View style={timeline.lane}>
             <View style={styles.head}>
               <Skeleton width={56} height={11} radius={4} />
-              <Skeleton width={52} height={11} radius={4} />
+              <Skeleton width={64} height={9} radius={4} />
             </View>
             {Array.from({ length: rows }, (_, i) => (
               <View key={i}>
@@ -94,56 +100,47 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    strip: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      paddingHorizontal: 12,
+    strip: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
+    // The label's 16, the figure's 56 and the line's 19, with the real block's own padding around them.
+    lead: {
+      height: 111,
       paddingTop: 12,
-      paddingBottom: 4,
+      paddingBottom: 8,
+      alignItems: 'center',
+      justifyContent: 'space-between',
     },
-    stripRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-    stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
-    insights: { minHeight: 44, justifyContent: 'center' },
-    lead: { minHeight: 52, justifyContent: 'center', gap: 7 },
-    comparison: { minHeight: 18, justifyContent: 'center' },
-    week: {
-      flexDirection: 'row',
-      gap: 2,
-      marginTop: 6,
-      paddingTop: 8,
-    },
-    date: { flex: 1, alignItems: 'center', paddingBottom: 4 },
-    // The weekday's 14 dp line and the 6 dp above it.
-    weekday: { marginTop: 8, marginBottom: 2 },
-    // The daily average's line under the columns.
-    average: { alignSelf: 'center', marginTop: 4, marginBottom: 2 },
+    week: { flexDirection: 'row', marginTop: 8 },
+    date: { flex: 1, alignItems: 'center' },
+    // The weekday's 14 dp line under its 8 dp gap, then the 8 dp held for the picked day's rule.
+    weekday: { marginTop: 11, marginBottom: 10 },
     column: { height: WEEK_AREA, justifyContent: 'flex-end' },
-    month: { marginTop: 4, minHeight: 44, justifyContent: 'center' },
+    month: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    split: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
+    stacked: { flexDirection: 'column' },
+    splitBar: { height: 4, borderRadius: 2, backgroundColor: theme.colors.surfaceAlt },
+    key: { flexGrow: 1, minHeight: 40, borderRadius: 20, backgroundColor: theme.colors.surfaceAlt },
+    foot: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     // The filter row: the Filters button, then the type choices, in the real row's 50 dp.
     filters: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      marginTop: 6,
+      justifyContent: 'space-between',
+      marginTop: 4,
       height: 50,
-      paddingHorizontal: 16,
+      paddingHorizontal: SCREEN.gutter,
     },
-    // Home's day heading: 10 dp above and 2 below a line of small capitals.
+    filterIcon: { width: 44, height: 44, marginLeft: -12, alignItems: 'center', justifyContent: 'center' },
+    // The real heading: 12 dp above and 4 below a line of small capitals.
     head: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 28,
-      paddingHorizontal: 12,
-      paddingTop: 10,
-      paddingBottom: 2,
+      gap: 10,
+      minHeight: 32,
+      paddingTop: 12,
+      paddingBottom: 4,
     },
-    // The real row: Home’s compact one, 12 dp of side padding and the 32 dp disc in its own slot.
-    row: { ...screenStyles.row, minHeight: ROW_H, paddingVertical: 6, paddingHorizontal: 12, gap: 8 },
+    row: { ...screenStyles.row, minHeight: ROW_H, paddingVertical: 9, gap: undefined, columnGap: 16 },
     slot: { width: MARK, alignItems: 'center', justifyContent: 'center' },
     rowMid: { flex: 1 },
   })

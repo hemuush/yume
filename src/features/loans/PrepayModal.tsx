@@ -13,6 +13,7 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { toLocalIsoDate } from '@/lib/date';
 import { showAlert } from '@/components/AppDialog';
+import { flatSection } from '@/components/screenStyles';
 import { styles } from './loans.styles';
 import { dayMonthYear, shortMonthYear } from '@/lib/dateLabels';
 import { DateField } from '@/components/DateField';
@@ -98,10 +99,9 @@ const previewStyles = themedStyles(() =>
     card: {
       marginTop: 8,
       marginBottom: 6,
-      padding: 12,
+      paddingVertical: 12,
       gap: 6,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.incomeTint,
+      ...flatSection(),
     },
     warning: { marginBottom: 12 },
     head: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
@@ -145,7 +145,7 @@ function PrepaymentReveal({ summary, lent }: { summary: PrepaymentSummary; lent:
 }
 const revealStyles = themedStyles(() =>
   StyleSheet.create({
-    result: { backgroundColor: theme.colors.incomeTint, borderRadius: theme.radius.lg, padding: 14, gap: 6 },
+    result: { paddingVertical: 12, gap: 6, ...flatSection() },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     value: {
       fontFamily: theme.font.bodyBold,

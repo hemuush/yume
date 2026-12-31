@@ -1,7 +1,6 @@
 import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -41,17 +40,16 @@ export const ArchivedAccounts = memo(function ArchivedAccounts({
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`Archived accounts, ${accounts.length}. ${open ? 'Hide' : 'Show'}`}
       >
-        <MaterialCommunityIcons name="archive-outline" size={15} color={theme.colors.textMuted} />
         <Text style={styles.archivedLabel}>Archived accounts</Text>
         <Text style={styles.archivedSub}>
           {accounts.length} account{accounts.length === 1 ? '' : 's'}
         </Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={accounts.length * 70}>
         {() => (
           <View>
-            <AccountTiles accounts={accounts} archived onPress={onOpen} />
+            <AccountTiles compact accounts={accounts} archived onPress={onOpen} />
           </View>
         )}
       </Collapsible>

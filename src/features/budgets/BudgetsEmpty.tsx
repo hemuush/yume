@@ -4,12 +4,15 @@ import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SCREEN } from '@/components/screenStyles';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { listBudgetSuggestions, type BudgetSuggestion } from '@/db/budgetSuggestions';
 import type { LapsedBudget } from '@/db/budgets';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
+import { ProgressRule } from '@/features/shared/ProgressRule';
+import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
+import { SoftLight } from '@/components/SoftLight';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** How full the two example rows are drawn, and where their line for today sits. */
@@ -51,15 +54,19 @@ export function BudgetsEmpty({
   return (
     <View>
       <View style={[styles.card, styles.intro]}>
+        <SoftLight />
         <Text accessibilityRole="header" style={styles.title}>
           No budgets yet
         </Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {EXAMPLES.map((pct) => (
-            <View key={pct} style={styles.example}>
-              <View style={[styles.exampleFill, { width: `${pct}%` }]} />
-              <View style={[styles.exampleToday, { left: `${EXAMPLE_TODAY}%` }]} />
-            </View>
+            <ProgressRule
+              key={pct}
+              animKey={`budget-example:${pct}`}
+              pct={pct}
+              today={EXAMPLE_TODAY}
+              style={styles.example}
+            />
           ))}
         </View>
         <Text style={styles.hint}>Set a limit and its row fills as you spend.</Text>
@@ -72,7 +79,12 @@ export function BudgetsEmpty({
           <View style={styles.card}>
             {suggestions.map((item, index) => (
               <View key={item.categoryId} style={[styles.row, index > 0 && styles.divider]}>
-                <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={32} size={17} />
+                <CategoryIcon
+                  name={item.categoryIcon}
+                  color={item.categoryColor}
+                  square={ROW_ICON}
+                  size={18}
+                />
                 <View style={styles.names}>
                   <Text style={styles.name}>{item.categoryName}</Text>
                   <Text style={styles.spent}>{`${formatMoneyExact(item.spentMinor)} last month`}</Text>
@@ -105,49 +117,48 @@ export function BudgetsEmpty({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
+    card: { marginHorizontal: SCREEN.gutter },
+    intro: { marginTop: theme.layout.screenTopGap, paddingVertical: 28, paddingHorizontal: 24, gap: 8 },
+    title: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 17,
+      lineHeight: 24,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
+    },
+    example: { marginVertical: 12 },
+    hint: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 19,
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+    },
+    heading: {
+      ...SECTION_TITLE,
       marginHorizontal: SCREEN.gutter,
-      borderRadius: theme.radius.xl,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth * 2,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
+      marginTop: SECTION_GAP.top,
+      marginBottom: SECTION_GAP.bottom,
     },
-    intro: { marginTop: theme.layout.screenTopGap, padding: 14, gap: 8 },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
-    example: {
-      height: 22,
-      marginTop: 6,
-      borderRadius: 8,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.home.edge,
-    },
-    exampleFill: { height: '100%', backgroundColor: theme.colors.incomeTint },
-    exampleToday: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      width: 1,
-      backgroundColor: theme.colors.textPrimary,
-      opacity: 0.3,
-    },
-    hint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    heading: { ...SECTION_TITLE, marginHorizontal: SCREEN.gutter, marginTop: 16, marginBottom: 8 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 12 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: 54 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     names: { flex: 1, minWidth: 0, paddingVertical: 8 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    spent: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    set: {
-      minHeight: 32,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
     },
-    setText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
-    add: { marginHorizontal: SCREEN.gutter, marginTop: 14 },
+    spent: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    set: {
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    setText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    add: { marginHorizontal: SCREEN.gutter, marginTop: 20 },
   })
 );

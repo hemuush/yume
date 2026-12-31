@@ -39,9 +39,9 @@ export function ActivityListEnd({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    end: { alignItems: 'center', paddingTop: 16, paddingHorizontal: 16 },
-    count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
+    end: { alignItems: 'center', paddingTop: 24, paddingHorizontal: 16 },
+    count: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     before: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
-    beforeText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    beforeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

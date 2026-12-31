@@ -19,7 +19,7 @@ import { theme } from '@/constants/theme';
 import { buildDayLane, LaneLine, laneKey, unstacked, type ValueNote } from './transactions.helpers';
 import { sameElements } from '@/lib/stableData';
 import { useDayReorder } from './useDayReorder';
-import { MARK, styles } from './TimelineDay.styles';
+import { GLYPH, MARK, styles } from './TimelineDay.styles';
 import { investRole } from '@/lib/investment';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { DraggableLine } from './DraggableLine';
@@ -70,9 +70,9 @@ function Amount({
 }
 
 /**
- * One Activity day, drawn like Home's Recent activity: one card with the day named inside it ("TODAY", and what it
- * spent at the right, left out for one line) above its entries, transfers and value updates after them. 2+
- * same-category entries stack into an openable line; the screen holds open stacks (rows unmount).
+ * One Activity day: its name in spaced capitals with what it spent beside it (left out for one line), then its entries,
+ * transfers and value updates after them, ruled apart on the bare page. 2+ same-category entries stack into an openable
+ * line; the screen holds open stacks (rows unmount).
  */
 function TimelineDayView({
   date,
@@ -218,8 +218,7 @@ function TimelineDayView({
                   name={cat?.icon ?? 'tag'}
                   color={cat?.color ?? theme.colors.textMuted}
                   square={MARK}
-                  size={14}
-                  round
+                  size={GLYPH}
                 />
               )}
             </View>
@@ -279,8 +278,7 @@ function TimelineDayView({
                     name={cat?.icon ?? 'tag'}
                     color={cat?.color ?? theme.colors.textMuted}
                     square={MARK}
-                    size={14}
-                    round
+                    size={GLYPH}
                   />
                 </View>
                 <View style={[styles.mid, stacked && styles.wideMid]}>

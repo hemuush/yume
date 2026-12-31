@@ -6,6 +6,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
+import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { SCREEN } from '@/components/screenStyles';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -112,7 +113,7 @@ export default function RecurringScreen() {
             <HeaderSummary
               figure={formatMoney(dueMinor, scoped?.currency)}
               rest={`due in ${PLAN_DAYS} days`}
-              dot={theme.colors.slice.spent}
+              dot={theme.colors.ink}
             />
           ) : undefined
         }
@@ -153,6 +154,7 @@ export default function RecurringScreen() {
         {!scoped ? (
           loadError ? null : (
             <View style={styles.skeletons}>
+              <FigureSkeleton />
               <CardRowsSkeleton rows={3} meter />
               <CardRowsSkeleton rows={2} subtitle />
             </View>

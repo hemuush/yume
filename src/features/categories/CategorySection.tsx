@@ -14,7 +14,6 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
-import { useStacked } from '@/hooks/useStacked';
 import { styles } from './categories.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -66,7 +65,7 @@ export function CategoryTile({
   if (grid) {
     const line = usage && count ? `${usage} · ${count} inside` : (usage ?? countLabel);
     return (
-      <View style={[styles.gridCard, selected && styles.selectedRow]}>
+      <View style={styles.gridCard}>
         <AnimatedPressable
           style={[styles.gridBody, animatedStyle]}
           onPressIn={() => {
@@ -86,18 +85,18 @@ export function CategoryTile({
             count ? (selected ? 'Hide subcategories.' : 'Show subcategories.') : 'Edit category.'
           }
         >
-          <CategoryIcon name={category.icon} color={category.color} square={36} size={17} />
-          <Text style={[styles.tileName, styles.gridName]}>{category.name}</Text>
-          <View style={styles.gridLine}>
-            {line && <Text style={[styles.tileCount, styles.gridCount]}>{line}</Text>}
-            {!!count && (
-              <Feather
-                name={selected ? 'chevron-up' : 'chevron-down'}
-                size={14}
-                color={theme.colors.textSecondary}
-              />
-            )}
+          <CategoryIcon name={category.icon} color={category.color} square={30} size={19} />
+          <View style={styles.tileText}>
+            <Text style={styles.tileName}>{category.name}</Text>
+            {line && <Text style={styles.tileCount}>{line}</Text>}
           </View>
+          {!!count && (
+            <Feather
+              name={selected ? 'chevron-up' : 'chevron-down'}
+              size={16}
+              color={theme.colors.textSecondary}
+            />
+          )}
         </AnimatedPressable>
         <Pressable
           onPress={() => onLongPress(category)}
@@ -111,7 +110,7 @@ export function CategoryTile({
     );
   }
   return (
-    <View style={[styles.categoryRowShell, selected && styles.selectedRow]}>
+    <View style={styles.categoryRowShell}>
       <AnimatedPressable
         style={[styles.tile, nested && styles.tileNested, animatedStyle]}
         onPressIn={onPressIn}
@@ -135,7 +134,7 @@ export function CategoryTile({
         }
       >
         {/* A subcategory has no icon of its own to show here: it would only repeat its parent’s. */}
-        {!nested && <CategoryIcon name={category.icon} color={category.color} square={40} size={18} />}
+        {!nested && <CategoryIcon name={category.icon} color={category.color} square={30} size={19} />}
         <View style={styles.tileText}>
           <Text style={styles.tileName}>{category.name}</Text>
           {/* One quiet line under the name: what it holds, then how often it is used. */}
@@ -205,8 +204,8 @@ export function CategoryRows<T extends { id: string }>({
 }
 
 /**
- * The categories as cards, two across (one with large text). With use counts they run most used first, and the ones
- * never used fold into one card below. A parent opens its subcategories in a panel under its row; a childless card
+ * The categories one to a line, fine rules between. With use counts they run most used first, and the ones
+ * never used fold into one row below. A parent opens its subcategories in a panel under its row; a childless one
  * opens its editor.
  */
 export function CategorySection({
@@ -226,7 +225,6 @@ export function CategorySection({
 }) {
   const topLevel = topLevelOnly(cats);
   const groups = useMemo(() => groupChildren(cats), [cats]);
-  const across = useStacked() ? 1 : 2;
   const [openId, setOpenId] = useState<string | null>(null);
   // The card under the finger: its panel is built before the tap lands, so it glides open with it.
   const [warmId, setWarmId] = useState<string | null>(null);
@@ -294,30 +292,21 @@ export function CategorySection({
   };
 
   const grid = (list: Category[]) => {
-    const rows: Category[][] = [];
-    for (let i = 0; i < list.length; i += across) rows.push(list.slice(i, i + across));
     return (
       <View style={styles.grid}>
-        {rows.map((row) => (
-          <MovingRow key={row[0].id} moving={!gliding}>
-            <View style={styles.gridRow}>
-              {row.map((cat) => (
-                <View key={cat.id} style={styles.gridCell}>
-                  <MemoCategoryTile
-                    grid
-                    category={cat}
-                    count={groups.get(cat.id)?.length || undefined}
-                    uses={uses(cat)}
-                    selected={openId === cat.id}
-                    onPress={onTile}
-                    onWarm={onTileDown}
-                    onLongPress={onManage}
-                  />
-                </View>
-              ))}
-              {row.length < across && <View style={styles.gridCell} />}
-            </View>
-            {row.map(panel)}
+        {list.map((cat, i) => (
+          <MovingRow key={cat.id} moving={!gliding} style={i > 0 ? styles.categoryDivider : undefined}>
+            <MemoCategoryTile
+              grid
+              category={cat}
+              count={groups.get(cat.id)?.length || undefined}
+              uses={uses(cat)}
+              selected={openId === cat.id}
+              onPress={onTile}
+              onWarm={onTileDown}
+              onLongPress={onManage}
+            />
+            {panel(cat)}
           </MovingRow>
         ))}
       </View>
@@ -346,7 +335,7 @@ export function CategorySection({
               color={theme.colors.textSecondary}
             />
           </Pressable>
-          <Collapsible open={showUnused} warm={warmUnused} estimate={Math.ceil(unused.length / across) * 100}>
+          <Collapsible open={showUnused} warm={warmUnused} estimate={unused.length * 56}>
             {() => grid(unused)}
           </Collapsible>
         </>

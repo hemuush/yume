@@ -8,7 +8,6 @@ import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CalendarSheet } from '@/components/CalendarSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SuuIllustration } from '@/components/SuuIllustration';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useDiscardGuard } from '@/features/add/useDiscardGuard';
@@ -117,7 +116,6 @@ export function AddChatScreen() {
             onPress={switchToForm}
             style={withPressed([s.formLink, (busy || typing) && s.sendOff])}
           >
-            <Feather name="edit-3" size={15} color={theme.colors.textPrimary} />
             <Text style={s.formLinkText}>Form</Text>
           </Pressable>
         }
@@ -153,25 +151,25 @@ export function AddChatScreen() {
               key={m.id}
               onLayout={latest ? (event) => followConversation(event.nativeEvent.layout.y) : undefined}
               entering={reduceMotion || m.id === 0 ? undefined : CONTENT_ENTER}
-              style={[s.bubbleRow, own && s.bubbleRowYou]}
             >
-              {index === 0 && <SuuIllustration size={32} />}
-              {field && entry ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={'Change ' + fieldLabel(entry.type, field, entry.refund) + ': ' + m.text}
-                  style={withPressed([s.bubble, s.bubbleYou, s.editReply])}
-                  onPress={() => chat.goTo(field)}
-                >
-                  {content}
-                  <Feather name="edit-2" size={13} color={theme.colors.onInk} />
-                </Pressable>
-              ) : (
-                <View style={[s.bubble, own ? s.bubbleYou : s.bubbleSuu]}>
-                  {index === 0 && <Text style={s.suuName}>Suu</Text>}
-                  {content}
-                </View>
-              )}
+              {index === 0 && <Text style={s.suuName}>Suu</Text>}
+              <View style={[s.bubbleRow, own && s.bubbleRowYou]}>
+                {field && entry ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      'Change ' + fieldLabel(entry.type, field, entry.refund) + ': ' + m.text
+                    }
+                    style={withPressed([s.bubble, s.bubbleYou, s.editReply])}
+                    onPress={() => chat.goTo(field)}
+                  >
+                    {content}
+                    <Feather name="edit-2" size={13} color={theme.colors.background} />
+                  </Pressable>
+                ) : (
+                  <View style={[s.bubble, own ? s.bubbleYou : s.bubbleSuu]}>{content}</View>
+                )}
+              </View>
             </Animated.View>
           );
         })}
@@ -214,7 +212,7 @@ export function AddChatScreen() {
               accessibilityLabel="Edit in form"
               onPress={switchToForm}
               hitSlop={8}
-              style={withPressed(s.footBtn)}
+              style={withPressed(s.footPill)}
             >
               <Text style={s.footText}>Edit in form</Text>
             </Pressable>
@@ -223,7 +221,7 @@ export function AddChatScreen() {
               accessibilityLabel="Start over"
               onPress={() => chat.reset()}
               hitSlop={8}
-              style={withPressed(s.footBtn)}
+              style={withPressed(s.footPill)}
             >
               <Text style={s.footText}>Start over</Text>
             </Pressable>
@@ -260,7 +258,7 @@ export function AddChatScreen() {
               onPress={submit}
               style={withPressed([s.send, !text.trim() && s.sendOff])}
             >
-              <Feather name="arrow-up" size={20} color={theme.colors.onInk} />
+              <Feather name="arrow-up" size={20} color={theme.colors.background} />
             </Pressable>
           </View>
         </KeyboardStickyView>

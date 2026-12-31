@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
@@ -11,7 +10,6 @@ import { ageLabel, estimatedValue, INVESTMENT_KIND_LABEL } from '@/lib/investmen
 import type { Holding } from '@/lib/portfolio';
 import type { Account } from '@/types';
 import { GainBadge } from './GainPill';
-import { themedStyles } from '@/theme/themedStyles';
 
 const KIND_ICON: Record<
   NonNullable<Holding['kind']>,
@@ -66,11 +64,7 @@ export const HoldingRow = memo(function HoldingRow({
     .join(' · ');
   return (
     <PlanMoneyRow
-      icon={
-        <View style={styles.disc}>
-          <Feather name={KIND_ICON[holding.kind ?? 'other']} size={17} color={theme.colors.link} />
-        </View>
-      }
+      icon={<Feather name={KIND_ICON[holding.kind ?? 'other']} size={18} color={theme.colors.income} />}
       title={holding.name}
       subtitle={<Text style={[planRowText.subtitle, holding.stale && planRowText.warn]}>{sub}</Text>}
       value={
@@ -98,16 +92,3 @@ export const HoldingRow = memo(function HoldingRow({
     />
   );
 });
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    disc: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.radius.lg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.home.selected,
-    },
-  })
-);

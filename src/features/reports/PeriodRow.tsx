@@ -72,7 +72,7 @@ export function PeriodRow({
           accessibilityRole="button"
           accessibilityLabel="Previous period"
         >
-          <Feather name="chevron-left" size={18} color={theme.colors.ink} />
+          <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
         </Pressable>
         <Text numberOfLines={stacked ? undefined : 2} style={styles.periodLabel}>
           {windowLabel(cursor)}
@@ -86,7 +86,7 @@ export function PeriodRow({
           accessibilityLabel="Next period"
           accessibilityState={{ disabled: !fwd }}
         >
-          <Feather name="chevron-right" size={18} color={theme.colors.ink} />
+          <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
       {/* Month / Year / Custom, folded into one button: the choice is made rarely, the period stepped often. */}
@@ -199,7 +199,7 @@ export function PeriodStepper({
         accessibilityRole="button"
         accessibilityLabel="Previous period"
       >
-        <Feather name="chevron-left" size={18} color={theme.colors.ink} />
+        <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -219,7 +219,11 @@ export function PeriodStepper({
         >
           {cursor.granularity === 'custom' ? windowLabel(cursor) : periodShortLabel(cursor)}
         </Text>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} color={theme.colors.link} size={14} />
+        <Feather
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          color={theme.colors.textSecondary}
+          size={14}
+        />
       </Pressable>
       <Pressable
         onPress={() => change(stepWindow(cursor, 1))}
@@ -230,7 +234,7 @@ export function PeriodStepper({
         accessibilityLabel="Next period"
         accessibilityState={{ disabled: !fwd }}
       >
-        <Feather name="chevron-right" size={18} color={theme.colors.ink} />
+        <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
       </Pressable>
     </View>
   );

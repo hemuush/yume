@@ -1,18 +1,18 @@
 import { StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Feather from '@expo/vector-icons/Feather';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { SoftLight } from '@/components/SoftLight';
 import { LimitMeter } from '@/components/LimitMeter';
 import { ScaleButton } from '@/components/ScaleButton';
-import { SummaryFacts } from '@/components/SummaryCard';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
+import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import type { BudgetProgress } from '@/db/budgets';
 import type { CategoryOverview } from '@/db/reports';
 import { inParent } from '@/lib/categoryLabel';
 import { formatMoneyDisplay } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
+import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 
@@ -51,20 +51,17 @@ export function CategoryHero({
   onOpenParent: () => void;
   onOpenBudget: () => void;
 }) {
+  const stacked = useStacked();
   return (
     <View style={styles.card}>
-      <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.top}>
-        <View style={styles.lead}>
-          <CategoryIcon name={category.icon} color={category.color} square={48} size={22} round />
-          <View style={styles.copy}>
-            <Text style={styles.label}>
-              {`${category.kind === 'income' ? 'Received' : 'Spent'} in ${periodName}`}
-            </Text>
-            <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoneyDisplay(overview.totalMinor)}
-            </Text>
-          </View>
-        </View>
+      <View>
+        <SoftLight />
+        <Text style={styles.label}>
+          {`${category.kind === 'income' ? 'Received' : 'Spent'} in ${periodName}`}
+        </Text>
+        <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
+          {formatMoneyDisplay(overview.totalMinor)}
+        </Text>
         {parent && (
           <ScaleButton
             onPress={onOpenParent}
@@ -76,7 +73,7 @@ export function CategoryHero({
             <Text style={styles.parentPillText} numberOfLines={1}>
               {inParent(parent.name)}
             </Text>
-            <Feather name="chevron-right" size={13} color={theme.colors.textMuted} />
+            <Feather name="chevron-right" size={13} color={theme.colors.link} />
           </ScaleButton>
         )}
         {compared && (
@@ -112,17 +109,23 @@ export function CategoryHero({
             </View>
           </ScaleButton>
         )}
-      </LinearGradient>
-      <View style={styles.facts}>
-        <SummaryFacts
-          facts={[
-            { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
-            ...(overview.count > 1
-              ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
-              : []),
-            ...(perDayMinor != null ? [{ label: 'A day', value: formatMoneyDisplay(perDayMinor) }] : []),
-          ]}
-        />
+      </View>
+      <View style={[styles.facts, stacked && styles.factsStacked]}>
+        {[
+          { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
+          ...(overview.count > 1
+            ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
+            : []),
+          ...(perDayMinor != null ? [{ label: 'A day', value: formatMoneyDisplay(perDayMinor) }] : []),
+        ].map((fact, i) => (
+          <View
+            key={fact.label}
+            style={[styles.fact, stacked && styles.factStacked, i > 0 && !stacked && styles.factBeside]}
+          >
+            <Text style={styles.factLabel}>{fact.label}</Text>
+            <Text style={styles.factValue}>{fact.value}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -130,33 +133,26 @@ export function CategoryHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      overflow: 'hidden',
-      ...theme.shadow.card,
-    },
-    top: { paddingHorizontal: 14, paddingVertical: 14, gap: 6 },
-    lead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    copy: { flex: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -1,
-      color: homeInk.text,
+    card: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    label: { ...FIGURE_LABEL },
+    figure: { ...FIGURE, marginTop: 4 },
+    facts: { flexDirection: 'row', marginTop: 20 },
+    factsStacked: { flexDirection: 'column', gap: 12 },
+    fact: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
+    factStacked: { flex: 0 },
+    factBeside: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    factLabel: { ...EYEBROW, letterSpacing: 1.6, color: theme.colors.textSecondary },
+    factValue: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 17,
+      lineHeight: 24,
       fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
     },
-    facts: { paddingHorizontal: 12, paddingBottom: 8 },
-    compared: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.secondary },
+    compared: { ...FIGURE_SUB },
     comparedGood: { color: theme.colors.incomeText },
-    refund: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.incomeText },
-    budget: { minHeight: 44, justifyContent: 'center', gap: 4 },
+    refund: { ...FIGURE_SUB, color: theme.colors.incomeText },
+    budget: { minHeight: 52, justifyContent: 'center', gap: 6, marginTop: 16 },
     budgetFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
     budgetText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     budgetStrong: { fontFamily: theme.font.bodyBold, color: homeInk.text },
@@ -164,22 +160,17 @@ const styles = themedStyles(() =>
     parentPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      alignSelf: 'flex-start',
+      alignSelf: 'center',
       gap: 2,
       minHeight: 44,
-      paddingLeft: 12,
-      paddingRight: 8,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
+      paddingHorizontal: 8,
       maxWidth: '100%',
     },
     parentPillText: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
+      fontSize: 13,
+      color: theme.colors.link,
     },
   })
 );

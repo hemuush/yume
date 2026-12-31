@@ -7,12 +7,12 @@ import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { usePressScale } from '@/hooks/usePressScale';
-import { screenStyles as h, SCREEN } from '@/components/screenStyles';
+import { screenStyles as h } from '@/components/screenStyles';
+import { HOME_MARK } from './homeRow';
 import type { NeedsYouItem } from './needsYou';
 import { NEEDS_TONE } from './needsTone';
 import { useStacked } from '@/hooks/useStacked';
 import { withPressedTint } from '@/lib/pressed';
-import { softTint } from '@/components/softTint';
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -43,10 +43,10 @@ const ACTION_VERB: Record<NeedsYouItem['action'], string> = {
 };
 
 /**
- * One Needs you item on the bell's screen, in a flat card: its icon in a circle tinted by how urgent it is,
+ * One Needs you item on the bell's screen, a row on the page: its line icon coloured by how urgent it is,
  * title and line, amount, then a button saying what it does. "…" opens Later (a backup reminder) and Dismiss
  * under the row. Without `onDismiss` (an item already dismissed) the button is "Show again" instead.
- * `featured` is the most urgent item, set inside the screen's top card: a "Do first" line and a large button.
+ * `featured` is the most urgent item, under the screen's figure: a "Do first" line and the same button.
  */
 export function NeedsYouRow({
   item,
@@ -76,7 +76,7 @@ export function NeedsYouRow({
   const icon = ACTION_ICON[item.action] ?? tone.icon;
   const restoring = dismissLabel !== 'Dismiss';
   return (
-    <View style={[divider && styles.divider, featured && styles.featured]}>
+    <View style={divider && styles.divider}>
       <View style={styles.rowShell}>
         <AnimatedPressable
           onPress={onPress}
@@ -101,14 +101,14 @@ export function NeedsYouRow({
                   <Text style={styles.featuredAmount}>{money(item.amountMinor, item.currency)}</Text>
                 )}
               </View>
-              <View style={styles.bigCta}>
-                <Text style={styles.bigCtaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
+              <View style={styles.cta}>
+                <Text style={styles.ctaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
               </View>
             </>
           ) : (
             <>
-              <View style={[styles.iconWrap, { backgroundColor: softTint(tone.color, 0.16) }]}>
-                <Feather name={icon} size={SCREEN.iconGlyph} color={tone.color} />
+              <View style={styles.iconWrap}>
+                <Feather name={icon} size={20} color={tone.color} />
               </View>
               <View style={[styles.mid, stacked && styles.midStacked]}>
                 <Text style={styles.title}>{item.title}</Text>
@@ -119,10 +119,8 @@ export function NeedsYouRow({
                   <Text style={styles.amount}>{money(item.amountMinor, item.currency)}</Text>
                 )}
                 {!restoring && (
-                  <View style={[styles.cta, item.tone === 'urgent' && styles.ctaUrgent]}>
-                    <Text style={[styles.ctaText, item.tone === 'urgent' && styles.ctaTextUrgent]}>
-                      {item.verb ?? ACTION_VERB[item.action]}
-                    </Text>
+                  <View style={styles.cta}>
+                    <Text style={styles.ctaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
                   </View>
                 )}
               </View>
@@ -190,39 +188,50 @@ export function NeedsYouRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    rowShell: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
+    // The "…" mark, not its 44 dp target, ends on the page's gutter.
+    rowShell: { flexDirection: 'row', alignItems: 'center', marginRight: -12 },
     // Padding said again: `h.row` is already the compact one, and this sheet would tighten it a second time.
-    row: { ...h.row, flex: 1, minWidth: 0, paddingVertical: 8, paddingRight: 0, flexWrap: 'wrap', gap: 8 },
-    trailing: { marginLeft: 'auto', alignItems: 'flex-end', maxWidth: '45%', gap: 2 },
+    row: { ...h.row, flex: 1, minWidth: 0, paddingVertical: 8, paddingRight: 0, flexWrap: 'wrap', gap: 12 },
+    trailing: {
+      marginLeft: 'auto',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      maxWidth: '55%',
+      gap: 10,
+    },
     divider: h.divider,
-    iconWrap: { ...h.iconTile, borderRadius: SCREEN.iconTile / 2 },
+    iconWrap: { width: HOME_MARK, alignItems: 'center' },
     mid: h.mid,
     // Large text: the name keeps a readable width, and the amount and button go under it when they no longer fit beside.
     midStacked: { minWidth: 140 },
     title: h.title,
     sub: h.sub,
-    subUrgent: h.subUrgent,
+    subUrgent: { color: theme.colors.expenseText },
     amount: h.amount,
-    // What tapping the row does, as a small pill: coral for what is urgent, a quiet tint for the rest.
+    // What tapping the row does, as the app's outlined row button.
     cta: {
-      marginTop: 2,
-      paddingHorizontal: 11,
-      paddingVertical: 2,
-      borderRadius: 12,
-      backgroundColor: theme.colors.home.control,
+      minHeight: 36,
+      minWidth: 64,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 13,
+      borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    ctaUrgent: { backgroundColor: theme.colors.coral },
-    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
-    ctaTextUrgent: { color: theme.colors.onCoral },
-    featured: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface },
-    featuredRow: { flexWrap: 'nowrap', paddingLeft: 12, gap: 10 },
+    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
+    featuredRow: { flexWrap: 'nowrap', gap: 12 },
     // Large text: the button goes under the words instead of squeezing them.
     featuredStacked: { flexDirection: 'column', alignItems: 'flex-start' },
     featuredMidStacked: { flex: 0 },
-    featuredMenu: { paddingLeft: 12 },
+    featuredMenu: { paddingLeft: 0 },
     doFirst: {
       fontFamily: theme.font.bodyBold,
       fontSize: 11,
+      lineHeight: 16,
+      letterSpacing: 1.6,
       textTransform: 'uppercase',
       color: theme.colors.expenseText,
     },
@@ -232,31 +241,23 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    bigCta: {
-      minHeight: 40,
-      justifyContent: 'center',
-      paddingHorizontal: 22,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.action,
-    },
-    bigCtaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onInk },
     more: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     menu: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-      paddingLeft: 56,
+      paddingLeft: HOME_MARK + 12,
       paddingBottom: 10,
       paddingRight: 12,
     },
     ghost: {
       minHeight: 44,
       paddingHorizontal: 14,
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.tray,
-      boxShadow: `inset 0 0 0 1px ${theme.colors.inkHairline}`,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     ghostText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
   })

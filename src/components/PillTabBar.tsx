@@ -17,13 +17,17 @@ import Animated, {
 } from 'react-native-reanimated';
 import { DURATIONS } from '@/lib/motionTimings';
 import { CONTENT_ENTER, timing } from '@/lib/animation';
+import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
 import { hexToRgba } from '@/lib/color';
 import type { Tabs } from 'expo-router';
+import { AccentRule } from '@/components/AccentRule';
+import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { HomeIcon, ActivityIcon, YouIcon } from '@/components/icons/TabIcons';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
+import { openAddOfType } from '@/lib/openAdd';
 import { useTabDockMetrics } from '@/lib/uiScale';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -41,10 +45,15 @@ const ICONS: Record<string, typeof HomeIcon> = {
 /** Screens that sit under a tab without being one: Plan and Reports are reached from You, so You stays lit on them. */
 const PARENT_TAB: Record<string, string> = { plan: 'you' };
 
+/** The tabs that carry the Add button beside the pill. Home has its own "Add expense". */
+const ADD_BESIDE = new Set(['transactions', 'you']);
+
 const PILL_TIMING = timing(DURATIONS.tabSwitch);
-/** The pill's width on a standard phone, as on the board. */
-const PILL_WIDTH = 272;
-const ICON_SIZE = 21;
+/** The pill's width on a standard phone, as drawn. */
+const PILL_WIDTH = 270;
+const ICON_SIZE = 20;
+const ADD_SIZE = 56;
+const ADD_GAP = 16;
 
 function Tab({
   label,
@@ -53,7 +62,6 @@ function Tab({
   selection,
   index,
   height,
-  showLabel,
   onPress,
   onLongPress,
 }: {
@@ -63,32 +71,31 @@ function Tab({
   selection: SharedValue<number>;
   index: number;
   height: number;
-  showLabel: boolean;
   onPress: () => void;
   onLongPress: () => void;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.985);
   const reduce = useReduceMotion();
-  const lift = useDerivedValue(() => {
+  const chosen = useDerivedValue(() => {
     const target = selection.get() === index ? 1 : 0;
     return reduce ? target : withTiming(target, PILL_TIMING);
   });
-  // Shift by half the group's width minus half the icon. This centers an inactive icon
-  // without measuring the label or changing the layout between taps.
-  const direction = I18nManager.isRTL ? -1 : 1;
-  const groupStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: `${direction * 50 * (1 - lift.get())}%` as const }],
-  }));
-  const iconStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: -direction * ICON_SIZE * 0.5 * (1 - lift.get()) },
-      { scale: 1 + 0.04 * lift.get() },
-    ],
-  }));
-  const labelStyle = useAnimatedStyle(() => ({
-    opacity: Math.max(0, (lift.get() - 0.55) / 0.45),
-    transform: [{ translateX: `${-direction * 50 * (1 - lift.get())}%` as const }],
-  }));
+  // The ink version lies over the quiet one and fades in with the tap, so the weight never jumps the layout.
+  const onStyle = useAnimatedStyle(() => ({ opacity: chosen.get() }));
+  const offStyle = useAnimatedStyle(() => ({ opacity: 1 - chosen.get() }));
+  const face = (on: boolean) => (
+    <>
+      <Icon color={on ? theme.colors.ink : theme.colors.inkSoft} size={ICON_SIZE} active={on} />
+      <Text
+        style={[styles.label, on && styles.labelOn]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+      >
+        {label}
+      </Text>
+    </>
+  );
   return (
     <Pressable
       style={styles.tabSlot}
@@ -101,27 +108,15 @@ function Tab({
       accessibilityLabel={label}
     >
       <RNAnimated.View style={animatedStyle}>
-        <View style={[styles.tab, { height }]}>
-          <Animated.View style={[styles.group, groupStyle]}>
-            <Animated.View style={iconStyle}>
-              <Icon
-                color={focused ? theme.colors.link : theme.colors.inkSoft}
-                size={ICON_SIZE}
-                active={focused}
-              />
-            </Animated.View>
-            {showLabel && (
-              <Animated.View
-                accessible={false}
-                importantForAccessibility="no-hide-descendants"
-                accessibilityElementsHidden
-                style={[styles.labelSlot, labelStyle]}
-              >
-                <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit>
-                  {label}
-                </Text>
-              </Animated.View>
-            )}
+        <View style={[styles.tab, { minHeight: height }]}>
+          <Animated.View style={[styles.face, offStyle]}>{face(false)}</Animated.View>
+          <Animated.View
+            testID={`tab-on-${label}`}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+            style={[styles.face, styles.faceOn, onStyle]}
+          >
+            {face(true)}
           </Animated.View>
         </View>
       </RNAnimated.View>
@@ -130,20 +125,21 @@ function Tab({
 }
 
 /**
- * The floating tab bar: a compact centred pill holding the three tabs (Home, Activity, You; fixed positions). Only the
- * chosen tab shows its name, on the soft indigo fill. Adding an
- * entry is done from Home's Expense, Income and Transfer buttons. It steps aside while the keyboard is up.
+ * The floating tab bar: a centred pill holding the three tabs (Home, Activity, You; fixed positions), each an icon over
+ * its name. The chosen one is in bold ink with a short rule above it. On Activity and You a round Add button stands
+ * beside the pill; Home has its own Add expense. It steps aside while the keyboard is up.
  */
 export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets }: TabBarProps) {
   useSchemeVersion();
   const { stacked: stackedLabel, height, bottomGap, side, clearance } = useTabDockMetrics();
-  const inner = stackedLabel ? theme.accessibility.minTouchTarget : Math.max(44, height - 12);
+  const inner = Math.max(theme.accessibility.minTouchTarget, height - 4);
   const active = state.routes[state.index];
   const activeLabel = active ? (descriptors[active.key].options.title ?? active.name) : '';
   const shownLabel = PARENT_TAB[active?.name ?? ''] ? 'You' : activeLabel;
   const visible = state.routes.filter((route) => ICONS[route.name]);
   const activeTab = active ? (PARENT_TAB[active.name] ?? active.name) : '';
   const chosen = visible.findIndex((route) => route.name === activeTab);
+  const showAdd = ADD_BESIDE.has(activeTab);
   const { width: windowWidth } = useWindowDimensions();
   const reduce = useReduceMotion();
   // One UI-thread target drives the highlight, labels and icons. An accepted tap
@@ -191,8 +187,12 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
         style={[
           styles.pill,
           { minHeight: height, borderRadius: height / 2 },
-          // Compact and centred, as on the board; at large text it spans the width and names the tab beneath.
-          stackedLabel ? styles.pillStacked : { width: Math.min(PILL_WIDTH, windowWidth - 2 * side) },
+          // Compact and centred, as drawn; at large text it takes all the width there is.
+          stackedLabel
+            ? styles.pillStacked
+            : {
+                width: Math.min(PILL_WIDTH, windowWidth - 2 * side - (showAdd ? ADD_SIZE + ADD_GAP : 0)),
+              },
         ]}
         accessibilityRole="tablist"
       >
@@ -201,18 +201,10 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
             <Animated.View
               pointerEvents="none"
               testID={`tab-fill-${shownLabel}`}
-              style={[
-                styles.indicator,
-                {
-                  height: inner,
-                  width: `${100 / visible.length}%`,
-                  borderRadius: inner / 2,
-                  backgroundColor: theme.colors.home.selected,
-                  borderColor: hexToRgba(theme.colors.link, 0.22),
-                },
-                indicatorStyle,
-              ]}
-            />
+              style={[styles.indicator, { width: `${100 / visible.length}%` }, indicatorStyle]}
+            >
+              <AccentRule />
+            </Animated.View>
           )}
           {visible.map((route, index) => {
             const focused = chosen === index;
@@ -226,7 +218,6 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
                 selection={selection}
                 index={index}
                 height={inner}
-                showLabel={!stackedLabel}
                 onPress={() => {
                   const event = emitter.emit({
                     type: 'tabPress',
@@ -244,12 +235,22 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
             );
           })}
         </View>
-        {stackedLabel && (
-          <Text style={styles.activeLabel} accessible={false}>
-            {shownLabel}
-          </Text>
-        )}
       </View>
+      {showAdd && (
+        <Animated.View entering={reduce ? undefined : CONTENT_ENTER}>
+          <ScaleButton
+            onPress={() => {
+              haptics.tap();
+              void openAddOfType('expense');
+            }}
+            style={styles.add}
+            accessibilityRole="button"
+            accessibilityLabel="Add expense"
+          >
+            <Feather name="plus" size={24} color={theme.colors.onCoral} />
+          </ScaleButton>
+        </Animated.View>
+      )}
     </Animated.View>
   );
 }
@@ -261,7 +262,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
+      gap: ADD_GAP,
     },
     fade: { position: 'absolute' },
     pill: {
@@ -272,28 +273,30 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
-      boxShadow: '0px 1px 2px rgba(22,27,51,0.04), 0px 10px 28px rgba(22,27,51,0.10)',
     },
     tabs: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    pillStacked: { flex: 1, paddingVertical: theme.space.sm, gap: theme.space.xs },
-    activeLabel: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 16,
-      color: theme.colors.ink,
-      textAlign: 'center',
-    },
-    indicator: { position: 'absolute', start: 0, borderWidth: StyleSheet.hairlineWidth },
+    pillStacked: { flex: 1 },
+    // One tab wide, so moving it by its own width lands on the next; the rule sits at the pill's top edge.
+    indicator: { position: 'absolute', start: 0, top: 5, alignItems: 'center' },
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
-    tab: {
-      flexDirection: 'row',
+    tab: { justifyContent: 'center' },
+    face: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2, paddingTop: 4 },
+    faceOn: { ...StyleSheet.absoluteFill },
+    label: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 14,
+      textAlign: 'center',
+      color: theme.colors.inkSoft,
+    },
+    labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
+    add: {
+      width: ADD_SIZE,
+      height: ADD_SIZE,
+      borderRadius: ADD_SIZE / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      overflow: 'hidden',
-      paddingHorizontal: 3,
+      backgroundColor: theme.colors.coral,
     },
-    group: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 4 },
-    labelSlot: { flexShrink: 1 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link, lineHeight: 18 },
   })
 );

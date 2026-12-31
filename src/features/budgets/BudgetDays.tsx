@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
@@ -12,7 +12,7 @@ import { formatMoneyExact } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
 
-const HEIGHT = 62;
+const HEIGHT = 48;
 
 /**
  * A budget's month as one bar for each day, taller for more spent. Tapping a day says what was spent on it. A day
@@ -80,7 +80,10 @@ export function BudgetDays({
                 style={[
                   styles.bar,
                   amount > 0
-                    ? { height: Math.max(4, (amount / most) * HEIGHT), backgroundColor: color }
+                    ? {
+                        height: Math.max(4, (amount / most) * HEIGHT),
+                        backgroundColor: date === today ? theme.colors.today : color,
+                      }
                     : styles.none,
                   picked !== null && picked !== date && styles.other,
                 ]}
@@ -106,16 +109,15 @@ const styles = themedStyles(() =>
       alignItems: 'baseline',
       justifyContent: 'space-between',
       gap: 8,
-      marginTop: 6,
-      marginBottom: 8,
-      marginHorizontal: 2,
+      marginTop: SECTION_GAP.top,
+      marginBottom: 12,
     },
     heading: SECTION_TITLE,
-    note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    note: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     bars: { flexDirection: 'row', alignItems: 'flex-end', height: HEIGHT, transformOrigin: 'bottom' },
-    day: { flex: 1, height: HEIGHT, justifyContent: 'flex-end', paddingHorizontal: 1.5 },
-    bar: { borderRadius: 2.5 },
-    none: { height: 2.5, backgroundColor: theme.colors.home.control },
+    day: { flex: 1, height: HEIGHT, justifyContent: 'flex-end', alignItems: 'center' },
+    bar: { width: 3, borderRadius: 1.5 },
+    none: { height: 3, backgroundColor: theme.colors.inkOff },
     other: { opacity: 0.35 },
     axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4, marginBottom: 6 },
     axisText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },

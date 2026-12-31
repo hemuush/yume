@@ -12,6 +12,9 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('@/lib/uiScale', () => ({ ...jest.requireActual('@/lib/uiScale'), useUiScale: () => 1 }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
+const mockOpenAdd = jest.fn();
+jest.mock('@/lib/openAdd', () => ({ openAddOfType: (type: string) => mockOpenAdd(type) }));
+jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('./icons/TabIcons', () => ({
   HomeIcon: () => null,
   ActivityIcon: () => null,
@@ -55,7 +58,7 @@ function render(index: number) {
 const pressOf = (tree: ReactTestRenderer, label: string) =>
   tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.onPress)[0];
 
-it('has three tabs and no Add button: adding an entry starts from Home', () => {
+it('has three tabs, and on Home no Add button: Home has its own', () => {
   const { tree, emitter, navigateToTab } = render(0);
   const tabs = tree.root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tab');
   expect(tabs.map((n) => n.props.accessibilityLabel)).toEqual(['Home', 'Activity', 'You']);
@@ -67,6 +70,28 @@ it('has three tabs and no Add button: adding an entry starts from Home', () => {
   expect(emitter.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'you', canPreventDefault: true });
   expect(navigateToTab).toHaveBeenCalledWith('you');
   act(() => tree.unmount());
+});
+
+it('stands an Add expense button beside the pill on Activity and You, opening Add as Home does', () => {
+  // Plan is reached from You, so it counts as You; Reports has no tab lit and no button.
+  for (const [index, shown] of [
+    [0, false],
+    [1, true],
+    [2, true],
+    [4, true],
+    [5, false],
+  ] as const) {
+    const { tree } = render(index);
+    const add = pressOf(tree, 'Add expense');
+    expect(!!add).toBe(shown);
+    if (add) {
+      mockOpenAdd.mockClear();
+      act(() => add.props.onPress());
+      expect(mockOpenAdd).toHaveBeenCalledWith('expense');
+      expect(StyleSheet.flatten(add.props.style)).toMatchObject({ width: 56, height: 56 });
+    }
+    act(() => tree.unmount());
+  }
 });
 
 it('does not navigate when a tab press is prevented or the tab is already focused', () => {
@@ -171,7 +196,7 @@ it('keeps the dock hidden during a rapid keyboard reopen and recovers a missing 
   }
 });
 
-it('fills the chosen tab only', () => {
+it('marks the chosen tab only', () => {
   const { tree } = render(1);
   const has = (label: string) => tree.root.findAllByProps({ testID: `tab-fill-${label}` }).length > 0;
   expect(has('Activity')).toBe(true);
@@ -180,31 +205,21 @@ it('fills the chosen tab only', () => {
   act(() => tree.unmount());
 });
 
-it('names only the chosen tab at normal text size', () => {
-  const dimensions = jest
-    .spyOn(require('react-native'), 'useWindowDimensions')
-    .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale: 1 });
-  try {
-    // Reports is a route without a tab of its own, so no tab is named there.
-    const chosen: Record<number, string[]> = { 0: ['Home'], 1: ['Activity'], 2: ['You'], 4: ['You'], 5: [] };
-    for (const index of [0, 1, 2, 4, 5]) {
-      const { tree } = render(index);
-      const slots = tree.root.findAll(
-        (n) =>
-          typeof n.type === 'string' &&
-          n.props.accessibilityElementsHidden &&
-          n.props.importantForAccessibility === 'no-hide-descendants'
-      );
-      expect(slots).toHaveLength(3);
-      expect(
-        slots
-          .filter((slot) => StyleSheet.flatten(slot.props.style).opacity > 0)
-          .map((slot) => slot.findByType(Text).props.children)
-      ).toEqual(chosen[index]);
-      act(() => tree.unmount());
-    }
-  } finally {
-    dimensions.mockRestore();
+it('names every tab, with only the chosen one in bold ink', () => {
+  // Reports is a route without a tab of its own, so no tab is chosen there.
+  const chosen: Record<number, string[]> = { 0: ['Home'], 1: ['Activity'], 2: ['You'], 4: ['You'], 5: [] };
+  for (const index of [0, 1, 2, 4, 5]) {
+    const { tree } = render(index);
+    const names = ['Home', 'Activity', 'You'];
+    const inked = names.filter((name) => {
+      const face = tree.root.findAll(
+        (n) => typeof n.type === 'string' && n.props.testID === `tab-on-${name}`
+      )[0];
+      expect(face.findAllByType(Text)[0].props.children).toBe(name);
+      return StyleSheet.flatten(face.props.style).opacity === 1;
+    });
+    expect(inked).toEqual(chosen[index]);
+    act(() => tree.unmount());
   }
 });
 

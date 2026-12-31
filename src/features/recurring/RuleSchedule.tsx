@@ -8,8 +8,6 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
-import { shade } from '@/lib/color';
-import { useAccent } from '@/theme/AccentContext';
 import type { RecurrenceFrequency, RecurringRule } from '@/types';
 import { styles } from './recurring.styles';
 import { frequencyNoun, previewRuns, typedInterval } from './recurring.helpers';
@@ -68,7 +66,6 @@ export function RuleSchedule({
   intervalError?: string | null;
   endError?: string | null;
 }) {
-  const { accent } = useAccent();
   const upcoming = previewRuns({
     editing,
     startDate,
@@ -121,8 +118,10 @@ export function RuleSchedule({
         <>
           <Text style={styles.fieldLabel}>Coming up</Text>
           <View style={styles.upcoming}>
-            {upcoming.map((d, i) => (
-              <DateTile key={d} iso={d} background={i === 0 ? shade(accent, 95) : undefined} />
+            {upcoming.map((d) => (
+              <View key={d} style={styles.nextDate}>
+                <DateTile iso={d} background="transparent" />
+              </View>
             ))}
           </View>
         </>

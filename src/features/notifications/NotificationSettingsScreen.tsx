@@ -221,13 +221,18 @@ export default function NotificationSettingsScreen() {
               <PrimaryButton
                 title="Phone settings"
                 compact
+                variant="secondary"
                 onPress={() => {
                   void Linking.openSettings().catch((e) => showAlert('Phone settings', errorMessage(e)));
                 }}
               />
             </View>
           )}
-          <Section compact first title="Reminder times">
+          <DayArc
+            morning={{ on: prefs.morningEnabled, minutes: morningMinutes }}
+            evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
+          />
+          <Section compact title="Reminder times">
             <View style={styles.slots}>
               <SlotCard
                 kind="morning"
@@ -237,6 +242,7 @@ export default function NotificationSettingsScreen() {
                 onToggle={toggleMorning}
                 onChange={changeMorning}
               />
+              <View style={styles.rule} />
               <SlotCard
                 kind="evening"
                 sub="Log reminder, unless you’ve logged"
@@ -247,10 +253,6 @@ export default function NotificationSettingsScreen() {
               />
             </View>
           </Section>
-          <DayArc
-            morning={{ on: prefs.morningEnabled, minutes: morningMinutes }}
-            evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
-          />
           {noTimes ? (
             <Text style={styles.warn}>Both times are off, so reminders won’t arrive.</Text>
           ) : (
@@ -320,10 +322,11 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     permissionBanner: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
-      padding: 14,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.expenseTint,
+      marginTop: 12,
+      marginBottom: 8,
+      paddingLeft: 14,
+      borderLeftWidth: 3,
+      borderLeftColor: theme.colors.expenseText,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
@@ -331,14 +334,20 @@ const styles = themedStyles(() =>
     },
     // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
     permissionCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 168, minWidth: 168 },
-    permissionTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    permissionSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.expenseText },
-    slots: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginHorizontal: SCREEN.gutter,
+    permissionTitle: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.expenseText,
     },
+    permissionSub: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.textSecondary,
+    },
+    rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.colors.borderSoft },
+    slots: { marginHorizontal: SCREEN.gutter },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
     warn: {
       fontFamily: theme.font.body,

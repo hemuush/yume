@@ -26,7 +26,6 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { useAppearance } from '@/theme/AppearanceContext';
 import { Section } from '@/components/Section';
 import { ListCard } from '@/components/SummaryCard';
-import { styles } from './profile.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { AboutYume } from './AboutYume';
 import { AddStyleSetting } from './AddStyleSetting';
@@ -71,7 +70,7 @@ const ALERT_KEYS = [
 ] as const satisfies readonly (keyof NotificationPrefs)[];
 
 /**
- * Settings: the backup card, the privacy switches, the places it leads to as tiles, then how the app looks and behaves.
+ * Settings: how safe the data is, the privacy switches, the places it leads to, then how the app looks and behaves.
  */
 export function SettingsSection() {
   const { preference: colourMode, setPreference: setColourMode } = useAppearance();
@@ -301,9 +300,10 @@ export function SettingsSection() {
         failed={lastBackupFailed}
         offPhone={!!offPhone?.recent}
         sub={backupSub}
+        when={backupLoaded && lastBackupAt ? daysAgoLabel(lastBackupAt) : null}
       />
       <Section compact title="Privacy">
-        <ListCard style={styles.settingsCard}>
+        <ListCard>
           <SettingsRow
             compact
             icon="fingerprint"
@@ -336,7 +336,7 @@ export function SettingsSection() {
       </Section>
 
       <Section compact title="Look and feel">
-        <ListCard style={styles.settingsCard}>
+        <ListCard>
           <ColourModeSetting
             value={colourMode}
             onChange={(next) => {

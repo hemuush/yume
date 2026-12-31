@@ -55,7 +55,7 @@ export function StagedList({
     <Appear style={styles.staged}>
       <View style={styles.stagedHeadRow}>
         <Text style={styles.stagedHead}>{rows.length} ready to save</Text>
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+        <View>
           {Array.from(groups, ([currency, group]) => {
             const { income, expense } = stagedTotals(group);
             const netMinor = income - expense;
@@ -77,8 +77,8 @@ export function StagedList({
             <CategoryIcon
               name={r.kind === 'transaction' ? r.categoryIcon : 'account-multiple'}
               color={r.kind === 'friend' || r.type === 'transfer' ? secondary : r.categoryColor}
-              size={15}
-              square={30}
+              size={19}
+              square={20}
             />
             <View style={styles.stagedMid}>
               <Text style={styles.stagedLabel} numberOfLines={stacked ? undefined : 1}>
@@ -108,7 +108,7 @@ export function StagedList({
               accessibilityRole="button"
               accessibilityLabel={`Remove ${r.kind === 'transaction' ? r.label : r.personName} from the list`}
             >
-              <Feather name="x" size={14} color={theme.colors.textMuted} />
+              <Feather name="x" size={16} color={theme.colors.textSecondary} />
             </Pressable>
           </MovingRow>
         );

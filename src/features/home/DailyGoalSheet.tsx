@@ -124,8 +124,8 @@ const styles = themedStyles(() =>
     picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
     hint: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 13,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
       marginTop: 10,
     },

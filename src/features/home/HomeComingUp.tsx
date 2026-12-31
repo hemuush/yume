@@ -15,7 +15,9 @@ import { roundedMinor } from '@/lib/round';
 import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
-import { homeInk } from '@/theme/ink';
+import { accountHue, accountIcon } from '@/lib/account';
+import { useAccent } from '@/theme/AccentContext';
+import { HOME_MARK, homeRow } from './homeRow';
 import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';
@@ -31,10 +33,11 @@ function PaymentRow({
   entry: ComingUpItem;
   /** Everything this loan or rule still owes this month, this row's payment included. */
   part?: DuePart;
-  /** The row above is due the same day: its "Due in 10 days" is not said again. */
+  /** The row above is due the same day: its "Due in 10 days" is not said again, only the date. */
   repeatDate: boolean;
 }) {
   const { item } = entry;
+  const { accent } = useAccent();
   // The oldest payment may be from an earlier month, and then the rest are not all this month's.
   const late = item.sortDate.slice(0, 7) < useToday().slice(0, 7);
   const moreMinor = part ? part.totalMinor - item.amountMinor : 0;
@@ -62,10 +65,17 @@ function PaymentRow({
       soon={item.pinned && !item.urgent}
       date={item.sortDate}
       actionLabel={item.pinned && item.payable ? 'Pay' : item.urgent ? 'Review' : undefined}
-      highlight={item.pinned}
       payInline
+      icon={item.icon ?? paymentIcon(item, accent)}
     />
   );
+}
+
+/** An EMI is drawn as the bank it goes to and a card bill as a card, each in the colour its account has elsewhere. */
+function paymentIcon(item: ComingUpItem['item'], accent: string) {
+  if (!item.payable) return undefined;
+  const type = item.key.startsWith('loan-') ? 'bank' : 'credit_card';
+  return { name: accountIcon(type), color: accountHue(type, accent) };
 }
 
 type DuePart = { count: number; totalMinor: number };
@@ -160,8 +170,8 @@ export function HomeComingUp({
             <Text style={styles.retryText}>Some upcoming items couldn’t load. Retry</Text>
           </Pressable>
         )}
-        {/* No layout animation on the card: the panels in it animate their own height, frame by frame. */}
-        <View style={styles.card}>
+        {/* No layout animation on these rows: the panels among them animate their own height, frame by frame. */}
+        <View>
           {first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
               <PaymentRow entry={first} repeatDate={false} part={stillToPayParts?.get(first.key)} />
@@ -173,28 +183,23 @@ export function HomeComingUp({
               accessibilityLabel={['Nothing due in the next 10 days', laterLine, 'Open Scheduled']
                 .filter(Boolean)
                 .join('. ')}
-              style={withPressed(styles.empty)}
+              style={withPressed(homeRow.row)}
             >
-              <View style={styles.emptyIconBadge}>
-                <Feather name="check-circle" size={18} color={theme.colors.incomeText} />
+              <View style={styles.mark}>
+                <Feather name="check-circle" size={20} color={theme.colors.incomeText} />
               </View>
-              <View style={styles.copy}>
-                <Text style={styles.emptyTitle}>Nothing due in the next 10 days</Text>
-                {laterLine && <Text style={styles.emptyNext}>{laterLine}</Text>}
+              <View style={homeRow.copy}>
+                <Text style={homeRow.title}>Nothing due in the next 10 days</Text>
+                {laterLine && <Text style={homeRow.sub}>{laterLine}</Text>}
               </View>
-              <Feather
-                name="chevron-right"
-                size={15}
-                color={theme.colors.textMuted}
-                style={styles.emptyChevron}
-              />
+              <Feather name="chevron-right" size={15} color={theme.colors.textMuted} />
             </Pressable>
           )}
           <Collapsible open={open && rest.length > 0} warm={warm} estimate={rest.length * ROW_ESTIMATE}>
             {() =>
               rest.map((entry, i) => (
                 <View key={entry.key}>
-                  <View style={styles.listDivider} />
+                  <View style={homeRow.divider} />
                   <PaymentRow
                     entry={entry}
                     repeatDate={sameDayAsPrev(items, i + 1)}
@@ -217,9 +222,7 @@ export function HomeComingUp({
               }}
               style={withPressed(styles.more)}
             >
-              <View style={styles.moreCount}>
-                <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
-              </View>
+              <Text style={styles.moreCount}>{`+${rest.length}`}</Text>
               <Text style={styles.moreText} numberOfLines={1}>
                 {preview || 'More payments'}
               </Text>
@@ -271,75 +274,19 @@ export function HomeComingUp({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    sectionContent: { marginHorizontal: SCREEN.gutter, gap: 4 },
+    sectionContent: { marginHorizontal: SCREEN.gutter },
     more: {
       minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: 14,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
+      gap: 8,
+      paddingLeft: homeRow.link.paddingLeft,
     },
-    moreCount: {
-      paddingHorizontal: 9,
-      paddingVertical: 2,
-      borderRadius: 10,
-      backgroundColor: homeInk.chip,
-    },
-    moreCountText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
-    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
-    retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-    retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
-    card: {
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      overflow: 'hidden',
-      ...theme.shadow.card,
-    },
-    listDivider: {
-      // Where the bill names start: the row's inset, its mark, and the gap after it.
-      marginLeft: SCREEN.rowInset + SCREEN.mark + 12,
-      marginRight: SCREEN.rowInset,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: theme.colors.home.edge,
-    },
-    refunds: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
-    empty: {
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-    },
-    emptyIconBadge: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: theme.colors.home.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    emptyChevron: {
-      opacity: theme.opacity.disabled,
-    },
-    copy: { flex: 1, minWidth: 0, gap: 3 },
-    emptyTitle: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-      letterSpacing: -0.1,
-    },
-    emptyNext: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      fontVariant: ['tabular-nums'],
-    },
+    moreCount: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
+    moreText: { ...homeRow.linkText, flexShrink: 1 },
+    retry: { minHeight: 48, justifyContent: 'center' },
+    retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18 },
+    refunds: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    mark: { width: HOME_MARK, alignItems: 'center' },
   })
 );

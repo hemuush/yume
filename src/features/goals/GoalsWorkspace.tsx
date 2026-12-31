@@ -13,6 +13,8 @@ import { listAccounts } from '@/db/ledger';
 import { listSavingsGoals } from '@/db/savingsGoals';
 import { Account, SavingsGoal } from '@/types';
 import { theme } from '@/constants/theme';
+import { Text } from '@/components/Text';
+import { SCREEN } from '@/components/screenStyles';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -23,7 +25,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
-import { SummarySkeleton } from '@/components/ListSkeleton';
+import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
 import { Skeleton } from '@/components/Skeleton';
 import { GoalTile } from '@/features/goals/GoalTile';
 import { reuseUnchanged } from '@/lib/stableData';
@@ -39,14 +41,12 @@ import { ContributeModal } from '@/features/goals/ContributeModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/goals/goals.styles';
 import { showAlert } from '@/components/AppDialog';
-import { useStacked } from '@/hooks/useStacked';
 
 // The totals card is drawn again only when the totals change, not for a sheet opening.
 const Totals = memo(GoalsHero);
 
 export default function GoalsWorkspace() {
   const insets = useSafeAreaInsets();
-  const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('goals');
@@ -174,16 +174,15 @@ export default function GoalsWorkspace() {
       <View style={styles.container}>
         <HomeWallpaper />
         <SkyHeader title="Goals" showBack wallpaper />
-        {/* Shaped like the page: the two tabs, the totals card, the first goals. */}
+        {/* Shaped like the page: the two tabs, the total, the first goals. */}
         <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading goals">
           <View style={styles.tabsSpace} />
-          <SummarySkeleton />
-          <View style={styles.grid}>
-            {[0, 1].map((i) => (
-              <View key={i} style={[styles.tileSkeleton, stacked && styles.tileSkeletonWide]}>
-                <Skeleton width={90} height={13} radius={4} />
-                <Skeleton width={110} height={6} radius={3} />
-                <Skeleton width={70} height={10} radius={4} />
+          <FigureSkeleton />
+          <View style={styles.list}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={styles.rowSkeleton}>
+                <Skeleton width={120} height={13} radius={4} />
+                <Skeleton width={90} height={10} radius={4} />
               </View>
             ))}
           </View>
@@ -211,11 +210,15 @@ export default function GoalsWorkspace() {
       ) : (
         <>
           {!showArchived && <Totals totals={totals} />}
-          <View style={styles.grid}>
+          {!showArchived && (
+            <Text style={styles.listHeading} accessibilityRole="header">
+              Your goals
+            </Text>
+          )}
+          <View style={styles.list}>
             {tileGoals.map((goal) => (
               <GoalTile
                 key={goal.id}
-                fullWidth={stacked}
                 goal={goal}
                 account={accountsById.get(goal.linkedAccountId ?? '')}
                 onOpen={setEditingGoal}
@@ -275,11 +278,7 @@ export default function GoalsWorkspace() {
         listInset={headerHeight}
         summary={
           !wishlist && !showArchived && !hideAmounts && activeGoals.length > 0 ? (
-            <HeaderSummary
-              figure={formatMoney(totals.savedMinor)}
-              rest="saved"
-              dot={theme.colors.slice.saved}
-            />
+            <HeaderSummary figure={formatMoney(totals.savedMinor)} rest="saved" dot={theme.colors.ink} />
           ) : undefined
         }
         title="Goals"
@@ -321,7 +320,7 @@ export default function GoalsWorkspace() {
         >
           <ChoiceRow
             label="Goals view"
-            style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 8 }}
+            style={{ marginHorizontal: SCREEN.gutter, marginTop: 8, marginBottom: 8 }}
             value={wishlist ? 'wishlist' : 'goals'}
             options={[
               { value: 'goals', label: 'Savings goals' },

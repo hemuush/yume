@@ -35,7 +35,7 @@ jest.mock('@/components/AmountField', () => ({ AmountField: mockStub('target') }
 jest.mock('@/components/DateField', () => ({ DateField: mockStub('date') }));
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: mockStub('toggle') }));
 jest.mock('./GoalAccountField', () => ({ GoalAccountField: mockStub('account') }));
-jest.mock('@/components/DraftCard', () => ({ DraftCard: mockStub('card') }));
+jest.mock('@/features/shared/DraftFigure', () => ({ DraftFigure: mockStub('card') }));
 
 import { showAlert } from '@/components/AppDialog';
 import { AddGoalModal } from './AddGoalModal';

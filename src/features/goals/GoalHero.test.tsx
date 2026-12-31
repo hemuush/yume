@@ -1,8 +1,7 @@
 import { act, create } from 'react-test-renderer';
 import { Text } from 'react-native';
 
-jest.mock('@/components/GrowFill', () => ({ GrowFill: () => null }));
-jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
+jest.mock('@/features/shared/ProgressRule', () => ({ ProgressRule: () => null }));
 
 import { GoalHero } from './GoalHero';
 
@@ -11,8 +10,6 @@ it('keeps the target date whole when the line under the bar wraps', () => {
   act(() => {
     tree = create(
       <GoalHero
-        hue="#8FCBFF"
-        icon="piggy-bank"
         name="Goa trip"
         kicker="Savings goal"
         saved="₹45,000"

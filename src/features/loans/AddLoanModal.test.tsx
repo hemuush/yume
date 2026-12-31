@@ -23,8 +23,8 @@ jest.mock('@/components/ModalSheet', () => ({
   ModalSheet: ({ children, footer }: { children: unknown; footer?: unknown }) =>
     require('react').createElement(require('react').Fragment, null, children, footer),
 }));
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (p: { title: string; figure?: string; meta: string }) =>
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (p: { title: string; figure?: string; meta: string }) =>
     require('react').createElement(require('react-native').View, {
       testID: 'card',
       title: p.title,

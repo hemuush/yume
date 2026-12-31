@@ -1,4 +1,3 @@
-import { selectedFill } from '@/theme/interactionColors';
 import { View, Pressable, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
@@ -6,7 +5,6 @@ import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { useFontScale } from '@/hooks/useFontScale';
 import type { McIconName } from '@/components/iconName';
-import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
 export interface Option<T extends string> {
@@ -29,7 +27,6 @@ export function OptionCards<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
-  const { accent } = useAccent();
   const stacked = useFontScale() > theme.accessibility.reflowFontScale;
   return (
     <View accessibilityRole="radiogroup" style={[styles.row, stacked && styles.rowStacked]}>
@@ -44,7 +41,7 @@ export function OptionCards<T extends string>({
             style={({ pressed }) => [
               styles.card,
               !stacked && styles.cardShared,
-              active && { backgroundColor: selectedFill(accent), borderColor: selectedFill(accent) },
+              active && styles.cardActive,
               pressed && styles.pressed,
             ]}
           >
@@ -55,7 +52,7 @@ export function OptionCards<T extends string>({
             />
             <View style={styles.copy}>
               <Text style={[styles.title, active && styles.titleActive]}>{o.title}</Text>
-              <Text style={[styles.sub, active && styles.subActive]}>{o.sub}</Text>
+              <Text style={styles.sub}>{o.sub}</Text>
             </View>
           </Pressable>
         );
@@ -123,21 +120,21 @@ const styles = themedStyles(() =>
       paddingHorizontal: 12,
       paddingVertical: 10,
       borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
     },
+    // Picked: an ink outline, no fill. The same width, so nothing moves.
+    cardActive: { borderColor: theme.colors.ink },
     pressed: { opacity: theme.opacity.pressed },
     copy: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textSecondary,
     },
     titleActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textMuted },
-    // The muted grey is only 3.8:1 on the picked fill in dark mode.
-    subActive: { color: theme.colors.textSecondary },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 },
     stepBtn: {
       width: 44,
@@ -145,7 +142,8 @@ const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.surfaceAlt,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     stepOff: { opacity: theme.opacity.limit },
     count: {

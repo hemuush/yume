@@ -9,12 +9,12 @@ import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { theme } from '@/constants/theme';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
-import { lastEntryLine, personHue, personInitials } from './people.helpers';
+import { lastEntryLine, personInitials } from './people.helpers';
 import { styles } from './people.styles';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
- * One person with an open balance on Friends & Family, as a row: initials in their own colour, name with their last
+ * One person with an open balance on Friends & Family, as a row: initials in a thin ring, name with their last
  * entry, and at the right the balance with which way it goes. Tapping opens the person’s sheet, where Settle up lives.
  */
 export const PersonTile = memo(function PersonTile({
@@ -40,7 +40,7 @@ export const PersonTile = memo(function PersonTile({
         accessibilityHint="Open activity and settlement options"
         accessibilityLabel={`${person.name}, ${owed ? 'Owes you' : 'You owe'} ${formatMoney(Math.abs(dispBalanceMinor))}`}
       >
-        <View style={[styles.tileAvatar, { backgroundColor: personHue(person.id) }]}>
+        <View style={styles.tileAvatar}>
           <Text maxFontSizeMultiplier={1.3} style={styles.tileInitial}>
             {personInitials(person.name)}
           </Text>

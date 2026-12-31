@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SoftLight } from '@/components/SoftLight';
 import { Amount } from '@/components/Amount';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -178,6 +179,7 @@ export const BreakdownTab = memo(function BreakdownTab({
 
   const heading = (
     <View style={styles.breakdownContext}>
+      <SoftLight />
       <Text style={styles.sumKicker} accessibilityRole="header">
         {income ? 'Where it came from' : 'Where it went'}
       </Text>
@@ -187,16 +189,14 @@ export const BreakdownTab = memo(function BreakdownTab({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.65}
-          style={[
-            styles.breakdownAmount,
-            { color: income ? theme.colors.incomeText : theme.colors.expenseText },
-          ]}
+          style={[styles.breakdownAmount, income && { color: theme.colors.incomeText }]}
         />
       )}
     </View>
   );
   return (
     <View>
+      {heading}
       <View style={styles.sumCard}>
         <View style={styles.sumHead}>
           <FlowSwitch flow={flow} onFlow={onFlow} />
@@ -211,7 +211,6 @@ export const BreakdownTab = memo(function BreakdownTab({
           onChange={onGroup}
         />
         {!income && !byAccount && <SpendFilterChips value={filter} onChange={onFilter} />}
-        {!(byAccount ? accountBreakdown : shownBreakdown).length && heading}
         {refundedMinor > 0 && (!byAccount || accountItems !== null) && (
           <Text style={styles.stripSub}>
             {excess > 0
@@ -232,7 +231,6 @@ export const BreakdownTab = memo(function BreakdownTab({
           <Text style={styles.empty}>{emptyLabel}</Text>
         ) : (
           <CategoryList
-            heading={heading}
             breakdown={accountBreakdown}
             spentMinor={accountTotal}
             changes={NO_CHANGES}
@@ -250,7 +248,6 @@ export const BreakdownTab = memo(function BreakdownTab({
         <Text style={styles.empty}>{emptyLabel}</Text>
       ) : (
         <CategoryList
-          heading={heading}
           breakdown={shownBreakdown}
           spentMinor={shownTotal}
           changes={changes}
@@ -271,7 +268,6 @@ export const BreakdownTab = memo(function BreakdownTab({
               categoryId={row.categoryId}
               name={row.name}
               kind={flow}
-              color={row.color}
               range={range}
               version={version}
               onOpenEntry={onOpenEntry}

@@ -60,15 +60,10 @@ const HistoryRow = memo(function HistoryRow({
       accessibilityHint="Opens entry actions"
       disabled={saving}
     >
-      <View
-        style={[
-          styles.historyIcon,
-          { backgroundColor: entry.amountMinor >= 0 ? theme.colors.incomeTint : theme.colors.expenseTint },
-        ]}
-      >
+      <View style={styles.historyIcon}>
         <Feather
           name={entry.amountMinor >= 0 ? 'arrow-up' : 'arrow-down'}
-          size={13}
+          size={18}
           color={entry.amountMinor >= 0 ? theme.colors.income : theme.colors.expense}
         />
       </View>

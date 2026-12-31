@@ -26,5 +26,5 @@ export function SpendFilterChips({
 }
 
 const styles = themedStyles(() =>
-  StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 } })
+  StyleSheet.create({ row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } })
 );

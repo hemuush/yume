@@ -96,7 +96,7 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
             </Text>
           </View>
           <View style={styles.amounts}>
-            <Text style={styles.amount}>
+            <Text style={[styles.amount, !hideAmounts && row.amount_minor > 0 && styles.added]}>
               {hideAmounts
                 ? formatMaskableMoney(0, { currency: row.currency, masked: true })
                 : `${row.amount_minor > 0 ? '+' : '−'}${formatMoney(Math.abs(row.amount_minor), row.currency)}`}
@@ -123,21 +123,28 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { gap: 4, paddingTop: 2 },
+    wrap: { gap: 4, paddingTop: 12 },
     title: SECTION_TITLE,
-    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    hint: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    label: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
     row: {
       flexDirection: 'row',
       gap: 12,
       paddingVertical: 8,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
-    copy: { flex: 1, minWidth: 0, gap: 3 },
-    amounts: { alignItems: 'flex-end', gap: 3, flexShrink: 1 },
+    copy: { flex: 1, minWidth: 0, gap: 1 },
+    amounts: { alignItems: 'flex-end', gap: 1, flexShrink: 1 },
+    added: { color: theme.colors.incomeText },
     amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },

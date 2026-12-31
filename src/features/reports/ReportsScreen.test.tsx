@@ -406,7 +406,7 @@ describe('Reports screen', () => {
       expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
       await pressText(tree, 'Money flow');
       expect(texts(tree)).toContain('Food');
-      // At large text a name can take two lines, so every branch keeps the room for them and its amount.
+      // A branch is a row that grows with its text: never a fixed height, never under a touch target.
       const nodes = tree.root.findAll(
         (n) =>
           typeof n.props.onPress === 'function' &&
@@ -414,8 +414,10 @@ describe('Reports screen', () => {
           /, ₹/.test(n.props.accessibilityLabel ?? '')
       );
       expect(nodes.length).toBeGreaterThan(0);
-      for (const node of nodes)
-        expect(flatten(node.props.style).height).toBeGreaterThanOrEqual(fontScale > 1.3 ? 74 : 46);
+      for (const node of nodes) {
+        expect(flatten(node.props.style).minHeight).toBeGreaterThanOrEqual(48);
+        expect(flatten(node.props.style).height).toBeUndefined();
+      }
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(texts(tree)).toContain('Everyday account');
@@ -649,13 +651,15 @@ describe('Reports screen', () => {
     const coverage = fills.find((n) => n.props.animKey.startsWith('coverage:'));
     expect(coverage?.props.pct).toBeCloseTo((2420000 / 16700000) * 100);
     await pressText(tree, 'Breakdown');
-    const bars = tree.root
-      .findAllByType(Fill)
-      .filter((n) => n.props.animKey.startsWith('reports:'))
-      .map((n) => n.props.pct as number);
-    expect(bars[0]).toBeCloseTo((1800000 / 2420000) * 100);
-    expect(bars[1]).toBeCloseTo((620000 / 2420000) * 100);
-    expect(bars.reduce((sum, value) => sum + value, 0)).toBeCloseTo(100);
+    const { StyleSheet } = require('react-native');
+    // One divided line over the rows: each part grows by its money, so its width is its share.
+    const parts = tree.root
+      .findByType(require('./CategoryBar').CategoryBar)
+      .findAll((n) => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.flexGrow > 0)
+      .map((n) => StyleSheet.flatten(n.props.style).flexGrow as number);
+    expect(parts).toEqual([1800000, 620000]);
+    // And each row says that share.
+    expect(texts(tree)).toEqual(expect.arrayContaining(['74%', '26%']));
   });
   it('shows the insight rows, and keeps the header outside report scrolling', async () => {
     const tree = await render();

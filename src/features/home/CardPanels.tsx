@@ -3,7 +3,7 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { PaceBar } from '@/components/Frost';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { cardUsage, cardUsageColor, HIGH_USE_PCT } from '@/lib/cardUsage';
 import { dayMonth } from '@/lib/dateLabels';
 import type { AccountCardCycle } from '@/db/cardCycles';
@@ -186,20 +186,19 @@ export function CardBill({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    label: EYEBROW,
+    label: { ...SECTION_TITLE, marginTop: 14 },
     usage: { gap: 6, marginTop: 4 },
     usageLine: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     usageBold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     note: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     action: { marginTop: 8 },
-    lines: { ...flatSection(), marginTop: 8, marginHorizontal: -4, overflow: 'hidden' },
+    lines: { ...flatSection(), marginTop: 8 },
     billLine: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      paddingHorizontal: 14,
       paddingVertical: 9,
     },
     billDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },

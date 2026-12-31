@@ -134,9 +134,9 @@ export function YouSection({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
-        <Skeleton width={114} height={13} radius={5} />
-        <Skeleton width={152} height={30} radius={8} />
-        <Skeleton width={100} height={12} radius={5} />
+        <Skeleton width={120} height={10} radius={5} />
+        <Skeleton width={200} height={36} radius={10} />
+        <Skeleton width={100} height={10} radius={5} />
       </View>
     );
   }
@@ -226,9 +226,9 @@ export function YouSection({
         <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.openAccount} />
       </Section>
 
-      {accounts.length === 0 && showTracked && <ListCard style={styles.settingsCard}>{trackedCard}</ListCard>}
+      {accounts.length === 0 && showTracked && <ListCard>{trackedCard}</ListCard>}
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: 16 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}

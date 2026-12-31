@@ -16,7 +16,6 @@ import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
 import { GainBadge, StalePill } from './GainPill';
 import { themedStyles } from '@/theme/themedStyles';
-import { flatSection } from '@/components/screenStyles';
 
 export interface NextSip {
   amountMinor: number;
@@ -167,18 +166,7 @@ export function InvestmentPanel({
                   text: `${money(v.valueMinor)}, ${gainLabel(v, { currency: account.currency, masked, moneyOnly: true })}`,
                 }}
               >
-                <View
-                  style={[
-                    styles.tile,
-                    {
-                      backgroundColor: plain
-                        ? theme.colors.inkWash
-                        : down
-                          ? theme.colors.expenseTint
-                          : theme.colors.incomeTint,
-                    },
-                  ]}
-                >
+                <View style={styles.tile}>
                   <Feather
                     name={plain ? 'bar-chart-2' : down ? 'trending-down' : 'trending-up'}
                     size={16}
@@ -248,40 +236,39 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
     label: { ...EYEBROW, marginBottom: 0 },
-    trioCard: { ...flatSection(), marginHorizontal: -4, overflow: 'hidden' },
+    trioCard: { marginVertical: 6 },
     trio: { flexDirection: 'row' },
     trioStacked: { flexDirection: 'column', paddingVertical: 4 },
     // One under another a stat takes its own height, not a share of none.
-    statStacked: { flex: 0, paddingVertical: 6 },
-    stat: { flex: 1, paddingVertical: 10, paddingHorizontal: 12, gap: 4 },
+    statStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: 6 },
+    stat: { flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
-    statLabel: { ...EYEBROW, marginBottom: 0 },
+    statLabel: { ...EYEBROW, letterSpacing: 1, textAlign: 'center' },
     statValue: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
     contextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-    card: { ...flatSection(), marginTop: 8, marginHorizontal: -4, overflow: 'hidden' },
+    card: { marginTop: 4 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
-      paddingHorizontal: 12,
+      minHeight: 54,
       paddingVertical: 6,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    tile: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    tile: { width: 20, alignItems: 'center' },
     rowText: { flex: 1, minWidth: 0 },
     rowValue: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    rowMeta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
+    rowMeta: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     sip: {
       fontFamily: theme.font.body,

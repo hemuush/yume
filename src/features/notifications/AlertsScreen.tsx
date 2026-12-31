@@ -387,7 +387,7 @@ export default function NeedsYouScreen() {
               </ScaleButton>
               <Collapsible open={showDismissed} warm={warm} estimate={dismissed.length * 64}>
                 {() => (
-                  <ListCard style={styles.dismissedList}>
+                  <ListCard>
                     {dismissed.map((item, i) => (
                       <NeedsYouRow
                         key={item.key}
@@ -415,19 +415,11 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
 
     top: { paddingVertical: 14, gap: 8 },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
-    },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
+    chip: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     chipDot: { width: 7, height: 7, borderRadius: 4 },
-    chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
-    // Suu, then its lines in a bubble whose corner points back at it.
+    chipText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    // Suu, then its lines.
     suu: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -436,17 +428,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
     },
     suuFace: { width: 38, height: 38 },
-    suuLines: {
-      flex: 1,
-      gap: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      borderTopLeftRadius: 4,
-    },
+    suuLines: { flex: 1, gap: 8, paddingTop: 4 },
     suuText: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -454,22 +436,16 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     dismissedToggle: {
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: 'center',
       alignSelf: 'center',
       marginTop: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      paddingHorizontal: 16,
     },
     dismissedToggleText: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       fontSize: 13,
       color: theme.colors.link,
     },
-    dismissedList: { borderColor: theme.colors.home.edge, borderWidth: StyleSheet.hairlineWidth },
   })
 );

@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { Collapsible } from '@/components/Collapsible';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { SoftLight } from '@/components/SoftLight';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { useStacked } from '@/hooks/useStacked';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
-import { homeInk } from '@/theme/ink';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePeriodSlide } from './usePeriodSlide';
 
 /**
- * Activity's top, in Home's colours: what was spent in the period as one figure, how it compares with the period before,
- * a link to Insights, and (children) the calendar or the week's columns. Only the figures glide in. The calendar already follows the finger.
+ * Activity's top: what was spent in the period as the screen's one large figure on the soft light, how it compares with
+ * the period before, (children) the calendar or the week's columns, where the money went, and a last line with the
+ * daily average and the link to Insights. Only the figures glide in. The calendar already follows the finger.
  */
 export function ActivityHero({
   periodKey,
@@ -34,6 +34,7 @@ export function ActivityHero({
   calendarOpen = false,
   onToggleCalendar,
   selectedDateLabel,
+  averageMinor = 0,
   onInsights,
   children,
   footer,
@@ -57,9 +58,11 @@ export function ActivityHero({
   calendarOpen?: boolean;
   onToggleCalendar?: () => void;
   selectedDateLabel?: string;
+  /** The week's daily average, drawn dotted across its columns; 0 leaves it out. */
+  averageMinor?: number;
   onInsights: () => void;
   children?: React.ReactNode;
-  /** Last in the card: where the money went. */
+  /** Under the picture: where the money went. */
   footer?: React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
@@ -67,7 +70,6 @@ export function ActivityHero({
   const [warm, setWarm] = useState(false);
   // The day bar below the card names the picked day, so this does not say it a second time.
   const calendarAction = calendarOpen ? 'Hide calendar' : selectedDateLabel ? 'Change day' : 'Choose a day';
-  const stacked = useStacked();
   const kicker = narrowedTo
     ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
     : current
@@ -79,41 +81,26 @@ export function ActivityHero({
   const more = change != null && change > 0;
   return (
     <View style={styles.hero}>
-      {/* The same sky wash as Home’s month card, kept inside the card’s own corners. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[homeInk.panelTop, homeInk.panelBottom]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={styles.heroWash}
-      />
-      <View>
-        <View style={[styles.summary, stacked && styles.summaryStacked]}>
-          <ReanimatedAnimated.View style={[styles.metrics, slideStyle]}>
-            <Text style={styles.kicker}>{kicker}</Text>
-            <CountUpAmount
-              minor={spentMinor}
-              style={styles.figure}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            />
-          </ReanimatedAnimated.View>
-          <Pressable
-            onPress={onInsights}
-            style={withPressed(styles.insights)}
-            accessibilityRole="button"
-            accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
-          >
-            <View style={styles.insightsPill}>
-              <Feather name="bar-chart-2" size={16} color={homeInk.link} />
-              <Text style={styles.insightsText}>Insights</Text>
-            </View>
-          </Pressable>
-        </View>
+      <View style={styles.summary}>
+        <SoftLight />
+        <ReanimatedAnimated.View style={slideStyle}>
+          <Text style={styles.kicker}>{kicker}</Text>
+          <CountUpAmount
+            minor={spentMinor}
+            style={styles.figure}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+          />
+        </ReanimatedAnimated.View>
         {change != null && change !== 0 ? (
           <Text style={styles.changeText}>
-            <Text style={[styles.changeAmount, { color: more ? homeInk.negative : homeInk.positive }]}>
+            <Text
+              style={[
+                styles.changeAmount,
+                { color: more ? theme.colors.expenseText : theme.colors.incomeText },
+              ]}
+            >
               {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
             </Text>{' '}
             than {compareLabel}
@@ -136,9 +123,8 @@ export function ActivityHero({
           }}
           style={withPressed(styles.calendarToggle)}
         >
-          <Feather name="calendar" size={16} color={homeInk.link} />
           <Text style={styles.toggleText}>{calendarAction}</Text>
-          <Feather name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={16} color={homeInk.link} />
+          <Feather name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={15} color={theme.colors.link} />
         </Pressable>
       )}
       {children &&
@@ -150,90 +136,52 @@ export function ActivityHero({
           </Collapsible>
         ))}
       {footer}
+      <View style={styles.foot}>
+        <Text style={styles.average}>
+          {averageMinor > 0 ? `Dotted: average ${formatMoneyDisplay(averageMinor)} a day` : ''}
+        </Text>
+        <Pressable
+          onPress={onInsights}
+          hitSlop={8}
+          style={withPressed(styles.insights)}
+          accessibilityRole="button"
+          accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
+        >
+          <Text style={styles.insightsText}>Insights</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    hero: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      // The list rows' own side inset, so the figures and the entries below start on one line.
-      paddingHorizontal: 12,
-      paddingTop: 12,
-      paddingBottom: 4,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderColor: theme.colors.home.edge,
-      borderWidth: StyleSheet.hairlineWidth,
-      ...theme.shadow.card,
-    },
-    heroWash: { ...StyleSheet.absoluteFill, borderRadius: theme.radius.xl },
-    // The week's columns stand on the plain surface, under the card's tinted top.
-    weekChart: {
-      marginTop: 6,
-      marginHorizontal: -12,
-      marginBottom: -4,
-      paddingHorizontal: 12,
-      paddingTop: 8,
-      paddingBottom: 4,
-      backgroundColor: theme.colors.home.surface,
-      borderBottomLeftRadius: theme.radius.xl,
-      borderBottomRightRadius: theme.radius.xl,
-    },
-    calendar: {
-      marginTop: 4,
-      paddingTop: 2,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
+    hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
+    // The light spills past this block on every side; what follows is drawn over it.
+    summary: { paddingTop: 12, paddingBottom: 8 },
+    kicker: { ...FIGURE_LABEL },
+    figure: { ...FIGURE },
+    changeText: { ...FIGURE_SUB },
+    changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
+    weekChart: { marginTop: 8 },
+    calendar: { paddingBottom: 6 },
     calendarToggle: {
-      marginTop: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-    },
-    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
-    summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
-    metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
-    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.secondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -0.9,
-      fontVariant: ['tabular-nums'],
-      color: homeInk.text,
-    },
-    changeText: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: homeInk.secondary,
-      lineHeight: 18,
-    },
-    changeAmount: {
-      fontFamily: theme.font.bodyBold,
-      fontVariant: ['tabular-nums'],
-    },
-    insights: {
-      minHeight: 44,
       justifyContent: 'center',
+      gap: 6,
     },
-    insightsPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      alignSelf: 'flex-start',
-      gap: 5,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 18,
-      backgroundColor: theme.colors.home.surface,
+    toggleText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    average: {
+      flex: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 15,
+      color: theme.colors.textSecondary,
     },
-    insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
+    insights: { minHeight: 44, justifyContent: 'center' },
+    insightsText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

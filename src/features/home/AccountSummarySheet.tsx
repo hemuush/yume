@@ -6,16 +6,15 @@ import { Text } from '@/components/Text';
 import { getAccountFlow, listTransactions, AccountFlow } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
+import { AccountFigure } from './AccountFigure';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetFlow } from '@/components/SheetFlow';
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { AccountShortfallNote } from '@/features/plan/ShortfallNotice';
 import { AccountReservations } from '@/features/goals/AccountReservations';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { DraftCard } from '@/components/DraftCard';
 import { SheetTabs } from '@/components/SheetTabs';
-import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
-import { useAccent } from '@/theme/AccentContext';
+import { accountTypeLabel } from '@/lib/account';
 import { correctionText } from '@/lib/correction';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -88,7 +87,6 @@ export function AccountSummarySheet({
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const investIds = useMemo(() => investmentIdsOf(historyAccounts), [historyAccounts]);
   const { hideAmounts } = usePrivacy();
-  const { accent } = useAccent();
   const tracked = !!account?.investment;
   const [tab, setTab] = useState<'value' | 'flow' | 'latest'>(tracked ? 'value' : 'flow');
   const [valueData, setValueData] = useState<{
@@ -247,13 +245,12 @@ export function AccountSummarySheet({
           </View>
         }
       >
-        <DraftCard
-          hue={accountHue(account.type, accent)}
-          icon={accountIcon(account.type, account.investment)}
-          title={account.name}
-          kicker={typeLabel}
-          figure={money(account.currentBalanceMinor)}
+        <AccountFigure
+          name={account.name}
+          kind={typeLabel}
           per={inv ? 'value' : 'balance'}
+          figure={money(account.currentBalanceMinor)}
+          owed={account.currentBalanceMinor <= -50 && !masked}
           meta={
             inv
               ? inv.valuedAt
@@ -429,14 +426,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     footerBtn: { flexGrow: 1, flexBasis: 140 },
-    latest: {
-      marginTop: 8,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.surface,
-    },
+    latest: { marginTop: 4 },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     failed: { alignItems: 'flex-start', gap: 8 },
     seeAll: {

@@ -194,12 +194,11 @@ export const DeliveryCheck = memo(function DeliveryCheck({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
-    deliveryNote: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8 },
-    live: { width: 10, height: 10, borderRadius: 5, marginRight: 2 },
+    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 16 },
+    deliveryNote: { paddingBottom: 8 },
+    live: { width: 8, height: 8, borderRadius: 4, marginHorizontal: 11 },
     troubleRow: {
-      minHeight: 48,
-      paddingHorizontal: 14,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
@@ -208,7 +207,8 @@ const styles = themedStyles(() =>
     troubleLabel: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
     },
     deliveryHint: {

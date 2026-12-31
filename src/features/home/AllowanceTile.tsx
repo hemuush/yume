@@ -98,10 +98,8 @@ const styles = themedStyles(() =>
     tile: {
       alignSelf: 'stretch',
       flexShrink: 1,
-      // On the page between two cards: clear of the one above, and in line with the text inside the one below.
       paddingTop: 8,
       paddingBottom: 2,
-      paddingHorizontal: 12,
       gap: 4,
     },
     today: { gap: 4 },
@@ -116,12 +114,12 @@ const styles = themedStyles(() =>
     todayOver: { fontFamily: theme.font.bodyMedium, color: summaryInk.negative },
     track: {
       flexDirection: 'row',
-      height: 6,
-      borderRadius: 3,
+      height: 2,
+      borderRadius: 1,
       overflow: 'hidden',
-      backgroundColor: summaryInk.rest,
+      backgroundColor: theme.colors.divider,
     },
-    fill: { borderRadius: 2, backgroundColor: summaryInk.text },
+    fill: { borderRadius: 1, backgroundColor: summaryInk.text },
     fillOver: { backgroundColor: summaryInk.negative },
     todayText: { fontFamily: theme.font.body, fontSize: 13, color: summaryInk.secondary },
     text: {

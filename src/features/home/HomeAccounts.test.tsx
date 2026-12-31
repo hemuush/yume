@@ -1,4 +1,4 @@
-/** The live Home account grid: order, currency, privacy, navigation and responsive layout. */
+/** The live Home account list: order, currency, privacy, navigation and responsive layout. */
 import { Text, StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
@@ -99,7 +99,7 @@ it('shows an account with no balance and still offers See all and Add account', 
   expect(add).toHaveBeenCalledTimes(1);
 });
 
-it('limits the row to eight accounts while leaving the full list reachable', () => {
+it('limits the list to eight accounts while leaving the full list reachable', () => {
   const tree = render({
     accounts: Array.from({ length: 10 }, (_, i) => account(`Bank ${i}`, 'bank', (i + 1) * 100)),
   });
@@ -142,7 +142,7 @@ it.each([
   [320, 1],
   [390, 1],
   [390, 1.5],
-])('keeps every account in the row tappable at width %s and text scale %s', (width, fontScale) => {
+])('keeps every account in the list tappable at width %s and text scale %s', (width, fontScale) => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width, height: 800, fontScale, scale: 1 });
@@ -165,33 +165,26 @@ it.each([
   }
 });
 
-it('shows two complete tiles with a peek of the next, and widens for larger text', () => {
-  const widthOf = (fontScale: number) => {
+it('puts the balance beside the name, and under it for larger text', () => {
+  const beside = (fontScale: number) => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ width: 390, height: 800, fontScale, scale: 1 });
     try {
-      const tree = render({ accounts: [account('Bank', 'bank', 100)] });
-      const tile = tree.root.find(
-        (n) => String(n.props.accessibilityLabel).startsWith('Bank,') && n.props.onPress
-      );
-      const style = StyleSheet.flatten(
-        typeof tile.props.style === 'function' ? tile.props.style({ pressed: false }) : tile.props.style
-      );
-      const strip = tree.root.findByType(require('react-native').ScrollView);
-      const row = StyleSheet.flatten(strip.props.contentContainerStyle);
-      expect(strip.props.snapToInterval).toBe(style.width + (row.columnGap ?? row.gap));
+      const tree = render({ accounts: [account('Bank', 'bank', 10_000)] });
+      const balance = tree.root.findAllByType(Text).find((t) => t.props.children === '₹100')!;
+      const align = StyleSheet.flatten(balance.props.style).textAlign;
       act(() => tree.unmount());
-      return style.width as number;
+      return align;
     } finally {
       dimensions.mockRestore();
     }
   };
-  expect(widthOf(1)).toBe(156);
-  expect(widthOf(1.5)).toBe(234);
+  expect(beside(1)).toBe('right');
+  expect(beside(1.5)).toBe('left');
 });
 
-it('ends the row with an Add account tile', () => {
+it('ends the list with Add account', () => {
   const add = jest.fn();
   const tree = render({ accounts: [account('Bank', 'bank', 100)], onAddAccount: add });
   act(() =>
@@ -200,12 +193,12 @@ it('ends the row with an Add account tile', () => {
   expect(add).toHaveBeenCalledTimes(1);
 });
 
-it('sits the tiles flush under the section heading, with no extra vertical padding of their own', () => {
+it('starts the rows on the section heading’s own edge', () => {
   const tree = render({ accounts: [account('sbi', 'bank', 207_800)] });
-  const { ScrollView } = require('react-native');
-  const row = StyleSheet.flatten(tree.root.findByType(ScrollView).props.contentContainerStyle);
-  expect(row.paddingHorizontal).toBe(24);
-  expect(row.paddingVertical).toBeUndefined();
+  const row = tree.root.find(
+    (n) => String(n.props.accessibilityLabel).startsWith('sbi,') && n.props.onPress && n.props.style
+  );
+  expect(StyleSheet.flatten(row.props.style).paddingHorizontal).toBeUndefined();
   act(() => tree.unmount());
 });
 
@@ -238,7 +231,7 @@ it('takes an overdrawn account off the everyday total', () => {
   expect(texts(tree).join(' ')).toContain('₹6,500 in everyday accounts');
 });
 
-it('gives an empty account a tile after the funded ones', () => {
+it('gives an empty account a row after the funded ones', () => {
   mockHideAmounts = false;
   const tree = render({
     currency: 'INR',

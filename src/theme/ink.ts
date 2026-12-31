@@ -6,9 +6,6 @@ const LIGHT = {
   background: '#EDF0FA',
   panelTop: '#E1E8FB',
   panelBottom: PALETTES.light.surface,
-  // The soft light behind the ring: indigo wash, softened on dark.
-  glow: '#6E8CFF',
-  glowOpacity: 0.26,
   text: PALETTES.light.textPrimary,
   secondary: PALETTES.light.textSecondary,
   positive: PALETTES.light.incomeText,
@@ -20,15 +17,11 @@ const LIGHT = {
   tick: '#2F61A4',
   rest: '#A5B9D3',
   today: '#C14B39',
-  // Under each spent day on the ring, so its tick stands a little off the page.
-  shade: '#1B2F5C2E',
 };
 const DARK = {
   background: PALETTES.dark.background,
   panelTop: '#202B40',
   panelBottom: PALETTES.dark.surface,
-  glow: '#829FFF',
-  glowOpacity: 0.16,
   text: PALETTES.dark.textPrimary,
   secondary: PALETTES.dark.textSecondary,
   positive: PALETTES.dark.incomeText,
@@ -40,7 +33,6 @@ const DARK = {
   tick: PALETTES.dark.primary,
   rest: '#496587',
   today: PALETTES.dark.coral,
-  shade: '#00000080',
 };
 /** Both modes' roles, for the contrast test. */
 export const HOME_INK = { light: LIGHT, dark: DARK } as const;

@@ -1,13 +1,12 @@
 /** Home's Today row: today against the daily goal, and the garden pill. Made-up figures. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
 const mockWarn = jest.fn();
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: () => mockWarn() } }));
 
-import { GoalRing } from '@/components/GoalRing';
+import { GrowFill } from '@/components/GrowFill';
 import { theme } from '@/constants/theme';
 import { TodayRow } from './TodayRow';
 
@@ -49,8 +48,10 @@ it('says what is left of the goal, and the goal itself', () => {
 it('turns to what is over once today passes the goal', () => {
   const { tree } = render({ spentMinor: 234000 });
   expect(texts(tree)).toContain('₹340 over today');
-  // The ring and the words turn the same red.
-  expect(tree.root.findByType(GoalRing).props.color).toBe(theme.colors.expenseText);
+  // The line and the words turn the same red, and the line is full.
+  const line = tree.root.findByType(GrowFill).props;
+  expect(StyleSheet.flatten(line.style).backgroundColor).toBe(theme.colors.expenseText);
+  expect(line.pct).toBe(100);
 });
 
 it('invites a goal when there is none, and the garden pill shows no count', () => {

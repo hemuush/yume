@@ -1,6 +1,5 @@
 import { parseLocalIsoDate } from '@/lib/date';
 import { roundedMinor } from '@/lib/round';
-import { theme } from '@/constants/theme';
 import type { Category } from '@/types';
 
 /**
@@ -114,18 +113,4 @@ export function lastEntryLine(dateStr: string | null, now: Date = new Date()): s
   if (!dateStr) return 'No entries yet';
   const when = lastActivityShort(dateStr, now);
   return `Last entry ${when === 'Today' || when === 'Yesterday' ? when.toLowerCase() : when}`;
-}
-
-/** A person’s own avatar colour, the same every time for the same id. */
-export function personHue(id: string): string {
-  const hues = [
-    theme.colors.home.selected,
-    theme.colors.idGold,
-    theme.colors.idTeal,
-    theme.colors.idCoral,
-    theme.colors.idSage,
-  ];
-  let sum = 0;
-  for (const ch of id) sum += ch.charCodeAt(0);
-  return hues[sum % hues.length];
 }

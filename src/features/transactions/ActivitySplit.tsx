@@ -4,7 +4,7 @@ import { theme } from '@/constants/theme';
 import { chartColor } from '@/lib/categoryTone';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
-import { homeInk } from '@/theme/ink';
+import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 import type { SpendSplit } from './spendSplit';
@@ -25,6 +25,7 @@ export function ActivitySplit({
   picked: string | null;
   onPick: (categoryId: string) => void;
 }) {
+  const stacked = useStacked();
   const narrowed = split.top.some((c) => c.id === picked);
   return (
     <View style={styles.wrap}>
@@ -41,7 +42,7 @@ export function ActivitySplit({
         ))}
         {split.restMinor > 0 && <View style={[styles.part, styles.rest, { flex: split.restMinor }]} />}
       </View>
-      <View style={styles.keys}>
+      <View style={[styles.keys, stacked && styles.keysStacked]}>
         {split.top.map((c) => {
           const category = categoriesById.get(c.id);
           const name = category?.name ?? '';
@@ -54,7 +55,7 @@ export function ActivitySplit({
                 onPick(c.id);
               }}
               hitSlop={4}
-              style={withPressed(styles.key)}
+              style={withPressed([styles.key, stacked && styles.keyStacked, on && styles.keyOn])}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${name}, ${c.percent}% of spending`}
@@ -64,7 +65,7 @@ export function ActivitySplit({
               <Text style={[styles.name, on && styles.nameOn]} numberOfLines={1}>
                 {name}
               </Text>
-              <Text style={styles.percent}>{c.percent}%</Text>
+              <Text style={[styles.percent, on && styles.nameOn]}>{c.percent}%</Text>
             </Pressable>
           );
         })}
@@ -75,26 +76,38 @@ export function ActivitySplit({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: {
-      marginTop: 6,
-      paddingTop: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
-    bar: { flexDirection: 'row', gap: 2, height: 6, borderRadius: 3, overflow: 'hidden' },
-    part: { minWidth: 4 },
-    rest: { backgroundColor: theme.colors.home.control },
+    wrap: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    bar: { flexDirection: 'row', gap: 3, height: 4 },
+    part: { minWidth: 4, borderRadius: 2 },
+    rest: { backgroundColor: theme.colors.borderSoft },
     faded: { opacity: 0.3 },
-    keys: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10 },
-    key: { flexShrink: 1, minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 5 },
-    dot: { width: 7, height: 7, borderRadius: 4 },
-    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.secondary },
-    nameOn: { fontFamily: theme.font.bodyBold, color: homeInk.text },
+    keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
+    keysStacked: { flexDirection: 'column' },
+    // An outlined chip like the app's others, sharing the row out evenly; the picked one is filled with ink.
+    key: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minHeight: 40,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      paddingHorizontal: 8,
+      borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    keyStacked: { flexBasis: 'auto' },
+    keyOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
+    nameOn: { color: theme.colors.background },
     percent: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
       fontVariant: ['tabular-nums'],
-      color: homeInk.text,
+      color: theme.colors.textPrimary,
     },
   })
 );

@@ -19,7 +19,7 @@ import { themedStyles } from '@/theme/themedStyles';
 const NAMES: Record<TimeSlotKind, string> = { morning: 'Morning', evening: 'Evening' };
 
 /**
- * One of the day's two notification times as a card: its name and switch, then its time with a button to move
+ * One of the day's two notification times: its name and switch, then its time with a button to move
  * it 30 minutes either way, and the range it can sit in. The time stays on screen (dimmed) while it is off.
  */
 export const SlotCard = memo(function SlotCard({
@@ -84,20 +84,15 @@ export const SlotCard = memo(function SlotCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      flexGrow: 1,
-      flexBasis: 200,
-      padding: 14,
-      gap: 8,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+    card: { paddingVertical: 12, gap: 8 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      color: theme.colors.textPrimary,
     },
-    head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    name: { fontFamily: theme.font.bodyBold, fontSize: theme.typeSize.row, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    time: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+    time: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     off: { opacity: theme.opacity.disabled },
     step: {
       width: 44,
@@ -105,16 +100,18 @@ const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.tray,
-      boxShadow: `inset 0 0 0 1px ${theme.colors.inkHairline}`,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     clock: {
       flexShrink: 1,
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.bodyMedium,
+      fontVariant: ['tabular-nums'],
       fontSize: 17,
+      minWidth: 88,
       color: theme.colors.textPrimary,
       textAlign: 'center',
     },
-    range: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, textAlign: 'center' },
+    range: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
   })
 );

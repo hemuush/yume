@@ -1,11 +1,7 @@
-import { Pressable, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
+import { View } from 'react-native';
 import { Collapsible } from '@/components/Collapsible';
-import { Text } from '@/components/Text';
 import { formatMaskableMoney, formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { forecastMinor } from '@/lib/pace';
-import { withPressed } from '@/lib/pressed';
-import { homeInk } from '@/theme/ink';
 import { styles } from './hero.styles';
 import type { HeroContent } from './useHeroTurn';
 import { WorkingRow } from './WorkingRow';
@@ -24,10 +20,7 @@ export function HeroSum({
   dueMinor,
   hideAmounts,
   open,
-  button,
   warm,
-  onWarm,
-  onToggle,
 }: {
   content: HeroContent;
   /** What is left once the bills are off. */
@@ -36,12 +29,8 @@ export function HeroSum({
   dueMinor: number;
   hideAmounts: boolean;
   open: boolean;
-  /** Draws the "How it adds up" line. Left out where another control on show opens the sum. */
-  button: boolean;
   /** A finger is on a control that opens the sum: have it built, so it glides open with the tap. */
   warm: boolean;
-  onWarm: () => void;
-  onToggle: () => void;
 }) {
   const {
     incomeMinor,
@@ -57,71 +46,54 @@ export function HeroSum({
   } = content;
   const masked = `−${formatMaskableMoney(0, { masked: true })}`;
   return (
-    <>
-      {button ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="How it adds up"
-          accessibilityState={{ expanded: open }}
-          onPressIn={onWarm}
-          onPress={onToggle}
-          style={withPressed(styles.breakdown)}
-        >
-          <Text style={styles.breakdownText}>{open ? 'Hide breakdown' : 'How it adds up'}</Text>
-          <Feather name={open ? 'chevron-up' : 'chevron-down'} color={homeInk.secondary} size={14} />
-        </Pressable>
-      ) : (
-        !open && <View style={styles.noBreakdown} />
-      )}
-      {/* Opens by its own height, so the rows below move with it and never cross it. */}
-      <Collapsible open={open} warm={warm} estimate={WORKING_ESTIMATE}>
-        <View style={[styles.working, styles.workingLast]}>
-          {!hideAmounts && <WorkingRow label="Income" value={formatMoney(incomeMinor)} />}
-          {!hideAmounts && carryMinor !== 0 && (
-            <WorkingRow
-              label="Carried over"
-              value={`${carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(carryMinor))}`}
-            />
-          )}
-          <WorkingRow label="Spent" value={takenOff(spentMinor)} />
-          {/* Hidden amounts must not say which way savings went either. */}
+    // Opens by its own height, so the rows below move with it and never cross it.
+    <Collapsible open={open} warm={warm} estimate={WORKING_ESTIMATE}>
+      <View style={styles.working}>
+        {!hideAmounts && <WorkingRow label="Income" value={formatMoney(incomeMinor)} />}
+        {!hideAmounts && carryMinor !== 0 && (
           <WorkingRow
-            label={!hideAmounts && savingsMinor < 0 ? 'Taken from savings' : 'Saved'}
-            value={hideAmounts ? masked : takenOff(savingsMinor)}
+            label="Carried over"
+            value={`${carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(carryMinor))}`}
           />
-          {goalsMinor > 0 && (
-            <WorkingRow label="Kept for goals" value={hideAmounts ? masked : takenOff(goalsMinor)} />
-          )}
-          {comingMinor > 0 && (
-            <WorkingRow
-              label="Going to savings this month"
-              value={hideAmounts ? masked : takenOff(comingMinor)}
-            />
-          )}
-          {!hideAmounts && olderMinor !== 0 && (
-            <WorkingRow
-              label={olderMinor > 0 ? 'Covered by money you had before' : 'Put back from savings'}
-              value={`${olderMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(olderMinor))}`}
-            />
-          )}
-          <WorkingRow label="Left to spend" value={formatMoneyDisplay(surplusMinor)} total />
-          {dueMinor > 0 && (
-            <>
-              <WorkingRow label="Still to pay" value={`−${formatMoney(dueMinor)}`} due />
-              <WorkingRow label="Left after bills" value={formatMoneyDisplay(freeMinor)} total />
-            </>
-          )}
-          {!hideAmounts && laterInMinor > 0 && (
-            <WorkingRow label="Coming in later, not counted" value={`+${formatMoney(laterInMinor)}`} />
-          )}
-          {pace && (
-            <WorkingRow
-              label={`Likely spent by ${pace.byLabel}`}
-              value={`about ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))}`}
-            />
-          )}
-        </View>
-      </Collapsible>
-    </>
+        )}
+        <WorkingRow label="Spent" value={takenOff(spentMinor)} />
+        {/* Hidden amounts must not say which way savings went either. */}
+        <WorkingRow
+          label={!hideAmounts && savingsMinor < 0 ? 'Taken from savings' : 'Saved'}
+          value={hideAmounts ? masked : takenOff(savingsMinor)}
+        />
+        {goalsMinor > 0 && (
+          <WorkingRow label="Kept for goals" value={hideAmounts ? masked : takenOff(goalsMinor)} />
+        )}
+        {comingMinor > 0 && (
+          <WorkingRow
+            label="Going to savings this month"
+            value={hideAmounts ? masked : takenOff(comingMinor)}
+          />
+        )}
+        {!hideAmounts && olderMinor !== 0 && (
+          <WorkingRow
+            label={olderMinor > 0 ? 'Covered by money you had before' : 'Put back from savings'}
+            value={`${olderMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(olderMinor))}`}
+          />
+        )}
+        <WorkingRow label="Left to spend" value={formatMoneyDisplay(surplusMinor)} total />
+        {dueMinor > 0 && (
+          <>
+            <WorkingRow label="Still to pay" value={`−${formatMoney(dueMinor)}`} due />
+            <WorkingRow label="Left after bills" value={formatMoneyDisplay(freeMinor)} total />
+          </>
+        )}
+        {!hideAmounts && laterInMinor > 0 && (
+          <WorkingRow label="Coming in later, not counted" value={`+${formatMoney(laterInMinor)}`} />
+        )}
+        {pace && (
+          <WorkingRow
+            label={`Likely spent by ${pace.byLabel}`}
+            value={`about ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))}`}
+          />
+        )}
+      </View>
+    </Collapsible>
   );
 }

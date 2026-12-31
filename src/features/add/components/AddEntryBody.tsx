@@ -35,7 +35,7 @@ export function AddEntryBody({ model }: Props): ReactElement {
         pointerEvents={formBusy ? 'none' : 'auto'}
         accessibilityElementsHidden={formBusy}
         importantForAccessibility={formBusy ? 'no-hide-descendants' : 'auto'}
-        contentContainerStyle={{ padding: 16, paddingTop: 4, paddingBottom: 28 }}
+        contentContainerStyle={styles.bodyScroll}
         keyboardShouldPersistTaps="handled"
         // Clears the sticky footer that rides on the keyboard, not just the keyboard: a focused field (the
         // category search) would otherwise sit right behind Save.

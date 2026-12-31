@@ -17,12 +17,10 @@ import { haptics } from '@/lib/haptics';
 import { Account, Category, RecurringRule, RecurrenceFrequency, TransactionType } from '@/types';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { InsightDisclosure } from '@/components/InsightCard';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { SettingsRow } from '@/components/SettingsRow';
-import { theme, modalFooterStyles as f } from '@/constants/theme';
+import { modalFooterStyles as f } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
-import { useAccent } from '@/theme/AccentContext';
-import { hexToRgba } from '@/lib/color';
 import { weekdayDayMonthMaybeYear, dayMonth } from '@/lib/dateLabels';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
@@ -117,7 +115,6 @@ export function RuleModal({
   const editing = useStableValue(editingRead);
   const prefill = useStableValue(prefillRead);
   const { show: showUndo } = useUndoToast();
-  const { accent, secondary } = useAccent();
   const [type, setType] = useState<TransactionType>('expense');
   const [accountId, setAccountId] = useState<string | null>(null);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
@@ -455,9 +452,7 @@ export function RuleModal({
           </View>
         }
       >
-        <DraftCard
-          hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
-          icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
+        <DraftFigure
           kicker={joinSub([
             cadenceLabel(frequency, typedInterval(intervalCount, frequency)),
             gluePiece(`next ${weekdayDayMonthMaybeYear(startDate)}`),
@@ -554,7 +549,6 @@ export function RuleModal({
                     compact
                     round
                     icon={cat?.icon ?? 'shape-outline'}
-                    iconBg={cat ? hexToRgba(cat.color, 0.25) : theme.colors.surfaceAlt}
                     label="Category"
                     value={
                       cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Pick one'

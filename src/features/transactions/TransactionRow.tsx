@@ -127,8 +127,6 @@ const local = themedStyles(() =>
       minWidth: 40,
       minHeight: 44,
       padding: 4,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.surfaceAlt,
       alignItems: 'center',
       justifyContent: 'center',
     },

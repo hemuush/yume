@@ -1,19 +1,18 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
-import { LinearGradient } from 'expo-linear-gradient';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
+import { SoftLight } from '@/components/SoftLight';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
-import { useStacked } from '@/hooks/useStacked';
 
 /**
- * The card Settings opens with, on the logo’s sky: how well the data is backed up and one button to back up. It says
- * "safe" only with a copy outside this phone too: a backup in the phone's own folder is lost with the phone. The shield
- * turns amber and the button coral when a backup is due, failed or missing.
+ * What Settings opens with: how well the data is backed up, how long ago, and one button to back up. It says "safe"
+ * only with a copy outside this phone too: a backup in the phone's own folder is lost with the phone. The label turns
+ * amber and the button coral when a backup is due, failed or missing.
  */
 export const SettingsSafety = memo(function SettingsSafety({
   backupLoaded,
@@ -21,6 +20,7 @@ export const SettingsSafety = memo(function SettingsSafety({
   failed,
   offPhone,
   sub,
+  when = null,
 }: {
   backupLoaded: boolean;
   /** A backup is stale, failed or missing. */
@@ -29,8 +29,9 @@ export const SettingsSafety = memo(function SettingsSafety({
   /** A recent copy is kept outside this phone. */
   offPhone: boolean;
   sub: string;
+  /** The last backup's day in words ("3 days ago"): the block's large figure. Null when there is none to name. */
+  when?: string | null;
 }) {
-  const stacked = useStacked('early');
   const due = backupLoaded && (attention || failed);
   const title = !backupLoaded
     ? 'Backup'
@@ -42,83 +43,48 @@ export const SettingsSafety = memo(function SettingsSafety({
           ? 'Your data is safe'
           : 'Backed up on this phone';
   return (
-    <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
-      <View style={[styles.top, stacked && styles.topStacked]}>
-        <View style={styles.disc}>
-          <MaterialCommunityIcons
-            name={
-              !backupLoaded || (!due && !offPhone)
-                ? 'shield-outline'
-                : due
-                  ? 'shield-alert-outline'
-                  : 'shield-check-outline'
-            }
-            size={22}
-            color={
-              !backupLoaded || (!due && !offPhone)
-                ? theme.colors.link
-                : due
-                  ? theme.colors.warnInk
-                  : theme.colors.incomeText
-            }
-          />
-        </View>
-        <View style={styles.copy}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.sub}>{sub}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={due ? 'Back up now' : 'Back up'}
-          onPress={() => pushOnce('/backup')}
-          hitSlop={4}
-          style={withPressed([styles.button, stacked && styles.buttonStacked, due && styles.buttonDue])}
-        >
-          <Text style={[styles.buttonText, due && styles.buttonDueText]}>
-            {due ? 'Back up now' : 'Back up'}
-          </Text>
-        </Pressable>
+    <View style={styles.block}>
+      <View>
+        <SoftLight />
+        {when ? (
+          <>
+            <Text style={[styles.label, due && styles.labelDue]}>{title}</Text>
+            <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
+              {when.charAt(0).toUpperCase() + when.slice(1)}
+            </Text>
+          </>
+        ) : (
+          <Text style={[styles.title, due && styles.labelDue]}>{title}</Text>
+        )}
+        <Text style={styles.sub}>{sub}</Text>
       </View>
-    </LinearGradient>
+      <PrimaryButton
+        title={due ? 'Back up now' : 'Back up'}
+        accessibilityLabel={due ? 'Back up now' : 'Back up'}
+        variant={due ? 'primary' : 'secondary'}
+        onPress={() => pushOnce('/backup')}
+        style={styles.button}
+      />
+    </View>
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
+    block: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    label: FIGURE_LABEL,
+    labelDue: { color: theme.colors.warnInk },
+    figure: { ...FIGURE, marginTop: 4 },
+    title: {
+      fontFamily: theme.font.body,
+      fontSize: 28,
+      lineHeight: 36,
+      letterSpacing: -0.6,
+      textAlign: 'center',
+      marginBottom: 4,
+      color: theme.colors.textPrimary,
     },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    topStacked: { flexWrap: 'wrap' },
-    buttonStacked: { width: '100%' },
-    disc: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
-    },
-    copy: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 21, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    button: {
-      minHeight: 36,
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.action,
-    },
-    buttonDue: { backgroundColor: theme.colors.coral },
-    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
-    buttonDueText: { color: theme.colors.onFlat },
+    sub: FIGURE_SUB,
+    button: { marginTop: 16 },
   })
 );

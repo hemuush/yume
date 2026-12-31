@@ -25,7 +25,7 @@ import { longMonthYear } from '@/lib/dateLabels';
 import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { errorMessage } from '@/lib/errorMessage';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** The most entries the overview lists. */
@@ -215,7 +215,13 @@ export function BudgetDetailModal({
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    errorBox: { paddingVertical: 4, gap: 12, marginBottom: 8 },
+    errorBox: {
+      gap: 12,
+      marginBottom: 8,
+      paddingLeft: 12,
+      borderLeftWidth: 3,
+      borderLeftColor: theme.colors.expenseText,
+    },
     caption: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
     headingRow: {
       flexDirection: 'row',
@@ -223,12 +229,11 @@ const styles = themedStyles(() =>
       alignItems: 'baseline',
       justifyContent: 'space-between',
       gap: 8,
-      marginTop: 6,
-      marginBottom: 8,
-      marginHorizontal: 2,
+      marginTop: SECTION_GAP.top,
+      marginBottom: SECTION_GAP.bottom,
     },
     heading: SECTION_TITLE,
-    count: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    entries: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface, overflow: 'hidden' },
+    count: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    entries: { marginBottom: 8 },
   })
 );

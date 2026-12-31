@@ -6,6 +6,7 @@ import { Amount } from '@/components/Amount';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { withPressed, withPressedTint } from '@/lib/pressed';
@@ -39,7 +40,6 @@ export function CategoryDetail({
   categoryId,
   name,
   kind,
-  color,
   range,
   version,
   onOpenEntry,
@@ -48,7 +48,6 @@ export function CategoryDetail({
   categoryId: string;
   name: string;
   kind: 'expense' | 'income';
-  color: string;
   range: DateRange;
   /** Reads again after a change to the ledger. */
   version: number;
@@ -117,7 +116,7 @@ export function CategoryDetail({
   return (
     <View style={styles.block}>
       {months.some((m) => m.totalMinor > 0) && (
-        <MonthBars months={months} color={color} usualMinor={usualMonthly(months)} />
+        <MonthBars months={months} usualMinor={usualMonthly(months)} />
       )}
       {entries.length > 0 && (
         <View>
@@ -195,23 +194,28 @@ const styles = themedStyles(() =>
       gap: 8,
       minHeight: 44,
     },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    title: { ...SECTION_TITLE },
     order: { minWidth: 164 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      minHeight: 48,
-      paddingVertical: 6,
+      minHeight: 52,
+      paddingVertical: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
+      borderTopColor: theme.colors.borderSoft,
     },
     mid: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },

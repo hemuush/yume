@@ -1,15 +1,13 @@
-import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { useAccent } from '@/theme/AccentContext';
 import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { GoalHero } from './GoalHero';
 
 /**
- * A goal as the card the Edit goal and Add money sheets open on, with the figures as they will be once saved.
+ * A goal as the figure the Edit goal and Add money sheets open on, with the figures as they will be once saved.
  * `after` says so in the kicker ("After this") instead of "Savings goal". Amounts hidden: the saved figure is
- * masked, the bar is empty and the goal is never shown as reached.
+ * masked, the line is empty and the goal is never shown as reached.
  */
 export function GoalDraftHero({
   name,
@@ -25,13 +23,11 @@ export function GoalDraftHero({
   after?: boolean;
 }) {
   const { hideAmounts } = usePrivacy();
-  const { secondary } = useAccent();
   const { percent, done } = goalProgress(savedMinor, targetMinor);
   const label = after ? 'After this' : 'Savings goal';
   return (
     <GoalHero
-      hue={done && !hideAmounts ? theme.colors.flatLime : secondary}
-      icon={done && !hideAmounts ? 'flag-checkered' : 'piggy-bank-outline'}
+      reached={done && !hideAmounts}
       name={name}
       kicker={
         hideAmounts

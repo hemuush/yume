@@ -56,13 +56,7 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
           <>
             <Svg width={width} height={HEIGHT}>
               <Line x1={4} x2={width - 4} y1={BASE + 8} y2={BASE + 8} stroke={theme.colors.inkLine} />
-              <Path
-                d={arc}
-                fill="none"
-                stroke={theme.colors.inkOff}
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-              />
+              <Path d={arc} fill="none" stroke={theme.colors.inkOff} strokeWidth={1} />
               {marks.map((s) => (
                 <Line
                   key={s.key}
@@ -80,9 +74,9 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
                   cx={x(s.minutes)}
                   cy={y(s.minutes)}
                   r={MARK}
-                  fill={theme.colors.surface}
+                  fill={theme.colors.background}
                   stroke={s.color}
-                  strokeWidth={2.5}
+                  strokeWidth={1.4}
                 />
               ))}
             </Svg>

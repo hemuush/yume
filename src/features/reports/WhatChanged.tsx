@@ -113,7 +113,7 @@ export function WhatChanged({
           </View>
         )}
       </View>
-      <View style={s.card}>
+      <View>
         <View style={s.top}>
           <Text style={s.headline}>{headline}</Text>
           <SpendFilterChips value={filter} onChange={onFilter} />
@@ -132,9 +132,8 @@ export function WhatChanged({
               <CategoryIcon
                 name={catById.get(c.categoryId)?.icon ?? 'tag'}
                 color={c.color}
-                size={15}
-                square={32}
-                round
+                size={19}
+                square={30}
               />
               <View style={s.mid}>
                 <Text style={s.name} numberOfLines={2}>
@@ -163,40 +162,42 @@ export function WhatChanged({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginTop: 4 },
+    block: { marginTop: 16 },
     head: { gap: 8, marginBottom: 6 },
     title: { marginBottom: 0 },
     basis: { minWidth: 184, flexShrink: 1 },
-    card: {
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      overflow: 'hidden',
-      ...theme.shadow.card,
+    top: { alignItems: 'center', gap: 12, paddingTop: 4, paddingBottom: 8 },
+    headline: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
     },
-    top: { padding: 14, paddingBottom: 8, gap: 8 },
-    headline: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     none: {
       fontFamily: theme.font.body,
       fontSize: 13,
       color: theme.colors.textMuted,
-      paddingHorizontal: 14,
-      paddingBottom: 14,
+      textAlign: 'center',
+      paddingBottom: 12,
     },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      minHeight: 48,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
+      gap: 8,
+      minHeight: 52,
+      paddingVertical: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
+      borderTopColor: theme.colors.borderSoft,
     },
     mid: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     swing: { width: 76, height: 18, justifyContent: 'center' },
     axis: {
       position: 'absolute',
@@ -206,11 +207,11 @@ const s = themedStyles(() =>
       width: 1,
       backgroundColor: theme.colors.borderSoft,
     },
-    swingBar: { position: 'absolute', height: 10, borderRadius: 3 },
+    swingBar: { position: 'absolute', height: 4 },
     diff: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      minWidth: 62,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      minWidth: 72,
       textAlign: 'right',
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],

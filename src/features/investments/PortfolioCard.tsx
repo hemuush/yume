@@ -1,8 +1,8 @@
+import { theme } from '@/constants/theme';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { memo, useMemo, useState } from 'react';
 import { useStacked } from '@/hooks/useStacked';
 import { StyleSheet } from 'react-native';
-import { homeInk } from '@/theme/ink';
 import { seriesSince, type SeriesPoint } from '@/lib/portfolio';
 import { PortfolioChart } from './PortfolioChart';
 import { themedStyles } from '@/theme/themedStyles';
@@ -17,7 +17,7 @@ const CHIPS: { label: string; value: Range }[] = [
 ];
 
 /**
- * The trend inside the hero card: worth against money put in over the chosen stretch. Which stretch is chosen is this
+ * The trend under the hero's figure: worth against money put in over the chosen stretch. Which stretch is chosen is this
  * card's own state, so switching it draws the card, not the whole page.
  */
 export const PortfolioCard = memo(function PortfolioCard({
@@ -42,7 +42,7 @@ export const PortfolioCard = memo(function PortfolioCard({
       points={shown}
       currency={currency}
       masked={masked}
-      color={homeInk.link}
+      color={theme.colors.ink}
       controls={
         // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
         <ChoiceRow

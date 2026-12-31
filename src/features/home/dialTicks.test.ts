@@ -25,13 +25,13 @@ describe('dialTicks', () => {
       '2026-12-14'
     );
     expect(ticks[3].length).toBeGreaterThan(ticks[2].length);
-    expect(ticks[3].length).toBe(35);
-    expect(ticks[0].length).toBe(9);
+    expect(ticks[3].length).toBe(22);
+    expect(ticks[0].length).toBe(6);
   });
 
   it('uses the minimum length for every past day when nothing was spent', () => {
     const ticks = dialTicks([], '2026-12-14');
-    expect(ticks.slice(0, 13).every((t) => t.length === 9)).toBe(true);
+    expect(ticks.slice(0, 13).every((t) => t.length === 6)).toBe(true);
   });
 });
 

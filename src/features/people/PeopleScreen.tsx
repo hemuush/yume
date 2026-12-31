@@ -73,7 +73,7 @@ export default function PeopleScreen() {
             <HeaderSummary
               figure={`${netMinor > 0 ? '+' : netMinor < 0 ? '−' : ''}${formatMoney(Math.abs(netMinor))}`}
               rest="net"
-              dot={netMinor < 0 ? theme.colors.slice.spent : theme.colors.slice.saved}
+              dot={netMinor < 0 ? theme.colors.expense : theme.colors.income}
             />
           ) : undefined
         }

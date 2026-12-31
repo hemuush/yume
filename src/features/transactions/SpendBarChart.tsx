@@ -8,9 +8,6 @@ import { longMonth, weekdayDayMonth } from '@/lib/dateLabels';
 import { formatMoney } from '@/lib/money';
 import type { SpendBar } from './spendChart';
 
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
-import { shade } from '@/lib/color';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed } from '@/lib/pressed';
 
@@ -89,18 +86,15 @@ export function SpendBarChart({
 }: {
   bars: SpendBar[];
   onPressDay: (key: string) => void;
-  /** The tapped bar: it turns to the theme's ink and shows its exact amount; the rest stay in a soft tint. */
+  /** The tapped bar: it shows its exact amount; the rest step back. */
   selectedKey?: string | null;
   /** A week of days: the date sits under each weekday. */
   dates?: boolean;
   /** The average spent a bar so far (a day, or a week in Month): a dashed line across the chart, named at its right end. */
   averageMinor?: number | null;
 }) {
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
-  // One colour for every day, so the chart reads as shape; the picked day is the one dark bar.
-  const track = shade(accent, 94);
-  const fill = shade(accent, 75);
+  // One colour for every day, so the chart reads as shape; today is in the accent, and a picked day rests the others.
+  const ink = theme.colors.ink;
   const maxTotal = Math.max(1, ...bars.map((b) => b.totalMinor));
   // The day labels have fixed line heights; they grow with the text size so a larger font is not clipped,
   // and the row grows by the same amount so the bars keep their room.
@@ -173,11 +167,15 @@ export function SpendBarChart({
             accessibilityState={{ selected }}
             accessibilityLabel={`${dates ? weekdayDayMonth(bar.key) : `${bar.label} ${longMonth(bar.key)}`}, ${bar.totalMinor > 0 ? `spent ${formatMoney(bar.totalMinor)}` : 'nothing spent'}`}
           >
-            <View style={[styles.barTrack, { backgroundColor: track }]}>
+            <View style={styles.barTrack}>
               {bar.totalMinor > 0 ? (
                 <AnimatedBarStack
                   heightPct={heightPct}
-                  style={[styles.stack, { backgroundColor: selected ? ink : fill }]}
+                  style={[
+                    styles.stack,
+                    { backgroundColor: bar.isCurrent ? theme.colors.today : ink },
+                    picked && !selected && styles.stackResting,
+                  ]}
                 >
                   {null}
                 </AnimatedBarStack>
@@ -224,7 +222,7 @@ export function SpendBarChart({
             <View key={bar.key} style={styles.bubbleCol}>
               {bar === picked && (
                 <View style={[styles.bubbleWrap, { bottom: bubbleBottom }]}>
-                  <View style={[styles.bubble, { backgroundColor: ink }]}>
+                  <View style={styles.bubble}>
                     <Text
                       style={styles.bubbleText}
                       numberOfLines={1}
@@ -232,7 +230,6 @@ export function SpendBarChart({
                     >
                       {formatMoney(bar.totalMinor)}
                     </Text>
-                    <View style={[styles.bubbleNub, { backgroundColor: ink }]} />
                   </View>
                 </View>
               )}
@@ -265,21 +262,21 @@ const styles = themedStyles(() =>
       borderRadius: 7,
       overflow: 'hidden',
       textAlign: 'center',
-      fontFamily: theme.font.roundedBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
       color: theme.colors.textPrimary,
     },
     barTrack: {
-      width: '100%',
-      maxWidth: 26,
+      width: 4,
       height: MAX_BAR_HEIGHT,
-      borderRadius: 13,
+      borderRadius: 2,
       overflow: 'hidden',
       justifyContent: 'flex-end',
     },
     trackOutside: { alignItems: 'center', justifyContent: 'center' },
     // Fills the capsule from the bottom; the capsule's own corners round it.
-    stack: { width: '100%', borderRadius: 13 },
+    stack: { width: '100%', borderRadius: 2 },
+    stackResting: { opacity: 0.35 },
     outsideDay: {
       width: 4,
       height: 4,
@@ -308,20 +305,14 @@ const styles = themedStyles(() =>
     },
     bubbleCol: { width: `${100 / 7.4}%`, height: '100%' },
     bubbleWrap: { position: 'absolute', left: -36, right: -36, alignItems: 'center' },
-    bubble: {
-      paddingHorizontal: 7,
-      paddingVertical: 3,
-      borderRadius: 8,
-    },
-    bubbleText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onInk },
-    bubbleNub: {
-      position: 'absolute',
-      bottom: -3,
-      alignSelf: 'center',
-      width: 6,
-      height: 6,
-      borderRadius: 1,
-      transform: [{ rotate: '45deg' }],
+    // Bare on the sheet, with the sheet's own colour behind it so the average's line does not run through the figure.
+    bubble: { paddingHorizontal: 5, backgroundColor: theme.colors.home.background },
+    bubbleText: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 11,
+      lineHeight: 16,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
     },
     average: {
       position: 'absolute',
@@ -340,7 +331,7 @@ const styles = themedStyles(() =>
       fontSize: 11,
       lineHeight: 14,
       color: theme.colors.textMuted,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.home.background,
       fontVariant: ['tabular-nums'],
     },
     labelToday: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },

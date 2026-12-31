@@ -10,18 +10,15 @@ export const LoanListItem = memo(function LoanListItem({
   progress,
   onOpen,
   onPay,
-  divider,
 }: {
   loan: Loan;
   hue: string;
   progress: LoanProgress | undefined;
   onOpen: (loan: Loan) => void;
   onPay: (loan: Loan) => void;
-  divider?: boolean;
 }) {
   return (
     <LoanTile
-      divider={divider}
       loan={loan}
       hue={hue}
       progress={progress}

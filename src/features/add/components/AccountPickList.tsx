@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
-import type { McIconName } from '@/components/iconName';
+import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { categoryTone } from '@/lib/categoryTone';
 import { Amount } from '@/components/Amount';
 import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
 import { Text } from '@/components/Text';
@@ -15,7 +15,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
 
-/** Accounts as rows with their kind and balance, the picked one outlined: Add's account sheets. */
+/** Accounts as rows with their kind and balance, ruled apart, the picked one ticked: Add's account sheets. */
 export function AccountPickList({
   accounts,
   activeId,
@@ -30,50 +30,54 @@ export function AccountPickList({
   const stacked = useStacked();
   return (
     <View style={styles.pickList}>
-      {accounts.map((a) => {
+      {accounts.map((a, i) => {
         const on = a.id === activeId;
         const typeLabel = accountTypeLabel(a);
         return (
-          <Pressable
-            key={a.id}
-            onPress={() => {
-              haptics.tap();
-              onPick(a.id);
-            }}
-            style={withPressedTint(accent, [styles.pickRow, on && styles.selectedControl])}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${a.name}, ${typeLabel.replaceAll(' · ', ', ')}`}
-            accessibilityValue={{
-              text: formatMaskableMoney(a.currentBalanceMinor, {
-                currency: a.currency,
-                masked: hideAmounts && a.type === 'savings',
-              }),
-            }}
-          >
-            <View style={[styles.transferIcon, { backgroundColor: accountHue(a.type, accent) }]}>
-              <MaterialCommunityIcons
-                name={accountIcon(a.type, a.investment) as McIconName}
-                size={18}
-                color={theme.colors.onFlat}
-              />
-            </View>
-            <View style={styles.transferMid}>
-              <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
-                {a.name}
-              </Text>
-              <Text style={[styles.pickSub, on && styles.pickSubOn]} numberOfLines={stacked ? undefined : 1}>
-                {typeLabel} ·{' '}
-                <Amount
-                  minor={a.currentBalanceMinor}
-                  currency={a.currency}
-                  sensitive={a.type === 'savings'}
-                  style={[styles.pickSub, on && styles.pickSubOn]}
+          <View key={a.id}>
+            {i > 0 && <View style={styles.pickDivider} />}
+            <Pressable
+              onPress={() => {
+                haptics.tap();
+                onPick(a.id);
+              }}
+              style={withPressedTint(accent, [styles.pickRow, stacked && styles.pickRowStacked])}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${a.name}, ${typeLabel.replaceAll(' · ', ', ')}`}
+              accessibilityValue={{
+                text: formatMaskableMoney(a.currentBalanceMinor, {
+                  currency: a.currency,
+                  masked: hideAmounts && a.type === 'savings',
+                }),
+              }}
+            >
+              <View style={styles.transferIcon}>
+                <CategoryGlyph
+                  name={accountIcon(a.type, a.investment)}
+                  size={19}
+                  color={categoryTone(accountHue(a.type, accent))?.glyph ?? theme.colors.ink}
                 />
-              </Text>
-            </View>
-            {on && <Feather name="check" size={18} color={theme.colors.ink} />}
-          </Pressable>
+              </View>
+              <View style={styles.transferMid}>
+                <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
+                  {a.name}
+                </Text>
+                <Text style={styles.pickSub} numberOfLines={stacked ? undefined : 1}>
+                  {typeLabel}
+                </Text>
+              </View>
+              <Amount
+                minor={a.currentBalanceMinor}
+                currency={a.currency}
+                sensitive={a.type === 'savings'}
+                style={styles.pickAmount}
+              />
+              <View style={styles.pickTick}>
+                {on && <Feather name="check" size={18} color={theme.colors.today} />}
+              </View>
+            </Pressable>
+          </View>
         );
       })}
     </View>

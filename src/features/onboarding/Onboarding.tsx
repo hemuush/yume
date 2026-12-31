@@ -22,6 +22,8 @@ import { AccountType } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { YumeLogo } from '@/components/YumeLogo';
 import { withPressed } from '@/lib/pressed';
@@ -306,7 +308,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={starter.name}
                       >
-                        <CategoryIcon name={starter.icon} color={starter.color} size={17} square={36} />
+                        <CategoryIcon name={starter.icon} color={starter.color} size={19} square={30} />
                         <Text style={styles.accountName}>{starter.name}</Text>
                         <View style={[styles.check, on && { backgroundColor: ink, borderColor: ink }]}>
                           {on && <Feather name="check" size={13} color={theme.colors.onInk} />}
@@ -355,7 +357,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
             <View style={styles.footer}>
               <Pressable
-                style={withPressed([styles.cta, { backgroundColor: ink }, creating && styles.ctaBusy])}
+                style={withPressed([styles.cta, creating && styles.ctaBusy])}
                 onPress={getStarted}
                 disabled={creating}
                 accessibilityRole="button"
@@ -394,18 +396,16 @@ const styles = themedStyles(() =>
     root: { flex: 1, backgroundColor: theme.colors.background },
     container: { flex: 1, backgroundColor: theme.colors.background },
     scroll: { flex: 1 },
-    content: { paddingHorizontal: 20, paddingBottom: 16 },
+    content: { paddingHorizontal: SCREEN.gutter, paddingBottom: 16 },
     topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     brandText: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textSecondary },
     skip: {
       minHeight: 44,
       justifyContent: 'center',
-      backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: theme.radius.pill,
-      paddingHorizontal: 14,
+      paddingLeft: 14,
     },
-    skipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
+    skipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     title: {
       fontFamily: theme.font.roundedBold,
       fontSize: 28,
@@ -420,46 +420,25 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 6,
     },
-    label: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-      marginTop: 16,
-      marginBottom: 6,
-    },
+    label: { ...SECTION_TITLE, marginTop: 22, marginBottom: 7 },
     nameInput: {
-      minHeight: 50,
-      backgroundColor: theme.colors.surface,
-      borderWidth: 1.5,
-      borderColor: theme.colors.borderSoft,
-      borderRadius: theme.radius.lg,
-      paddingHorizontal: 16,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
+      minHeight: 48,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+      fontFamily: theme.font.body,
+      fontSize: 17,
       color: theme.colors.textPrimary,
     },
-    nameInputFocused: { borderColor: theme.colors.link },
-    card: {
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl2,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      overflow: 'hidden',
-    },
+    nameInputFocused: { borderBottomColor: theme.colors.action },
+    card: {},
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    accountRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 8, gap: 10 },
-    accountHead: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+    accountRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    accountHead: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
     // Large text: the balance goes under the name, where a whole amount fits.
-    accountRowStacked: {
-      flexDirection: 'column',
-      alignItems: 'stretch',
-      gap: 0,
-      paddingLeft: 14,
-      paddingRight: 14,
-    },
+    accountRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     accountName: {
       flex: 1,
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
@@ -476,10 +455,9 @@ const styles = themedStyles(() =>
     balance: {
       width: 104,
       minHeight: 44,
-      paddingHorizontal: 10,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.surfaceAlt,
-      fontFamily: theme.font.bodyBold,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
       textAlign: 'right',
@@ -492,14 +470,19 @@ const styles = themedStyles(() =>
       lineHeight: 17,
       color: theme.colors.textSecondary,
       marginTop: 8,
-      marginHorizontal: 8,
     },
     hintOver: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    error: { marginTop: 8, marginHorizontal: 8 },
-    footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
-    cta: { borderRadius: theme.radius.pill, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
+    error: { marginTop: 8 },
+    footer: { paddingHorizontal: SCREEN.gutter, paddingTop: 10, paddingBottom: 4 },
+    cta: {
+      backgroundColor: theme.colors.coral,
+      borderRadius: theme.radius.pill,
+      minHeight: 50,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     ctaBusy: { opacity: theme.opacity.pressed },
-    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onInk },
+    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onCoral },
     restoreLink: {
       minHeight: 44,
       flexDirection: 'row',

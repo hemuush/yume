@@ -18,6 +18,8 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { theme } from '@/constants/theme';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { SoftLight } from '@/components/SoftLight';
 import { SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
 import { listAccounts } from '@/db/accounts';
@@ -36,7 +38,6 @@ import { showAlert } from '@/components/AppDialog';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { ListCard } from '@/components/SummaryCard';
-import Feather from '@expo/vector-icons/Feather';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -219,21 +220,10 @@ export default function RecentlyDeletedScreen() {
           ) : (
             <>
               <View style={styles.info}>
-                <Feather name="clock" size={17} color={theme.colors.textMuted} />
+                <SoftLight />
+                <Text style={styles.infoLabel}>Recently deleted</Text>
+                <Text style={styles.infoFigure}>{entries.length}</Text>
                 <Text style={styles.infoText}>Kept for 30 days, then gone for good.</Text>
-                {filter === 'all' && (
-                  <ScaleButton
-                    onPress={emptyAll}
-                    disabled={busyId != null}
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete all for good"
-                    accessibilityState={{ disabled: busyId != null }}
-                    hitSlop={8}
-                    style={styles.deleteAll}
-                  >
-                    <Text style={styles.deleteAllText}>Delete all</Text>
-                  </ScaleButton>
-                )}
               </View>
               <ChoiceRow<'all' | 'soon'>
                 label="Deletion date"
@@ -253,7 +243,6 @@ export default function RecentlyDeletedScreen() {
               {groups.list.map((g) => (
                 <View key={g.title}>
                   <View style={styles.groupHead}>
-                    <View style={[styles.groupDot, g.soon && styles.groupDotSoon]} />
                     <Text
                       accessibilityRole="header"
                       style={[styles.groupTitle, g.soon && styles.groupTitleSoon]}
@@ -291,6 +280,19 @@ export default function RecentlyDeletedScreen() {
                   onPress={() => setShown((n) => n + PAGE)}
                 />
               )}
+              {filter === 'all' && (
+                <ScaleButton
+                  onPress={emptyAll}
+                  disabled={busyId != null}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete all for good"
+                  accessibilityState={{ disabled: busyId != null }}
+                  hitSlop={8}
+                  style={styles.deleteAll}
+                >
+                  <Text style={styles.deleteAllText}>Delete all</Text>
+                </ScaleButton>
+              )}
             </>
           )}
         </LoadFade>
@@ -318,22 +320,18 @@ export default function RecentlyDeletedScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    info: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      marginHorizontal: SCREEN.gutter + 6,
-      marginTop: 2,
+    info: { marginHorizontal: SCREEN.gutter, marginTop: 24, marginBottom: 12 },
+    infoLabel: FIGURE_LABEL,
+    infoFigure: { ...FIGURE, marginTop: 4 },
+    infoText: { ...FIGURE_SUB },
+    deleteAll: {
+      minHeight: 48,
+      alignSelf: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      marginTop: 8,
     },
-    infoText: {
-      flex: 1,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textSecondary,
-    },
-    deleteAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-    deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.expenseText },
+    deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
     chips: { marginHorizontal: SCREEN.gutter, marginTop: 2 },
     noneSoon: {
       fontFamily: theme.font.body,
@@ -342,17 +340,8 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       marginTop: 16,
     },
-    groupHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      marginHorizontal: SCREEN.gutter + 6,
-      marginTop: 12,
-      marginBottom: 5,
-    },
-    groupDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.link },
-    groupDotSoon: { backgroundColor: theme.colors.warnInk },
-    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
+    groupHead: { marginHorizontal: SCREEN.gutter, marginTop: 22, marginBottom: 7 },
+    groupTitle: { ...SECTION_TITLE },
     groupTitleSoon: { color: theme.colors.warnInk },
   })
 );

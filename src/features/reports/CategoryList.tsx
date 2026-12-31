@@ -3,7 +3,6 @@ import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
-import { ShareRing } from './ShareRing';
 import { useStacked } from '@/hooks/useStacked';
 import { CategoryBar } from './CategoryBar';
 import { Text } from '@/components/Text';
@@ -16,9 +15,8 @@ import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
 import { theme } from '@/constants/theme';
-import { GrowFill } from '@/components/GrowFill';
 import { styles } from './reports.styles';
-import { softTint } from '@/components/softTint';
+import { screenStyles as h } from '@/components/screenStyles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 
@@ -89,17 +87,10 @@ export function CategoryList({
   const selectedMasked = hideAmounts && !!selected?.isSensitive;
   return (
     <>
-      <View style={styles.catCard}>
-        <View style={stacked ? { gap: 8 } : { flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <View style={!stacked && { flex: 1 }}>{heading}</View>
-          {stacked ? (
-            <CategoryBar breakdown={breakdown} selectedId={selectedId} />
-          ) : (
-            <ShareRing diameter={104} rows={breakdown} selected={selected} onSelect={onSelect} />
-          )}
-        </View>
+      <View>
+        {heading}
+        <CategoryBar breakdown={breakdown} selectedId={selectedId} />
         {shown.map((row, i) => {
-          const color = chartColor(row.color);
           const change = changes.get(row.categoryId);
           const masked = hideAmounts && row.isSensitive;
           const diff = change && !change.isNew ? change.diffMinor : 0;
@@ -124,6 +115,7 @@ export function CategoryList({
               onPress={() => onSelect(row)}
               style={withPressedTint(accent, [
                 styles.catRow,
+                i > 0 && h.divider,
                 selectedId === row.categoryId && { backgroundColor: theme.colors.home.selected },
               ])}
               accessibilityRole="button"
@@ -139,9 +131,8 @@ export function CategoryList({
               <CategoryIcon
                 name={iconOf?.(row.categoryId) ?? fallbackIcon}
                 color={row.color}
-                size={15}
-                square={32}
-                round
+                size={19}
+                square={30}
               />
               <View style={styles.catMain}>
                 <View style={styles.catTop}>
@@ -158,13 +149,6 @@ export function CategoryList({
                   />
                 </View>
                 <View style={styles.catStats}>
-                  <View style={styles.catTrack}>
-                    <GrowFill
-                      animKey={`reports:${kind}:${splitCaption ? 'account' : 'category'}:${row.categoryId}`}
-                      pct={share}
-                      style={{ height: '100%', borderRadius: 4, backgroundColor: color }}
-                    />
-                  </View>
                   <Text style={styles.stripSub}>{sharePct(share / 100)}</Text>
                   {changeText != null && (
                     <Text
@@ -217,19 +201,18 @@ export function CategoryList({
       >
         {selected && (
           <>
-            <View style={[styles.breakdownSummary, { backgroundColor: softTint(selected.color, 0.14) }]}>
-              <CategoryIcon name={iconOf?.(selected.categoryId) ?? fallbackIcon} color={selected.color} />
-              <View style={styles.catMain}>
-                <Text style={styles.catSplitCaption}>
-                  {kind === 'income' ? 'Total income' : 'Total spending'}
-                </Text>
+            <View style={styles.breakdownSummary}>
+              <View>
+                <Text style={styles.sumKicker}>{kind === 'income' ? 'Total income' : 'Total spending'}</Text>
                 <Amount
                   minor={rounded[breakdown.indexOf(selected)]}
                   sensitive={selected.isSensitive}
                   style={styles.breakdownAmount}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                 />
                 {comparedTo && selectedChange && !selectedChange.isNew && selectedChange.diffMinor !== 0 && (
-                  <Text style={styles.stripSub}>
+                  <Text style={styles.trendRead}>
                     {`${formatMaskableMoney(Math.abs(selectedChange.diffMinor), { masked: selectedMasked })} ${selectedChange.diffMinor > 0 ? 'more' : 'less'} than ${comparedTo}`}
                   </Text>
                 )}

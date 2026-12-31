@@ -33,7 +33,7 @@ import { formatMaskableMoney } from '@/lib/money';
 import { investHref } from '@/lib/investRoutes';
 import { annualisedReturn, buildPortfolio, buildSeries, monthlySipTotal, sipsOf } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
-import { InvestmentsHeroSkeleton } from '@/components/PageSkeletons';
+import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
 
 /**
  * Investments as one page: what they are worth, the gain and the yearly rate, the trend, where the money sits,
@@ -140,7 +140,7 @@ export default function InvestmentsWorkspace() {
           {!loaded && !loadError ? (
             // The same placeholders every other screen shows while it loads, instead of an empty screen.
             <>
-              <InvestmentsHeroSkeleton />
+              <FigureSkeleton />
               <View style={styles.skeletonRows}>
                 <CardRowsSkeleton rows={3} subtitle />
               </View>
@@ -176,7 +176,7 @@ export default function InvestmentsWorkspace() {
                       />
                     </View>
 
-                    <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
+                    <Section title={`Holdings · ${portfolio.holdings.length}`}>
                       <ListCard>
                         {portfolio.holdings.map((holding, i) => (
                           <HoldingRow
@@ -194,7 +194,7 @@ export default function InvestmentsWorkspace() {
                   </>
                 )}
                 {portfolio.otherCurrency.length > 0 && (
-                  <Section compact title="Other currencies">
+                  <Section title="Other currencies">
                     <ListCard>
                       {portfolio.otherCurrency.map((holding, i) => (
                         <HoldingRow
@@ -226,7 +226,7 @@ export default function InvestmentsWorkspace() {
                 )}
 
                 {(hasLocalHoldings || sips.length > 0) && (
-                  <Section compact title={sipMonthly > 0 ? `SIPs · ${money(sipMonthly)} a month` : 'SIPs'}>
+                  <Section title={sipMonthly > 0 ? `SIPs · ${money(sipMonthly)} a month` : 'SIPs'}>
                     <ListCard>
                       {sips.map((sip, i) => (
                         <SipRow
@@ -272,7 +272,7 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 10,
+      marginTop: 18,
     },
     mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })

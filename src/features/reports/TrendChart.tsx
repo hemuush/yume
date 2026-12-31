@@ -1,18 +1,8 @@
 import { ChartTouch } from './ChartTouch';
-import { softTint } from '@/components/softTint';
+import { SoftLight } from '@/components/SoftLight';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
-import Svg, {
-  Defs,
-  LinearGradient,
-  Stop,
-  Circle,
-  Line,
-  Polygon,
-  Polyline,
-  Rect,
-  Text as SvgText,
-} from 'react-native-svg';
+import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { NetWorthPoint, TrendPoint } from '@/db/reports';
@@ -35,7 +25,7 @@ const PLOT_TOP = 14;
 const PLOT_BOTTOM = 110;
 const LABEL_Y = 138;
 const PAD_X = 14;
-const BAR_WIDTH = 28;
+const BAR_WIDTH = 3;
 /** Room above the tallest bar for its amount. */
 const BAR_TOP = 24;
 /** A month's largest categories, named under the spending bars. */
@@ -58,8 +48,7 @@ function TrendLine({ coords, color }: { coords: { x: number; y: number }[]; colo
       points={coords.map((c) => `${c.x},${c.y}`).join(' ')}
       fill="none"
       stroke={color}
-      strokeOpacity={0.75}
-      strokeWidth={2.2}
+      strokeWidth={1.8}
       strokeLinejoin="round"
       strokeLinecap="round"
     />
@@ -120,9 +109,7 @@ export function TrendChart({
           available: t.recorded !== false,
           month: t.month,
         }));
-  const accent =
-    showing === 'netWorth' ? theme.colors.collection.investments : theme.colors.collection.budgets;
-  const color = showing === 'netWorth' ? theme.colors.accentInk : theme.colors.link;
+  const color = theme.colors.ink;
   const avg = showing === 'spend' ? baseline : null;
   const projected =
     showing === 'spend' && projectedMinor != null && projectedMinor > 0 ? projectedMinor : null;
@@ -160,42 +147,56 @@ export function TrendChart({
     setSel(next);
   };
 
-  const pointRead = (() => {
+  /** How the picked month compares: with your usual, or for net worth with the month before. */
+  const versus = (() => {
     const p = points[selI];
-    const money = formatMoneyDisplay(roundedMinor(p.value));
     if (showing === 'spend') {
-      if (avg == null || avg <= 0) return `${p.label}: ${money}`;
+      if (avg == null || avg <= 0) return '';
       const pct = Math.round((Math.abs(p.value - avg) / avg) * 100);
-      if (pct === 0) return `${p.label}: ${money} · near your usual`;
-      return `${p.label}: ${money} · ${pct}% ${p.value >= avg ? 'above' : 'below'} your usual`;
+      return pct === 0 ? 'near your usual' : `${pct}% ${p.value >= avg ? 'above' : 'below'} your usual`;
     }
     const before = selI > 0 ? points[selI - 1] : null;
-    if (!before?.available) return `${p.label}: ${money} net worth`;
+    if (!before?.available) return '';
     const diff = roundedMinor(p.value - before.value);
-    return `${p.label}: ${money} net worth · ${diff >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
+    return `${diff >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
   })();
   const link = monthLink ? monthLink(selI, points.length) : null;
   const categories = bars ? (monthTop?.(selI) ?? []) : [];
   const spacing = x(1) - x(0);
-  const barWidth = Math.max(4, Math.min(BAR_WIDTH, spacing * 0.64));
   // Amounts over every bar only while they have room beside each other.
   const valueEverywhere = spacing >= 40;
-  const read = `${pointRead}${partial && selI === lastI ? ' · so far' : ''}`;
+  const read = [
+    `${points[selI].label}: ${formatMoneyDisplay(roundedMinor(points[selI].value))}${bars ? '' : ' net worth'}`,
+    versus,
+    partial && selI === lastI ? 'so far' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <View style={styles.trendCard}>
-      {(avg != null || (partial && projected != null)) && (
-        <View style={styles.trendHead}>
-          {avg != null && (
-            <Text style={styles.trendRead}>{'┄ Average ' + formatMoneyDisplay(roundedMinor(avg))}</Text>
-          )}
-          {partial && projected != null && (
-            <Text style={styles.trendRead}>
-              {'┆ Projected ' + formatMoneyDisplay(roundedMinor(projected))}
-            </Text>
-          )}
+      <View style={styles.trendReadTray}>
+        <View accessible accessibilityLabel={read} testID="trend-read">
+          <SoftLight />
+          <Text style={styles.trendLabel}>
+            {points[selI].label}
+            {partial && selI === lastI ? ' so far' : ''}
+            {bars ? '' : ' · net worth'}
+          </Text>
+          <Text style={styles.trendFigure} numberOfLines={1} adjustsFontSizeToFit>
+            {formatMoneyDisplay(roundedMinor(points[selI].value))}
+          </Text>
+          <Text style={styles.trendRead}>{versus || ' '}</Text>
         </View>
-      )}
+        <Pressable
+          onPress={() => setHow(true)}
+          style={withPressed(styles.trendInfo)}
+          accessibilityRole="button"
+          accessibilityLabel="How to read this chart"
+        >
+          <Feather name="info" size={18} color={theme.colors.textSecondary} />
+        </Pressable>
+      </View>
       <ChartTouch
         onPick={pickAt}
         testID="trend-touch"
@@ -214,12 +215,6 @@ export function TrendChart({
       >
         {width > 0 && (
           <Svg width={width} height={H} pointerEvents="none">
-            <Defs>
-              <LinearGradient id="historyArea" x1="0" y1="0" x2="0" y2="100%">
-                <Stop offset="0" stopColor={accent} stopOpacity={0.35} />
-                <Stop offset="1" stopColor={accent} stopOpacity={0.025} />
-              </LinearGradient>
-            </Defs>
             {bars ? (
               <>
                 {points.map((p, i) => {
@@ -229,27 +224,23 @@ export function TrendChart({
                   return (
                     <Rect
                       key={`b-${i}`}
-                      x={x(i) - barWidth / 2}
+                      x={x(i) - BAR_WIDTH / 2}
                       y={PLOT_BOTTOM - height}
-                      width={barWidth}
+                      width={BAR_WIDTH}
                       height={height}
-                      rx={6}
-                      fill={color}
-                      fillOpacity={on ? 1 : 0.45}
+                      fill={on ? theme.colors.today : theme.colors.ink}
                     />
                   );
                 })}
                 {partial && projected != null && projected > points[lastI].value && (
-                  <Rect
-                    x={x(lastI) - barWidth / 2}
-                    y={y(projected)}
-                    width={barWidth}
-                    height={y(points[lastI].value) - y(projected)}
-                    rx={6}
-                    fill="none"
-                    stroke={color}
-                    strokeWidth={1.2}
-                    strokeDasharray="3 3"
+                  <Line
+                    x1={x(lastI)}
+                    x2={x(lastI)}
+                    y1={y(projected)}
+                    y2={y(points[lastI].value)}
+                    stroke={theme.colors.today}
+                    strokeWidth={2}
+                    strokeDasharray="2 4"
                   />
                 )}
                 {avg != null && (
@@ -259,8 +250,8 @@ export function TrendChart({
                     y1={y(avg)}
                     y2={y(avg)}
                     stroke={theme.colors.textMuted}
-                    strokeDasharray="4 4"
-                    strokeWidth={1.2}
+                    strokeDasharray="2 5"
+                    strokeWidth={1}
                   />
                 )}
                 {points.map((p, i) => {
@@ -270,14 +261,14 @@ export function TrendChart({
                   const amount = compactMoney(roundedMinor(p.value));
                   const center = Math.max(18, Math.min(width - 18, x(i)));
                   return [
-                    // The card's own colour behind the amount, so the average line never strikes it through.
+                    // The page's own colour behind the amount, so the average line never strikes it through.
                     <Rect
                       key={`g-${i}`}
                       x={center - amount.length * 3.5}
                       y={y(at) - 16}
                       width={amount.length * 7}
                       height={13}
-                      fill={theme.colors.home.surface}
+                      fill={theme.colors.background}
                     />,
                     <SvgText
                       key={`v-${i}`}
@@ -295,17 +286,6 @@ export function TrendChart({
               </>
             ) : (
               <>
-                {/* A faint area of the theme colour under the line gives the chart weight. */}
-                {solidSegments.map(
-                  (coords, i) =>
-                    coords.length > 1 && (
-                      <Polygon
-                        key={`area-${i}`}
-                        points={`${coords[0].x},${PLOT_BOTTOM} ${coords.map((c) => `${c.x},${c.y}`).join(' ')} ${coords[coords.length - 1].x},${PLOT_BOTTOM}`}
-                        fill="url(#historyArea)"
-                      />
-                    )
-                )}
                 {solidSegments.map((coords, i) => (
                   <TrendLine key={i} coords={coords} color={color} />
                 ))}
@@ -316,47 +296,20 @@ export function TrendChart({
                     x2={x(lastI)}
                     y2={y(points[lastI].value)}
                     stroke={color}
-                    strokeOpacity={0.75}
-                    strokeWidth={2.2}
+                    strokeWidth={1.8}
                     strokeDasharray="3 5"
                     strokeLinecap="round"
                   />
                 )}
-                <Circle cx={x(selI)} cy={y(points[selI].value)} r={11} fill={color} fillOpacity={0.13} />
                 <Line
                   x1={x(selI)}
                   x2={x(selI)}
                   y1={PLOT_TOP - 6}
                   y2={PLOT_BOTTOM + 4}
-                  stroke={color}
-                  strokeDasharray="3 3"
-                  strokeOpacity={0.6}
+                  stroke={theme.colors.borderSoft}
                   strokeWidth={1}
                 />
-                {points.map((p, i) => {
-                  if (!p.available) return null;
-                  const last = i === lastI;
-                  const on = i === selI;
-                  const hollow = last && partial && !on;
-                  const filled = (last && !hollow) || on;
-                  return (
-                    <Circle
-                      key={`d-${i}`}
-                      cx={x(i)}
-                      cy={y(p.value)}
-                      r={on ? 6 : last ? 5 : 3}
-                      fill={
-                        filled
-                          ? color
-                          : avg != null && p.value > avg && !last
-                            ? theme.colors.slice.spent
-                            : theme.colors.surface
-                      }
-                      stroke={on ? theme.colors.surface : color}
-                      strokeWidth={on ? 2 : filled ? 0 : 1.5}
-                    />
-                  );
-                })}
+                <Circle cx={x(selI)} cy={y(points[selI].value)} r={4.5} fill={theme.colors.today} />
               </>
             )}
             {points.map((p, i) => {
@@ -369,8 +322,8 @@ export function TrendChart({
                   y={LABEL_Y}
                   textAnchor="middle"
                   fontFamily={last ? theme.font.bodyBold : theme.font.body}
-                  fontSize={12}
-                  fill={last ? theme.colors.textPrimary : theme.colors.textMuted}
+                  fontSize={11}
+                  fill={last ? theme.colors.textPrimary : theme.colors.textSecondary}
                 >
                   {p.label}
                 </SvgText>
@@ -379,17 +332,18 @@ export function TrendChart({
           </Svg>
         )}
       </ChartTouch>
-      <View style={[styles.trendReadTray, { backgroundColor: softTint(accent, 0.16) }]}>
-        <Text style={[styles.trendRead, { flex: 1 }]}>{read}</Text>
-        <Pressable
-          onPress={() => setHow(true)}
-          style={withPressed({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' })}
-          accessibilityRole="button"
-          accessibilityLabel="How to read this chart"
-        >
-          <Feather name="info" size={18} color={theme.colors.link} />
-        </Pressable>
-      </View>
+      {(avg != null || (partial && projected != null)) && (
+        <View style={styles.trendHead}>
+          {avg != null && (
+            <Text style={styles.trendRead}>{'┄ Average ' + formatMoneyDisplay(roundedMinor(avg))}</Text>
+          )}
+          {partial && projected != null && (
+            <Text style={styles.trendRead}>
+              {'┆ Projected ' + formatMoneyDisplay(roundedMinor(projected))}
+            </Text>
+          )}
+        </View>
+      )}
       {categories.map((c) => (
         <Pressable
           key={c.categoryId}
@@ -398,7 +352,7 @@ export function TrendChart({
           accessibilityRole="button"
           accessibilityLabel={`${c.name}, ${formatMoney(roundedMinor(c.totalMinor))} in ${points[selI].label}. Open`}
         >
-          <CategoryIcon name={c.icon} color={c.color} size={14} square={28} round />
+          <CategoryIcon name={c.icon} color={c.color} size={19} square={30} />
           <Text style={styles.monthName} numberOfLines={2}>
             {c.name}
           </Text>
@@ -416,10 +370,10 @@ export function TrendChart({
         </Pressable>
       )}
       <ModalSheet visible={how} onClose={() => setHow(false)} title="How to read this chart">
-        <Text style={styles.trendRead}>
+        <Text style={styles.howText}>
           Scale: {formatMoneyDisplay(roundedMinor(lo))} to {formatMoneyDisplay(roundedMinor(hi))}.
         </Text>
-        <Text style={styles.trendRead}>
+        <Text style={styles.howText}>
           {showing === 'netWorth'
             ? 'Net worth across your accounts. '
             : avg != null

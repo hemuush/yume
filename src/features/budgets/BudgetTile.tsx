@@ -3,33 +3,28 @@ import Animated from 'react-native-reanimated';
 import { ROW_EXIT, ROW_LAYOUT } from '@/lib/animation';
 import { memo } from 'react';
 import { View, Pressable, StyleSheet, Animated as CoreAnimated } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { theme } from '@/constants/theme';
 import { formatMoneyExact } from '@/lib/money';
-import { hexToRgba } from '@/lib/color';
 import { BUDGET_PACE_LABEL } from '@/lib/pace';
 import { categorySentence } from '@/lib/categoryLabel';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/theme/ink';
 import { useToday } from '@/hooks/useToday';
 import { monthDayInfo } from './budgetsOverview';
-import { AMOUNT_WIDTH, budgetState, stateColor, stateTint } from './budgetRowState';
-import { RowFill } from './RowFill';
+import { ProgressRule } from '@/features/shared/ProgressRule';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { budgetState, stateColor } from './budgetRowState';
 import type { BudgetProgress } from '@/db/budgets';
-
-/** Where the line under a row's fill starts: past the category's icon. */
-const LINE_START = 54;
 
 const WORD = { over: 'over', ahead: 'left · fast', ok: 'left' } as const;
 
 /**
  * One budget as a row: its icon, name and what was spent of the limit, with what is left (or over) at the end. The
- * row fills as the limit is used, and a line marks where an even spend would be today. Over is a pale red row
- * with a mark on the icon.
+ * rule under it is its progress: it fills as the limit is used, and a coral tick marks where an even spend would be
+ * today.
  */
 export const BudgetTile = memo(function BudgetTile({
   progress,
@@ -39,7 +34,7 @@ export const BudgetTile = memo(function BudgetTile({
   onMore,
 }: {
   progress: BudgetProgress;
-  /** Its place in the list: the first has no line above it, and each fills a moment after the one before. */
+  /** Its place in the list: each fills a moment after the one before. */
   index?: number;
   showParent?: boolean;
   onOpen: (id: string) => void;
@@ -61,9 +56,6 @@ export const BudgetTile = memo(function BudgetTile({
     ...(state === 'ahead' ? [BUDGET_PACE_LABEL.ahead] : []),
     over ? `${left} over budget` : `${left} left`,
   ].join(', ');
-  const surface = theme.colors.home.surface;
-  const pct = progress.percentUsed;
-  const animKey = `budget-row:${progress.budget.id}`;
   return (
     <Animated.View layout={ROW_LAYOUT} exiting={ROW_EXIT} needsOffscreenAlphaCompositing>
       <CoreAnimated.View style={animatedStyle}>
@@ -72,7 +64,7 @@ export const BudgetTile = memo(function BudgetTile({
           onLongPress={() => onMore(progress)}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
-          style={[styles.row, stacked && styles.rowStacked, index > 0 && styles.divider]}
+          style={styles.row}
           accessibilityRole="button"
           accessibilityLabel={label}
           accessibilityHint="Press and hold for more options"
@@ -82,73 +74,48 @@ export const BudgetTile = memo(function BudgetTile({
             signature={`${progress.spentMinor}|${progress.effectiveLimitMinor}`}
             radius={0}
           />
-          <View style={styles.area}>
-            <View style={StyleSheet.absoluteFill}>
-              <RowFill
-                animKey={animKey}
-                pct={pct}
-                index={index}
-                style={[styles.fill, { backgroundColor: stateTint(state) }]}
-              />
-            </View>
-            {/* The fill fades in from the left, so the icon and name stay on plain paper. An over row is all red. */}
-            {!over && (
-              <LinearGradient
-                pointerEvents="none"
-                colors={[surface, hexToRgba(surface, 0)]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 0.7, y: 0 }}
-                style={StyleSheet.absoluteFill}
-              />
-            )}
-            <View style={styles.lineClip}>
-              <View style={styles.lineTrack}>
-                <RowFill
-                  animKey={`${animKey}:line`}
-                  pct={pct}
-                  index={index}
-                  style={[styles.line, { backgroundColor: stateColor(state) }]}
-                />
-              </View>
-            </View>
-            {current && <View style={[styles.today, { left: `${(day / daysInMonth) * 100}%` }]} />}
-            <View>
+          <View style={[styles.body, stacked && styles.bodyStacked]}>
+            <View style={styles.lead}>
               <CategoryIcon
                 name={progress.categoryIcon}
                 color={progress.categoryColor}
-                square={32}
-                size={17}
+                square={ROW_ICON}
+                size={18}
               />
-              {over && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText} maxFontSizeMultiplier={1}>
-                    !
-                  </Text>
+              <View style={styles.names}>
+                <View style={styles.title}>
+                  <Text style={styles.name}>{progress.categoryName}</Text>
+                  {showParent && progress.parentName && (
+                    <Text style={styles.parent}>{progress.parentName}</Text>
+                  )}
                 </View>
-              )}
-            </View>
-            <View style={styles.names}>
-              <View style={styles.title}>
-                <Text style={styles.name}>{progress.categoryName}</Text>
-                {showParent && progress.parentName && (
-                  <Text style={styles.parent}>{progress.parentName}</Text>
-                )}
+                <Text style={styles.caption}>{caption}</Text>
               </View>
-              <Text style={styles.caption}>{caption}</Text>
             </View>
-          </View>
-          <View style={[styles.end, stacked && styles.endStacked]}>
             <Text
-              style={[styles.amount, over && styles.bad, state === 'ahead' && styles.ahead]}
+              style={[
+                styles.end,
+                stacked && styles.endStacked,
+                over && styles.bad,
+                state === 'ahead' && styles.ahead,
+              ]}
               numberOfLines={1}
               adjustsFontSizeToFit
             >
-              {left}
-            </Text>
-            <Text style={[styles.word, over && styles.bad, state === 'ahead' && styles.ahead]}>
-              {WORD[state]}
+              <Text style={[styles.amount, over && styles.bad, state === 'ahead' && styles.ahead]}>
+                {left}
+              </Text>{' '}
+              <Text>{WORD[state]}</Text>
             </Text>
           </View>
+          <ProgressRule
+            animKey={`budget-row:${progress.budget.id}`}
+            pct={progress.percentUsed}
+            index={index}
+            color={stateColor(state)}
+            today={current ? (day / daysInMonth) * 100 : undefined}
+            style={styles.rule}
+          />
         </Pressable>
       </CoreAnimated.View>
     </Animated.View>
@@ -157,57 +124,59 @@ export const BudgetTile = memo(function BudgetTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'stretch', minHeight: 52 },
-    rowStacked: { flexDirection: 'column' },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    area: {
+    // The tick for today stands 3 below the rule; the padding keeps it on this row.
+    row: { minHeight: 54, paddingBottom: 4 },
+    body: {
+      flexGrow: 1,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 10,
+      paddingTop: 8,
+      paddingBottom: 9,
+    },
+    bodyStacked: { flexDirection: 'column', gap: 2 },
+    lead: {
       flexGrow: 1,
       flexShrink: 1,
       minWidth: 0,
       flexDirection: 'row',
+      gap: ROW_GAP,
       alignItems: 'center',
-      gap: 10,
-      paddingLeft: 12,
-      paddingVertical: 8,
     },
-    fill: { height: '100%' },
-    lineClip: { position: 'absolute', left: LINE_START, right: 0, bottom: 3, height: 3, overflow: 'hidden' },
-    lineTrack: { position: 'absolute', left: -LINE_START, right: 0, top: 0, bottom: 0 },
-    line: { height: 3, borderRadius: 2 },
-    today: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      width: 1,
-      backgroundColor: homeInk.text,
-      opacity: 0.22,
-    },
-    badge: {
-      position: 'absolute',
-      top: -4,
-      right: -4,
-      width: 14,
-      height: 14,
-      borderRadius: 7,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.expenseText,
-    },
-    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 11, lineHeight: 13, color: theme.colors.surface },
+    rule: { marginLeft: ROW_TEXT },
     names: { flex: 1, minWidth: 0 },
     title: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 },
-    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
+    name: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
     parent: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    caption: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
-    end: { width: AMOUNT_WIDTH, paddingRight: 12, alignItems: 'flex-end', justifyContent: 'center' },
-    endStacked: { width: '100%', flexDirection: 'row', justifyContent: 'flex-end', gap: 4, paddingBottom: 8 },
-    amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: homeInk.text,
+    caption: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
       fontVariant: ['tabular-nums'],
     },
-    word: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.secondary },
+    end: {
+      flexShrink: 0,
+      maxWidth: '52%',
+      textAlign: 'right',
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 20,
+      color: theme.colors.textSecondary,
+    },
+    endStacked: { maxWidth: '100%', textAlign: 'left', paddingLeft: ROW_TEXT },
+    amount: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
     bad: { color: theme.colors.expenseText },
     ahead: { color: theme.colors.warnInk },
   })

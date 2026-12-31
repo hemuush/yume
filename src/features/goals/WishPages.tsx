@@ -1,3 +1,6 @@
+import { theme } from '@/constants/theme';
+import { FigureBlock } from '@/features/shared/FigureBlock';
+import { ProgressRule } from '@/features/shared/ProgressRule';
 import { Linking, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -24,28 +27,40 @@ export function WishSummary({
   underfunded: boolean;
 }) {
   return (
-    <View style={s.panel}>
-      <Text style={s.title}>{item.name}</Text>
-      <Text style={s.price}>{money(item.actual ?? item.price)}</Text>
-      <Text style={s.meta}>
-        {item.purchase
-          ? item.bought
-            ? 'Paid from ' +
-              item.paidFrom +
-              ' on ' +
-              dayMonthYear(item.bought) +
-              ' · planned ' +
-              money(item.price)
-            : 'Its expense was deleted. Restore it from Recently deleted, or unlink it.'
-          : item.archived
-            ? 'Removed · no funds held'
-            : item.account
-              ? money(item.reserved) +
-                ' reserved in ' +
-                (sourceName ?? 'an archived account') +
-                (underfunded ? '' : ' · ' + money(item.price - item.reserved) + ' remaining')
-              : 'No money set aside'}
-      </Text>
+    <View>
+      <FigureBlock
+        inSheet
+        label={item.name}
+        figure={money(item.actual ?? item.price)}
+        sub={
+          item.purchase
+            ? item.bought
+              ? 'Paid from ' +
+                item.paidFrom +
+                ' on ' +
+                dayMonthYear(item.bought) +
+                ' · planned ' +
+                money(item.price)
+              : 'Its expense was deleted. Restore it from Recently deleted, or unlink it.'
+            : item.archived
+              ? 'Removed · no funds held'
+              : item.account
+                ? money(item.reserved) +
+                  ' reserved in ' +
+                  (sourceName ?? 'an archived account') +
+                  (underfunded ? '' : ' · ' + money(item.price - item.reserved) + ' remaining')
+                : 'No money set aside'
+        }
+      >
+        {!item.purchase && !item.archived && !!item.account && !underfunded && item.price > 0 && (
+          <ProgressRule
+            animKey={'wish-summary:' + item.id}
+            pct={(100 * item.reserved) / item.price}
+            color={item.reserved >= item.price ? theme.colors.incomeText : undefined}
+            style={{ marginTop: 18, marginHorizontal: 24 }}
+          />
+        )}
+      </FigureBlock>
       {underfunded && (
         <Text style={s.error}>
           This account is unavailable or no longer covers all reservations. Review it before buying.

@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { expenseLabelTotals } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
 import { DateRange } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
@@ -68,13 +69,18 @@ export function ExpenseLabelsReport({
       <View style={s.summary}>
         <Text style={s.summaryLabel}>Net spending</Text>
         {status === 'ready' ? (
-          <Amount minor={rows.reduce((total, row) => total + row.totalMinor, 0)} style={s.total} />
+          <Amount
+            minor={rows.reduce((total, row) => total + row.totalMinor, 0)}
+            style={s.total}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          />
         ) : (
           <Text style={s.status} accessibilityLiveRegion="polite">
             {status === 'loading' ? 'Loading spending…' : 'Spending couldn’t load'}
           </Text>
         )}
-        <Text style={s.sub}>After refunds</Text>
+        <Text style={s.after}>After refunds</Text>
       </View>
       <SearchBox
         label="Search report labels"
@@ -134,14 +140,10 @@ export function ExpenseLabelsReport({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    summary: { gap: 4, marginBottom: 14, minHeight: 80 },
-    summaryLabel: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    total: {
-      fontFamily: theme.font.bodyBold,
-      fontVariant: ['tabular-nums'],
-      fontSize: 22,
-      color: theme.colors.textPrimary,
-    },
+    summary: { marginTop: 8, marginBottom: 16, minHeight: 92 },
+    summaryLabel: { ...FIGURE_LABEL },
+    total: { ...FIGURE, marginTop: 4 },
+    after: FIGURE_SUB,
     retry: { marginTop: 16 },
     empty: {
       fontFamily: theme.font.body,
@@ -154,14 +156,14 @@ const s = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
+      minHeight: 52,
       paddingVertical: 8,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.borderSoft,
     },
     names: { flexGrow: 1, flexBasis: 140 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     amount: {
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],
@@ -173,15 +175,10 @@ const s = themedStyles(() =>
     status: {
       fontFamily: theme.font.body,
       fontSize: 17,
+      textAlign: 'center',
       color: theme.colors.textSecondary,
       paddingVertical: 4,
     },
-    caption: {
-      fontFamily: theme.font.body,
-      color: theme.colors.textMuted,
-      fontSize: 12,
-      marginTop: 16,
-      marginBottom: 4,
-    },
+    caption: { ...SECTION_TITLE, marginTop: 22, marginBottom: 4 },
   })
 );

@@ -70,12 +70,12 @@ describe('Home upcoming row', () => {
     expect(text(r)).not.toContain('Due now');
   });
 
-  it('on Home, a bill with Pay leads with its amount and says how late once', () => {
+  it('on Home, a bill with Pay shows its amount without a minus and says how late once', () => {
     const r = render(
       row({ date: '2026-10-16', subtitle: 'Yesterday', urgent: true, actionLabel: 'Pay', payInline: true })
     );
     const t = text(r);
-    expect(t).toContain('₹5,000 |  · Yesterday');
+    expect(t.split(' | ')).toEqual(expect.arrayContaining(['Yesterday', '₹5,000', 'Pay']));
     expect(t).not.toContain('−');
     expect(t).not.toContain('Overdue');
     expect(label(r)).toBe('Loan EMI, Yesterday, −₹5,000, Overdue, Pay');

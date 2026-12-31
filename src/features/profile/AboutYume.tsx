@@ -17,8 +17,10 @@ import { styles } from './profile.styles';
 
 function AboutFact({ icon, text }: { icon: McIconName; text: string }) {
   return (
-    <View style={styles.aboutFactRow}>
-      <MaterialCommunityIcons name={icon} size={15} color={theme.colors.textSecondary} />
+    <View style={[styles.aboutFactRow, h.divider]}>
+      <View style={styles.aboutFactIcon}>
+        <MaterialCommunityIcons name={icon} size={17} color={theme.colors.link} />
+      </View>
       <Text style={styles.aboutFactText}>{text}</Text>
     </View>
   );
@@ -55,22 +57,16 @@ export const AboutYume = memo(function AboutYume() {
           accessibilityLabel="About Yume"
         >
           <Text style={styles.footerLinkText}>{aboutOpen ? 'Hide' : 'About Yume'}</Text>
-          <Feather
-            name={aboutOpen ? 'chevron-up' : 'chevron-down'}
-            size={14}
-            color={theme.colors.textSecondary}
-          />
+          <Feather name={aboutOpen ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
         </Pressable>
       </View>
       <Collapsible open={aboutOpen} warm={warm} estimate={120}>
         {() => (
           <View>
-            <View style={[h.card, styles.aboutCard]}>
-              <View style={styles.aboutFacts}>
-                <AboutFact icon="wifi-off" text="Works offline. No sign-up, no server." />
-                <AboutFact icon="lock-outline" text="Your data stays on this phone unless you save a copy." />
-                <AboutFact icon="file-document-outline" text="Backups are plain JSON files you can read." />
-              </View>
+            <View style={h.card}>
+              <AboutFact icon="wifi-off" text="Works offline. No sign-up, no server." />
+              <AboutFact icon="lock-outline" text="Your data stays on this phone unless you save a copy." />
+              <AboutFact icon="file-document-outline" text="Backups are plain JSON files you can read." />
             </View>
           </View>
         )}

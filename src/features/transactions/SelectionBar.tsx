@@ -147,7 +147,7 @@ export function SelectionBar({
       accessibilityLabel={`${label}, ${plural(ids.length, 'entry', 'entries')}`}
       accessibilityState={{ disabled: none || busy }}
     >
-      <Feather name={icon} size={16} color={theme.colors.onInk} />
+      <Feather name={icon} size={18} color={theme.colors.ink} />
       <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
@@ -240,27 +240,29 @@ export function SelectionBar({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The same deep pill as the drag hint and the Undo toast, in the same place.
+    // Laid over the list like the tab bar under it: the page's own colour inside a fine outline.
     bar: {
       position: 'absolute',
       left: 16,
       right: 16,
-      minHeight: 52,
-      borderRadius: 26,
+      minHeight: 60,
+      borderRadius: theme.radius.xl2,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
       paddingLeft: 18,
       paddingRight: 8,
-      paddingVertical: 4,
+      paddingVertical: 6,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 4,
-      backgroundColor: theme.colors.action,
+      backgroundColor: theme.colors.home.background,
     },
     count: { flexGrow: 1, minHeight: 44, justifyContent: 'center' },
-    countText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
-    allText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.onInk },
-    action: { minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    actionText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.onInk },
+    countText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    allText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 19, color: theme.colors.link },
+    action: { minHeight: 46, minWidth: 62, alignItems: 'center', justifyContent: 'center', gap: 4 },
+    actionText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
     off: { opacity: theme.opacity.disabled },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     hint: {

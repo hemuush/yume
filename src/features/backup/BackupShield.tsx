@@ -18,21 +18,19 @@ export function BackupShield({ icon, tone }: { icon: McIconName; tone: 'ok' | 'f
       : tone === 'failed'
         ? theme.colors.expenseText
         : theme.colors.warnInk;
-  const fill =
-    tone === 'ok' ? theme.colors.idSage : tone === 'failed' ? theme.colors.expenseTint : theme.colors.idGold;
   return (
     <View style={styles.wrap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={SIZE} height={SIZE} viewBox="0 0 58 58">
         <Path
           d="M29 4 L50 12 V28 C50 41 41 50 29 54 C17 50 8 41 8 28 V12 Z"
-          fill={fill}
+          fill="none"
           stroke={color}
-          strokeWidth={2.5}
+          strokeWidth={1.4}
           strokeLinejoin="round"
         />
       </Svg>
       <View style={styles.icon}>
-        <MaterialCommunityIcons name={icon} size={28} color={color} />
+        <MaterialCommunityIcons name={icon} size={24} color={color} />
       </View>
     </View>
   );

@@ -552,7 +552,7 @@ it('does not redraw a day whose list of entries was rebuilt around the very same
   }
 });
 
-describe('days as a heading above a card', () => {
+describe('days as a heading above their rows', () => {
   const day = (over: Partial<React.ComponentProps<typeof TimelineDay>> = {}) => {
     let tree!: ReactTestRenderer;
     act(() => {
@@ -611,43 +611,36 @@ describe('days as a heading above a card', () => {
       act(() => tree.unmount());
     }));
 
-  it('draws the date and its entries in one card that leaves room for a lifted row', () =>
+  it('draws the date and its entries on the bare page, on the gutter, with room for a lifted row', () =>
     withWidth(() => {
       const tree = day();
       const lane = tree.root.find(
-        (n) =>
-          typeof n.type === 'string' &&
-          StyleSheet.flatten(n.props.style)?.marginHorizontal === 16 &&
-          StyleSheet.flatten(n.props.style)?.borderWidth === StyleSheet.hairlineWidth
+        (n) => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.marginHorizontal === 24
       );
-      // Home’s list card (its Coming up and Recent activity): the same surface, edge and corner. It does not clip, so
-      // a lifted line’s shadow is not cut off.
-      expect(StyleSheet.flatten(lane.props.style)).toMatchObject({
-        marginHorizontal: 16,
-        backgroundColor: theme.colors.home.surface,
-        borderColor: theme.colors.home.edge,
-        overflow: 'visible',
-      });
-      expect(StyleSheet.flatten(lane.props.style).borderRadius).toBe(theme.radius.xl);
+      // No card: no fill, edge or corner. It does not clip, so a lifted line’s shadow is not cut off.
+      const flat = StyleSheet.flatten(lane.props.style);
+      expect(flat.overflow).toBe('visible');
+      expect(flat.backgroundColor).toBeUndefined();
+      expect(flat.borderWidth).toBeUndefined();
       expect(lane.findAll((n) => n.props.accessibilityRole === 'header').length).toBeGreaterThan(0);
       act(() => tree.unmount());
     }));
 
-  it('uses Home’s compact row: a 32 dp disc in its own slot, a 48 dp least height, 12 dp of side padding', () =>
+  it('gives a row its thin icon in a slot of its own and a 48 dp least height', () =>
     withWidth(() => {
       const tree = day();
       const styles = tree.root
         .findAll((n) => typeof n.type === 'string')
         .map((n) => StyleSheet.flatten(n.props.style) ?? {});
-      expect(styles.some((s) => s.width === 32 && s.alignItems === 'center' && s.height === undefined)).toBe(
+      expect(styles.some((s) => s.width === 20 && s.alignItems === 'center' && s.height === undefined)).toBe(
         true
       );
-      expect(styles.some((s) => s.width === 32 && s.height === 32)).toBe(true);
-      expect(styles.some((s) => s.minHeight === 48 && s.paddingHorizontal === 12)).toBe(true);
+      expect(styles.some((s) => s.width === 20 && s.height === 20)).toBe(true);
+      expect(styles.some((s) => s.minHeight === 48 && s.columnGap === 16)).toBe(true);
       act(() => tree.unmount());
     }));
 
-  it('has no marker line beside the day: the card runs the full width', () =>
+  it('has no marker line beside the day: the rows run the full width', () =>
     withWidth(() => {
       const tree = day();
       const rail = tree.root.findAll((n) => {
@@ -778,9 +771,10 @@ describe('days as a heading above a card', () => {
         const flat = StyleSheet.flatten(n.props.style);
         return (
           !!flat &&
-          flat.height === StyleSheet.hairlineWidth &&
-          flat.backgroundColor === theme.colors.home.edge &&
-          flat.marginLeft > 44
+          flat.height === 1 &&
+          flat.backgroundColor === theme.colors.divider &&
+          // Under the name: past the icon's slot and the gap after it.
+          flat.marginLeft === 36
         );
       });
       expect(separators.length).toBeGreaterThan(0);

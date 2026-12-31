@@ -12,9 +12,7 @@ import { haptics } from '@/lib/haptics';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './add.styles';
 import { withPressedTint } from '@/lib/pressed';
-import { useStacked } from '@/hooks/useStacked';
 import { formatMoney } from '@/lib/money';
-import { hueFor } from '@/lib/hueFor';
 import { personInitials } from '@/features/people/people.helpers';
 
 /**
@@ -23,14 +21,13 @@ import { personInitials } from '@/features/people/people.helpers';
  */
 export const DOCK_FONT_SCALE = 1.3;
 
-/** The number of controls per row depends on the viewport and text size. */
+/** Two rows at most, three controls in the first, whatever they say: the dock keeps its height as values change. */
 export function DetailBar({ children }: { children: React.ReactNode }) {
-  const stacked = useStacked('normal');
   const controls = Children.toArray(children);
   return (
     <View style={styles.detailBar}>
-      <View style={styles.detailControls}>{stacked ? controls.slice(0, 3) : controls}</View>
-      {stacked && controls.length > 3 && <View style={styles.detailControls}>{controls.slice(3)}</View>}
+      <View style={styles.detailControls}>{controls.slice(0, 3)}</View>
+      {controls.length > 3 && <View style={styles.detailControls}>{controls.slice(3)}</View>}
     </View>
   );
 }
@@ -42,7 +39,6 @@ export function DetailBar({ children }: { children: React.ReactNode }) {
 export function DetailChip({
   icon,
   label,
-  muted,
   active,
   disabled,
   onPress,
@@ -50,7 +46,6 @@ export function DetailChip({
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
-  muted?: boolean;
   /** A chip that's a switch: on, it's filled and announced as checked. */
   active?: boolean;
   /** Can't be used with what's already chosen (Split alongside Money back): dimmed, in the same place. */
@@ -66,6 +61,7 @@ export function DetailChip({
         onPress();
       }}
       disabled={disabled}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={withPressedTint(accent, [
         styles.detailChip,
         active && styles.selectedControl,
@@ -77,15 +73,11 @@ export function DetailChip({
       }
       accessibilityLabel={accessibilityLabel}
     >
-      <Feather
-        name={icon}
-        size={13}
-        color={active ? theme.colors.textPrimary : theme.colors.home.secondaryText}
-      />
+      <Feather name={icon} size={16} color={active ? theme.colors.background : theme.colors.ink} />
       <Text
         maxFontSizeMultiplier={DOCK_FONT_SCALE}
-        style={[styles.detailChipText, muted && styles.detailChipTextMuted]}
-        numberOfLines={2}
+        style={[styles.detailChipText, active && styles.detailChipTextOn]}
+        numberOfLines={1}
       >
         {label}
       </Text>
@@ -130,7 +122,7 @@ export function FriendFields({
     <>
       <View style={styles.section}>
         <Text style={styles.label}>Person</Text>
-        {/* People as round avatars, in a row that slides; their balance says itself under the row. */}
+        {/* People as round initials, in a row that slides; their balance says itself under the row. */}
         <ScrollView
           keyboardShouldPersistTaps="handled"
           horizontal
@@ -151,12 +143,10 @@ export function FriendFields({
                 accessibilityLabel={p.name}
                 accessibilityState={{ selected: on }}
               >
-                <View style={[styles.avatarRing, on && { borderColor: accent }]}>
-                  <View style={[styles.avatar, { backgroundColor: hueFor(p.id) }]}>
-                    <Text maxFontSizeMultiplier={1.3} style={styles.avatarText}>
-                      {personInitials(p.name)}
-                    </Text>
-                  </View>
+                <View style={[styles.avatar, on && styles.selectedControl]}>
+                  <Text maxFontSizeMultiplier={1.3} style={[styles.avatarText, on && styles.avatarTextOn]}>
+                    {personInitials(p.name)}
+                  </Text>
                 </View>
                 <Text style={[styles.personName, on && styles.personNameOn]} numberOfLines={1}>
                   {p.name}
@@ -170,10 +160,8 @@ export function FriendFields({
             accessibilityRole="button"
             accessibilityLabel="Add a person"
           >
-            <View style={styles.avatarRing}>
-              <View style={[styles.avatar, styles.avatarAdd]}>
-                <Feather name="plus" size={20} color={theme.colors.textMuted} />
-              </View>
+            <View style={styles.avatar}>
+              <Feather name="plus" size={18} color={theme.colors.ink} />
             </View>
             <Text style={styles.personName}>Add</Text>
           </Pressable>

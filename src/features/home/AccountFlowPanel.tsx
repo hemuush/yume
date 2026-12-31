@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MAX_FONT_SCALE, Text } from '@/components/Text';
-import { EYEBROW } from '@/constants/textStyles';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import type { AccountFlow } from '@/db/ledger';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -48,7 +48,7 @@ export function AccountFlowPanel({
           ownShare={flow && flow.inMinor > 0 ? flow.incomeMinor / flow.inMinor : 1}
           detail={flow ? detail(flow.incomeMinor, 'Income', flow.transferInMinor, 'from your accounts') : ''}
           color={theme.colors.incomeText}
-          fillColor={theme.colors.secondary}
+          fillColor={theme.colors.incomeText}
         />
         <FlowRow
           label="Out"
@@ -56,8 +56,8 @@ export function AccountFlowPanel({
           fraction={flow && maxFlow > 0 ? flow.outMinor / maxFlow : 0}
           ownShare={flow && flow.outMinor > 0 ? flow.expenseMinor / flow.outMinor : 1}
           detail={flow ? detail(flow.expenseMinor, 'Spent', flow.transferOutMinor, 'to your accounts') : ''}
-          color={theme.colors.expenseText}
-          fillColor={theme.colors.idCoralDeep}
+          color={theme.colors.textPrimary}
+          fillColor={theme.colors.textPrimary}
         />
       </View>
       {flow && (
@@ -87,7 +87,7 @@ function useFlowLabelWidth() {
 }
 
 /**
- * One in/out line: label, bar sized against the larger of the two sides, amount, and what it was made of.
+ * One in/out line: label, amount, what it was made of, and a fine bar under it sized against the larger of the two sides.
  * Bar is full colour for real income/spending, pale for transfers between your own accounts (pass-through).
  */
 function FlowRow({
@@ -120,37 +120,37 @@ function FlowRow({
     <View>
       <View style={styles.flowRow}>
         <Text style={[styles.flowLabel, { width: labelWidth }]}>{label}</Text>
-        <View style={styles.track}>
-          <Animated.View style={[styles.fill, fillStyle]}>
-            <View style={{ flex: ownShare, backgroundColor: fillColor }} />
-            <View style={{ flex: 1 - ownShare, backgroundColor: fillColor, opacity: 0.35 }} />
-          </Animated.View>
-        </View>
         <Text style={[styles.flowValue, { color }]} numberOfLines={1}>
           {value}
         </Text>
       </View>
-      {!!detail && <Text style={[styles.flowDetail, { marginLeft: labelWidth + 8 }]}>{detail}</Text>}
+      {!!detail && <Text style={styles.flowDetail}>{detail}</Text>}
+      {/* The row’s own rule is its bar. */}
+      <View style={styles.track}>
+        <Animated.View style={[styles.fill, fillStyle]}>
+          <View style={{ flex: ownShare, backgroundColor: fillColor }} />
+          <View style={{ flex: 1 - ownShare, backgroundColor: fillColor, opacity: 0.35 }} />
+        </Animated.View>
+      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    label: { ...EYEBROW, color: theme.colors.home.secondaryText },
+    label: SECTION_TITLE,
     sectionGap: { marginTop: 18 },
-    flows: { gap: 8, marginTop: 8 },
-    flowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    flows: { gap: 6, marginTop: 4 },
+    flowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
     flowLabel: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
     },
     track: {
-      flex: 1,
-      height: 8,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
+      height: 2,
+      borderRadius: 1,
+      backgroundColor: theme.colors.divider,
       overflow: 'hidden',
     },
     fill: {
@@ -166,41 +166,39 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textMuted,
-      marginTop: 2,
+      paddingBottom: 6,
     },
     netRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      alignItems: 'baseline',
+      alignItems: 'center',
       gap: 8,
-      marginTop: 8,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
+      minHeight: 44,
+      marginTop: 4,
     },
     netLabel: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
     },
     netValue: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      marginLeft: 'auto',
+      fontSize: 15,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
     netText: {
-      flexGrow: 1,
-      flexBasis: 120,
+      flexBasis: '100%',
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textSecondary,
     },
     flowValue: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      flex: 1,
+      fontSize: 15,
       fontVariant: ['tabular-nums'],
-      minWidth: 92,
       textAlign: 'right',
     },
   })

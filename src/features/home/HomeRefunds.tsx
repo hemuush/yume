@@ -12,11 +12,11 @@ import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { toLocalIsoDate } from '@/lib/date';
 import { withPressed } from '@/lib/pressed';
-import { SCREEN } from '@/components/screenStyles';
+import { HOME_MARK, homeRow } from './homeRow';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** One refund's row, the same height as a bill's. */
-const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 52;
 
 /**
  * The pending refunds under Home's Upcoming: one refund is its own row, several read as one total that opens into the
@@ -89,7 +89,7 @@ export function HomeRefunds({
           style={withPressed(styles.row)}
         >
           <View style={styles.icon}>
-            <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
+            <Feather name="corner-down-left" size={19} color={theme.colors.ink} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.title}>{`${total} refunds pending`}</Text>
@@ -145,7 +145,7 @@ export function HomeRefunds({
       style={withPressed(styles.row)}
     >
       <View style={styles.icon}>
-        <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
+        <Feather name="corner-down-left" size={19} color={theme.colors.ink} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{`${amount} refund pending`}</Text>
@@ -162,39 +162,14 @@ export function HomeRefunds({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    body: { padding: 14, gap: 4 },
-    // Inside Home's Upcoming card: the mark and text line up with the bills above.
-    row: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      gap: 12,
-      paddingVertical: 8,
-      paddingHorizontal: SCREEN.rowInset,
-      minHeight: ROW_HEIGHT,
-    },
-    // As wide as a bill's mark, so the refund's text starts where the bill names do.
-    icon: {
-      width: SCREEN.mark,
-      height: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    copy: { flex: 1, minWidth: 100, gap: 2 },
-    title: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: theme.typeSize.row,
-      lineHeight: 20,
-      color: theme.colors.textPrimary,
-    },
-    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textSecondary },
-    overdue: { color: theme.colors.expenseText },
-    amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: theme.typeSize.row,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-      flexShrink: 1,
-    },
+    body: { paddingVertical: 10, gap: 8, alignItems: 'flex-start' },
+    // The mark and text line up with the bills above.
+    row: { ...homeRow.row, flexWrap: 'wrap', minHeight: ROW_HEIGHT },
+    icon: { width: HOME_MARK, alignItems: 'center', justifyContent: 'center' },
+    copy: { flex: 1, minWidth: 100 },
+    title: homeRow.title,
+    hint: homeRow.sub,
+    overdue: homeRow.bad,
+    amount: { ...homeRow.amount, flexShrink: 1 },
   })
 );

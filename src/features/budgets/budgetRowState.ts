@@ -4,9 +4,6 @@ import type { BudgetProgress } from '@/db/budgets';
 
 export type BudgetRowState = 'ok' | 'ahead' | 'over';
 
-/** The width of the amount column, the same on every row so the line for today runs straight down the list. */
-export const AMOUNT_WIDTH = 96;
-
 /** Over its limit, ahead of an even pace (the current month only), or neither. */
 export function budgetState(progress: BudgetProgress, today: string): BudgetRowState {
   if (progress.overBudget) return 'over';
@@ -17,13 +14,7 @@ export function budgetState(progress: BudgetProgress, today: string): BudgetRowS
 /** The solid colour of a budget's bar in each state. Read while drawing, so it follows the colour mode. */
 export function stateColor(state: BudgetRowState): string {
   if (state === 'over') return theme.colors.expenseText;
-  return state === 'ahead' ? theme.colors.warnInk : theme.colors.slice.saved;
-}
-
-/** The pale wash behind it: a row's fill and a status pill. */
-export function stateTint(state: BudgetRowState): string {
-  if (state === 'over') return theme.colors.expenseTint;
-  return state === 'ahead' ? theme.colors.dueRow : theme.colors.incomeTint;
+  return state === 'ahead' ? theme.colors.warnInk : theme.colors.ink;
 }
 
 /** Over first (the largest overage leading), then ahead of pace (the fullest leading), then the rest. */

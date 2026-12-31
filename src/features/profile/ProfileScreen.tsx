@@ -51,7 +51,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const [savingName, setSavingName] = useState(false);
   const [draft, setDraft] = useState('');
   const [memberSince, setMemberSince] = useState<number | null>(null);
-  const [list, setList] = useKeptAcrossModeChange(asTab ? 'you-account-list' : 'profile-account-list', false);
+  const [list, setList] = useKeptAcrossModeChange(asTab ? 'you-account-list' : 'profile-account-list', true);
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useKeptAcrossModeChange<ProfileTab>(
     asTab ? 'you-tab' : 'profile-tab',
@@ -135,12 +135,12 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
                     accessibilityElementsHidden
                     importantForAccessibility="no-hide-descendants"
                   >
-                    <Skeleton width={44} height={44} radius={22} />
+                    <Skeleton width={34} height={34} radius={17} />
                     <View style={styles.skeletonText}>
                       <Skeleton width={110} height={16} radius={5} />
                       <Skeleton width={124} height={11} radius={4} />
                     </View>
-                    <Skeleton width={44} height={44} radius={22} />
+                    <View style={styles.skeletonEdit} />
                   </View>
                 ) : (
                   <ProfileIdentity

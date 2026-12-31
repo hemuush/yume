@@ -13,8 +13,8 @@ jest.mock('@/components/ModalSheet', () => ({
     </>
   ),
 }));
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (props: any) =>
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (props: any) =>
     require('react').createElement(require('react-native').View, { testID: 'balance', ...props }),
 }));
 jest.mock('@/components/AmountField', () => ({

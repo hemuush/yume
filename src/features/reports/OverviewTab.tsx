@@ -1,7 +1,7 @@
 import { useContentWidth } from '@/components/ColumnFrame';
 import { SCREEN } from '@/components/screenStyles';
 import { SpendingCalendar } from './SpendingCalendar';
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { RunningSpend, type SpendSeries } from './RunningSpend';
 import { previousWindowRange } from '@/lib/period';
 import { ActivityIndicator, View } from 'react-native';
@@ -136,7 +136,7 @@ export const OverviewTab = memo(function OverviewTab({
   onRetryDay: () => void;
   onOpenEntry: (tx: Transaction) => void;
 }) {
-  const plotWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter - 28);
+  const plotWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   const dispExpense = roundedMinor(current.expenseMinor);
   const hasSpend = current.expenseMinor !== 0;
   // A period with money in but nothing spent still has an Income breakdown and Trends to show.
@@ -174,6 +174,7 @@ export const OverviewTab = memo(function OverviewTab({
     facts,
   ]);
 
+  const iconOf = useCallback((id: string) => catById.get(id)?.icon, [catById]);
   const prior = useMemo(() => previousWindowRange(cursor), [cursor]);
   const summary = (
     <MoneyFlow
@@ -195,6 +196,7 @@ export const OverviewTab = memo(function OverviewTab({
       }
       preferredChart={chart}
       onChart={onChart}
+      iconOf={iconOf}
       calendar={
         cursor.granularity === 'month' && (series || !detailsFailed) ? (
           <SpendingCalendar

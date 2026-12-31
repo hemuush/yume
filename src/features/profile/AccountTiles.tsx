@@ -11,7 +11,7 @@ import { cardUsage, cardUsageColor } from '@/lib/cardUsage';
 import { accountHue, accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
 import { formatMoneyDisplay } from '@/lib/money';
-import { withPressedSurface } from '@/lib/pressed';
+import { withPressedTint } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
@@ -29,11 +29,9 @@ const ACCOUNT_TYPE_LABEL: Record<Account['type'], string> = {
   credit_card: 'Credit card',
 };
 
-const GAP = 8;
-
 /**
- * The accounts as tiles, two to a row (one with large text or on a narrow screen): the type's icon beside the
- * account's name and type, with its balance under them. Accounts that hold something come first; the ones at
+ * The accounts on the page, fine rules between them. As a list, one to a line: icon, name and type, balance at the
+ * right. As tiles, two to a line (one with large text or on a narrow screen), with the balance under the name. Accounts that hold something come first; the ones at
  * zero follow in quieter ink, so a long list never buries the ones that matter. An odd last account reads as
  * one row instead of a wide, half-empty tile (a card with a limit keeps its tile, for the usage bar).
  */
@@ -58,7 +56,14 @@ export function AccountTiles({
         const lone =
           !oneColumn && accounts.length % 2 === 1 && i === accounts.length - 1 && !cardUsage(account);
         return (
-          <MovingRow key={account.id} style={[styles.cell, (oneColumn || lone) && styles.cellWide]}>
+          <MovingRow
+            key={account.id}
+            style={[
+              styles.cell,
+              (oneColumn || lone) && styles.cellWide,
+              i >= (oneColumn ? 1 : 2) && h.divider,
+            ]}
+          >
             <AccountTile
               account={account}
               compact={compact}
@@ -125,25 +130,20 @@ const AccountTile = memo(function AccountTile({
       accessibilityRole="button"
       accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}${usage && !archived ? `, ${Math.round(usage.pct)}% of its limit used` : ''}`}
       accessibilityHint="Edit account"
-      style={withPressedSurface(accent, theme.colors.surface, [
-        styles.tile,
-        compact && styles.compact,
-        lone && styles.lone,
-        inline && styles.inline,
-      ])}
+      style={withPressedTint(accent, [styles.tile, inline && styles.inline])}
     >
       <ChangedGlow
         id={`account:${account.id}`}
         signature={`${account.currentBalanceMinor}|${account.name}`}
         createdAt={account.createdAt}
-        radius={compact ? theme.radius.lg : theme.radius.xl}
+        radius={theme.radius.md}
       />
       <View style={[styles.head, inline && styles.inlineHead]}>
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
           color={quiet ? theme.colors.textMuted : accountHue(account.type, accent)}
-          square={compact ? 28 : 30}
-          size={17}
+          square={30}
+          size={19}
         />
         <View style={styles.caption}>
           <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
@@ -170,7 +170,7 @@ const AccountTile = memo(function AccountTile({
         />
         {account.investment && !archived && <GainPill account={account} moneyOnly />}
         {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% used</Text>}
-        {usage && !archived && !compact && (
+        {usage && !archived && !inline && (
           <View style={styles.usageTrack}>
             <GrowFill
               animKey={`card-usage:${account.id}`}
@@ -186,34 +186,26 @@ const AccountTile = memo(function AccountTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    grid: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
-    cell: { flexGrow: 1, flexBasis: '47%', minWidth: 0 },
+    grid: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+    cell: { flexGrow: 1, flexBasis: '44%', minWidth: 0 },
     cellWide: { flexBasis: '100%' },
-    tile: {
-      flexGrow: 1,
-      minWidth: 0,
-      minHeight: 76,
-      paddingVertical: 9,
-      paddingHorizontal: 10,
-      gap: 6,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    compact: { minHeight: 56, paddingVertical: 7, borderRadius: theme.radius.lg },
-    lone: { minHeight: 56, paddingVertical: 7 },
+    tile: { flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: 8, gap: 6 },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    inlineHead: { flex: 1, minWidth: 0, gap: 10 },
+    inlineHead: { flex: 1, minWidth: 0 },
     caption: { flex: 1, minWidth: 0 },
-    inlineFoot: { marginTop: 0, maxWidth: '48%', justifyContent: 'flex-end', columnGap: 8, rowGap: 2 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    kind: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    inlineFoot: { marginTop: 0, maxWidth: '50%', flexDirection: 'column', alignItems: 'flex-end', rowGap: 1 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    kind: {
+      flexShrink: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
     name: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      lineHeight: 17,
+      fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
     },
     foot: {
@@ -227,20 +219,26 @@ const styles = themedStyles(() =>
     },
     amount: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
     usageTrack: {
       flexBasis: '100%',
-      height: 6,
-      borderRadius: 2,
+      height: 2,
       overflow: 'hidden',
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.borderSoft,
     },
-    usageFill: { height: 6 },
+    usageFill: { height: 2 },
     quiet: { color: theme.colors.textMuted },
-    usage: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    usage: {
+      flexShrink: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
   })
 );

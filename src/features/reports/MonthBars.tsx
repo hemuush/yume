@@ -1,5 +1,3 @@
-import { chartColor } from '@/lib/categoryTone';
-import { hexToRgba } from '@/lib/color';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -11,22 +9,18 @@ import { themedStyles } from '@/theme/themedStyles';
 const TRACK = 72;
 
 /**
- * Monthly totals as labelled bars: value above each, the period's own (last) month in full colour and
- * earlier ones paler, "—" for an empty month, and a line at the usual month when there is one.
+ * Monthly totals as thin labelled columns: value above each, the period's own (last) month in the accent and
+ * earlier ones in ink, "—" for an empty month, and a line at the usual month when there is one.
  */
 export function MonthBars({
   months,
-  color,
   usualMinor,
 }: {
   months: { month: string; totalMinor: number }[];
-  color: string;
   usualMinor: number | null;
 }) {
   const { fontScale } = useWindowDimensions();
   const labelRoom = Math.ceil(24 * Math.max(1, fontScale));
-  const barColor = chartColor(color);
-  const previousColor = hexToRgba(barColor, 0.8);
   const peak = Math.max(1, usualMinor ?? 0, ...months.map((m) => m.totalMinor));
   const last = months.length - 1;
   return (
@@ -57,7 +51,11 @@ export function MonthBars({
                     {
                       height,
                       backgroundColor:
-                        m.totalMinor > 0 ? (i === last ? barColor : previousColor) : theme.colors.borderSoft,
+                        m.totalMinor > 0
+                          ? i === last
+                            ? theme.colors.today
+                            : theme.colors.ink
+                          : theme.colors.borderSoft,
                     },
                   ]}
                 />
@@ -95,13 +93,7 @@ const styles = themedStyles(() =>
       fontSize: 11,
       color: theme.colors.textSecondary,
     },
-    bar: {
-      width: '70%',
-      borderTopLeftRadius: 7,
-      borderTopRightRadius: 7,
-      borderBottomLeftRadius: 3,
-      borderBottomRightRadius: 3,
-    },
+    bar: { width: 3 },
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
@@ -112,13 +104,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
     },
     lastText: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyBold },
-    usual: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      height: 1.5,
-      backgroundColor: theme.colors.action,
-      opacity: 0.3,
-    },
+    usual: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: theme.colors.inkOff },
   })
 );

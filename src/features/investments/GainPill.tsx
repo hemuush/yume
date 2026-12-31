@@ -8,7 +8,7 @@ import { roundedMinor } from '@/lib/round';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** A gain as a pill: green when up, red when down, plain at zero; hidden amounts mask the gain and the percentage together. */
+/** A gain in small figures: green when up, red when down, plain at zero; hidden amounts mask the gain and the percentage together. */
 export function GainBadge({
   gainMinor,
   investedMinor,
@@ -25,30 +25,25 @@ export function GainBadge({
   // By the figure shown: a few paise read as ₹0, so they take no colour either.
   const plain = hideAmounts || roundedMinor(gainMinor) === 0;
   const down = gainMinor < 0;
-  const backgroundColor = plain
-    ? theme.colors.inkWash
-    : down
-      ? theme.colors.expenseTint
-      : theme.colors.incomeTint;
   const color = plain
     ? theme.colors.textSecondary
     : down
       ? theme.colors.expenseText
       : theme.colors.incomeText;
   return (
-    <View style={[styles.pill, { backgroundColor }]}>
+    <View style={styles.pill}>
       <Text style={[styles.text, { color }]}>{label}</Text>
     </View>
   );
 }
 
-/** A tracked account's gain as a pill, or a quiet "Add value" until its first update. */
+/** A tracked account's gain, or a quiet "Add value" until its first update. */
 export function GainPill({ account, moneyOnly }: { account: Account; moneyOnly?: boolean }) {
   const inv = account.investment;
   if (!inv) return null;
   if (inv.gainMinor == null) {
     return (
-      <View style={[styles.pill, styles.neutral]}>
+      <View style={styles.pill}>
         <Text style={[styles.text, { color: theme.colors.textSecondary }]}>Add value</Text>
       </View>
     );
@@ -70,7 +65,7 @@ export function StalePill({ account }: { account: Account }) {
   if (!inv || !isValueStale(inv, today)) return null;
   const age = valueAgeDays(inv, today);
   return (
-    <View style={[styles.pill, { backgroundColor: theme.colors.goldTint }]}>
+    <View style={styles.pill}>
       <Text style={[styles.text, { color: theme.colors.warnInk }]}>{ageLabel(age ?? 0)}</Text>
     </View>
   );
@@ -78,13 +73,7 @@ export function StalePill({ account }: { account: Account }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    pill: {
-      alignSelf: 'flex-start',
-      borderRadius: theme.radius.pill,
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-    },
-    neutral: { backgroundColor: theme.colors.inkWash },
-    text: { fontFamily: theme.font.bodyBold, fontSize: 11 },
+    pill: { alignSelf: 'flex-start' },
+    text: { fontFamily: theme.font.bodyMedium, fontSize: 11, lineHeight: 16, fontVariant: ['tabular-nums'] },
   })
 );

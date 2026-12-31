@@ -2,7 +2,9 @@ import { StyleSheet, View } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { CountUpAmount } from '@/components/CountUpAmount';
+import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { formatMoney } from '@/lib/money';
@@ -69,6 +71,7 @@ export function TransactionsHeadline({
   return (
     <ReanimatedAnimated.View style={[styles.wrap, slideStyle]}>
       <View style={styles.lead}>
+        <SoftLight size={340} />
         <Text style={styles.kicker}>{kicker}</Text>
         <CountUpAmount
           key={`${periodKey}:${narrowedTo ?? ''}`}
@@ -76,10 +79,11 @@ export function TransactionsHeadline({
           style={styles.figure}
           numberOfLines={1}
           adjustsFontSizeToFit
+          minimumFontScale={0.5}
         />
         {!narrowed && change != null && change !== 0 && (
           <View
-            style={[styles.change, change < 0 && styles.changeGood]}
+            style={styles.change}
             accessible
             accessibilityLabel={`${formatMoney(Math.abs(change))} ${change > 0 ? 'more' : 'less'} than ${compareLabel}`}
           >
@@ -112,7 +116,7 @@ export function TransactionsHeadline({
             <Text style={styles.kicker}>Money in</Text>
             <Text style={[styles.metricAmount, styles.income]}>{formatMoney(incomeMinor)}</Text>
           </View>
-          <View style={styles.metric}>
+          <View style={[styles.metric, !stacked && styles.metricNext]}>
             <Text style={styles.kicker}>Left</Text>
             <Text style={[styles.metricAmount, net > 0 && styles.income, net < 0 && styles.expense]}>
               {net > 0 ? '+' : net < 0 ? '−' : ''}
@@ -128,53 +132,20 @@ export function TransactionsHeadline({
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { paddingBottom: 6 },
-    lead: { alignItems: 'center', minWidth: 0 },
-    kicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 40,
-      lineHeight: 46,
-      letterSpacing: -1,
-      textAlign: 'center',
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    // The change against the period before, as a pill under the figure (green when spending is down).
+    lead: { alignItems: 'center', minWidth: 0, paddingTop: 12, paddingBottom: 8 },
+    kicker: { ...FIGURE_LABEL },
+    figure: { ...FIGURE, alignSelf: 'stretch' },
     change: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
-      minHeight: 26,
-      marginTop: 4,
-      paddingHorizontal: 10,
-      borderRadius: 13,
-      backgroundColor: theme.colors.home.control,
     },
-    changeGood: { backgroundColor: theme.colors.incomeTint },
-    changeText: {
-      flexShrink: 1,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-    },
+    changeText: { ...FIGURE_SUB, flexShrink: 1 },
     changeValue: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
-    chart: {
-      marginTop: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      ...theme.shadow.card,
-    },
-    cash: {
-      flexDirection: 'row',
-      marginTop: 8,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      ...theme.shadow.card,
-    },
+    chart: { marginTop: 12 },
+    cash: { flexDirection: 'row', marginTop: 16 },
     // Large text: one figure under the other, each on the full width.
     cashStacked: { flexDirection: 'column' },
     metric: {
@@ -183,11 +154,14 @@ const styles = themedStyles(() =>
       flexBasis: 'auto',
       minWidth: '50%',
       alignItems: 'center',
-      padding: 10,
+      paddingVertical: 8,
+      paddingHorizontal: 10,
     },
+    metricNext: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
     metricAmount: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 17,
+      lineHeight: 24,
       fontVariant: ['tabular-nums'],
       textAlign: 'center',
       color: theme.colors.textPrimary,

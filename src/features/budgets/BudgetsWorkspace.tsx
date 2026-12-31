@@ -13,7 +13,8 @@ import { SolidFade } from '@/components/SolidFade';
 import { formatMoneyExact } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
-import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
+import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
 import { BudgetGrid } from '@/features/budgets/BudgetGrid';
 import { BudgetsEmpty } from '@/features/budgets/BudgetsEmpty';
 import { BudgetsHero } from '@/features/budgets/BudgetsHero';
@@ -31,7 +32,6 @@ import { showAlert } from '@/components/AppDialog';
 // The hero and the lapsed card compare their props by identity, so a reload that changed neither leaves them be.
 const Hero = memo(BudgetsHero);
 const Lapsed = memo(LapsedBudgetsCard);
-const NO_BUDGETS_STYLE = { marginTop: theme.layout.screenTopGap };
 
 export default function BudgetsWorkspace() {
   const insets = useSafeAreaInsets();
@@ -110,7 +110,7 @@ export default function BudgetsWorkspace() {
         <HomeWallpaper />
         <SkyHeader title="Budgets" showBack wallpaper />
         <View style={{ paddingTop: 8 }}>
-          <SummarySkeleton />
+          <FigureSkeleton />
           <View style={{ marginTop: 16 }}>
             <CardRowsSkeleton rows={4} meter />
           </View>
@@ -125,8 +125,6 @@ export default function BudgetsWorkspace() {
         <ScreenLoadError title="your budgets" message={loadError} onRetry={() => void load()} embedded />
       )}
 
-      {budgets.length > 0 && <Hero figures={hero} />}
-
       {lapsed.length > 0 && (
         <Lapsed
           items={lapsed}
@@ -134,9 +132,10 @@ export default function BudgetsWorkspace() {
           continuingAll={continuingAll}
           onContinue={onContinue}
           onContinueAll={onContinueAll}
-          style={budgets.length === 0 ? NO_BUDGETS_STYLE : undefined}
         />
       )}
+
+      {budgets.length > 0 && <Hero figures={hero} />}
 
       {budgets.length === 0 && lapsed.length === 0 ? (
         <BudgetsEmpty
@@ -174,7 +173,7 @@ export default function BudgetsWorkspace() {
             <HeaderSummary
               figure={formatMoneyExact(hero.spentMinor > hero.limitMinor ? hero.overMinor : hero.leftMinor)}
               rest={hero.spentMinor > hero.limitMinor ? 'over this month' : 'left this month'}
-              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : theme.colors.slice.saved}
+              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : theme.colors.ink}
             />
           ) : undefined
         }

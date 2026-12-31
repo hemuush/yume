@@ -9,9 +9,6 @@ jest.mock('./GoalHero', () => ({
 }));
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
-jest.mock('@/theme/AccentContext', () => ({
-  useAccent: () => ({ accent: '#8CCED6', secondary: '#8FE8C8' }),
-}));
 
 import { GoalDraftHero } from './GoalDraftHero';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
@@ -56,10 +53,10 @@ describe('GoalDraftHero', () => {
     expect(p.date).toBeUndefined();
   });
 
-  it('says Reached, with a flag, once the target is met', () => {
+  it('says Reached, in green, once the target is met', () => {
     const p = hero({ savedMinor: 4_000_000, after: true });
     expect(p.kicker).toBe('After this · Reached');
-    expect(p.icon).toBe('flag-checkered');
+    expect(p.reached).toBe(true);
     expect(p.toGo).toEqual({ reached: true });
   });
 
@@ -72,7 +69,7 @@ describe('GoalDraftHero', () => {
     const p = hero({ savedMinor: 4_000_000, targetDate: '2030-05-01' });
     expect(p.kicker).toBe(`Savings goal · of ${formatMoney(4_000_000)}`);
     expect(p.fraction).toBe(0);
-    expect(p.icon).toBe('piggy-bank-outline');
+    expect(p.reached).toBe(false);
     expect(p.saved).toBe(formatMaskableMoney(4_000_000, { masked: true }));
     expect(p.toGo).toBeUndefined();
     expect(p.date).toBeUndefined();

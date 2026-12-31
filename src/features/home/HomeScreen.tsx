@@ -26,12 +26,7 @@ import { HomeHeader } from './HomeHeader';
 import { ThisMonthHero } from './ThisMonthHero';
 import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
-import {
-  ThisMonthHeroSkeleton,
-  AccountTilesSkeleton,
-  CardRowsSkeleton,
-  HomeSectionSkeleton,
-} from './HomeSkeleton';
+import { ThisMonthHeroSkeleton, HomeRowsSkeleton, HomeSectionSkeleton } from './HomeSkeleton';
 import { MonthPill } from './MonthPill';
 import { HomeAccounts } from './HomeAccounts';
 import { HomeComingUp } from './HomeComingUp';
@@ -157,7 +152,7 @@ export default function DashboardScreen() {
   });
   const stackedHeader = useStacked();
   const [measuredHeaderHeight, setHeaderHeight] = useState(0);
-  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 136 : 92);
+  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 82 : 66);
 
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
@@ -317,6 +312,10 @@ export default function DashboardScreen() {
         const parentId = c?.parentId;
         return c && categorySentence(c.name, parentId ? cat(parentId)?.name : undefined);
       },
+      categoryIcon: (id) => {
+        const c = cat(id);
+        return c && { name: c.icon, color: c.color };
+      },
     });
   }, [
     loans,
@@ -414,12 +413,12 @@ export default function DashboardScreen() {
           <>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-                <CardRowsSkeleton rows={1} subtitle />
+                <HomeRowsSkeleton rows={1} />
               </HomeSectionSkeleton>
             </View>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
-                <AccountTilesSkeleton />
+                <HomeRowsSkeleton />
               </HomeSectionSkeleton>
             </View>
             <View style={styles.shortcuts}>
@@ -432,7 +431,7 @@ export default function DashboardScreen() {
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
           <View style={styles.group}>
             <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-              <CardRowsSkeleton rows={1} subtitle />
+              <HomeRowsSkeleton rows={1} />
             </HomeSectionSkeleton>
           </View>
         )}

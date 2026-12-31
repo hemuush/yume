@@ -3,7 +3,7 @@ import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
 import { ChartTouch } from './ChartTouch';
 import { View, StyleSheet } from 'react-native';
-import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -134,45 +134,32 @@ export const RunningSpend = memo(function RunningSpend({
       >
         <View pointerEvents="none">
           <Svg width="100%" height={114} viewBox="0 0 300 114" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="runningShade" x1="0" y1="0" x2="0" y2="100%">
-                <Stop offset="0" stopColor={color} stopOpacity={0.26} />
-                <Stop offset="1" stopColor={color} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            {[8, 41, 74, 106].map((h) => (
-              <Line key={h} x1={6} x2={294} y1={h} y2={h} stroke={theme.colors.home.edge} />
-            ))}
-            <Path
-              d={current + ' L' + x(last) + ' ' + y(0) + ' L6 ' + y(0) + ' Z'}
-              fill="url(#runningShade)"
-            />
+            <Line x1={0} x2={300} y1={106} y2={106} stroke={theme.colors.borderSoft} />
             {previous ? (
               <Path
                 d={previous}
                 stroke={theme.colors.textSecondary}
-                strokeDasharray="4 4"
-                strokeWidth={1.5}
+                strokeDasharray="2 5"
+                strokeWidth={1}
                 fill="none"
               />
             ) : null}
-            <Path d={current} stroke={color} strokeWidth={2.6} strokeLinejoin="round" fill="none" />
-            <Line x1={x(i)} x2={x(i)} y1={y(row.total)} y2={106} stroke={color} strokeDasharray="3 3" />
-            <Circle
-              cx={x(i)}
-              cy={y(row.total)}
-              r={Math.min(9, x(i), W - x(i))}
-              fill={color}
-              fillOpacity={0.18}
+            <Path
+              d={current}
+              stroke={theme.colors.ink}
+              strokeWidth={1.8}
+              strokeLinejoin="round"
+              fill="none"
             />
-            <Circle
-              cx={x(i)}
-              cy={y(row.total)}
-              r={4.5}
-              fill={color}
-              stroke={theme.colors.home.surface}
-              strokeWidth={2}
+            <Line
+              x1={x(i)}
+              x2={x(i)}
+              y1={y(row.total)}
+              y2={106}
+              stroke={theme.colors.today}
+              strokeDasharray="2 4"
             />
+            <Circle cx={x(i)} cy={y(row.total)} r={4.5} fill={theme.colors.today} />
           </Svg>
         </View>
       </ChartTouch>
@@ -203,35 +190,29 @@ const s = themedStyles(() =>
       marginVertical: 4,
     },
     lead: { minHeight: 44 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    label: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     amount: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.body,
       fontSize: 22,
+      lineHeight: 28,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
     gap: {
       alignSelf: 'flex-start',
       marginBottom: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: theme.radius.pill,
-      overflow: 'hidden',
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
-      backgroundColor: theme.colors.home.control,
     },
-    gapMore: { color: theme.colors.expenseText, backgroundColor: theme.colors.expenseTint },
-    gapLess: { color: theme.colors.incomeText, backgroundColor: theme.colors.incomeTint },
+    gapMore: { color: theme.colors.expenseText },
+    gapLess: { color: theme.colors.incomeText },
     date: {
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      paddingHorizontal: 10,
-      backgroundColor: theme.colors.home.control,
-      borderRadius: 14,
     },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })

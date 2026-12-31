@@ -24,13 +24,14 @@ const mount = (minutes: number) => {
 };
 
 describe('SlotCard', () => {
-  it('is wide enough that two never share a phone row, so the time is never cut to "9:0…"', () => {
+  it('takes the whole line, never sharing a row, so the time is never cut to "9:0…"', () => {
     const tree = mount(9 * 60);
     const card = tree.root.findByProps({ testID: 'morning-slot' });
     const style = StyleSheet.flatten(card.props.style);
-    // Two cards plus the 12 dp gap must not fit in the narrowest content width of a 360 dp phone (328): side by
-    // side each had about 49 dp for the clock between its two 44 dp buttons.
-    expect((style.flexBasis as number) * 2 + 12).toBeGreaterThan(412 - 32);
+    // One to a line, as wide as the page: nothing lets it sit beside the other or shrink.
+    expect(style.flexBasis).toBeUndefined();
+    expect(style.width).toBeUndefined();
+    expect(style.flexDirection).not.toBe('row');
     act(() => tree.unmount());
   });
 

@@ -35,7 +35,7 @@ export function TransferAccounts({
   const canSwap = !!fromId && !!toId && fromOptions.some((a) => a.id === toId);
   const options = picking === 'from' ? fromOptions : accounts.filter((a) => a.id !== fromId);
   return (
-    <View style={[styles.fieldCard, styles.transfer]}>
+    <View style={styles.transfer}>
       <View style={styles.transferRows}>
         <TransferCard label="From" account={from} onPress={() => setPicking('from')} />
         <View style={styles.transferDivider} />
@@ -53,7 +53,7 @@ export function TransferAccounts({
           accessibilityLabel="Swap From and To"
           accessibilityHint="Reverses the transfer direction"
         >
-          <MaterialCommunityIcons name="swap-vertical" size={22} color={theme.colors.textPrimary} />
+          <MaterialCommunityIcons name="swap-vertical" size={20} color={theme.colors.textPrimary} />
         </Pressable>
       )}
       <ModalSheet
