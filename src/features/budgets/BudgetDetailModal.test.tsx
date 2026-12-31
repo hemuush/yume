@@ -160,18 +160,36 @@ it('does not expose sensitive-category entries in privacy mode', async () => {
   expect(words(tree)).toContain('No entries to show.');
 });
 
-it('puts the spent-of-limit figures, month and status in the one header card', async () => {
+it('puts what is left, the limit, the month and what was spent in the header', async () => {
   const tree = await render();
   const text = words(tree);
+  expect(text).toContain('₹700');
+  expect(text).toContain('left of ₹1,000');
+  expect(text).toContain('February 2026');
   expect(text).toContain('₹300');
-  expect(text).toContain('spent of');
-  expect(text).toContain('₹1,000');
-  // The month is glued with a non-breaking space so a wrap never leaves the year alone on a line.
-  expect(text.replace(/\u00A0/g, ' ')).toContain('Left · Feb 2026');
-  expect(text).toContain('Feb\u00A02026');
   expect(text).not.toContain('Monthly budget');
   expect(text).not.toContain('Available limit');
   expect(text).not.toContain('No rollover');
+});
+
+it('keeps paise, so spent and left add up to the limit', async () => {
+  const tree = await render(undefined, { ...progress, spentMinor: 30050, remainingMinor: 69950 });
+  expect(words(tree)).toContain('₹699.50');
+  expect(words(tree)).toContain('₹300.50');
+});
+
+it('says what was spent on a tapped day', async () => {
+  const tree = await render(undefined, { ...progress, spentByDay: [{ date: '2026-02-03', amount: 30000 }] });
+  expect(words(tree)).toContain('1 spending day');
+  const [day] = tree.root.findAll(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      typeof n.props.accessibilityLabel === 'string' &&
+      n.props.accessibilityLabel.endsWith('₹300')
+  );
+  act(() => day.props.onPress());
+  expect(words(tree)).not.toContain('1 spending day');
+  expect(words(tree)).toContain('₹300');
 });
 
 it('says a budget is over once, not again under its bar', async () => {

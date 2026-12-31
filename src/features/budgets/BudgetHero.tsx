@@ -1,86 +1,77 @@
 import { View, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Text } from '@/components/Text';
-import { LimitMeter, type LimitMeterTone } from '@/components/LimitMeter';
 import { theme } from '@/constants/theme';
-import { shade } from '@/lib/color';
 import { themedStyles } from '@/theme/themedStyles';
+import { stateColor, stateTint, type BudgetRowState } from './budgetRowState';
 
 /**
- * The top card of a budget's overview: the category and what is left on the first line, the meter with its pace
- * marker inside the card, and one line under it saying what was spent of the limit and how the budget is doing.
+ * The top of a budget's overview: the category and its month, a pill for how it is doing, what is left (or over) in
+ * large figures, the bar with its mark for today, and three small facts.
  */
 export function BudgetHero({
   hue,
   icon,
   title,
   kicker,
-  remaining,
-  over,
-  pct,
-  tone,
-  marker,
-  animKey,
-  spent,
-  limit,
   status,
+  state,
+  remaining,
+  of,
+  pct,
+  marker,
+  facts,
 }: {
   hue: string;
   icon: string;
   title: string;
+  /** The month, and that it rolls over. */
   kicker: string;
+  /** The pill's words; empty for a month with nothing to say. */
+  status: string;
+  state: BudgetRowState;
   /** The amount left (or over), already formatted. */
   remaining: string;
-  over: boolean;
+  /** "left of ₹6,000" or "over of ₹6,000". */
+  of: string;
   /** 0–100, how much of the limit is used. */
   pct: number;
-  tone: LimitMeterTone;
   /** Where an even pace would be today, 0–100; none for a month that is over. */
   marker?: number;
-  animKey: string;
-  spent: string;
-  limit: string;
-  /** The pace, and that it rolls over; empty when there is nothing to add. */
-  status: string;
+  facts: { label: string; value: string }[];
 }) {
   return (
-    <View style={styles.card}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={[shade(hue, 89), shade(hue, 96)]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* Wraps under the name when the amount is wide or the text is enlarged. */}
+    <View style={styles.wrap}>
       <View style={styles.top}>
-        <View style={styles.identity}>
-          <View style={[styles.icon, { backgroundColor: theme.colors.glass }]}>
-            <CategoryGlyph name={icon} size={19} color={shade(hue, 30, 10)} />
-          </View>
-          <View style={styles.names}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.kicker}>{kicker}</Text>
-          </View>
+        <CategoryIcon name={icon} color={hue} square={38} size={20} />
+        <View style={styles.names}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.kicker}>{kicker}</Text>
         </View>
-        <Text style={[styles.amount, over && styles.amountOver]}>{remaining}</Text>
+        {!!status && (
+          <View style={[styles.pill, { backgroundColor: stateTint(state) }]}>
+            <View style={[styles.dot, { backgroundColor: stateColor(state) }]} />
+            <Text style={[styles.pillText, { color: stateColor(state) }]}>{status}</Text>
+          </View>
+        )}
       </View>
-      <View style={styles.meter}>
-        <LimitMeter
-          pct={pct}
-          tone={tone}
-          marker={marker}
-          animKey={animKey}
-          trackColor={theme.colors.glass}
-          height={8}
-        />
+      <View style={styles.lead}>
+        <Text style={[styles.amount, state === 'over' && styles.amountOver]}>{remaining}</Text>
+        <Text style={styles.of}>{of}</Text>
       </View>
-      <View style={styles.line}>
-        <Text style={styles.spent}>
-          <Text style={styles.spentFigure}>{spent}</Text> spent of {limit}
-        </Text>
-        {!!status && <Text style={styles.status}>{status}</Text>}
+      <View accessible={false} importantForAccessibility="no-hide-descendants">
+        <View style={styles.rail}>
+          <View style={[styles.used, { width: `${pct}%`, backgroundColor: stateColor(state) }]} />
+        </View>
+        {marker != null && <View style={[styles.today, { left: `${marker}%` }]} />}
+      </View>
+      <View style={styles.facts}>
+        {facts.map((fact) => (
+          <View key={fact.label} style={styles.fact}>
+            <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>{fact.value}</Text>
+            <Text style={styles.factLabel}>{fact.label}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -88,53 +79,65 @@ export function BudgetHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      borderRadius: theme.radius.lg,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: theme.colors.glass,
-      backgroundColor: theme.colors.surface,
-      marginBottom: 8,
-    },
-    top: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
-    identity: {
-      flexGrow: 1,
-      flexShrink: 1,
-      // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
-      flexBasis: 150,
-      minWidth: 150,
+    wrap: { marginBottom: 8 },
+    top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+    names: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
+    kicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    pill: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: theme.radius.pill,
     },
-    icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    names: { flex: 1, minWidth: 0 },
-    title: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    kicker: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12 },
+    lead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 7, marginTop: 14 },
     amount: {
-      fontFamily: theme.font.body,
-      fontSize: 22,
-      lineHeight: 26,
-      fontVariant: ['tabular-nums'],
+      fontFamily: theme.font.bodyBold,
+      fontSize: 34,
+      letterSpacing: -1.3,
       color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
     },
     amountOver: { color: theme.colors.expenseText },
-    meter: { marginTop: 12 },
-    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, marginTop: 8 },
-    spent: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 18, color: theme.colors.textSecondary },
-    spentFigure: {
-      fontFamily: theme.font.bodyMedium,
+    of: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    rail: {
+      height: 12,
+      borderRadius: 6,
+      marginTop: 6,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.home.control,
+    },
+    used: { height: 12, borderRadius: 6 },
+    today: {
+      position: 'absolute',
+      top: 3,
+      width: 2,
+      height: 18,
+      marginLeft: -1,
+      borderRadius: 1,
+      backgroundColor: theme.colors.textPrimary,
+      opacity: 0.55,
+    },
+    facts: { flexDirection: 'row', gap: 6, marginTop: 10 },
+    fact: {
+      flex: 1,
+      minWidth: 0,
+      alignItems: 'center',
+      paddingVertical: 7,
+      paddingHorizontal: 4,
+      borderRadius: theme.radius.lg,
+      backgroundColor: theme.colors.surface,
+    },
+    factValue: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    status: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 18, color: theme.colors.textSecondary },
+    factLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
   })
 );

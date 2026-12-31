@@ -187,7 +187,7 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each budget as a tile, with no second add button under them', async () => {
+it('lists each budget as a row, with no second add button under them', async () => {
   const tree = await openBudgets();
   expect(rows(tree)).toHaveLength(2);
   const shown = texts(tree);
