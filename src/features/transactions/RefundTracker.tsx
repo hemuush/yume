@@ -26,7 +26,9 @@ import {
   ExpectedRefund,
 } from '@/db/refundTracking';
 import { styles } from './transactions.styles';
-import { InsightHeader, InsightStat, InsightDisclosure, insight } from '@/components/InsightCard';
+import { FigureFacts } from '@/features/shared/FigureFacts';
+import { SheetSection } from '@/features/shared/SheetSection';
+import { InsightDisclosure } from '@/components/InsightCard';
 import { useFieldError } from '@/hooks/useFieldError';
 import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
@@ -142,12 +144,7 @@ export function RefundTracker({
   // Most purchases have no refund to track: nothing is drawn for them, nor while that is being looked up.
   if (!refund && !editing && !unexpected && !error) return null;
   return (
-    <View style={insight.card}>
-      <InsightHeader
-        title="Money coming back"
-        subtitle={refund?.closed ? 'No longer tracked' : undefined}
-        icon="corner-down-left"
-      />
+    <SheetSection title="Money coming back" note={refund?.closed ? 'No longer tracked' : undefined}>
       <FormError message={problem.rest} />
       {!loaded ? (
         error && <Text style={styles.hintText}>Close this entry and open it again to retry.</Text>
@@ -155,12 +152,14 @@ export function RefundTracker({
         <>
           {refund && (
             <>
-              <View style={insight.facts}>
-                <InsightStat label="Still expected" value={money(refund.remainingMinor)} />
-                <InsightStat label="Received" value={money(refund.receivedMinor)} />
-              </View>
+              <FigureFacts
+                facts={[
+                  { label: 'Still expected', value: money(refund.remainingMinor) },
+                  { label: 'Received', value: money(refund.receivedMinor) },
+                ]}
+              />
               {refund.dueDate && (
-                <Text style={insight.caption}>Expected by {dayMonthYear(refund.dueDate)}</Text>
+                <Text style={styles.hintText}>Expected by {dayMonthYear(refund.dueDate)}</Text>
               )}
               {refund.dueDate && refund.dueDate < toLocalIsoDate(new Date()) && refund.remainingMinor > 0 && (
                 <Text style={styles.errorText}>Past the expected date</Text>
@@ -357,6 +356,6 @@ export function RefundTracker({
           )}
         </>
       )}
-    </View>
+    </SheetSection>
   );
 }

@@ -44,9 +44,8 @@ const ACTION_VERB: Record<NeedsYouItem['action'], string> = {
 
 /**
  * One Needs you item on the bell's screen, a row on the page: its line icon coloured by how urgent it is,
- * title and line, amount, then a button saying what it does. "…" opens Later (a backup reminder) and Dismiss
+ * title, then its amount and line, and a button saying what it does. "…" opens Later (a backup reminder) and Dismiss
  * under the row. Without `onDismiss` (an item already dismissed) the button is "Show again" instead.
- * `featured` is the most urgent item, under the screen's figure: a "Do first" line and the same button.
  */
 export function NeedsYouRow({
   item,
@@ -55,7 +54,6 @@ export function NeedsYouRow({
   onSnooze,
   onDismiss,
   dismissLabel = 'Dismiss',
-  featured = false,
 }: {
   item: NeedsYouItem;
   divider: boolean;
@@ -64,7 +62,6 @@ export function NeedsYouRow({
   onDismiss?: () => void;
   /** The dismiss action's spoken label — "Show again" on an already-dismissed row. */
   dismissLabel?: string;
-  featured?: boolean;
 }) {
   const { accent } = useAccent();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
@@ -85,46 +82,29 @@ export function NeedsYouRow({
           accessibilityRole="button"
           accessibilityLabel={`${item.title}, ${item.detail}${item.amountMinor != null ? `, ${money(item.amountMinor, item.currency)}` : ''}`}
           accessibilityHint={restoring ? undefined : (item.verb ?? ACTION_VERB[item.action])}
-          style={[
-            styles.row,
-            featured && styles.featuredRow,
-            featured && stacked && styles.featuredStacked,
-            animatedStyle,
-          ]}
+          style={[styles.row, animatedStyle]}
         >
-          {featured ? (
-            <>
-              <View style={[styles.mid, stacked && styles.featuredMidStacked]}>
-                <Text style={styles.doFirst}>{`Do first · ${item.detail}`}</Text>
-                <Text style={styles.title}>{item.title}</Text>
-                {item.amountMinor != null && (
-                  <Text style={styles.featuredAmount}>{money(item.amountMinor, item.currency)}</Text>
-                )}
-              </View>
-              <View style={styles.cta}>
-                <Text style={styles.ctaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
-              </View>
-            </>
-          ) : (
-            <>
-              <View style={styles.iconWrap}>
-                <Feather name={icon} size={20} color={tone.color} />
-              </View>
-              <View style={[styles.mid, stacked && styles.midStacked]}>
-                <Text style={styles.title}>{item.title}</Text>
-                <Text style={[styles.sub, item.tone === 'urgent' && styles.subUrgent]}>{item.detail}</Text>
-              </View>
-              <View style={styles.trailing}>
-                {item.amountMinor != null && (
-                  <Text style={styles.amount}>{money(item.amountMinor, item.currency)}</Text>
-                )}
-                {!restoring && (
-                  <View style={styles.cta}>
-                    <Text style={styles.ctaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
-                  </View>
-                )}
-              </View>
-            </>
+          <View style={styles.iconWrap}>
+            <Feather name={icon} size={20} color={tone.color} />
+          </View>
+          <View style={[styles.mid, stacked && styles.midStacked]}>
+            <Text style={styles.title}>{item.title}</Text>
+            <Text
+              style={[
+                styles.sub,
+                item.tone === 'urgent' && styles.subUrgent,
+                item.tone === 'warn' && styles.subSoon,
+              ]}
+            >
+              {[item.amountMinor != null ? money(item.amountMinor, item.currency) : '', item.detail]
+                .filter(Boolean)
+                .join(' · ')}
+            </Text>
+          </View>
+          {!restoring && (
+            <View style={styles.cta}>
+              <Text style={styles.ctaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
+            </View>
           )}
         </AnimatedPressable>
         {restoring ? (
@@ -153,7 +133,7 @@ export function NeedsYouRow({
         )}
       </View>
       <Collapsible open={menu && !restoring} warm={warm} estimate={100}>
-        <View style={[styles.menu, featured && styles.featuredMenu]}>
+        <View style={styles.menu}>
           {item.snoozable && (
             <Pressable
               onPress={() => {
@@ -192,26 +172,18 @@ const styles = themedStyles(() =>
     rowShell: { flexDirection: 'row', alignItems: 'center', marginRight: -12 },
     // Padding said again: `h.row` is already the compact one, and this sheet would tighten it a second time.
     row: { ...h.row, flex: 1, minWidth: 0, paddingVertical: 8, paddingRight: 0, flexWrap: 'wrap', gap: 12 },
-    trailing: {
-      marginLeft: 'auto',
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      maxWidth: '55%',
-      gap: 10,
-    },
     divider: h.divider,
     iconWrap: { width: HOME_MARK, alignItems: 'center' },
     mid: h.mid,
-    // Large text: the name keeps a readable width, and the amount and button go under it when they no longer fit beside.
+    // Large text: the name keeps a readable width, and the button goes under it when it no longer fits beside.
     midStacked: { minWidth: 140 },
     title: h.title,
     sub: h.sub,
     subUrgent: { color: theme.colors.expenseText },
-    amount: h.amount,
+    subSoon: { color: theme.colors.warnInk },
     // What tapping the row does, as the app's outlined row button.
     cta: {
+      marginLeft: 'auto',
       minHeight: 36,
       minWidth: 64,
       alignItems: 'center',
@@ -222,25 +194,6 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
     },
     ctaText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
-    featuredRow: { flexWrap: 'nowrap', gap: 12 },
-    // Large text: the button goes under the words instead of squeezing them.
-    featuredStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-    featuredMidStacked: { flex: 0 },
-    featuredMenu: { paddingLeft: 0 },
-    doFirst: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 11,
-      lineHeight: 16,
-      letterSpacing: 1.6,
-      textTransform: 'uppercase',
-      color: theme.colors.expenseText,
-    },
-    featuredAmount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
     more: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     menu: {
       flexDirection: 'row',

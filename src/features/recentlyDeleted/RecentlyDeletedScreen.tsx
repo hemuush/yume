@@ -16,6 +16,7 @@ import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { theme } from '@/constants/theme';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
@@ -208,8 +209,9 @@ export default function RecentlyDeletedScreen() {
             />
           )}
           {!loaded ? (
-            <View style={{ marginTop: theme.layout.screenTopGap }}>
-              <CardRowsSkeleton rows={3} />
+            <View>
+              <FigureSkeleton />
+              <CardRowsSkeleton rows={3} subtitle />
             </View>
           ) : entries.length === 0 ? (
             <EmptyState

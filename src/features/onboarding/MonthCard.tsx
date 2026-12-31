@@ -36,6 +36,21 @@ export function MonthCard({
   onDay: (key: MonthRowKey, day: number) => void;
 }) {
   const stacked = useStacked();
+  const dayStep = (key: MonthRowKey, way: 'Earlier' | 'Later') => (
+    <Pressable
+      onPress={() => onDay(key, stepDay(days[key], way === 'Later' ? 1 : -1))}
+      hitSlop={{ top: 4, bottom: 4 }}
+      style={withPressed(styles.step)}
+      accessibilityRole="button"
+      accessibilityLabel={`${way} ${key} day`}
+    >
+      <Feather
+        name={way === 'Later' ? 'chevron-right' : 'chevron-left'}
+        size={18}
+        color={theme.colors.textPrimary}
+      />
+    </Pressable>
+  );
   return (
     <View style={styles.card}>
       {MONTH_ROWS.map((row, i) => (
@@ -43,8 +58,8 @@ export function MonthCard({
           <CategoryIcon
             name={row.icon}
             color={row.tone === 'primary' ? theme.colors.primary : theme.colors.expenseText}
-            size={17}
-            square={36}
+            size={19}
+            square={30}
           />
           <View style={styles.mid}>
             <View style={[styles.line, stacked && styles.lineStacked]}>
@@ -59,26 +74,12 @@ export function MonthCard({
                 accessibilityLabel={`${row.label} a month`}
               />
             </View>
-            <View style={styles.line}>
+            <View style={styles.dayLine}>
+              {dayStep(row.key, 'Earlier')}
               <Text style={styles.sub} accessibilityLiveRegion="polite">
                 {row.dayWord} {ordinalDay(days[row.key])}
               </Text>
-              {(['Earlier', 'Later'] as const).map((way) => (
-                <Pressable
-                  key={way}
-                  onPress={() => onDay(row.key, stepDay(days[row.key], way === 'Later' ? 1 : -1))}
-                  hitSlop={{ top: 4, bottom: 4 }}
-                  style={withPressed(styles.step)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${way} ${row.key} day`}
-                >
-                  <Feather
-                    name={way === 'Later' ? 'chevron-right' : 'chevron-left'}
-                    size={18}
-                    color={theme.colors.textSecondary}
-                  />
-                </Pressable>
-              ))}
+              {dayStep(row.key, 'Later')}
             </View>
           </View>
         </View>
@@ -90,7 +91,7 @@ export function MonthCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {},
-    row: { flexDirection: 'row', alignItems: 'center', paddingTop: 8, paddingBottom: 2, gap: 8 },
+    row: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4, paddingBottom: 12, gap: 8 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     mid: { flex: 1, minWidth: 0 },
     line: { flexDirection: 'row', alignItems: 'center' },
@@ -99,8 +100,24 @@ const styles = themedStyles(() =>
     labelStacked: { flex: 0 },
     amountStacked: { width: 'auto', marginRight: 0 },
     label: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    sub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    step: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
+    // ‹ Paid on the 1st ›: the words sit between the two steps.
+    dayLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, maxWidth: 260 },
+    sub: {
+      flex: 1,
+      textAlign: 'center',
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
+    },
+    step: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     amount: {
       width: 104,
       minHeight: 44,

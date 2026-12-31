@@ -17,6 +17,7 @@ export function DraftFigure({
   figureColor,
   per,
   meta,
+  nameLeads = false,
 }: {
   title: string;
   /** "9.5% · 20 years", empty until either is filled in. */
@@ -29,7 +30,11 @@ export function DraftFigure({
   per?: string;
   /** A second line; omit when there is nothing to say yet. */
   meta?: string;
+  /** With no figure to lead: the name takes its place, under the kicker (a new account). */
+  nameLeads?: boolean;
 }) {
+  if (per === undefined && nameLeads)
+    return <FigureBlock inSheet label={kicker || ' '} figure={title} sub={meta} />;
   if (per === undefined)
     return (
       <View style={styles.plain}>

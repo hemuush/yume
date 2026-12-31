@@ -9,9 +9,7 @@ import { toMinor } from '@/lib/money';
 import { openingLabel, openingToMinor } from '@/lib/cardOpening';
 import type { Account, InvestmentKind } from '@/types';
 import { ModalSheet } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
-import { useAccent } from '@/theme/AccentContext';
-import { accountHue, accountIcon } from '@/lib/account';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
@@ -43,7 +41,6 @@ export function AddAccountModal({
   initialChoice?: AccountChoice;
 }) {
   const stacked = useStacked();
-  const { accent } = useAccent();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
@@ -196,7 +193,7 @@ export function AddAccountModal({
 
   const fundingOptions = fundingChoices(existing, currency);
 
-  // The new account's card, tinted by the type you pick, then the form.
+  // The new account's name leads, under the type you pick, then the form.
   return (
     <ModalSheet
       dismissible={!saving}
@@ -215,9 +212,8 @@ export function AddAccountModal({
         </View>
       }
     >
-      <DraftCard
-        hue={accountHue(type, accent)}
-        icon={accountIcon(type, tracked ? { kind } : false)}
+      <DraftFigure
+        nameLeads
         title={name.trim() || 'New account'}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
       />

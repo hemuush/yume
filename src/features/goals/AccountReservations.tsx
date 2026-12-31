@@ -9,7 +9,9 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
-import { InsightHeader, InsightStat, InsightRow, insight } from '@/components/InsightCard';
+import { FigureFacts } from '@/features/shared/FigureFacts';
+import { SheetSection } from '@/features/shared/SheetSection';
+import { InsightRow } from '@/components/InsightCard';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Account-level earmarks; totals include archived and completed goals. */
@@ -56,12 +58,13 @@ export function AccountReservations({
     );
   if (!summary || summary.goals.length === 0) return null;
   return (
-    <View style={styles.card}>
-      <InsightHeader title="Kept for your goals" subtitle="Money stays in this account" icon="lock" />
-      <View style={insight.facts}>
-        <InsightStat label="Reserved" value={money(summary.reservedMinor)} />
-        <InsightStat label="Available to reserve" value={money(summary.availableMinor)} />
-      </View>
+    <SheetSection title="Kept for your goals" note="Money stays in this account">
+      <FigureFacts
+        facts={[
+          { label: 'Reserved', value: money(summary.reservedMinor) },
+          { label: 'Available to reserve', value: money(summary.availableMinor) },
+        ]}
+      />
       {summary.follower && (
         <Text style={styles.hint}>
           {summary.follower.name} follows what’s available, so a new reservation lowers it.
@@ -90,13 +93,13 @@ export function AccountReservations({
         title="Manage goals"
         onPress={() => onNavigate(() => pushOnce('/savings-goals'))}
       />
-    </View>
+    </SheetSection>
   );
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: { paddingVertical: 14, gap: 8, marginBottom: 14, ...flatSection() },
-    hint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     warning: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
   })
 );

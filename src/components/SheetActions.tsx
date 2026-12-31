@@ -93,7 +93,7 @@ function RoundFooterButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Feather name={icon} size={18} color={danger ? theme.colors.expense : theme.colors.ink} />
+      <Feather name={icon} size={18} color={danger ? theme.colors.expenseText : theme.colors.ink} />
     </AnimatedPressable>
   );
 }
@@ -121,10 +121,10 @@ const styles = themedStyles(() =>
     },
     // Centred, as a label that wraps on a narrow phone or at large text would else hang left under a centred link.
     linkText: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       fontSize: 13,
       textAlign: 'center',
-      color: theme.colors.textPrimary,
+      color: theme.colors.link,
     },
     linkDanger: { color: theme.colors.expenseText },
   })

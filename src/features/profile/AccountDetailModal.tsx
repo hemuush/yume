@@ -20,10 +20,8 @@ import { isCard, openingLabel, openingToField, openingToMinor } from '@/lib/card
 import { usePrivacy } from '@/theme/PrivacyContext';
 import type { Account, InvestmentKind } from '@/types';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { modalFooterStyles as f } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
-import { accountHue, accountIcon } from '@/lib/account';
 import { FormInput } from '@/components/FormInput';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
@@ -80,7 +78,6 @@ export function AccountDetailModal({
   onChanged: () => void;
 }) {
   const { show: showUndo } = useUndoToast();
-  const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const hideSavings = hideAmounts && account?.type === 'savings';
   const putInEarlier = (account?.openingBalanceMinor ?? 0) + (account?.correctedMinor ?? 0);
@@ -337,7 +334,7 @@ export function AccountDetailModal({
       { text: 'Delete', style: 'destructive', onPress: deleteNow },
     ]);
 
-  // The account's own card, which retints as you change its type, then the form.
+  // The account's balance, under its name, then the form.
   // Archive/delete is a quiet link at the end, not a second button beside Save.
   return (
     <ModalSheet
@@ -357,9 +354,7 @@ export function AccountDetailModal({
         </View>
       }
     >
-      <DraftCard
-        hue={accountHue(type, accent)}
-        icon={accountIcon(type, tracked ? { kind } : false)}
+      <DraftFigure
         title={name.trim() || account.name}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
         figure={

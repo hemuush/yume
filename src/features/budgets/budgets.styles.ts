@@ -65,6 +65,12 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       marginBottom: 14,
     },
+    rolloverTitle: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
     rolloverCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
     pickerGap: { marginBottom: 12 },
   })

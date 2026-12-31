@@ -1,6 +1,7 @@
 /** The selectable pill: a button that reports whether it is selected, with a 48dp touch target, on any hex colour. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet } from 'react-native';
+import { theme } from '@/constants/theme';
 import { applyScheme } from '@/theme/scheme';
 import { Chip } from './Chip';
 
@@ -44,15 +45,14 @@ describe('Chip', () => {
     }
   });
 
-  it.each([
-    ['#FFA8CE', 'rgba(255, 168, 206, 0.1)'],
-    ['#fa8', 'rgba(255, 170, 136, 0.1)'],
-    ['#FFA8CE80', 'rgba(255, 168, 206, 0.1)'],
-  ])('tints an active chip from %s without a malformed colour', (color, tint) => {
-    const style = StyleSheet.flatten(
-      pressable(render({ active: true, activeBorderColor: color })).props.style
-    );
-    expect(style.backgroundColor).toBe(tint);
-    expect(style.borderColor).toBe(color);
-  });
+  it.each(['#FFA8CE', '#fa8', '#FFA8CE80', 'not a colour'])(
+    'fills with ink when picked whatever the category’s own colour (%s)',
+    (color) => {
+      const style = StyleSheet.flatten(
+        pressable(render({ active: true, activeBorderColor: color, icon: 'tag' })).props.style
+      );
+      expect(style.backgroundColor).toBe(theme.colors.ink);
+      expect(style.borderColor).toBe(theme.colors.ink);
+    }
+  );
 });

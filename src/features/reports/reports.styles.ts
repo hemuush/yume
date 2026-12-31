@@ -34,6 +34,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     periodArrowOff: { opacity: theme.opacity.limit },
+    tray: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
     stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     stepperArrow: {
       width: 44,
@@ -91,13 +92,6 @@ export const styles = themedStyles(() =>
     // Biggest spends: the period's largest single expenses, in the day card's row.
     bigBlock: { marginTop: 16, marginBottom: BLOCK_GAP },
     bigFootStrong: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
-
-    catSplitCaption: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textMuted,
-      paddingTop: 0,
-    },
 
     // Trends: one line chart with a Spending / Net worth switch.
     trendCard: { gap: 12 },

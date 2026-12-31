@@ -500,7 +500,6 @@ export function RuleModal({
             <View style={[h.card, h.cardInSheet]}>
               <SettingsRow
                 compact
-                round
                 icon="bank"
                 label={type === 'transfer' ? 'From' : 'Account'}
                 value={accountName(effectiveAccountId)}
@@ -524,7 +523,6 @@ export function RuleModal({
                 <>
                   <SettingsRow
                     compact
-                    round
                     icon="swap-horizontal"
                     label="To"
                     value={accountName(effectiveToAccountId) ?? 'Pick one'}
@@ -547,7 +545,6 @@ export function RuleModal({
                 <>
                   <SettingsRow
                     compact
-                    round
                     icon={cat?.icon ?? 'shape-outline'}
                     label="Category"
                     value={

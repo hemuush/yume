@@ -15,7 +15,8 @@ import { roundedMinor } from '@/lib/round';
 import type { PeriodComparison } from '@/db/reports';
 import type { Category } from '@/types';
 import { categoryChanges, filterSpend, type CategoryChange, type SpendFilter } from './whatChanged';
-import { SpendFilterChips } from './SpendFilterChips';
+import { SheetTabs } from '@/components/SheetTabs';
+import { SPEND_FILTERS } from './SpendFilterChips';
 import type { ComparisonBasis } from './useReportsData';
 import { styles as shared } from './reports.styles';
 
@@ -116,7 +117,7 @@ export function WhatChanged({
       <View>
         <View style={s.top}>
           <Text style={s.headline}>{headline}</Text>
-          <SpendFilterChips value={filter} onChange={onFilter} />
+          <SheetTabs options={SPEND_FILTERS} value={filter} onChange={onFilter} />
         </View>
         {moved.length === 0 && <Text style={s.none}>No category changed.</Text>}
         {shown.map((c) => {
@@ -166,7 +167,7 @@ const s = themedStyles(() =>
     head: { gap: 8, marginBottom: 6 },
     title: { marginBottom: 0 },
     basis: { minWidth: 184, flexShrink: 1 },
-    top: { alignItems: 'center', gap: 12, paddingTop: 4, paddingBottom: 8 },
+    top: { gap: 4, paddingTop: 4 },
     headline: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

@@ -106,7 +106,7 @@ export function SetBalanceSheet({
         </View>
       }
     >
-      <Text style={styles.hintText}>
+      <Text style={styles.noteText}>
         {account.name} is {said(account.currentBalanceMinor)} in Yume{laterMinor !== 0 ? ' today' : ''}.
         {laterMinor !== 0 &&
           ` Entries dated later (${laterMinor < 0 ? '−' : '+'}${money(laterMinor)}) count from their day.`}
@@ -117,7 +117,7 @@ export function SetBalanceSheet({
         onChangeText={setText}
         placeholder="0"
       />
-      <Text style={styles.hintText}>
+      <Text style={styles.noteText}>
         {difference
           ? `${money(difference)} ${
               card ? (difference < 0 ? 'more owed' : 'less owed') : difference < 0 ? 'less' : 'more'
@@ -137,14 +137,14 @@ export function SetBalanceSheet({
         />
       ))}
       {past.length > LISTED && (
-        <Text style={styles.hintText}>
+        <Text style={styles.noteText}>
           The {plural(past.length - LISTED, 'correction')} before{' '}
           {past.length - LISTED === 1 ? 'that' : 'those'} still{' '}
           {past.length - LISTED === 1 ? 'counts' : 'count'}.
         </Text>
       )}
       {pastFailed && (
-        <Text style={styles.hintText}>Couldn’t load earlier corrections. They still count.</Text>
+        <Text style={styles.noteText}>Couldn’t load earlier corrections. They still count.</Text>
       )}
     </ModalSheet>
   );

@@ -2,27 +2,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View, ScrollView, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { SuuIllustration } from './SuuIllustration';
 import { YumeLogo } from './YumeLogo';
 import { FormError } from './FormError';
 import { PrimaryButton } from './PrimaryButton';
-import { HeaderHills } from './HeaderHills';
+import { SoftLight } from './SoftLight';
+import { FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
 import { authenticate, isDeviceSecured } from '@/lib/appLock';
 import { useAppLock } from '@/lib/AppLockContext';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Yume's app-level lock gate (never a password of its own, see `tryUnlock`). A top-aligned card
- * over the hills, and one automatic device-authentication prompt per lock visit.
+ * Yume's app-level lock gate (never a password of its own, see `tryUnlock`). The logo and
+ * why on the soft light, the button at the foot, and one automatic device-authentication prompt per lock visit.
  */
 export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   useSchemeVersion();
   const insets = useSafeAreaInsets();
-  const { accent, secondary } = useAccent();
   const { setLockEnabled } = useAppLock();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -108,57 +105,35 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
       ]}
       showsVerticalScrollIndicator={false}
     >
-      <LinearGradient
-        colors={[theme.colors.home.control, theme.colors.background]}
-        style={StyleSheet.absoluteFill}
-      />
-      <View pointerEvents="none" style={styles.hills}>
-        <HeaderHills sky="transparent" primary={accent} secondary={secondary} />
+      <View style={styles.middle}>
+        <SoftLight />
+        <YumeLogo size={48} />
+        <Text style={styles.wordmark}>Yume</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Yume is locked
+        </Text>
+        <Text style={styles.subtitle}>Use your fingerprint, face or screen lock.</Text>
+        <FormError
+          message={
+            deviceUnsecured
+              ? 'Your phone no longer has a screen lock. Set one up in its settings, or turn off the app lock.'
+              : failed
+                ? 'That didn’t work. Try again.'
+                : null
+          }
+          style={styles.failedText}
+        />
       </View>
-      <View style={styles.topContent}>
-        <View style={styles.wordmark}>
-          <YumeLogo size={26} />
-          <Text style={styles.wordmarkText}>Yume</Text>
-        </View>
-        <View style={styles.card}>
-          <View style={styles.cardBody}>
-            <View style={styles.identityRow}>
-              <View style={styles.identityCopy}>
-                <Text style={styles.title} accessibilityRole="header">
-                  Yume is locked
-                </Text>
-                <Text style={styles.subtitle}>Use your fingerprint, face or screen lock.</Text>
-              </View>
-              <SuuIllustration size={48} pose="sleepy" />
-            </View>
-            <FormError
-              message={
-                deviceUnsecured
-                  ? 'Your phone no longer has a screen lock. Set one up in its settings, or turn off the app lock.'
-                  : failed
-                    ? 'That didn’t work. Try again.'
-                    : null
-              }
-              style={styles.failedText}
-            />
-            <PrimaryButton
-              title="Unlock"
-              icon="unlock"
-              loading={busy}
-              onPress={tryUnlock}
-              style={styles.unlockBtn}
-            />
-            {deviceUnsecured && (
-              <PrimaryButton
-                title="Turn off app lock"
-                variant="secondary"
-                onPress={turnOffLock}
-                disabled={busy}
-                style={[styles.unlockBtn, styles.turnOffBtn]}
-              />
-            )}
-          </View>
-        </View>
+      <View style={styles.actions}>
+        <PrimaryButton title="Unlock" loading={busy} onPress={tryUnlock} />
+        {deviceUnsecured && (
+          <PrimaryButton
+            title="Turn off app lock"
+            variant="secondary"
+            onPress={turnOffLock}
+            disabled={busy}
+          />
+        )}
       </View>
     </ScrollView>
   );
@@ -166,32 +141,27 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    container: { flex: 1 },
-    content: { flexGrow: 1, paddingHorizontal: 20 },
-    topContent: { width: '100%', maxWidth: 420, alignSelf: 'center' },
-    hills: { position: 'absolute', bottom: 0, left: 0, right: 0, opacity: 0.5 },
-    wordmark: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24 },
-    wordmarkText: { fontFamily: theme.font.roundedBold, fontSize: 22, color: theme.colors.textPrimary },
-    identityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    card: {
-      alignSelf: 'stretch',
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+    container: { flex: 1, backgroundColor: theme.colors.background },
+    content: { flexGrow: 1, paddingHorizontal: theme.space.xxl },
+    middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
+    wordmark: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 22,
+      lineHeight: 28,
+      marginTop: 28,
+      color: theme.colors.textPrimary,
     },
-    cardBody: { padding: 20 },
-    identityCopy: { flex: 1, minWidth: 0 },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 22, color: theme.colors.textPrimary },
-    subtitle: {
+    title: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.textSecondary,
-      marginTop: 4,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      marginTop: 28,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
     },
-    failedText: { lineHeight: 19, marginTop: 12 },
-    unlockBtn: { marginTop: 18, width: '100%' },
-    turnOffBtn: { marginTop: 12 },
+    subtitle: { ...FIGURE_SUB, marginTop: 6 },
+    failedText: { lineHeight: 19, marginTop: 24, textAlign: 'center' },
+    actions: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: 12 },
   })
 );

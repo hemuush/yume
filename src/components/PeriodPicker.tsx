@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import { AccentRule } from '@/components/AccentRule';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
@@ -147,9 +148,9 @@ export function PeriodPicker({
             <Pressable
               accessibilityRole="button"
               onPress={() => setRetry((value) => value + 1)}
-              style={withPressed(styles.current)}
+              style={withPressed(styles.retry)}
             >
-              <Text style={styles.currentText}>Retry</Text>
+              <Text style={styles.retryText}>Retry</Text>
             </Pressable>
           </View>
         )}
@@ -221,7 +222,7 @@ export function PeriodPicker({
                     >
                       {future || !spend ? ' ' : total ? compactMoney(total) : '—'}
                     </Text>
-                    {now && <View style={[styles.nowDot, isSelected && styles.nowDotOn]} />}
+                    {now && <AccentRule style={styles.now} />}
                   </Pressable>
                 );
               })}
@@ -247,7 +248,7 @@ export function PeriodPicker({
                         accessibilityState={{ selected: on, disabled: future }}
                       >
                         <Text style={[styles.weekText, on && styles.onInk]}>{label}</Text>
-                        {now && <View style={[styles.nowDot, styles.weekDot, on && styles.nowDotOn]} />}
+                        {now && <AccentRule style={styles.now} />}
                       </Pressable>
                     );
                   })}
@@ -299,69 +300,54 @@ export function PeriodPicker({
 const styles = themedStyles(() =>
   StyleSheet.create({
     body: { gap: 14, paddingBottom: 4 },
-    selected: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
-    // The chosen cell is the theme colour: ink text on it, not a dark fill.
-    onInk: { color: theme.colors.textPrimary },
-    onInkSoft: { color: theme.colors.textSecondary },
-    years: { gap: 6, paddingVertical: 1 },
+    selected: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    onInk: { color: theme.colors.background },
+    onInkSoft: { color: theme.colors.background },
+    years: { gap: 8, paddingVertical: 1 },
     yearChip: {
       minHeight: 44,
       paddingVertical: 6,
       paddingHorizontal: 16,
       borderRadius: theme.radius.pill,
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    yearText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    yearText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+    // Words on the page; only the chosen one is filled.
     cell: {
-      width: '23%',
+      width: '24%',
       flexGrow: 1,
       minHeight: 50,
-      // Keeps the dot under the month clear of the amount when large text makes the cell taller.
+      // Keeps the rule under the month clear of the amount when large text makes the cell taller.
       paddingVertical: 8,
-      borderRadius: theme.radius.md,
+      borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
     },
     off: { opacity: theme.opacity.limit },
-    cellText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    cellText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     cellSub: {
       fontFamily: theme.font.body,
       fontSize: 11,
-      color: theme.colors.home.secondaryText,
+      color: theme.colors.textSecondary,
       marginTop: 1,
     },
-    nowDot: {
-      position: 'absolute',
-      bottom: 5,
-      width: 5,
-      height: 5,
-      borderRadius: 3,
-      backgroundColor: theme.colors.link,
-    },
-    nowDotOn: { backgroundColor: theme.colors.action },
+    now: { position: 'absolute', bottom: 3, alignSelf: 'center' },
     yearCell: {
       width: '31%',
       flexGrow: 1,
       minHeight: 58,
       paddingVertical: 8,
-      borderRadius: theme.radius.md,
+      borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
     },
-    yearCellText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    yearCellText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     weeks: { gap: 8 },
     weeksLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    weekRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    weekRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     weekChip: {
       minHeight: 44,
       paddingVertical: 8,
@@ -369,21 +355,20 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    weekText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    weekDot: { bottom: 3 },
+    weekText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
+    retryText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     current: {
-      minHeight: 46,
+      minHeight: 48,
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    currentText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    currentText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
   })
 );

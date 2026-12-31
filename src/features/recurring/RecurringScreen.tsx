@@ -6,7 +6,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
-import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { SCREEN } from '@/components/screenStyles';
 import { usePullRefresh } from '@/hooks/usePullRefresh';

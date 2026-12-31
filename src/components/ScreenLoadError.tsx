@@ -1,9 +1,7 @@
 import { useContext } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { Text } from '@/components/Text';
-import { ErrorBanner, type BannerPlacement } from '@/components/ErrorBanner';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner, ErrorNotice, type BannerPlacement } from '@/components/ErrorBanner';
 import { SkyHeader } from './SkyHeader';
 import { HomeWallpaper } from './HomeWallpaper';
 import { theme } from '@/constants/theme';
@@ -12,7 +10,7 @@ import { SCREEN } from './screenStyles';
 
 /**
  * Initial fetch failure: show an honest, recoverable state instead of invented empty data. A whole screen carries its
- * name in the header; `embedded` is the red banner the other screens show above what they have, and its title is what
+ * name in the header; `embedded` is the notice the other screens show above what they have, and its title is what
  * could not be loaded ("your investments").
  */
 export function ScreenLoadError({
@@ -71,12 +69,14 @@ function FailedPage({
 /** Why nothing could be loaded, and Retry: for a screen that keeps a header of its own (Reports, with its period). */
 export function LoadErrorCard({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <View style={styles.card}>
-      <Text style={styles.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
-        Couldn’t load your data
-      </Text>
-      <Text style={styles.message}>{message}</Text>
-      <PrimaryButton title="Retry" variant="secondary" onPress={onRetry} />
+    <View style={styles.notice}>
+      <ErrorNotice
+        title="Couldn’t load your data"
+        detail={message}
+        onRetry={onRetry}
+        titleRole="header"
+        live="polite"
+      />
     </View>
   );
 }
@@ -84,17 +84,6 @@ export function LoadErrorCard({ message, onRetry }: { message: string; onRetry: 
 const styles = themedStyles(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: theme.colors.background },
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      padding: 14,
-      gap: 10,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
-    heading: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
-    message: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    notice: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
   })
 );

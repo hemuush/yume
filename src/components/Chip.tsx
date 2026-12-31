@@ -1,9 +1,8 @@
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet } from 'react-native';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
-import { softTint } from '@/components/softTint';
 import { categoryTone } from '@/lib/categoryTone';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -15,72 +14,56 @@ interface Props {
   label: string;
   active: boolean;
   onPress: () => void;
-  /** When set, the active chip tints to this colour (used for category chips). */
+  /** The category's own colour: its line icon is drawn in a deep shade of it. */
   activeBorderColor?: string;
-  /** A small round icon before the label (a category's or an account's). */
+  /** A thin line icon before the label (a category's or an account's). */
   icon?: string;
-  /** The icon disc's colour; defaults to a pale wash of `activeBorderColor`. */
-  iconColor?: string;
   /** A "›" after the label: tapping opens more (a category's subcategories). */
   more?: boolean;
   /** Expansion state for a chip that opens a group. */
   expanded?: boolean;
   /** Fills the cell it sits in, with its label centred: the chips of an even grid. */
   fill?: boolean;
+  /** What is read out where the visible word is short ("All" → "All categories"). */
+  accessibilityLabel?: string;
 }
 
-// The selectable pill used for account/category/type pickers across every
-// "Add ___" modal — one accent-aware component instead of four copy-pastes.
+// The one selectable pill (accounts, categories, types, filters): an outline, filled with ink when chosen.
 export function Chip({
   label,
   active,
   onPress,
   activeBorderColor,
   icon,
-  iconColor,
   more,
   expanded,
   fill = false,
+  accessibilityLabel = label,
 }: Props) {
-  const tinted = active && activeBorderColor;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
   return (
     <AnimatedPressable
-      style={[
-        styles.chip,
-        icon && styles.chipWithIcon,
-        // Chosen: filled with ink. A category's chip takes a faint tint of its own colour instead.
-        active && !tinted && { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-        tinted && { backgroundColor: softTint(activeBorderColor, 0.1), borderColor: activeBorderColor },
-        fill && styles.fill,
-        animatedStyle,
-      ]}
+      style={[styles.chip, active && styles.chipActive, fill && styles.fill, animatedStyle]}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       accessibilityRole="button"
       // The arrow after the label is drawn as text; `expanded` already says what it means.
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={expanded === undefined ? { selected: active } : { selected: active, expanded }}
-      // The pill is ~30dp tall; the slop lifts the touch target to 48dp without changing how it looks.
+      // The pill is 40dp tall; the slop lifts the touch target past 48dp without changing how it looks.
       hitSlop={HIT_SLOP}
     >
       {icon && (
-        <View style={[styles.iconDisc, !!iconColor && { backgroundColor: iconColor }]}>
-          <CategoryGlyph
-            name={icon}
-            size={15}
-            color={
-              iconColor
-                ? theme.colors.onFlat
-                : active && !tinted
-                  ? theme.colors.background
-                  : (categoryTone(activeBorderColor)?.glyph ?? theme.colors.ink)
-            }
-          />
-        </View>
+        <CategoryGlyph
+          name={icon}
+          size={16}
+          color={
+            active ? theme.colors.background : (categoryTone(activeBorderColor)?.glyph ?? theme.colors.ink)
+          }
+        />
       )}
-      <Text style={[styles.text, active && styles.textActive, active && !tinted && styles.textOnInk]}>
+      <Text style={[styles.text, active && styles.textActive]}>
         {label}
         {more ? (expanded ? ' ⌄' : ' ›') : ''}
       </Text>
@@ -103,15 +86,14 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
     },
     fill: { justifyContent: 'center', paddingHorizontal: 4 },
-    chipWithIcon: { paddingLeft: 4, paddingVertical: 4 },
-    iconDisc: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    chipActive: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    // One weight either way, so choosing a chip never changes its width.
     text: {
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      fontFamily: theme.font.body,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
     },
-    textActive: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyMedium },
-    textOnInk: { color: theme.colors.background },
+    textActive: { color: theme.colors.background },
   })
 );

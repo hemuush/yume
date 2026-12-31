@@ -8,13 +8,13 @@ import { FIELD_LABEL } from '@/constants/textStyles';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { haptics } from '@/lib/haptics';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
-import { useSheetSurface } from './SheetSurface';
+import { Chip } from './Chip';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * A form's date: a chip that opens CalendarSheet instead of three typed boxes. `pastFacing` fields get
- * Today/Yesterday chips; future-facing ones (first EMI, goal deadline) don't. Value is YYYY-MM-DD.
+ * A form's date: an underlined field that opens CalendarSheet instead of three typed boxes. `pastFacing` fields get
+ * Today/Yesterday chips under it; future-facing ones (first EMI, goal deadline) don't. Value is YYYY-MM-DD.
  */
 export function DateField({
   label,
@@ -31,7 +31,6 @@ export function DateField({
   maxDate?: string;
   pastFacing?: boolean;
 }) {
-  const inSheet = useSheetSurface();
   const [open, setOpen] = useState(false);
   const today = toLocalIsoDate(new Date());
   const yesterday = addDaysToIsoDate(today, -1);
@@ -41,51 +40,40 @@ export function DateField({
         { iso: yesterday, label: 'Yesterday' },
       ].filter((q) => (!minDate || q.iso >= minDate) && (!maxDate || q.iso <= maxDate))
     : [];
-  const isQuick = quick.some((q) => q.iso === value);
 
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.row}>
-        {quick.map((q) => (
-          <Pressable
-            key={q.label}
-            onPress={() => {
-              Keyboard.dismiss();
-              if (value !== q.iso) haptics.tap();
-              onChange(q.iso);
-            }}
-            style={withPressed([styles.chip, inSheet && styles.sheetChip, value === q.iso && styles.chipOn])}
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === q.iso }}
-            accessibilityLabel={`${label}: ${q.label}`}
-          >
-            <Text style={styles.chipText}>{q.label}</Text>
-          </Pressable>
-        ))}
-        <Pressable
-          onPress={() => {
-            Keyboard.dismiss();
-            haptics.tap();
-            setOpen(true);
-          }}
-          style={withPressed([
-            styles.chip,
-            inSheet && styles.sheetChip,
-            !isQuick && pastFacing && styles.chipOn,
-          ])}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}: ${dayMonthYear(value)}. Change`}
-        >
-          <Feather name="calendar" size={13} color={theme.colors.ink} />
-          <Text style={styles.chipText}>{pastFacing && isQuick ? 'Pick' : dayMonthYear(value)}</Text>
-          <Feather
-            name="chevron-down"
-            size={12}
-            color={!isQuick && pastFacing ? theme.colors.ink : theme.colors.textMuted}
-          />
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={() => {
+          Keyboard.dismiss();
+          haptics.tap();
+          setOpen(true);
+        }}
+        style={withPressed(styles.field)}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${dayMonthYear(value)}. Change`}
+      >
+        <Text style={styles.value}>{dayMonthYear(value)}</Text>
+        <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+      </Pressable>
+      {quick.length > 0 && (
+        <View style={styles.quick}>
+          {quick.map((q) => (
+            <Chip
+              key={q.label}
+              label={q.label}
+              accessibilityLabel={`${label}: ${q.label}`}
+              active={value === q.iso}
+              onPress={() => {
+                Keyboard.dismiss();
+                if (value !== q.iso) haptics.tap();
+                onChange(q.iso);
+              }}
+            />
+          ))}
+        </View>
+      )}
       <CalendarSheet
         visible={open}
         value={value}
@@ -101,25 +89,25 @@ export function DateField({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginBottom: 14 },
-    sheetChip: { backgroundColor: theme.colors.home.surface, borderColor: theme.colors.home.edge },
-    label: { ...FIELD_LABEL, marginBottom: 6 },
-    row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      minHeight: 44,
-      justifyContent: 'center',
+    wrap: { marginBottom: 12 },
+    label: FIELD_LABEL,
+    field: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: 13,
-      paddingVertical: 9,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
+      justifyContent: 'space-between',
+      gap: 8,
+      minHeight: 44,
+      paddingVertical: 8,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
     },
-    // The picked day, in the same pale sky as the calendar's days and the other chips of a sheet.
-    chipOn: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    value: {
+      flexShrink: 1,
+      fontFamily: theme.font.body,
+      fontSize: theme.typeSize.title,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
+    quick: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   })
 );

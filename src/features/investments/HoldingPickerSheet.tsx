@@ -29,17 +29,12 @@ export function HoldingPickerSheet({
           <SettingsRow
             key={holding.id}
             icon="trending-up"
-            round
             label={holding.name}
-            sub={[
-              holding.kind ? INVESTMENT_KIND_LABEL[holding.kind] : null,
-              formatMaskableMoney(holding.valueMinor, {
-                currency: holding.account.currency,
-                masked: hideAmounts,
-              }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            sub={holding.kind ? INVESTMENT_KIND_LABEL[holding.kind] : undefined}
+            value={formatMaskableMoney(holding.valueMinor, {
+              currency: holding.account.currency,
+              masked: hideAmounts,
+            })}
             onPress={() => onPick(holding)}
             divider={i > 0}
           />

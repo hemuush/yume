@@ -5,7 +5,6 @@ import { Text } from '@/components/Text';
 import ReanimatedAnimated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
-import { hexToRgba } from '@/lib/color';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { DURATIONS } from '@/lib/motionTimings';
@@ -185,11 +184,10 @@ function ToastView({
         .withInitialValues({ opacity: 0, transform: [{ translateY: 16 }] })
         .reduceMotion(ReduceMotion.System)}
       exiting={FadeOutDown.duration(DURATIONS.rowExit).easing(MOTION.exit).reduceMotion(ReduceMotion.System)}
-      // Fades as one layer: Android otherwise fades the pill's parts one by one and its shadow shows through it.
-      // The layer is clipped to this view, so the padding (SHADOW_ROOM) keeps the whole shadow inside it.
+      // Fades as one layer: Android otherwise fades the pill's parts one by one.
       needsOffscreenAlphaCompositing
       // Always clear of the tab bar, which most deletes happen above.
-      style={[styles.wrap, { bottom: insets.bottom + tabScrollPad - 12 - SHADOW_ROOM.bottom }]}
+      style={[styles.wrap, { bottom: insets.bottom + tabScrollPad - 12 }]}
       pointerEvents="box-none"
     >
       <View style={styles.pill}>
@@ -205,7 +203,7 @@ function ToastView({
           onPressOut={onPressOut}
           // The word is ~18dp tall; the slop reaches toward 48dp (the pill caps it).
           hitSlop={{ top: 15, bottom: 15, left: 8, right: 8 }}
-          style={[styles.undoChip, animatedStyle]}
+          style={[styles.undoWord, animatedStyle]}
           accessibilityRole="button"
           accessibilityLabel="Undo"
         >
@@ -222,21 +220,16 @@ export function useUndoToast() {
   return ctx;
 }
 
-/** Room around the pill for its shadow (radius 18, 10 down), inside the view that fades. */
-const SHADOW_ROOM = { side: 20, top: 10, bottom: 30 } as const;
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: {
       position: 'absolute',
       left: 0,
       right: 0,
-      paddingHorizontal: SHADOW_ROOM.side,
-      paddingTop: SHADOW_ROOM.top,
-      paddingBottom: SHADOW_ROOM.bottom,
+      paddingHorizontal: theme.space.xxl,
       alignItems: 'center',
     },
-    // A deep-ink pill above the tab bar (the theme's own dark, as on the Add button), Undo on a light chip.
+    // A flat ink pill above the tab bar, Undo as a bold word at its end.
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -246,30 +239,24 @@ const styles = themedStyles(() =>
       paddingVertical: 8,
       paddingLeft: 18,
       paddingRight: 8,
-      backgroundColor: theme.colors.action,
+      backgroundColor: theme.colors.ink,
       maxWidth: 420,
       width: '100%',
-      shadowColor: theme.colors.ink,
-      shadowOffset: { width: 0, height: 10 },
-      shadowOpacity: 0.24,
-      shadowRadius: 18,
-      elevation: 10,
     },
     message: {
       flex: 1,
       minWidth: 0,
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
-      color: theme.colors.onInk,
+      color: theme.colors.background,
     },
-    undoChip: {
+    undoWord: {
       minHeight: 44,
       justifyContent: 'center',
       borderRadius: theme.radius.pill,
       paddingHorizontal: 14,
       paddingVertical: 8,
-      backgroundColor: hexToRgba(theme.colors.onInk, 0.16),
     },
-    undo: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
+    undo: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.background },
   })
 );

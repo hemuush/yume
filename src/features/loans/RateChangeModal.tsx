@@ -141,7 +141,7 @@ export function RateChangeModal({
         </View>
       }
     >
-      <Text style={styles.cardSub}>Current rate: {(loan.interestRateAnnualBp / 100).toFixed(2)}%</Text>
+      <Text style={styles.lead}>Current rate: {(loan.interestRateAnnualBp / 100).toFixed(2)}%</Text>
       <AmountField
         label="New rate (% a year)"
         error={problem.at('rate')}
@@ -161,30 +161,29 @@ export function RateChangeModal({
         maxDate={toLocalIsoDate(new Date())}
         pastFacing
       />
-      {missing.length > 0 ? (
+      {missing.length > 0 && (
         <View style={styles.loadError}>
           <Text style={styles.errorText}>{recordFirstMessage(missing, 'A new rate')}</Text>
           {record && (
             <PrimaryButton title={record.title} compact variant="secondary" onPress={record.onPress} />
           )}
         </View>
-      ) : (
-        firstChanged && (
-          <Text style={styles.hintText}>
-            The new rate starts with the EMI due {dayMonthMaybeYear(firstChanged.dueDate)}. EMIs already
-            recorded stay as they are.
-          </Text>
-        )
       )}
       <SheetTabs options={RATE_CHANGE_MODES} value={mode} onChange={setMode} />
       {mode === 'keepEmi' ? (
-        <Text style={styles.hintText}>
+        <Text style={styles.lead}>
           EMI stays {formatMoney(loan.emiAmountMinor)}. The loan ends sooner or later instead.
         </Text>
       ) : (
-        <Text style={styles.hintText}>
+        <Text style={styles.lead}>
           {plural(remainingMonths, 'EMI')} left, as now.
           {previewNewEmi != null ? ` New EMI would be ${formatMoney(previewNewEmi)}.` : ''}
+        </Text>
+      )}
+      {missing.length === 0 && firstChanged && (
+        <Text style={styles.hintText}>
+          The new rate starts with the EMI due {dayMonthMaybeYear(firstChanged.dueDate)}. EMIs already
+          recorded stay as they are.
         </Text>
       )}
     </ModalSheet>

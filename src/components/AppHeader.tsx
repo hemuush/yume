@@ -3,7 +3,6 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { HEADER } from './headerMetrics';
-import { GLASS } from '@/components/Glass';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { themedStyles } from '@/theme/themedStyles';
@@ -18,7 +17,6 @@ export function HeaderPrivacyToggle() {
   const { hideAmounts, toggleHideAmounts } = usePrivacy();
   return (
     <HeaderIconButton
-      glass
       icon={hideAmounts ? 'eye-off' : 'eye'}
       onPress={toggleHideAmounts}
       label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
@@ -33,7 +31,6 @@ export function HeaderIconButton({
   badge,
   count,
   size,
-  glass = false,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   onPress: () => void;
@@ -43,7 +40,7 @@ export function HeaderIconButton({
   count?: number;
   /** A larger round button (Home's header); the default is 44. */
   size?: number;
-  /** A frosted disc, for headers on a wallpaper (Home, Activity). */
+  /** Kept for headers that once drew a disc behind the icon; the flat look has none. */
   glass?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
@@ -58,11 +55,10 @@ export function HeaderIconButton({
       style={[
         styles.iconBtn,
         size != null && { width: size, height: size, borderRadius: size / 2 },
-        glass && styles.glass,
         animatedStyle,
       ]}
     >
-      <Feather name={icon} size={20} color={theme.colors.action} />
+      <Feather name={icon} size={20} color={theme.colors.textPrimary} />
       {count != null && count > 0 ? (
         <View style={styles.countBadge}>
           <Text style={styles.countText}>{count}</Text>
@@ -76,7 +72,7 @@ export function HeaderIconButton({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Just the icon on the header, with no disc and no border unless it is `glass`.
+    // Just the icon on the header, with no disc and no border.
     iconBtn: {
       width: HEADER.actionSize,
       height: HEADER.actionSize,
@@ -84,31 +80,28 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    glass: { borderWidth: 1, borderColor: GLASS.edge, backgroundColor: GLASS.fillStrong },
     countBadge: {
       position: 'absolute',
-      top: -4,
-      right: -4,
+      top: 4,
+      right: 3,
       // Grows with the text size instead of clipping a larger count inside a fixed circle.
       minWidth: 17,
       minHeight: 17,
       paddingHorizontal: 4,
       borderRadius: 9,
-      backgroundColor: theme.colors.action,
+      backgroundColor: theme.colors.coral,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    countText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onInk },
+    countText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onCoral },
     badge: {
       position: 'absolute',
-      top: -2,
-      right: -2,
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-      backgroundColor: theme.colors.expense,
-      borderWidth: 2,
-      borderColor: theme.colors.surface,
+      top: 8,
+      right: 9,
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.colors.coral,
     },
   })
 );

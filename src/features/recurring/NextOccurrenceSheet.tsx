@@ -127,13 +127,6 @@ export function NextOccurrenceSheet({
           setAction(next);
         }}
       />
-      <Text style={[styles.hint, styles.hintUnderTabs]}>
-        {action === 'skip'
-          ? 'Nothing is recorded. The schedule carries on after it.'
-          : action === 'confirm'
-            ? 'Recorded once, then the schedule moves on.'
-            : 'Later ones keep the usual amount and dates.'}
-      </Text>
       {action !== 'skip' && (
         <>
           <PrivateAmountField
@@ -151,6 +144,13 @@ export function NextOccurrenceSheet({
           />
         </>
       )}
+      <Text style={styles.hint}>
+        {action === 'skip'
+          ? 'Nothing is recorded. The schedule carries on after it.'
+          : action === 'confirm'
+            ? 'Recorded once, then the schedule moves on.'
+            : 'Later ones keep the usual amount and dates.'}
+      </Text>
     </ModalSheet>
   );
 }

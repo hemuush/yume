@@ -4,10 +4,9 @@ import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { BackupSummary } from '@/lib/backup';
+import { EYEBROW } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { DraftCard } from '@/components/DraftCard';
 import { dayMonthYear } from '@/lib/dateLabels';
-import { useAccent } from '@/theme/AccentContext';
 import { formatWhen } from './backupStatus';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -46,7 +45,6 @@ export function RestorePreviewSheet({
   onCancel: () => void;
   onRestore: () => void;
 }) {
-  const { accent } = useAccent();
   if (!preview) return null;
   // A backup file with no (or a garbled) export time still previews — it just doesn't say when it was made.
   const exported = new Date(preview.exportedAt);
@@ -67,25 +65,23 @@ export function RestorePreviewSheet({
         />
       }
     >
-      {/* The backup as a card, when it was made and what is in it, then what is on the phone now. */}
-      <DraftCard
-        hue={accent}
-        icon="backup-restore"
-        kicker="Restore"
-        title={made ? `Backup from ${made}` : 'Backup date unknown'}
-        meta={describe(preview.backup)}
-      />
+      {/* The backup: when it was made and what is in it, then what is on the phone now. */}
+      <View style={styles.row}>
+        <Text style={styles.label}>Restore</Text>
+        <Text style={styles.title}>{made ? `Backup from ${made}` : 'Backup date unknown'}</Text>
+        <Text style={styles.value}>{describe(preview.backup)}</Text>
+      </View>
       <View style={styles.row}>
         <Text style={styles.label}>On your phone now</Text>
         <Text style={styles.value}>{describe(preview.current)}</Text>
       </View>
-      <View style={[styles.note, (!made || preview.lostCount > 0) && styles.noteWarn]}>
+      <View style={styles.note}>
         <Feather
           name={!made || preview.lostCount > 0 ? 'alert-triangle' : 'check-circle'}
           size={14}
-          color={!made || preview.lostCount > 0 ? theme.colors.warnInk : theme.colors.income}
+          color={!made || preview.lostCount > 0 ? theme.colors.expenseText : theme.colors.incomeText}
         />
-        <Text style={styles.noteText}>
+        <Text style={[styles.noteText, (!made || preview.lostCount > 0) && styles.noteWarn]}>
           {preview.lostCount > 0
             ? `${preview.lostCount} ${preview.lostCount === 1 ? 'entry' : 'entries'} on this phone will be removed because the backup doesn’t include ${preview.lostCount === 1 ? 'it' : 'them'}. `
             : 'The backup includes all current entries. Later edits may be replaced. '}
@@ -99,25 +95,29 @@ export function RestorePreviewSheet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { paddingVertical: 10, gap: 2 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    value: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary, lineHeight: 18 },
-    note: {
-      flexDirection: 'row',
-      gap: 8,
-      alignItems: 'flex-start',
-      marginTop: 8,
-      padding: 12,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.secondaryTint,
+    row: {
+      paddingTop: 12,
+      paddingBottom: 14,
+      gap: 4,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: theme.colors.borderSoft,
     },
-    noteWarn: { backgroundColor: theme.colors.idGold },
+    label: { ...EYEBROW, lineHeight: 16, color: theme.colors.textSecondary },
+    title: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 17,
+      lineHeight: 24,
+      color: theme.colors.textPrimary,
+    },
+    value: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
+    note: { flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginTop: 14, marginBottom: 4 },
     noteText: {
       flex: 1,
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 18,
-      color: theme.colors.textPrimary,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.textSecondary,
     },
+    noteWarn: { color: theme.colors.expenseText },
   })
 );

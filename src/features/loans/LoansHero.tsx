@@ -1,7 +1,7 @@
 import { Pressable, View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { SCREEN } from '@/components/screenStyles';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';

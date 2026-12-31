@@ -1,5 +1,5 @@
 import { displayedKept } from './reportsInsights';
-import { moneyFlow, ribbons } from './flowModel';
+import { moneyFlow } from './flowModel';
 import { privateComparison } from '@/lib/privateSummary';
 
 const summary = (
@@ -62,7 +62,7 @@ it('excludes private rows from the diagram and comparison', () => {
   expect(result.branches.map((b) => b.name)).toEqual(['Kept', 'Item 1']);
   expect(result.spent).toBe(2000);
 });
-it('balances the displayed amounts and ribbon widths including grouped and fractional amounts', () => {
+it('balances the displayed amounts including grouped and fractional amounts', () => {
   for (const current of [
     empty,
     summary(1000, 0),
@@ -73,14 +73,7 @@ it('balances the displayed amounts and ribbon widths including grouped and fract
     summary(100, 900),
   ]) {
     const result = moneyFlow(current, empty);
-    const { height, trunk, bands } = ribbons(result.branches, result.total, 50);
     expect(result.branches.reduce((n, b) => n + b.amount, 0)).toBe(result.total);
-    expect(bands.reduce((n, b) => n + b.w, 0)).toBeCloseTo(trunk);
-    for (const b of bands) {
-      expect(b.end).toBeGreaterThanOrEqual(0);
-      expect(b.end + b.w).toBeLessThanOrEqual(height);
-      expect(b.path).not.toMatch(/NaN|Infinity/);
-    }
   }
 });
 

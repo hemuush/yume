@@ -216,6 +216,7 @@ export const OverviewTab = memo(function OverviewTab({
       comparedTo={comparedTo}
       sameDays={sameDays}
       inProgress={inProgress}
+      perDayMinor={detailsReady && facts.countedDays > 0 ? facts.perDayMinor : null}
       below={
         // Only once there is an earlier period to set this one against.
         (series?.previous?.length ?? 0) > 0 && (

@@ -152,7 +152,13 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginBottom: 12,
     },
-    hint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: -6 },
-    chip: { flexDirection: 'row', marginTop: -4, marginBottom: 14 },
+    hint: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+      marginBottom: 8,
+    },
+    chip: { flexDirection: 'row', marginBottom: 14 },
   })
 );

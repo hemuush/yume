@@ -40,15 +40,15 @@ export function AmountPad({
 }: {
   onKey: (key: PadKey) => void;
   onClear: () => void;
-  /** Add's look: the digits sit on the dock itself and the sum keys wear the logo's sky. */
+  /** Add's pad shares its screen with the amount and the choices, so its rows stop growing sooner. */
   sky?: boolean;
   children?: React.ReactNode;
 }) {
   return (
     <View style={styles.pad}>
-      <View style={[styles.keypadSurface, sky && styles.keypadSurfaceSky]}>
+      <View>
         {ROWS.map((row, r) => (
-          <View key={r} style={styles.row}>
+          <View key={r} style={[styles.row, r > 0 && styles.ruled]}>
             {row.map((key) => (
               <KeyButton
                 key={key}
@@ -61,7 +61,7 @@ export function AmountPad({
           </View>
         ))}
       </View>
-      {children && <View style={styles.row}>{children}</View>}
+      {children && <View style={styles.actions}>{children}</View>}
     </View>
   );
 }
@@ -82,7 +82,7 @@ const KeyButton = memo(function KeyButton({
   sky: boolean | undefined;
 }) {
   const onPress = useCallback(() => onKey(padKey), [onKey, padKey]);
-  return <PadButton ledgerStyle sky={sky} padKey={padKey} onPress={onPress} onLongPress={onClear} />;
+  return <PadButton sky={sky} padKey={padKey} onPress={onPress} onLongPress={onClear} />;
 });
 
 export function PadButton({
@@ -90,7 +90,6 @@ export function PadButton({
   onPress,
   onLongPress,
   compact,
-  ledgerStyle = false,
   sky = false,
 }: {
   padKey: PadKey;
@@ -98,7 +97,6 @@ export function PadButton({
   onLongPress?: () => void;
   /** A shorter key, for the pad docked under a sheet. */
   compact?: boolean;
-  ledgerStyle?: boolean;
   sky?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.97);
@@ -111,14 +109,9 @@ export function PadButton({
         {
           minHeight: Math.max(
             theme.accessibility.minTouchTarget,
-            Math.ceil(
-              (compact ? 42 : ledgerStyle ? 44 : 46) * (sky ? Math.min(uiScale, SKY_KEY_SCALE) : uiScale)
-            )
+            Math.ceil((compact ? 42 : 44) * (sky ? Math.min(uiScale, SKY_KEY_SCALE) : uiScale))
           ),
         },
-        ledgerStyle && styles.ledgerKey,
-        ledgerStyle && operator && styles.ledgerOperator,
-        sky && operator && styles.skyOperator,
         animatedStyle,
       ]}
       onPress={() => {
@@ -150,24 +143,16 @@ export function PadButton({
 const styles = themedStyles(() =>
   StyleSheet.create({
     pad: { gap: 8 },
-    row: { flexDirection: 'row', gap: 6 },
-    keypadSurface: {
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surfaceAlt,
-      gap: 2,
-      padding: 4,
-    },
-    // Plain digits on the page: no key boxes. The sum keys are the same, in the quieter ink.
+    row: { flexDirection: 'row' },
+    // Plain digits on the page, a fine rule between the rows: no key boxes. The sum keys are in the link colour.
+    ruled: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    actions: { flexDirection: 'row', gap: 12 },
     key: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    ledgerKey: { borderRadius: theme.radius.md },
-    ledgerOperator: { flex: 0.78, backgroundColor: theme.colors.home.control },
-    skyOperator: { backgroundColor: theme.colors.primaryTint },
-    keypadSurfaceSky: { backgroundColor: theme.colors.home.surface },
-    keyText: { fontFamily: theme.font.bodyMedium, fontSize: 22, color: theme.colors.textPrimary },
-    keyOperatorText: { fontFamily: theme.font.body, fontSize: 22, color: theme.colors.textSecondary },
+    keyText: { fontFamily: theme.font.body, fontSize: 22, color: theme.colors.textPrimary },
+    keyOperatorText: { color: theme.colors.link },
   })
 );

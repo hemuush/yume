@@ -14,12 +14,8 @@ export const SCREEN = {
   /** The side padding a row has inside its section: none, rows start on the gutter like their heading. */
   rowInset: 0,
   rowMinHeight: 52,
-  iconTile: 34,
-  /** The slot every list row's leading mark sits in, so titles start at the same place on every row. */
-  lead: 44,
-  /** A mark inside that slot (date tile, category disc, ring). */
+  /** The room a date takes at the start of its row. */
   mark: 40,
-  iconGlyph: 16,
 } as const;
 
 /**
@@ -56,14 +52,6 @@ export const screenStyles = themedStyles(() =>
       minHeight: SCREEN.rowMinHeight,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    // Same compact footprint as CategoryIcon; same radius ratio (0.32×).
-    iconTile: {
-      width: SCREEN.iconTile,
-      height: SCREEN.iconTile,
-      borderRadius: SCREEN.iconTile * 0.32,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     mid: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,

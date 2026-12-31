@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -114,21 +115,19 @@ export const styles = themedStyles(() =>
       marginTop: SECTION_GAP.top,
       marginBottom: SECTION_GAP.bottom,
     },
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    fieldLabel: GROUP_LABEL,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginBottom: 8,
       lineHeight: 17,
     },
-    errorText: { fontFamily: theme.font.body, color: theme.colors.expenseText, fontSize: 13 },
     // Between the name field and its Save button.
     nameError: { marginBottom: 8 },
-    loadError: { gap: 8, marginBottom: 12 },
     historyIcon: { width: 20, alignItems: 'center', flexShrink: 0 },
     // The "Settle ₹X" chip under the amount.
-    settleRow: { flexDirection: 'row', marginTop: -4, marginBottom: 12 },
+    settleRow: { flexDirection: 'row', marginBottom: 14 },
   })
 );

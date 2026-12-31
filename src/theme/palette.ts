@@ -97,13 +97,12 @@ const LIGHT = {
     free: '#FC7B5E', // free to spend: the coral dot of the logo
     debt: '#BBA9F7',
   },
-  // The "still to pay" family: the chip and date tile, a paler row behind a bill due soon, and its text.
-  dueTint: '#E5E9F0',
+  // The "still to pay" family: a pale row behind a bill due soon, and its text.
   dueRow: '#F5EEDF',
   dueInk: '#79500C',
-  // The soft tray under the month card's figures (Today, pace) and its meter track.
+  // The soft tray under the month card's figures (Today, pace).
   tray: '#E9EBEF',
-  // The chosen pill of a segmented switch: raised above its tray, white on paper and a lighter slate on the dark.
+  // The chosen pill of a segmented switch, and the track of a meter.
   pill: '#F8F8FF',
   trayTrack: '#D6DCE5',
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
@@ -111,18 +110,12 @@ const LIGHT = {
   // Readable sky for links and the transfer icon: 5.6:1 on the card, 5:1 on the page.
   link: '#245797',
 
-  // Ink at very low opacity — a faint fill for inactive tracks, weekend
-  // cells, and other "barely there" surfaces on a cream ground.
-  inkWash: 'rgba(24,34,54,0.05)',
   // Ink at a little more opacity — a hairline on a translucent chip.
   inkHairline: 'rgba(24,34,54,0.1)',
   // A clearer ink line for rails and rings that must read on cream (a timeline rail, a dot's ring), ~1.9:1.
   inkLine: 'rgba(24,34,54,0.16)',
   // Ink for an "off" state or a faint chart line that still has to be seen (~1.9:1 on the card).
   inkOff: 'rgba(24,34,54,0.28)',
-  // White at partial opacity — a frosted chip or figure sitting on a
-  // pastel card, letting the card's colour show through.
-  glass: 'rgba(255,255,255,0.6)',
   // The dimmed backdrop behind every sheet and dialog: warm ink, light
   // enough that you still see where you were (calm sheets).
   scrim: 'rgba(24,34,54,0.3)',
@@ -207,7 +200,6 @@ const DARK: Palette = {
     free: '#FC7B5E',
     debt: '#BBA9F7',
   },
-  dueTint: '#3C3022',
   dueRow: '#302820',
   dueInk: '#F0C575',
   tray: '#20242D',
@@ -216,11 +208,9 @@ const DARK: Palette = {
   otherSlice: '#9AA7BA',
   link: '#9EC5FC',
 
-  inkWash: 'rgba(255,255,255,0.06)',
   inkHairline: 'rgba(255,255,255,0.12)',
   inkLine: 'rgba(255,255,255,0.18)',
   inkOff: 'rgba(255,255,255,0.3)',
-  glass: 'rgba(255,255,255,0.08)',
   scrim: 'rgba(0,0,0,0.55)',
 };
 

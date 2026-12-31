@@ -458,7 +458,6 @@ export function TransactionDetailModal({
         {!!tx.note && (
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
-              round
               icon="note-text-outline"
               iconBg={theme.colors.idGold}
               field
@@ -471,7 +470,6 @@ export function TransactionDetailModal({
         {from && (
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
-              round
               icon="calendar-sync"
               iconBg={theme.colors.idGold}
               field

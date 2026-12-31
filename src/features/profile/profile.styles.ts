@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { FIELD_LABEL } from '@/constants/textStyles';
+import { FIGURE_SUB } from '@/constants/textStyles';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -104,17 +105,19 @@ export const styles = themedStyles(() =>
     },
 
     // ---- account modals ----
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    // Above a group of choices; a text field has its own label.
+    fieldLabel: GROUP_LABEL,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
     // Choices in even cells: three to a row, or all of them in one.
     chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-    chipThird: { flexBasis: '30%', flexGrow: 1 },
     // Five to a row: with no basis all ten currency codes shared one row, too narrow for three letters.
     chipFifth: { flexBasis: '17%', flexGrow: 1 },
+    // A sentence that is the sheet's own explanation, not a field's hint.
+    noteText: { ...FIGURE_SUB, textAlign: 'left', marginBottom: 14 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginBottom: 8,
       lineHeight: 17,
     },

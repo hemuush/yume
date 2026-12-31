@@ -14,7 +14,7 @@ import { formatMoneyExact } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
-import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { BudgetGrid } from '@/features/budgets/BudgetGrid';
 import { BudgetsEmpty } from '@/features/budgets/BudgetsEmpty';
 import { BudgetsHero } from '@/features/budgets/BudgetsHero';

@@ -3,9 +3,7 @@ import { PALETTES } from '@/theme/palette';
 import { running, RunningSpend } from './RunningSpend';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { applyScheme, getScheme } from '@/theme/scheme';
-import { ShareRing } from './ShareRing';
 import { PanResponder } from 'react-native';
-import type { CategoryBreakdownItem } from '@/db/reports';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 const range = { start: '2024-02-01', end: '2024-02-29' };
@@ -27,74 +25,52 @@ it('keeps the exact end of a partial year and does not discard a refund credit',
   expect(rows.at(-1)).toMatchObject({ total: 30, date: '2024-03-02' });
   expect(rows.length).toBeLessThanOrEqual(120);
 });
-it.each(['light', 'dark'] as const)(
-  'steps through the running balance and selects a donut segment in %s mode',
-  (mode) => {
-    const before = getScheme();
-    const gestures = jest.spyOn(PanResponder, 'create');
-    const onSelect = jest.fn();
-    const onOpenDay = jest.fn();
-    const rows = ['a', 'b'].map((categoryId, i) => ({
-      categoryId,
-      name: categoryId,
-      color: '#245797',
-      totalMinor: i ? 6000 : 2000,
-      count: 1,
-    })) as CategoryBreakdownItem[];
-    let tree!: ReactTestRenderer;
-    try {
-      applyScheme(mode);
-      act(() => {
-        tree = create(
-          <>
-            <RunningSpend
-              onOpenDay={onOpenDay}
-              series={{ current, previous: [] }}
-              range={range}
-              prior={range}
-              today="2024-02-03"
-            />
-            <ShareRing diameter={104} rows={rows} onSelect={onSelect} />
-          </>
-        );
-      });
-      const chart = () => tree.root.findByProps({ accessibilityLabel: 'Running spending total' });
-      expect(chart().props.accessibilityValue.now).toBe(2);
-      act(() => chart().props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
-      expect(chart().props.accessibilityValue.now).toBe(1);
-      // Said as a date, not as "2024-02-02".
-      const day = new Date(2024, 1, 2).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-      act(() => tree.root.findByProps({ accessibilityLabel: `Open entries for ${day}` }).props.onPress());
-      expect(onOpenDay).toHaveBeenCalledWith('2024-02-02');
-      const gesture = gestures.mock.calls[0][0];
-      const event = { nativeEvent: { locationX: 6 } } as import('react-native').GestureResponderEvent;
-      const drag = (dx: number, dy: number) =>
-        ({ dx, dy }) as import('react-native').PanResponderGestureState;
-      expect(gesture.onMoveShouldSetPanResponderCapture?.(event, drag(4, 30))).toBe(false);
-      expect(gesture.onMoveShouldSetPanResponderCapture?.(event, drag(30, 4))).toBe(true);
-      act(() => {
-        gesture.onPanResponderMove?.(event, drag(-44, 0));
-      });
-      expect(chart().props.accessibilityValue.now).toBe(0);
-      const surface = chart().findAll((n) => typeof n.props?.onPress === 'function')[0];
-      act(() => surface.props.onPress({ nativeEvent: { locationX: 294 } }));
-      expect(chart().props.accessibilityValue.now).toBe(2);
-      const ring = tree.root
-        .findByType(ShareRing)
-        .findAll((node) => typeof node.props.onPress === 'function')[0];
-      ring.props.onPress({ nativeEvent: { locationX: 10, locationY: 52 } });
-      expect(onSelect).toHaveBeenCalledWith(rows[1]);
-      ring.props.onPress({ nativeEvent: { locationX: 83, locationY: 21 } });
-      expect(onSelect).toHaveBeenLastCalledWith(rows[0]);
-      ring.props.onPress({ nativeEvent: { locationX: 0, locationY: 0 } });
-      expect(onSelect).toHaveBeenCalledTimes(2);
-    } finally {
-      act(() => tree?.unmount());
-      gestures.mockRestore();
-      applyScheme(before);
-    }
+it.each(['light', 'dark'] as const)('steps through the running balance in %s mode', (mode) => {
+  const before = getScheme();
+  const gestures = jest.spyOn(PanResponder, 'create');
+  const onOpenDay = jest.fn();
+  let tree!: ReactTestRenderer;
+  try {
+    applyScheme(mode);
+    act(() => {
+      tree = create(
+        <>
+          <RunningSpend
+            onOpenDay={onOpenDay}
+            series={{ current, previous: [] }}
+            range={range}
+            prior={range}
+            today="2024-02-03"
+          />
+        </>
+      );
+    });
+    const chart = () => tree.root.findByProps({ accessibilityLabel: 'Running spending total' });
+    expect(chart().props.accessibilityValue.now).toBe(2);
+    act(() => chart().props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
+    expect(chart().props.accessibilityValue.now).toBe(1);
+    // Said as a date, not as "2024-02-02".
+    const day = new Date(2024, 1, 2).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    act(() => tree.root.findByProps({ accessibilityLabel: `Open entries for ${day}` }).props.onPress());
+    expect(onOpenDay).toHaveBeenCalledWith('2024-02-02');
+    const gesture = gestures.mock.calls[0][0];
+    const event = { nativeEvent: { locationX: 6 } } as import('react-native').GestureResponderEvent;
+    const drag = (dx: number, dy: number) => ({ dx, dy }) as import('react-native').PanResponderGestureState;
+    expect(gesture.onMoveShouldSetPanResponderCapture?.(event, drag(4, 30))).toBe(false);
+    expect(gesture.onMoveShouldSetPanResponderCapture?.(event, drag(30, 4))).toBe(true);
+    act(() => {
+      gesture.onPanResponderMove?.(event, drag(-44, 0));
+    });
+    expect(chart().props.accessibilityValue.now).toBe(0);
+    const surface = chart().findAll((n) => typeof n.props?.onPress === 'function')[0];
+    act(() => surface.props.onPress({ nativeEvent: { locationX: 294 } }));
+    expect(chart().props.accessibilityValue.now).toBe(2);
+  } finally {
+    act(() => tree?.unmount());
+    gestures.mockRestore();
+    applyScheme(before);
   }
-);
+});
 
 it('does not link future dates or multi-day buckets to one day', () => {
   const open = jest.fn();

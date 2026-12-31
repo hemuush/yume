@@ -22,9 +22,10 @@ import { AccountType } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { FIELD_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
+import { SoftLight } from '@/components/SoftLight';
 import { YumeLogo } from '@/components/YumeLogo';
 import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
@@ -247,10 +248,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.topBar}>
-                <View style={styles.brand}>
-                  <YumeLogo size={20} />
-                  <Text style={styles.brandText}>Yume</Text>
-                </View>
+                <SoftLight />
+                <YumeLogo size={32} />
                 <Pressable
                   style={withPressed(styles.skip)}
                   onPress={() => runAction(finish)}
@@ -269,7 +268,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 Everything stays on your phone. Fill in what you like; it can all change later.
               </Text>
 
-              <Text style={styles.label} accessibilityRole="header">
+              <Text style={styles.fieldLabel} accessibilityRole="header">
                 Your name
               </Text>
               <TextInput
@@ -308,11 +307,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={starter.name}
                       >
-                        <CategoryIcon name={starter.icon} color={starter.color} size={19} square={30} />
-                        <Text style={styles.accountName}>{starter.name}</Text>
                         <View style={[styles.check, on && { backgroundColor: ink, borderColor: ink }]}>
                           {on && <Feather name="check" size={13} color={theme.colors.onInk} />}
                         </View>
+                        <CategoryIcon name={starter.icon} color={starter.color} size={19} square={30} />
+                        <Text style={styles.accountName}>{starter.name}</Text>
                       </Pressable>
                       {on && (
                         <AmountField
@@ -342,13 +341,17 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 onDay={(key, day) => setMonthDays((prev) => ({ ...prev, [key]: day }))}
               />
               <Text
-                style={[styles.hint, leftMinor < 0 && payMinor > 0 && styles.hintOver]}
+                style={[
+                  styles.result,
+                  payMinor > 0 && styles.resultSet,
+                  leftMinor < 0 && payMinor > 0 && styles.hintOver,
+                ]}
                 accessibilityLiveRegion="polite"
               >
                 {resultLine}
               </Text>
               {payMinor > 0 && leftMinor >= 0 && (
-                <Text style={styles.hint}>
+                <Text style={[styles.hint, styles.hintCentred]}>
                   {`Yume asks before saving ${rentMinor > 0 ? 'these' : 'this'} each month.`}
                 </Text>
               )}
@@ -397,30 +400,28 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     scroll: { flex: 1 },
     content: { paddingHorizontal: SCREEN.gutter, paddingBottom: 16 },
-    topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    brandText: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textSecondary },
+    // The mark stands in the middle; Skip keeps to the corner and out of its way.
+    topBar: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     skip: {
+      position: 'absolute',
+      right: 0,
+      top: 0,
       minHeight: 44,
       justifyContent: 'center',
       paddingLeft: 14,
     },
-    skipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    skipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 28,
-      lineHeight: 32,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 22,
+      lineHeight: 30,
+      textAlign: 'center',
       color: theme.colors.textPrimary,
-      marginTop: 14,
+      marginTop: 16,
     },
-    subtitle: {
-      fontFamily: theme.font.body,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.textSecondary,
-      marginTop: 6,
-    },
+    subtitle: { ...FIGURE_SUB, marginTop: 4 },
     label: { ...SECTION_TITLE, marginTop: 22, marginBottom: 7 },
+    fieldLabel: { ...FIELD_LABEL, marginTop: 22 },
     nameInput: {
       minHeight: 48,
       borderBottomWidth: 1,
@@ -471,6 +472,9 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 8,
     },
+    hintCentred: { textAlign: 'center', marginTop: 2 },
+    result: { ...FIGURE_SUB, marginTop: 18 },
+    resultSet: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     hintOver: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     error: { marginTop: 8 },
     footer: { paddingHorizontal: SCREEN.gutter, paddingTop: 10, paddingBottom: 4 },

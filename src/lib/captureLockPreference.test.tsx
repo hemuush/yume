@@ -33,15 +33,18 @@ jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('@/components/ModalSheet', () => ({
   ModalSheet: ({
     visible,
+    title,
     children,
     footer,
   }: {
     visible: boolean;
+    title?: string;
     children: ReactNode;
     footer: ReactNode;
   }) =>
     visible ? (
       <>
+        {require('react').createElement(require('react-native').Text, null, title)}
         {children}
         {footer}
       </>

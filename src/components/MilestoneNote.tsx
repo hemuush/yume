@@ -95,10 +95,9 @@ function NoteView({ note, onDismiss }: { note: Shown; onDismiss: () => void }) {
     <ReanimatedAnimated.View
       entering={FadeIn.duration(DURATIONS.slideIn).easing(MOTION.ease).reduceMotion(ReduceMotion.System)}
       exiting={FadeOut.duration(DURATIONS.rowExit).easing(MOTION.exit).reduceMotion(ReduceMotion.System)}
-      // Fades as one layer, so Android never shows the card's shadow through it; the padding keeps the shadow inside
-      // that layer, which is clipped to this view.
+      // Fades as one layer, so Android never shows the page through half of it.
       needsOffscreenAlphaCompositing
-      style={[styles.wrap, { top: insets.top + 8 - SHADOW_ROOM.top }]}
+      style={[styles.wrap, { top: insets.top + 8 }]}
       pointerEvents="box-none"
     >
       <Pressable
@@ -108,7 +107,7 @@ function NoteView({ note, onDismiss }: { note: Shown; onDismiss: () => void }) {
         accessibilityLabel={`${note.title}. ${note.body}`}
         accessibilityHint="Dismiss"
       >
-        <SuuIllustration size={40} pose="default" />
+        <SuuIllustration size={32} pose="default" />
         <View style={styles.copy}>
           <Text style={styles.title} numberOfLines={lines}>
             {note.title}
@@ -199,18 +198,13 @@ export function BudgetMonthWatcher() {
   return null;
 }
 
-/** Room around the card for its shadow (radius 16, 8 down), inside the view that fades. */
-const SHADOW_ROOM = { side: 20, top: 10, bottom: 26 } as const;
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: {
       position: 'absolute',
       left: 0,
       right: 0,
-      paddingHorizontal: SHADOW_ROOM.side,
-      paddingTop: SHADOW_ROOM.top,
-      paddingBottom: SHADOW_ROOM.bottom,
+      paddingHorizontal: theme.space.xxl,
       alignItems: 'center',
     },
     card: {
@@ -218,20 +212,16 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 12,
       maxWidth: 420,
-      backgroundColor: theme.colors.surface,
+      // It floats over a page, so it needs the page's own colour behind its words, and an outline to read as one thing.
+      backgroundColor: theme.colors.background,
       borderRadius: theme.radius.xl2,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: theme.colors.borderSoft,
       paddingVertical: 12,
       paddingHorizontal: 16,
-      shadowColor: theme.colors.ink,
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.12,
-      shadowRadius: 16,
-      elevation: 8,
     },
     copy: { flexShrink: 1, gap: 2 },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.ink },
-    body: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
+    title: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.ink },
+    body: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
   })
 );

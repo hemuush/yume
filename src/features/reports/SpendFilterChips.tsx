@@ -3,7 +3,7 @@ import { Chip } from '@/components/Chip';
 import { themedStyles } from '@/theme/themedStyles';
 import type { SpendFilter } from './whatChanged';
 
-const OPTIONS: { label: string; value: SpendFilter }[] = [
+export const SPEND_FILTERS: { label: string; value: SpendFilter }[] = [
   { label: 'All', value: 'all' },
   { label: 'Everyday', value: 'everyday' },
   { label: 'Bills', value: 'bills' },
@@ -18,7 +18,7 @@ export function SpendFilterChips({
 }) {
   return (
     <View style={styles.row}>
-      {OPTIONS.map((o) => (
+      {SPEND_FILTERS.map((o) => (
         <Chip key={o.value} label={o.label} active={value === o.value} onPress={() => onChange(o.value)} />
       ))}
     </View>

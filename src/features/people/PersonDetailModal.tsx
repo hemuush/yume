@@ -26,6 +26,7 @@ import { formatMoney, toMinor } from '@/lib/money';
 import { roundedMinor, allocateRoundedMinor } from '@/lib/round';
 import { Account, Category, Loan, PersonLedgerEntry } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetLink } from '@/components/SheetActions';
 import { FormInput } from '@/components/FormInput';
@@ -430,10 +431,12 @@ export function PersonDetailModal({
         }
       />
       {loadError && (
-        <View style={styles.loadError}>
-          <Text style={styles.errorText}>Couldn’t load the latest details: {loadError}</Text>
-          <PrimaryButton title="Retry" variant="secondary" compact onPress={load} />
-        </View>
+        <ErrorBanner
+          placement="flush"
+          title="Couldn’t load the latest details"
+          detail={loadError}
+          onRetry={load}
+        />
       )}
       <SheetTabs
         options={[

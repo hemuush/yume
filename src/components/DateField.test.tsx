@@ -133,12 +133,22 @@ describe('DateField', () => {
     await act(async () => {
       tree = create(<DateField label="Paid on" value="2026-01-10" onChange={onChange} pastFacing />);
     });
-    // The picked day is the same pale sky as the calendar's.
-    const picked = byLabel(tree, `Paid on: ${dayMonthYear('2026-01-10')}. Change`).props.style({
-      pressed: false,
+    // The field always says the full date; neither chip is on for another day.
+    expect(byLabel(tree, `Paid on: ${dayMonthYear('2026-01-10')}. Change`)).toBeTruthy();
+    const today = toLocalIsoDate(new Date());
+    const chip = () =>
+      tree.root.find(
+        (n) =>
+          n.props.accessibilityLabel === 'Paid on: Today' && n.props.accessibilityState && n.props.onPress
+      );
+    expect(chip().props.accessibilityState).toEqual({ selected: false });
+    act(() => chip().props.onPress());
+    expect(onChange).toHaveBeenCalledWith(today);
+    // The picked day is filled with ink, as the calendar's is.
+    await act(async () => {
+      tree.update(<DateField label="Paid on" value={today} onChange={onChange} pastFacing />);
     });
-    expect(StyleSheet.flatten(picked).backgroundColor).toBe(theme.colors.home.selected);
-    act(() => byLabel(tree, 'Paid on: Today').props.onPress());
-    expect(onChange).toHaveBeenCalledWith(toLocalIsoDate(new Date()));
+    expect(chip().props.accessibilityState).toEqual({ selected: true });
+    expect(StyleSheet.flatten(chip().props.style).backgroundColor).toBe(theme.colors.ink);
   });
 });

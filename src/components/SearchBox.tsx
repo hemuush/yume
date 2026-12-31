@@ -28,12 +28,6 @@ export const SearchBox = memo(function SearchBox({
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.box, focused && styles.focused]}>
-      <Feather
-        accessible={false}
-        name="search"
-        size={17}
-        color={focused ? theme.colors.link : theme.colors.textMuted}
-      />
       <TextInput
         accessibilityLabel={label}
         placeholder={placeholder}
@@ -55,15 +49,24 @@ export const SearchBox = memo(function SearchBox({
         autoCorrect={false}
         style={styles.input}
       />
-      {!!value && (
+      {value ? (
         <ScaleButton
           accessibilityRole="button"
           accessibilityLabel="Clear search"
           onPress={() => onChangeText('')}
           style={styles.clear}
         >
-          <Feather name="x" size={17} color={theme.colors.link} />
+          <Feather name="x" size={17} color={theme.colors.textSecondary} />
         </ScaleButton>
+      ) : (
+        <View style={styles.icon}>
+          <Feather
+            accessible={false}
+            name="search"
+            size={17}
+            color={focused ? theme.colors.action : theme.colors.textMuted}
+          />
+        </View>
       )}
     </View>
   );
@@ -75,23 +78,22 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingLeft: 14,
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
     },
-    focused: { borderColor: theme.colors.link },
+    focused: { borderBottomColor: theme.colors.action },
     input: {
       flex: 1,
       minWidth: 0,
-      minHeight: 44,
+      minHeight: 48,
       paddingVertical: 8,
-      paddingRight: 10,
+      paddingHorizontal: 0,
       fontFamily: theme.font.body,
-      fontSize: 15,
+      fontSize: theme.typeSize.title,
       color: theme.colors.textPrimary,
     },
-    clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
+    // Both end on the gutter, so typing the first letter swaps one for the other in place.
+    icon: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+    clear: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   })
 );

@@ -1,6 +1,4 @@
 import { haptics } from '@/lib/haptics';
-import { useAccent } from '@/theme/AccentContext';
-import { selectedFill } from '@/theme/interactionColors';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -32,7 +30,6 @@ import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { showPrivacyReminderWarning } from '@/lib/privacyReminderFeedback';
-import { categoryTone } from '@/lib/categoryTone';
 
 /** Icons shown before "Browse all icons". */
 const PREVIEW_ICON_COUNT = 24;
@@ -65,7 +62,6 @@ export function AddCategoryModal({
   /** A new category starts as a subcategory of this one. */
   initialParentId?: string | null;
 }) {
-  const { accent } = useAccent();
   const { reveal } = useUnlockToReveal();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<CategoryKind>('expense');
@@ -171,7 +167,6 @@ export function AddCategoryModal({
 
   const isSystem = !!category?.isSystem;
 
-  const tone = categoryTone(color);
   const parent = allCategories.find((c) => c.id === parentId);
   const parentName = parent?.name;
   // Under a parent marked sensitive, a subcategory is hidden with it (db/spendSql.ts sensitiveOf).
@@ -186,19 +181,9 @@ export function AddCategoryModal({
       accessibilityRole="button"
       accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
       accessibilityState={{ selected: icon === iconName }}
-      style={withPressed([
-        styles.iconChoice,
-        icon === iconName && [
-          styles.iconChoiceActive,
-          { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt },
-        ],
-      ])}
+      style={withPressed([styles.iconChoice, icon === iconName && styles.iconChoiceActive])}
     >
-      <CategoryGlyph
-        name={iconName}
-        color={icon === iconName ? (tone?.glyph ?? theme.colors.ink) : theme.colors.ink}
-        size={22}
-      />
+      <CategoryGlyph name={iconName} color={theme.colors.ink} size={22} />
     </Pressable>
   );
   return (
@@ -219,13 +204,11 @@ export function AddCategoryModal({
         </View>
       }
     >
+      {!isSystem && !category && <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />}
       {/* The picked colour and icon live here, beside the name, instead of a separate preview card. */}
       <View style={styles.identityRow}>
-        <View
-          testID="preview"
-          style={[styles.identityDisc, { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt }]}
-        >
-          <CategoryGlyph name={icon} color={tone?.glyph ?? theme.colors.ink} size={24} />
+        <View testID="preview" style={[styles.identityDisc, { backgroundColor: color }]}>
+          <CategoryGlyph name={icon} color={theme.colors.onFlat} size={20} />
         </View>
         <View style={styles.identityName}>
           <FormInput
@@ -247,9 +230,7 @@ export function AddCategoryModal({
         <Text style={styles.modalHint}>
           {kind === 'income' ? 'Income' : 'Expense'} category. The type can’t be changed.
         </Text>
-      ) : (
-        <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />
-      )}
+      ) : null}
       {showParentPicker && (
         <InsightDisclosure
           key={openKey}
@@ -261,14 +242,11 @@ export function AddCategoryModal({
               accessibilityRole="radio"
               accessibilityLabel={category?.parentId ? 'Top level, no parent category' : 'No parent category'}
               accessibilityState={{ selected: parentId === null, checked: parentId === null }}
-              style={withPressed([
-                styles.parentChip,
-                parentId === null && [
-                  { backgroundColor: selectedFill(accent), borderColor: selectedFill(accent) },
-                ],
-              ])}
+              style={withPressed([styles.parentChip, parentId === null && styles.parentChipOn])}
             >
-              <Text style={styles.parentChipText}>{category?.parentId ? 'Top level' : 'None'}</Text>
+              <Text style={[styles.parentChipText, parentId === null && styles.parentChipTextOn]}>
+                {category?.parentId ? 'Top level' : 'None'}
+              </Text>
             </Pressable>
             {eligibleParents.map((p) => (
               <Pressable
@@ -277,14 +255,11 @@ export function AddCategoryModal({
                 accessibilityRole="radio"
                 accessibilityLabel={`Inside ${p.name}`}
                 accessibilityState={{ selected: parentId === p.id, checked: parentId === p.id }}
-                style={withPressed([
-                  styles.parentChip,
-                  parentId === p.id && [
-                    { backgroundColor: selectedFill(accent), borderColor: selectedFill(accent) },
-                  ],
-                ])}
+                style={withPressed([styles.parentChip, parentId === p.id && styles.parentChipOn])}
               >
-                <Text style={styles.parentChipText}>{p.name}</Text>
+                <Text style={[styles.parentChipText, parentId === p.id && styles.parentChipTextOn]}>
+                  {p.name}
+                </Text>
               </Pressable>
             ))}
           </View>

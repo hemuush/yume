@@ -54,11 +54,12 @@ export function UpdateValuesSheet({
               <SettingsRow
                 key={holding.id}
                 icon={updated ? 'check' : 'trending-up'}
-                round
                 label={holding.name}
-                sub={`${formatMaskableMoney(holding.valueMinor, { currency: holding.account.currency, masked: hideAmounts })} · ${
-                  holding.ageDays == null ? 'No update yet' : ageLabel(holding.ageDays)
-                }`}
+                sub={holding.ageDays == null ? 'No update yet' : ageLabel(holding.ageDays)}
+                value={formatMaskableMoney(holding.valueMinor, {
+                  currency: holding.account.currency,
+                  masked: hideAmounts,
+                })}
                 subColor={!updated && holding.stale ? theme.colors.warnInk : undefined}
                 onPress={() => setEditingId(holding.id)}
                 divider={i > 0}

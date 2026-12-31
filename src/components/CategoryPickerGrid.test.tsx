@@ -1,6 +1,6 @@
 /**
- * The category grid fills its width with equal columns (no lopsided last row), and a category the host
- * marks as taken (a split's other parts) shows faded.
+ * The category picker: chips, or with a search the whole list as rows. A category the host marks as taken (a split's
+ * other parts) shows faded, and a name is never cut at any text size.
  */
 import { Text, TextInput, View } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
@@ -39,16 +39,19 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-function render(dimmedIds?: string[]) {
+function render(dimmedIds?: string[], searchable = false) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(
-      <CategoryPicker categories={cats} selectedId={null} onSelect={jest.fn()} dimmedIds={dimmedIds} />
+      <CategoryPicker
+        categories={cats}
+        selectedId={null}
+        onSelect={jest.fn()}
+        dimmedIds={dimmedIds}
+        searchable={searchable}
+      />
     );
   });
-  // The grid measures itself: 371 px wide, as on a 411 dp phone with 20 px margins.
-  const grid = r.root.find((n) => n.type === View && typeof n.props.onLayout === 'function');
-  act(() => grid.props.onLayout({ nativeEvent: { layout: { width: 371, height: 0, x: 0, y: 0 } } }));
   return r;
 }
 const tileOf = (r: ReactTestRenderer, name: string) =>
@@ -56,11 +59,11 @@ const tileOf = (r: ReactTestRenderer, name: string) =>
     (n) =>
       typeof n.props.onPress === 'function' &&
       n.props.style != null &&
-      n.findAllByType(Text).some((t) => t.props.children === name)
+      n.findAllByType(Text).some((t) => [t.props.children].flat().join('') === name)
   );
 
-describe('category grid', () => {
-  it('keeps subcategory discovery and search selection working in the grid', () => {
+describe('category picker', () => {
+  it('keeps subcategory discovery and search selection working in the list', () => {
     const onSelect = jest.fn();
     let tree!: ReactTestRenderer;
     act(() => {
@@ -73,13 +76,11 @@ describe('category grid', () => {
         />
       );
     });
-    const grid = tree.root.find((n) => n.type === View && typeof n.props.onLayout === 'function');
-    act(() => grid.props.onLayout({ nativeEvent: { layout: { width: 415, height: 0, x: 0, y: 0 } } }));
-    expect(flat(tileOf(tree, 'Food').props.style).width).toBe(103);
     act(() => tileOf(tree, 'Food').props.onPress());
     const names = tree.root.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
-    expect(names.indexOf('Coffee')).toBeGreaterThan(names.indexOf('Shopping'));
-    expect(names.indexOf('Coffee')).toBeLessThan(names.indexOf('Health'));
+    // Right under the row that opened them.
+    expect(names.indexOf('Coffee')).toBeGreaterThan(names.indexOf('Food'));
+    expect(names.indexOf('Coffee')).toBeLessThan(names.indexOf('Groceries'));
     act(() => tree.root.findByType(TextInput).props.onChangeText('Coffee'));
     act(() => tileOf(tree, 'Coffee').props.onPress());
     expect(onSelect.mock.calls.map(([id]) => id)).toEqual(['c0', 'coffee']);
@@ -87,68 +88,60 @@ describe('category grid', () => {
     act(() => tree.unmount());
   });
 
-  it('keeps three columns on a narrow grid', () => {
-    const r = render();
-    expect(flat(tileOf(r, 'Food').props.style).width).toBe(92);
-    const grid = r.root.find((n) => n.type === View && typeof n.props.onLayout === 'function');
-    act(() => grid.props.onLayout({ nativeEvent: { layout: { width: 284, height: 0, x: 0, y: 0 } } }));
-    expect(flat(tileOf(r, 'Food').props.style).width).toBe(94);
-  });
-  it('splits the width into equal columns', () => {
-    const r = render();
-    // 371 / 80 → 4 columns of 92 px.
-    expect(flat(tileOf(r, 'Food').props.style).width).toBe(92);
-    expect(flat(tileOf(r, 'Rent').props.style).width).toBe(92);
-  });
-
-  it('fits all columns within the measured width on fractional-density screens', () => {
-    const r = render();
-    const grid = r.root.find((n) => n.type === View && typeof n.props.onLayout === 'function');
-    const width = 404.8;
-    act(() => grid.props.onLayout({ nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } } }));
-    const tileWidth = flat(tileOf(r, 'Food').props.style).width;
-    expect(tileWidth).toBe(101);
-    expect(tileWidth * 4).toBeLessThanOrEqual(width);
+  it.each([
+    [1, false],
+    [2, false],
+    [1, true],
+    [2, true],
+  ])('at text scale %s (list: %s) every name is whole: nothing shrinks or cuts it', (scale, searchable) => {
+    textScale = scale;
+    const r = render(undefined, searchable);
+    for (const { name } of cats) {
+      const label = tileOf(r, name).findAllByType(Text)[0];
+      expect(label.props.numberOfLines).toBeUndefined();
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+    }
     act(() => r.unmount());
   });
 
-  it.each([
-    [1.3, 92],
-    [1.5, 123],
-    [2, 185],
-  ])(
-    'at text scale %s a column is %i px: past 130% the names stop shrinking, so they get wider columns',
-    (scale, width) => {
-      textScale = scale;
-      const r = render();
-      expect(flat(tileOf(r, 'Food').props.style).width).toBe(width);
-    }
-  );
-
-  it('fades the categories the host marks as taken', () => {
-    const r = render(['c1']);
-    // The tile's contents (icon and name), which carry the fade.
-    const body = (name: string) =>
-      flat(
-        tileOf(r, name).findAll((n) => n.type === View && flat(n.props.style).alignSelf === 'stretch')[0]
-          .props.style
-      );
-    expect(body('Groceries').opacity).toBe(0.35);
-    expect(body('Food').opacity).toBeUndefined();
+  it('ticks the picked row and says it is selected', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<CategoryPicker categories={cats} selectedId="c1" onSelect={jest.fn()} searchable />);
+    });
+    const ticks = (name: string) => tileOf(tree, name).findAll((n) => n.props.name === 'check').length;
+    expect(ticks('Groceries')).toBeGreaterThan(0);
+    expect(ticks('Food')).toBe(0);
+    expect(tileOf(tree, 'Groceries').props.accessibilityState.selected).toBe(true);
+    act(() => tree.unmount());
   });
 
-  it('reads the New tile as what it makes', () => {
+  it('fades the categories the host marks as taken', () => {
+    for (const searchable of [false, true]) {
+      const r = render(['c1'], searchable);
+      const faded = r.root.findAll((n) => n.type === View && flat(n.props.style).opacity === 0.35);
+      const names = faded.flatMap((n) =>
+        n.findAllByType(Text).map((t) => [t.props.children].flat().join(''))
+      );
+      // Icons are drawn as text too; only the category names matter here.
+      const faint = cats.map((c) => c.name).filter((name) => names.includes(name));
+      expect(faint).toEqual(['Groceries']);
+      act(() => r.unmount());
+    }
+  });
+
+  it('reads the New chip as what it makes', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(
         <CategoryPicker categories={cats} selectedId={null} onSelect={jest.fn()} onAddCategory={jest.fn()} />
       );
     });
-    expect(tileOf(tree, 'New').props.accessibilityLabel).toBe('New category');
+    expect(tileOf(tree, '+ New').props.accessibilityLabel).toBe('New category');
     act(() => tree.unmount());
   });
 
-  it('in quick mode shows a short row with an All tile, keeps the picked category in the row, and opens the rest in a sheet', () => {
+  it('in quick mode shows a few chips with an All chip, keeps the picked category in the row, and opens the rest in a sheet', () => {
     const onSelect = jest.fn();
     let tree!: ReactTestRenderer;
     act(() => {

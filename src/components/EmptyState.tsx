@@ -1,7 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { SuuIllustration } from './SuuIllustration';
+import { useSheetSurface } from './SheetSurface';
 import { themedStyles } from '@/theme/themedStyles';
 import { EmptyScene, type Scene } from './EmptyScene';
 
@@ -14,9 +14,10 @@ interface Props {
 }
 
 export function EmptyState({ scene, title, subtitle, children }: Props) {
+  const inSheet = useSheetSurface();
   return (
     <View style={styles.wrap}>
-      {scene ? <EmptyScene scene={scene} /> : <SuuIllustration size={56} pose="sleepy" />}
+      <EmptyScene scene={scene} light={!inSheet} />
       <Text accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
@@ -28,12 +29,12 @@ export function EmptyState({ scene, title, subtitle, children }: Props) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 20 },
+    wrap: { alignItems: 'center', paddingTop: 28, paddingBottom: 16, paddingHorizontal: 24 },
     title: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 17,
       color: theme.colors.textPrimary,
-      marginTop: 8,
+      marginTop: 14,
       textAlign: 'center',
       maxWidth: 360,
       lineHeight: 24,
@@ -47,6 +48,6 @@ const styles = themedStyles(() =>
       lineHeight: 20,
       maxWidth: 360,
     },
-    action: { alignSelf: 'center', width: '100%', maxWidth: 320, marginTop: 14 },
+    action: { alignSelf: 'center', width: '100%', maxWidth: 320, marginTop: 18 },
   })
 );

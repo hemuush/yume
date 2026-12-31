@@ -139,7 +139,7 @@ export function EditLoanModal({
               {dueCount === 1 ? 'it' : 'them'} first.
             </Text>
           )}
-          <Text style={styles.hintText}>
+          <Text style={styles.lead}>
             {preview
               ? `${plural(preview.remainingCount, 'EMI')} left then, the last in ${shortMonthYear(preview.payoffDate)}. `
               : ''}

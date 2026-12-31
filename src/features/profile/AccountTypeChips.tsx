@@ -1,11 +1,10 @@
 import { View } from 'react-native';
 import { Chip } from '@/components/Chip';
 import { Text } from '@/components/Text';
-import { useStacked } from '@/hooks/useStacked';
 import { ACCOUNT_CHOICES, type AccountChoice } from './profile.constants';
 import { styles } from './profile.styles';
 
-/** What kind of account it is, three to a row (as they fall with large text). */
+/** What kind of account it is, as chips that wrap. */
 export function AccountTypeChips({
   value,
   onChange,
@@ -13,20 +12,12 @@ export function AccountTypeChips({
   value: AccountChoice;
   onChange: (choice: AccountChoice) => void;
 }) {
-  const stacked = useStacked();
   return (
     <>
       <Text style={styles.fieldLabel}>Type</Text>
-      <View style={stacked ? styles.chipRow : styles.chipGrid}>
+      <View style={styles.chipRow}>
         {ACCOUNT_CHOICES.map((t) => (
-          <View key={t.value} style={!stacked && styles.chipThird}>
-            <Chip
-              fill={!stacked}
-              label={t.label}
-              active={value === t.value}
-              onPress={() => onChange(t.value)}
-            />
-          </View>
+          <Chip key={t.value} label={t.label} active={value === t.value} onPress={() => onChange(t.value)} />
         ))}
       </View>
     </>

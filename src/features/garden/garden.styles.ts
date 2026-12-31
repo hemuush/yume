@@ -1,5 +1,6 @@
 import { SCREEN } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
+import { FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -10,36 +11,30 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'flex-end',
       justifyContent: 'space-between',
-      padding: 16,
+      paddingVertical: 16,
     },
     skeletonPot: { flex: 1, alignItems: 'center', gap: 6 },
-    todayRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
-    },
-    todayText: { flex: 1, minWidth: 0 },
+    todayRow: { alignItems: 'center', marginHorizontal: SCREEN.gutter, marginTop: 16 },
+    todayText: { maxWidth: '100%' },
     todayFigure: {
-      fontFamily: theme.font.body,
-      fontSize: 22,
-      letterSpacing: -0.3,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 17,
+      lineHeight: 24,
+      textAlign: 'center',
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    summaryGoal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    editGoal: { minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
+    summaryGoal: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
+    editGoal: { minHeight: 48, paddingHorizontal: 16, justifyContent: 'center' },
     editGoalText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     introHint: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
+      fontSize: 13,
+      lineHeight: 19,
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
       marginHorizontal: SCREEN.gutter,
       marginTop: 4,
     },
-
-    goalError: { marginBottom: 8 },
   })
 );

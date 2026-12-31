@@ -49,7 +49,7 @@ export function CaptureProtectionScreen({
       ) : (
         <ActivityIndicator
           accessible
-          size="large"
+          size="small"
           color={theme.colors.ink}
           accessibilityRole="progressbar"
           accessibilityLabel="Checking screen protection"
@@ -64,15 +64,17 @@ const styles = themedStyles(() =>
     screen: { flex: 1, backgroundColor: theme.colors.background },
     content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: theme.space.xxl },
     title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: theme.typeSize.title,
-      color: theme.colors.ink,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 22,
+      lineHeight: 28,
+      color: theme.colors.textPrimary,
       textAlign: 'center',
       marginBottom: theme.space.sm,
     },
     body: {
       fontFamily: theme.font.body,
       fontSize: theme.typeSize.row,
+      lineHeight: 22,
       color: theme.colors.textSecondary,
       textAlign: 'center',
       marginBottom: theme.space.xl,

@@ -5,12 +5,11 @@ import { Collapsible } from './Collapsible';
 import { Text } from './Text';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
-import { useSheetSurface } from './SheetSurface';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** Compact financial summaries using the app's existing surfaces and typography. */
+/** Compact financial summaries straight on the page: rules, no boxes. */
 export function InsightHeader({
   title,
   subtitle,
@@ -22,9 +21,7 @@ export function InsightHeader({
 }) {
   return (
     <View style={insight.header}>
-      <View style={insight.icon}>
-        <Feather name={icon} size={18} color={theme.colors.textPrimary} />
-      </View>
+      <Feather name={icon} size={20} color={theme.colors.textPrimary} />
       <View style={insight.main}>
         <Text style={insight.title} accessibilityRole="header">
           {title}
@@ -88,11 +85,10 @@ export function InsightDisclosure({
   children: ReactNode;
   initiallyOpen?: boolean;
 }) {
-  const inSheet = useSheetSurface();
   const [open, setOpen] = useState(initiallyOpen);
   const [warm, setWarm] = useState(false);
   return (
-    <View style={inSheet && insight.sheetDisclosure}>
+    <View style={insight.section}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -102,59 +98,31 @@ export function InsightDisclosure({
           haptics.tap();
           setOpen((v) => !v);
         }}
-        style={withPressed([
-          insight.disclosure,
-          inSheet && insight.sheetDisclosureHead,
-          inSheet && open && insight.sheetDisclosureOpen,
-        ])}
+        style={withPressed(insight.disclosure)}
       >
         <Text style={insight.link}>{title}</Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={120}>
-        <View style={[insight.content, inSheet && insight.sheetDisclosureContent]}>{children}</View>
+        <View style={insight.content}>{children}</View>
       </Collapsible>
     </View>
   );
 }
 export const insight = themedStyles(() =>
   StyleSheet.create({
-    sheetDisclosure: {
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surface,
-      overflow: 'hidden',
-      marginVertical: 4,
-    },
-    sheetDisclosureHead: { paddingHorizontal: 12, minHeight: 48 },
-    sheetDisclosureOpen: { backgroundColor: theme.colors.primaryTint },
-    sheetDisclosureContent: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12 },
-    card: {
-      padding: 14,
-      gap: 12,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.surfaceAlt,
-      marginVertical: 8,
-    },
-    header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    icon: {
-      width: 36,
-      height: 36,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    section: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.borderSoft },
+    card: { paddingVertical: 14, gap: 12 },
+    header: { flexDirection: 'row', alignItems: 'center', columnGap: 16 },
     main: { flexGrow: 1, flexBasis: 120, minWidth: 0, gap: 3 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     caption: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
     stat: {
       flexGrow: 1,
       flexBasis: 125,
-      padding: 12,
-      gap: 5,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surface,
+      paddingVertical: 6,
+      gap: 3,
     },
     // Larger text or a narrow phone: one figure to a line, so an amount is never cut in two.
     statStacked: { flexBasis: '100%' },
@@ -164,10 +132,10 @@ export const insight = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    label: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     rowValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       flexShrink: 1,
       fontVariant: ['tabular-nums'],
@@ -188,14 +156,14 @@ export const insight = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      minHeight: 44,
+      minHeight: 48,
     },
     link: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
       flexShrink: 1,
     },
-    content: { gap: 8, paddingBottom: 8 },
+    content: { gap: 8, paddingBottom: 14 },
   })
 );

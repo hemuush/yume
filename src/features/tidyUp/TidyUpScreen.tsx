@@ -33,7 +33,8 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ShowMoreButton } from '@/components/ShowMoreButton';
-import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
 import { dayMonthMaybeYear, longMonth, shortMonthYear } from '@/lib/dateLabels';
@@ -202,7 +203,7 @@ export default function TidyUpScreen() {
 
           {!loaded || !report ? (
             <>
-              <SummarySkeleton />
+              <FigureSkeleton />
               <View style={{ marginTop: 16 }}>
                 <CardRowsSkeleton rows={3} />
               </View>

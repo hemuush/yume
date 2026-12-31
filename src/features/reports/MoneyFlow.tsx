@@ -41,6 +41,7 @@ export const MoneyFlow = memo(function MoneyFlow({
   onChart,
   timeline,
   iconOf,
+  perDayMinor = null,
   children,
 }: {
   current: PeriodComparison['current'];
@@ -59,6 +60,8 @@ export const MoneyFlow = memo(function MoneyFlow({
   preferredChart: OverviewChart;
   onChart: (chart: OverviewChart) => void;
   timeline?: ReactNode;
+  /** What a day came to, beside the spending figure; null until it is known. */
+  perDayMinor?: number | null;
   /** A category's icon, for its row in the money flow. */
   iconOf?: (id: string) => string | undefined;
   children: ReactNode;
@@ -111,84 +114,142 @@ export const MoneyFlow = memo(function MoneyFlow({
         ? 'Money flow'
         : 'Calendar';
   const outcomeColor = gap ? colors.expenseText : kept ? colors.incomeText : colors.textPrimary;
+  // Pace and Calendar are about spending, so they lead with it; Money flow leads with what was kept.
+  const leadsSpent = chart !== 'Money flow' && spent > 0;
+  const so = inProgress ? ' so far' : '';
+  const before = { income: roundedMinor(previous.incomeMinor), spent: roundedMinor(previous.expenseMinor) };
+  // Day for day, the difference is the news; against a whole period, the figure it came to.
+  const againstBefore = (value: number, was: number) =>
+    !sameDays
+      ? `${money(was)} in ${comparedTo}`
+      : value === was
+        ? `Same as ${comparedTo}`
+        : `${money(Math.abs(value - was))} ${value > was ? 'more' : 'less'} than ${comparedTo}`;
+  const spokenValue = (value: number, was: number) => ({
+    text: was > 0 ? `${money(value)}, ${againstBefore(value, was)}` : money(value),
+  });
+  const perDay = perDayMinor != null && perDayMinor > 0 ? `${money(roundedMinor(perDayMinor))} a day` : '';
+  const spentSub = [before.spent > 0 ? againstBefore(spent, before.spent) : '', perDay]
+    .filter(Boolean)
+    .join(' · ');
+  const keptSub =
+    income > 0
+      ? gap
+        ? 'Income covered ' + coveredPct(income, spent) + '% of spending'
+        : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'
+      : '';
+  const keptLabel = `${gap ? 'Shortfall' : 'Kept'}, ${money(gap || kept)}. How it adds up`;
+
+  const figures = {
+    income: {
+      label: 'Income',
+      value: income,
+      was: before.income > 0 ? againstBefore(income, before.income) : '',
+      color: colors.incomeText,
+      spoken: 'Explore income',
+      onPress: () => onJump('income'),
+    },
+    spent: {
+      label: 'Spent',
+      value: spent,
+      was: before.spent > 0 ? againstBefore(spent, before.spent) : '',
+      color: colors.textPrimary,
+      spoken: 'Explore spending',
+      onPress: () => onJump('cats'),
+    },
+    kept: {
+      label: gap ? 'Shortfall' : 'Kept',
+      value: gap || kept,
+      was: 'How it adds up ›',
+      color: outcomeColor,
+      spoken: keptLabel,
+      onPress: () => setSum(true),
+    },
+  };
+  const metrics = (
+    <>
+      <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
+        {(leadsSpent ? [figures.income, figures.kept] : [figures.income, figures.spent]).map((f, index) => (
+          <ScaleButton
+            key={f.label}
+            style={[
+              s.metric,
+              !stacked && { flex: 1 },
+              index > 0 && (stacked ? s.metricBelow : s.metricBeside),
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={f.spoken}
+            accessibilityValue={
+              f === figures.kept
+                ? undefined
+                : spokenValue(f.value, f === figures.income ? before.income : before.spent)
+            }
+            onPress={f.onPress}
+          >
+            <Text style={s.caption}>{f.label}</Text>
+            <Amount
+              style={[s.metricAmount, { color: f.color }]}
+              minor={f.value}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            />
+            {!!f.was && <Text style={[s.before, f === figures.kept && s.beforeLink]}>{f.was}</Text>}
+          </ScaleButton>
+        ))}
+      </View>
+      {leadsSpent && !!keptSub && (
+        <>
+          {/* How much of the income is spent; full once spending has passed it. */}
+          <View style={s.coverage}>
+            <GrowFill
+              animKey={`income-spent:${periodName}`}
+              pct={Math.min(100, (100 * spent) / income)}
+              style={{ height: 2, backgroundColor: gap ? colors.expenseText : colors.ink }}
+            />
+          </View>
+          <Text style={s.under}>{keptSub}</Text>
+        </>
+      )}
+      <ScaleButton
+        accessibilityRole="button"
+        accessibilityLabel="Compare spending"
+        accessibilityState={{ expanded: compare }}
+        onPress={() => setCompare(true)}
+        style={s.compare}
+      >
+        <Text style={s.linkText}>Compare</Text>
+      </ScaleButton>
+    </>
+  );
   return (
     <View>
       <View style={s.statement}>
         <ScaleButton
           accessibilityRole="button"
-          accessibilityLabel={`${gap ? 'Shortfall' : 'Kept'}, ${money(gap || kept)}. How it adds up`}
-          onPress={() => setSum(true)}
+          accessibilityLabel={leadsSpent ? figures.spent.spoken : keptLabel}
+          accessibilityValue={leadsSpent ? spokenValue(spent, before.spent) : undefined}
+          onPress={leadsSpent ? figures.spent.onPress : figures.kept.onPress}
         >
           <SoftLight />
           <Text style={s.eyebrow}>
-            {gap ? 'Shortfall' : 'Kept'} · {periodName}
-            {inProgress ? ' so far' : ''}
+            {leadsSpent ? `Spent${so}` : `${gap ? 'Shortfall' : 'Kept'} · ${periodName}${so}`}
           </Text>
           <Amount
-            minor={gap || kept}
-            style={[s.amount, { color: outcomeColor }]}
+            minor={leadsSpent ? spent : gap || kept}
+            style={[s.amount, { color: leadsSpent ? colors.textPrimary : outcomeColor }]}
             maxFontSizeMultiplier={HEADLINE_FONT_SCALE}
             adjustsFontSizeToFit
             numberOfLines={1}
           />
-          {income > 0 && (
-            <Text style={s.under}>
-              {gap
-                ? 'Income covered ' + coveredPct(income, spent) + '% of spending'
-                : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
-            </Text>
+          {!!(leadsSpent ? spentSub : keptSub) && (
+            <Text style={s.under}>{leadsSpent ? spentSub : keptSub}</Text>
           )}
-          <Text style={s.adds}>How it adds up ›</Text>
+          {!leadsSpent && <Text style={s.adds}>How it adds up ›</Text>}
         </ScaleButton>
-        <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
-          {(['Income', 'Spent'] as const).map((label) => {
-            const incoming = label === 'Income';
-            const value = incoming ? income : spent;
-            const before = roundedMinor(incoming ? previous.incomeMinor : previous.expenseMinor);
-            // Day for day, the difference is the news; against a whole period, the figure it came to.
-            const beforeText = !sameDays
-              ? `${money(before)} in ${comparedTo}`
-              : value === before
-                ? `Same as ${comparedTo}`
-                : `${money(Math.abs(value - before))} ${value > before ? 'more' : 'less'} than ${comparedTo}`;
-            return (
-              <ScaleButton
-                key={label}
-                style={[
-                  s.metric,
-                  !stacked && { flex: 1 },
-                  !incoming && (stacked ? s.metricBelow : s.metricBeside),
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
-                accessibilityValue={{
-                  text: before > 0 ? `${money(value)}, ${beforeText}` : money(value),
-                }}
-                onPress={() => onJump(incoming ? 'income' : 'cats')}
-              >
-                <Text style={s.caption}>{label}</Text>
-                <Amount
-                  style={[s.metricAmount, incoming && { color: colors.incomeText }]}
-                  minor={value}
-                  adjustsFontSizeToFit
-                  numberOfLines={1}
-                />
-                {before > 0 && <Text style={s.before}>{beforeText}</Text>}
-              </ScaleButton>
-            );
-          })}
-        </View>
         {refunds > 0 && <Text style={s.under}>{money(refunds)} in refunds offset category spending.</Text>}
         {excess > 0 && <Text style={s.under}>Refunds exceeded spending by {money(excess)}.</Text>}
-        <ScaleButton
-          accessibilityRole="button"
-          accessibilityLabel="Compare spending"
-          accessibilityState={{ expanded: compare }}
-          onPress={() => setCompare(true)}
-          style={s.compare}
-        >
-          <Text style={s.linkText}>Compare</Text>
-        </ScaleButton>
+        {!leadsSpent && metrics}
+        {leadsSpent && chart === 'Pace' && <View style={s.plot}>{timeline}</View>}
       </View>
       {below}
       {available.length > 1 && (
@@ -219,7 +280,11 @@ export const MoneyFlow = memo(function MoneyFlow({
         {chart === 'Calendar' ? (
           calendar
         ) : chart === 'Pace' ? (
-          <View style={s.plot}>{timeline}</View>
+          leadsSpent ? (
+            metrics
+          ) : (
+            <View style={s.plot}>{timeline}</View>
+          )
         ) : (
           total > 0 &&
           active && (
@@ -308,11 +373,27 @@ export const MoneyFlow = memo(function MoneyFlow({
           onClose={() => setSum(false)}
         >
           {[
-            { label: 'Income', value: money(income), color: colors.incomeText },
-            { label: 'Spent, refunds taken off', value: '−' + money(spent), color: colors.expenseText },
-            { label: gap ? 'Shortfall' : 'Kept', value: money(gap || kept), color: outcomeColor },
+            {
+              label: 'Income',
+              icon: 'arrow-down-left' as const,
+              value: money(income),
+              color: colors.incomeText,
+            },
+            {
+              label: 'Spent, refunds taken off',
+              icon: 'shopping-cart' as const,
+              value: '−' + money(spent),
+              color: colors.textPrimary,
+            },
+            {
+              label: gap ? 'Shortfall' : 'Kept',
+              icon: 'save' as const,
+              value: money(gap || kept),
+              color: outcomeColor,
+            },
           ].map((row) => (
             <View key={row.label} style={s.sumRow} accessible>
+              <Feather name={row.icon} size={18} color={row.color} />
               <Text style={s.name}>{row.label}</Text>
               <Text style={[s.value, { color: row.color }]}>{row.value}</Text>
             </View>
@@ -363,6 +444,7 @@ const s = themedStyles(() =>
       borderTopColor: theme.colors.borderSoft,
     },
     caption: { ...EYEBROW, letterSpacing: 1.6, color: theme.colors.textSecondary },
+    coverage: { height: 2, marginBottom: 8, backgroundColor: theme.colors.borderSoft, overflow: 'hidden' },
     before: {
       fontFamily: theme.font.body,
       fontSize: 11,
@@ -370,6 +452,7 @@ const s = themedStyles(() =>
       textAlign: 'center',
       color: theme.colors.textSecondary,
     },
+    beforeLink: { fontFamily: theme.font.bodyBold, color: theme.colors.link },
     metricAmount: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,
@@ -381,7 +464,7 @@ const s = themedStyles(() =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
+      gap: 12,
       minHeight: 52,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.borderSoft,
@@ -404,7 +487,7 @@ const s = themedStyles(() =>
     },
     viewTextOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     unmarked: { opacity: 0 },
-    plot: { marginBottom: 8 },
+    plot: { marginTop: 8, marginBottom: 8 },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
     bold: {
       fontFamily: theme.font.bodyMedium,

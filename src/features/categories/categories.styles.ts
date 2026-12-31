@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SECTION_TITLE } from '@/constants/textStyles';
@@ -103,27 +104,21 @@ export const styles = themedStyles(() =>
       fontFamily: theme.font.bodyMedium,
     },
     identityRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
-    // FormInput ends in a 12 dp margin of its own and its field is 52 dp tall: the disc takes the same 12 so that the two
-    // share one bottom edge, and is 52 dp so that they share one height.
+    // FormInput ends in a 12 dp margin of its own and its field is 48 dp tall: 16 puts the disc's middle on the field's.
     identityDisc: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
-      marginBottom: 12,
+      marginBottom: 16,
     },
     identityName: { flex: 1, minWidth: 0 },
     appearance: {
       marginVertical: 8,
       marginBottom: 12,
     },
-    pickerLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginBottom: 8,
-    },
+    pickerLabel: GROUP_LABEL,
     iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
     iconGridMore: { paddingTop: GRID_GAP },
     iconChoice: {
@@ -174,6 +169,8 @@ export const styles = themedStyles(() =>
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
+    parentChipOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    parentChipTextOn: { color: theme.colors.background },
     parentChipText: {
       flexShrink: 1,
       fontSize: 12,

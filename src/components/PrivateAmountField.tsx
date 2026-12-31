@@ -1,9 +1,10 @@
 import { useState, type ComponentProps } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
 import { SettingsRow } from '@/components/SettingsRow';
-import { screenStyles as h } from '@/components/screenStyles';
+import { theme } from '@/constants/theme';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
+import { themedStyles } from '@/theme/themedStyles';
 
 /**
  * An amount box whose saved figure "Hide amounts" is hiding. With App lock on it stays masked until a tap unlocks it;
@@ -22,7 +23,7 @@ export function PrivateAmountField({
   const [shown, setShown] = useState(false);
   if (!sensitive || !guarded || shown) return <AmountField label={label} {...field} />;
   return (
-    <View style={[h.card, h.cardInSheet]}>
+    <View style={styles.field}>
       <SettingsRow
         compact
         icon="eye-off-outline"
@@ -36,3 +37,10 @@ export function PrivateAmountField({
     </View>
   );
 }
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    // The same rule under it as the field it stands in for.
+    field: { marginBottom: 12, borderBottomWidth: 1, borderBottomColor: theme.colors.borderSoft },
+  })
+);

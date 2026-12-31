@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
+import { FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL } from '@/constants/textStyles';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -25,7 +26,6 @@ export const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    cardSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 4 },
     errorText: {
       fontFamily: theme.font.body,
       color: theme.colors.expenseText,
@@ -34,7 +34,7 @@ export const styles = themedStyles(() =>
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginTop: 4,
       marginBottom: 8,
       lineHeight: 17,
@@ -62,7 +62,16 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       textTransform: 'capitalize',
     },
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    fieldLabel: GROUP_LABEL,
+    question: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+      marginBottom: 10,
+    },
+    // A sheet's opening sentence.
+    lead: { ...FIGURE_SUB, textAlign: 'left', marginBottom: 14 },
     loadError: { gap: 8, marginBottom: 12 },
     rateRow: { flexWrap: 'wrap', gap: 8 },
     rateCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },

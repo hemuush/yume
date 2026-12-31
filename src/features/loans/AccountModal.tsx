@@ -72,7 +72,7 @@ export function AccountModal({
         </View>
       }
     >
-      <Text style={styles.hintText}>
+      <Text style={styles.lead}>
         {direction === 'lent' ? 'For repayments' : 'For EMIs'} from now on. Recorded entries stay as they are.
       </Text>
       <View style={styles.chipRow}>

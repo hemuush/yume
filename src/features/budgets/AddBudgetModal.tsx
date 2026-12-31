@@ -164,7 +164,7 @@ function BudgetForm({
 
         <View style={styles.toggleRow}>
           <View style={styles.rolloverCopy}>
-            <Text style={styles.fieldLabel}>Roll over unspent</Text>
+            <Text style={styles.rolloverTitle}>Roll over unspent</Text>
             <Text style={styles.modalHint}>Adds what’s left to next month’s limit.</Text>
           </View>
           <ToggleSwitch value={rollover} onChange={setRollover} accessibilityLabel="Roll over unspent" />

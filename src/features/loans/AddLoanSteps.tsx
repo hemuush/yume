@@ -171,7 +171,7 @@ export function LoanStartStep({ setup }: { setup: LoanSetup }) {
   } = setup;
   return (
     <>
-      <Text style={styles.fieldLabel}>When did it start?</Text>
+      <Text style={styles.question}>When did it start?</Text>
       <OptionCards options={TIMINGS} value={loanTiming} onChange={setup.setLoanTiming} />
 
       {loanTiming === 'new' ? (

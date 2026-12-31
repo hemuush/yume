@@ -34,7 +34,7 @@ const noBackup: NeedsYouItem = {
 // settles inside act, rather than warning after the test has moved on.
 async function render(
   item: NeedsYouItem,
-  opts: { onPress?: jest.Mock; onSnooze?: jest.Mock; onDismiss?: jest.Mock; featured?: boolean } = {}
+  opts: { onPress?: jest.Mock; onSnooze?: jest.Mock; onDismiss?: jest.Mock } = {}
 ) {
   let tree!: ReactTestRenderer;
   await act(async () => {
@@ -45,7 +45,6 @@ async function render(
         onPress={opts.onPress ?? jest.fn()}
         onSnooze={opts.onSnooze ?? jest.fn()}
         onDismiss={opts.onDismiss}
-        featured={opts.featured}
       />
     );
   });
@@ -64,30 +63,27 @@ beforeAll(async () => {
 describe('NeedsYouRow', () => {
   it('uses the suggestion currency in visible and spoken amounts', async () => {
     const tree = await render({ ...emi, currency: 'USD', amountMinor: 10000 });
-    expect(texts(tree)).toContain('$100');
+    expect(texts(tree)).toContain('$100 · Due today');
     expect(
       tree.root
         .findAll((n) => typeof n.props.accessibilityLabel === 'string')
         .some((n) => n.props.accessibilityLabel.includes('$100'))
     ).toBe(true);
   });
-  it('shows the title and detail', async () => {
-    expect(texts(await render(emi))).toEqual(expect.arrayContaining(['Home loan EMI', 'Due today']));
+  it('shows the title, then the amount with its detail', async () => {
+    const shown = texts(await render(emi));
+    expect(shown).toContain('Home loan EMI');
+    expect(shown.some((t) => t.startsWith('₹') && t.endsWith(' · Due today'))).toBe(true);
   });
 
-  it('gives the words room at large text: the first item’s button goes under them, the others’ may wrap', async () => {
+  it('gives the words room at large text: the button wraps under them', async () => {
     const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions');
     const row = (tree: ReactTestRenderer) =>
       tree.root.findAll((n) => n.props.accessibilityHint === 'Pay' && n.props.onPress)[0];
     const name = (tree: ReactTestRenderer) =>
       tree.root.findAllByType(Text).find((t) => t.props.children === 'Home loan EMI')!;
     try {
-      dimensions.mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1 });
-      const normal = await render(emi, { featured: true });
-      expect(StyleSheet.flatten(row(normal).props.style).flexDirection).toBe('row');
       dimensions.mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1.5 });
-      const large = await render(emi, { featured: true });
-      expect(StyleSheet.flatten(row(large).props.style).flexDirection).toBe('column');
       const plain = await render(emi);
       expect(StyleSheet.flatten(row(plain).props.style).flexWrap).toBe('wrap');
       expect(StyleSheet.flatten(name(plain).parent!.parent!.props.style).minWidth).toBe(140);
@@ -155,25 +151,6 @@ describe('NeedsYouRow', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('as the top card’s item, says it comes first and keeps the menu', async () => {
-    let tree!: ReactTestRenderer;
-    await act(async () => {
-      tree = create(
-        <NeedsYouRow
-          item={emi}
-          featured
-          divider={false}
-          onPress={jest.fn()}
-          onSnooze={jest.fn()}
-          onDismiss={jest.fn()}
-        />
-      );
-    });
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Do first · Due today', 'Home loan EMI', 'Pay']));
-    openMenu(tree, 'Home loan EMI');
-    expect(texts(tree)).toContain('Dismiss');
-  });
-
   it('shows "Show again" instead of the menu on a dismissed row', async () => {
     const onDismiss = jest.fn();
     let tree!: ReactTestRenderer;
@@ -224,5 +201,6 @@ it('reads out several missed EMIs, and pay waiting to be recorded, with long nam
   const title = missed.root.findAllByType(Text).find((t) => t.props.children === name)!;
   expect(title.props.numberOfLines).toBeUndefined();
   const pay = await render({ ...emi, action: 'record', title: 'Salary', detail: 'Due today' });
-  expect(texts(pay)).toEqual(expect.arrayContaining(['Salary', 'Due today', 'Review']));
+  expect(texts(pay)).toEqual(expect.arrayContaining(['Salary', 'Review']));
+  expect(texts(pay).some((t) => t.endsWith('Due today'))).toBe(true);
 });

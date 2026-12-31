@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { EYEBROW, SECTION_TITLE } from '@/constants/textStyles';
@@ -280,13 +281,7 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
       lineHeight: 17,
     },
-    fieldLabel: {
-      ...EYEBROW,
-      letterSpacing: 2,
-      color: theme.colors.textSecondary,
-      marginBottom: 10,
-      marginTop: 14,
-    },
+    fieldLabel: GROUP_LABEL,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
     // The filter sheet's Clear is a quiet link under its wide Show button.
     filterClear: { borderWidth: 0 },

@@ -33,7 +33,7 @@ import { formatMaskableMoney } from '@/lib/money';
 import { investHref } from '@/lib/investRoutes';
 import { annualisedReturn, buildPortfolio, buildSeries, monthlySipTotal, sipsOf } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
-import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 
 /**
  * Investments as one page: what they are worth, the gain and the yearly rate, the trend, where the money sits,
@@ -240,7 +240,6 @@ export default function InvestmentsWorkspace() {
                       {hasLocalHoldings && (
                         <SettingsRow
                           icon="plus"
-                          round
                           label="Add a SIP"
                           sub={sips.length === 0 ? 'The same amount every month' : undefined}
                           onPress={() => choose('sip')}

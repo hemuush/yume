@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from './Text';
 import { theme } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { themedStyles } from '@/theme/themedStyles';
-import { flatSection } from '@/components/screenStyles';
 
 /** A single short fade; the result and actions never wait for decorative motion. */
 export function CompletionCard({
@@ -37,9 +36,7 @@ export function CompletionCard({
   }, [opacity, reduce]);
   return (
     <Animated.View style={[styles.card, { opacity }]}>
-      <View style={styles.badge} accessible={false}>
-        <Feather name="check" size={28} color={theme.colors.incomeText} />
-      </View>
+      <Feather name="check" size={28} color={theme.colors.incomeText} accessible={false} />
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
@@ -50,16 +47,21 @@ export function CompletionCard({
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { ...flatSection(), padding: 20, gap: 12 },
-    badge: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      backgroundColor: theme.colors.incomeTint,
-      alignItems: 'center',
-      justifyContent: 'center',
+    card: { alignItems: 'center', paddingVertical: 20, gap: 8 },
+    title: {
+      fontFamily: theme.font.body,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
     },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 22, color: theme.colors.ink },
-    detail: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 21, color: theme.colors.textSecondary },
+    detail: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 20,
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+    },
   })
 );

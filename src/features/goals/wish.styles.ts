@@ -1,13 +1,13 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const wishStyles = themedStyles(() =>
   StyleSheet.create({
     body: { gap: 10 },
     chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', paddingVertical: 4 },
-    fieldLabel: FIELD_LABEL,
+    fieldLabel: { ...GROUP_LABEL, marginBottom: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

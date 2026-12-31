@@ -5,16 +5,19 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { screenStyles as h } from '@/components/screenStyles';
-import { useSheetSurface } from './SheetSurface';
 import type { McIconName } from '@/components/iconName';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/** The icon slot and the gap after it: labels start 36 in, as in every list of the app. */
+const ICON = 20;
+const GAP = 16;
+
 /**
- * One settings row: a tinted icon tile, a label with an optional line under it, then a value, a switch
- * (`right`) or a chevron. Rows sit in one card per group (`h.card`) with hairlines between them.
+ * One settings row: a thin line icon on the gutter, a label with an optional line under it, then a value, a switch
+ * (`right`) or a chevron. A fine rule between rows starts where the labels do.
  */
 export function SettingsRow({
   icon,
@@ -30,14 +33,13 @@ export function SettingsRow({
   divider,
   expanded,
   dimmed,
-  round = true,
   field = false,
   compact = false,
 }: {
   icon: string;
-  /** Defaults to the neutral tile; only pass a colour when it says something. */
+  /** Set where the row says something to notice: its icon is drawn in amber. */
   iconBg?: string;
-  /** A group's colour from the logo's palette: a soft tint with its own ink on it. `iconBg` wins over it. */
+  /** A group's colour: the icon's line is drawn in it. `iconBg` wins over it. */
   tone?: 'sky' | 'mint' | 'lavender' | 'coral';
   label: string;
   sub?: string;
@@ -54,38 +56,31 @@ export function SettingsRow({
   expanded?: boolean;
   /** Greyed out while something it depends on is off. */
   dimmed?: boolean;
-  /** A round icon, as in Home's rows and every sheet's rows. On unless turned off. */
+  /** From the icon-disc look; draws nothing now. Kept while its callers pass it. */
   round?: boolean;
   /** Muted field label above a prominent value (sub). */
   field?: boolean;
-  /** The denser row Settings uses: a 30 dp round icon, 12 dp line under the label, 48 dp tall. */
+  /** The denser row Settings uses: a 12 line under the label, 48 dp tall. */
   compact?: boolean;
 }) {
-  const inSheet = useSheetSurface();
   const placeValueBelow = useStacked();
-  const tint =
-    tone && !iconBg
+  const tint = iconBg
+    ? theme.colors.warnInk
+    : tone
       ? {
-          sky: [theme.colors.primaryTint, theme.colors.link],
-          mint: [theme.colors.secondaryTint, theme.colors.incomeText],
-          lavender: [theme.colors.accentTint, theme.colors.accentInk],
-          coral: [theme.colors.expenseTint, theme.colors.expenseText],
+          sky: theme.colors.link,
+          mint: theme.colors.incomeText,
+          lavender: theme.colors.accentInk,
+          coral: theme.colors.expenseText,
         }[tone]
-      : undefined;
+      : theme.colors.textPrimary;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron = expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down';
   const content = (
     <>
-      <View
-        style={[
-          h.iconTile,
-          round && styles.round,
-          compact && styles.compactIcon,
-          inSheet && styles.sheetIcon,
-          !!iconBg && { backgroundColor: iconBg },
-        ]}
-      >
-        <MaterialCommunityIcons name={icon as McIconName} size={17} color={tint?.[1] ?? theme.colors.ink} />
+      {divider && <View style={styles.rule} />}
+      <View style={styles.icon}>
+        <MaterialCommunityIcons name={icon as McIconName} size={ICON} color={tint} />
       </View>
       <View style={h.mid}>
         <Text
@@ -113,26 +108,20 @@ export function SettingsRow({
       {value && !placeValueBelow ? (
         <Text style={[styles.value, compact && styles.compactValue]}>{value}</Text>
       ) : null}
-      {right ?? (onPress ? <Feather name={chevron} size={18} color={theme.colors.textMuted} /> : null)}
+      {right ?? (onPress ? <Feather name={chevron} size={16} color={theme.colors.textMuted} /> : null)}
     </>
   );
 
   if (!onPress) {
     return (
-      <View style={[h.row, compact && styles.compactRow, divider && h.divider, dimmed && styles.dimmed]}>
+      <View style={[h.row, styles.row, compact && styles.compactRow, dimmed && styles.dimmed]}>
         {content}
       </View>
     );
   }
   return (
     <AnimatedPressable
-      style={[
-        h.row,
-        compact && styles.compactRow,
-        divider && h.divider,
-        animatedStyle,
-        dimmed && styles.dimmed,
-      ]}
+      style={[h.row, styles.row, compact && styles.compactRow, animatedStyle, dimmed && styles.dimmed]}
       onPress={onPress}
       onPressIn={() => {
         onPressIn();
@@ -156,19 +145,26 @@ const styles = themedStyles(() =>
       marginTop: 6,
     },
     value: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textSecondary,
       flexShrink: 1,
       maxWidth: '40%',
       textAlign: 'right',
     },
+    row: { columnGap: GAP },
+    icon: { width: ICON, alignItems: 'center' },
+    rule: {
+      position: 'absolute',
+      top: 0,
+      left: ICON + GAP,
+      right: 0,
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.borderSoft,
+    },
     dimmed: { opacity: theme.opacity.disabled },
     compactRow: { minHeight: 48, paddingVertical: 6 },
-    compactIcon: { width: 30, height: 30 },
     compactSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, marginTop: 0 },
-    compactValue: { fontFamily: theme.font.bodyBold, fontSize: 12 },
-    round: { borderRadius: 19 },
-    sheetIcon: { width: 40, height: 40, borderRadius: 20 },
+    compactValue: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
   })
 );

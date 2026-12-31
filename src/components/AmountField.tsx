@@ -32,6 +32,7 @@ import { TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RevealContext } from '@/components/revealContext';
 import { NavBarShade } from '@/components/NavBarShade';
+import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { PadButton } from '@/components/AmountPad';
 import { applyPadKey, type PadKey, ungroupAmount } from '@/lib/padMath';
@@ -289,9 +290,9 @@ function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNex
     if (next !== value) onChangeText(next);
   };
   return (
-    <View style={styles.pad}>
+    <View>
       {ROWS.map((row, r) => (
-        <View key={r} style={styles.row}>
+        <View key={r} style={[styles.row, r > 0 && styles.ruled]}>
           {row.map((key) =>
             key === '.' && !slot.current.decimal ? (
               <View key={key} style={styles.gap} />
@@ -309,7 +310,7 @@ function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNex
       ))}
       {/* Next only when the page has more than one amount field: it walks down them, so a form of three amounts
           is filled without reaching up to tap each. */}
-      <View style={styles.row}>
+      <View style={styles.actions}>
         <PrimaryButton
           title="Done"
           variant={onNext ? 'secondary' : 'primary'}
@@ -419,16 +420,17 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     dockContent: { flex: 1 },
     screenDock: {
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      backgroundColor: theme.colors.surfaceAlt,
+      paddingHorizontal: SCREEN.gutter,
+      paddingTop: 2,
+      backgroundColor: theme.colors.background,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.borderSoft,
     },
-    pad: { gap: 8 },
-    row: { flexDirection: 'row', gap: 8 },
+    row: { flexDirection: 'row' },
+    ruled: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
     gap: { flex: 1 },
     done: { flex: 1, paddingVertical: 12 },
-    figure: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'], fontSize: 15 },
+    figure: { fontVariant: ['tabular-nums'] },
   })
 );

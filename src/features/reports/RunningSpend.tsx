@@ -93,7 +93,8 @@ export const RunningSpend = memo(function RunningSpend({
       <View style={[s.head, s.lead]}>
         <View style={{ flexShrink: 1 }}>
           <Text style={s.label}>Running total</Text>
-          <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+          {/* The figure at the top of the page is this total; a touched day has its own. */}
+          {picked !== null && <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>}
         </View>
         {canOpen ? (
           <ScaleButton
@@ -110,7 +111,7 @@ export const RunningSpend = memo(function RunningSpend({
           <Text style={s.label}>{row.label}</Text>
         )}
       </View>
-      {then && gap != null && (
+      {picked !== null && then && gap != null && (
         <Text style={[s.gap, gap > 0 ? s.gapMore : gap < 0 && s.gapLess]}>
           {gap === 0
             ? `Same as by ${then.label}`

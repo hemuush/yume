@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { FIELD_LABEL } from '@/constants/textStyles';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { ROW_GAP, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
@@ -73,12 +73,12 @@ export const styles = themedStyles(() =>
     hint: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginTop: 6,
       lineHeight: 17,
     },
     income: { color: theme.colors.incomeText },
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    fieldLabel: GROUP_LABEL,
     /** A line about the choice in the tabs just above it. */
     hintUnderTabs: { marginTop: -4, marginBottom: 14 },
     endDateLabel: {

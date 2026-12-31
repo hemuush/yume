@@ -22,7 +22,9 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { errorMessage } from '@/lib/errorMessage';
 import { plural } from '@/lib/plural';
 import { styles } from './recurring.styles';
-import { InsightHeader, InsightStat, InsightRow, InsightDisclosure, insight } from '@/components/InsightCard';
+import { FigureFacts } from '@/features/shared/FigureFacts';
+import { SheetSection } from '@/features/shared/SheetSection';
+import { InsightRow, InsightDisclosure } from '@/components/InsightCard';
 
 /** A yearly bill's own card: what to put aside for it each month, and the goal that holds it. */
 export function AnnualBillPreparation({
@@ -104,12 +106,7 @@ export function AnnualBillPreparation({
     (goal.target_amount_minor !== (rule.nextAmountMinor ?? rule.amountMinor) ||
       goal.target_date !== rule.nextRunDate);
   return (
-    <View style={insight.card}>
-      <InsightHeader
-        title="Prepare for this bill"
-        subtitle={`Due ${dayMonthYear(rule.nextRunDate)}`}
-        icon="calendar"
-      />
+    <SheetSection title="Prepare for this bill" note={`Due ${dayMonthYear(rule.nextRunDate)}`}>
       <FormError message={error} />
       {error && !busy ? (
         <PrimaryButton compact variant="secondary" title="Retry" onPress={() => setRevision((v) => v + 1)} />
@@ -117,17 +114,19 @@ export function AnnualBillPreparation({
         <Text style={styles.modalHint}>Loading…</Text>
       ) : goal ? (
         <>
-          <InsightRow
-            label="Annual bill"
-            value={formatMaskableMoney(rule.nextAmountMinor ?? rule.amountMinor, {
-              currency,
-              masked: hideAmounts && sensitive,
-            })}
+          <FigureFacts
+            facts={[
+              {
+                label: 'Annual bill',
+                value: formatMaskableMoney(rule.nextAmountMinor ?? rule.amountMinor, {
+                  currency,
+                  masked: hideAmounts && sensitive,
+                }),
+              },
+              { label: 'Set aside', value: money(goal.reserved_amount_minor) },
+              { label: 'Still needed', value: money(plan.remainingMinor) },
+            ]}
           />
-          <View style={insight.facts}>
-            <InsightStat label="Set aside" value={money(goal.reserved_amount_minor)} />
-            <InsightStat label="Still needed" value={money(plan.remainingMinor)} />
-          </View>
           <Text style={styles.modalHint}>
             {!rule.active
               ? 'This bill is paused.'
@@ -157,7 +156,7 @@ export function AnnualBillPreparation({
               />
             </>
           )}
-          <Text style={insight.caption}>
+          <Text style={styles.modalHint}>
             When the bill is paid, this money is released and the goal starts on the next one.
           </Text>
           <InsightDisclosure title="Unlink the goal">
@@ -175,19 +174,21 @@ export function AnnualBillPreparation({
         </>
       ) : (
         <>
-          <View style={insight.facts}>
-            <InsightStat
-              label={plan.overdue ? 'Needed now' : 'Set aside each month'}
-              value={money(plan.overdue ? plan.remainingMinor : plan.perMonthMinor)}
-            />
-            <InsightStat label="Annual bill" value={money(rule.nextAmountMinor ?? rule.amountMinor)} />
-          </View>
-          <Text style={insight.caption}>The money stays in your account, set aside by a goal.</Text>
+          <FigureFacts
+            facts={[
+              {
+                label: plan.overdue ? 'Needed now' : 'Set aside each month',
+                value: money(plan.overdue ? plan.remainingMinor : plan.perMonthMinor),
+              },
+              { label: 'Annual bill', value: money(rule.nextAmountMinor ?? rule.amountMinor) },
+            ]}
+          />
+          <Text style={styles.modalHint}>The money stays in your account, set aside by a goal.</Text>
           {!eligible.length && !goals.length && (
             <Text style={styles.modalHint}>Add a bank or savings account in this bill’s currency first.</Text>
           )}
           {!rule.active ? (
-            <Text style={insight.caption}>Resume this entry to set money aside for it.</Text>
+            <Text style={styles.modalHint}>Resume this entry to set money aside for it.</Text>
           ) : (
             <InsightDisclosure title="Set money aside">
               {goals.length > 0 && (
@@ -238,6 +239,6 @@ export function AnnualBillPreparation({
           )}
         </>
       )}
-    </View>
+    </SheetSection>
   );
 }

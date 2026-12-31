@@ -2,7 +2,10 @@ import { useRef, useState } from 'react';
 import { View, Pressable, Animated, StyleSheet, ScrollView, ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
+import { AccentRule } from '@/components/AccentRule';
+import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { FIRST_FILL } from '@/lib/color';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -19,8 +22,8 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 /** One year chip's width plus the gap after it. */
-const YEAR_CHIP_STEP = 64;
-const YEAR_CHIP_GAP = 6;
+const YEAR_CHIP_STEP = 68;
+const YEAR_CHIP_GAP = 8;
 /** How far the year list reaches either side of today, unless a min/max date limits it. */
 const YEAR_SPAN = 15;
 
@@ -47,8 +50,6 @@ export function CalendarSheet({
   onClose: () => void;
   onPick: (isoDate: string) => void;
 }) {
-  const ink = theme.colors.home.selected;
-  const onAccent = theme.colors.textPrimary;
   const prevBtn = usePressScale();
   const nextBtn = usePressScale();
   // The month currently on screen — starts on the selected date's month.
@@ -100,7 +101,7 @@ export function CalendarSheet({
   const cannotGoForward = pickingMonth ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
 
   return (
-    <ModalSheet visible={visible} onClose={onClose} variant="center" title={title}>
+    <ModalSheet visible={visible} onClose={onClose} title={title}>
       <View style={styles.calendar}>
         {quickPicks && (
           <View style={styles.quickRow}>
@@ -110,18 +111,7 @@ export function CalendarSheet({
             ]
               .filter((q) => !outOfRange(q.iso))
               .map((q) => (
-                <Pressable
-                  key={q.label}
-                  onPress={() => pick(q.iso)}
-                  style={withPressed([
-                    styles.quick,
-                    value === q.iso && { backgroundColor: ink, borderColor: ink },
-                  ])}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: value === q.iso }}
-                >
-                  <Text style={[styles.quickText, value === q.iso && { color: onAccent }]}>{q.label}</Text>
-                </Pressable>
+                <Chip key={q.label} label={q.label} active={value === q.iso} onPress={() => pick(q.iso)} />
               ))}
           </View>
         )}
@@ -150,7 +140,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
           >
             <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
-            <Feather name={pickingMonth ? 'chevron-up' : 'chevron-down'} size={15} color={theme.colors.ink} />
+            <Feather name={pickingMonth ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.ink} />
           </Pressable>
           <AnimatedPressable
             onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
@@ -184,18 +174,12 @@ export function CalendarSheet({
               }
             >
               {years.map((year) => (
-                <Pressable
+                <Chip
                   key={year}
+                  label={String(year)}
+                  active={year === y}
                   onPress={() => setViewMonth(`${year}-${viewMonth.slice(5)}`)}
-                  style={withPressed([
-                    styles.yearChip,
-                    year === y && { backgroundColor: ink, borderColor: ink },
-                  ])}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: year === y }}
-                >
-                  <Text style={[styles.yearText, year === y && { color: onAccent }]}>{year}</Text>
-                </Pressable>
+                />
               ))}
             </ScrollView>
             {gridRows(MONTHS, 0, 3).map((row, r) => (
@@ -212,7 +196,7 @@ export function CalendarSheet({
                         setViewMonth(first.slice(0, 7));
                         setPickingMonth(false);
                       }}
-                      style={withPressed([styles.monthCell, month === m && { backgroundColor: ink }])}
+                      style={withPressed([styles.monthCell, month === m && styles.picked])}
                       accessibilityRole="button"
                       accessibilityLabel={longMonthYear(first)}
                       accessibilityState={{
@@ -224,7 +208,7 @@ export function CalendarSheet({
                         style={[
                           styles.monthCellText,
                           monthOutOfRange(month) && styles.dayTextDisabled,
-                          month === m && { color: onAccent },
+                          month === m && styles.onPicked,
                         ]}
                       >
                         {shortMonth(first)}
@@ -261,8 +245,6 @@ export function CalendarSheet({
                       disabled={outOfRange(iso)}
                       isToday={iso === today}
                       selected={iso === value}
-                      accent={ink}
-                      onAccent={onAccent}
                       onPress={() => pick(iso)}
                     />
                   )
@@ -281,16 +263,12 @@ function DayCell({
   disabled,
   isToday,
   selected,
-  accent,
-  onAccent,
   onPress,
 }: {
   iso: string;
   disabled: boolean;
   isToday: boolean;
   selected: boolean;
-  accent: string;
-  onAccent: string;
   onPress: () => void;
 }) {
   // Squashes just the inner circle, not the whole slot — squashing the slot
@@ -307,19 +285,18 @@ function DayCell({
       accessibilityState={{ selected, disabled }}
       accessibilityLabel={isToday ? `${longDate(iso)}, today` : longDate(iso)}
     >
-      <Animated.View
-        style={[styles.day, selected && { backgroundColor: accent, borderColor: accent }, animatedStyle]}
-      >
+      <Animated.View style={[styles.day, selected && styles.picked, animatedStyle]}>
         <Text
           style={[
             styles.dayText,
             isToday && styles.dayTextToday,
             disabled && styles.dayTextDisabled,
-            selected && { color: onAccent },
+            selected && styles.onPicked,
           ]}
         >
           {Number(iso.slice(8))}
         </Text>
+        {isToday && <AccentRule style={styles.todayRule} />}
       </Animated.View>
     </Pressable>
   );
@@ -328,24 +305,12 @@ function DayCell({
 const styles = themedStyles(() =>
   StyleSheet.create({
     calendar: { width: '100%', maxWidth: 420, alignSelf: 'center' },
-    quickRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-    quick: {
-      flex: 1,
-      alignItems: 'center',
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingVertical: 8,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
-    quickText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 8,
+      justifyContent: 'center',
+      marginBottom: 4,
     },
     atLimit: { opacity: theme.opacity.limit },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -353,20 +318,12 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      paddingHorizontal: 12,
+      paddingHorizontal: 4,
       minHeight: 44,
       paddingVertical: 8,
       flexShrink: 1,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
     },
-    monthLabel: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
+    monthLabel: { ...SECTION_TITLE, flexShrink: 1, textAlign: 'center' },
     row: { flexDirection: 'row' },
     // Every slot takes an equal share of its row — see gridRows for why.
     slot: { flex: 1, minWidth: 0 },
@@ -385,27 +342,16 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
       backgroundColor: FIRST_FILL,
     },
-    dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    dayTextToday: { fontFamily: theme.font.bodyBold, color: theme.colors.link },
+    // The picked day or month: an ink disc, as in Activity's calendar.
+    picked: { backgroundColor: theme.colors.ink },
+    onPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.background },
+    todayRule: { position: 'absolute', bottom: 5, width: 12 },
+    dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
+    dayTextToday: { fontFamily: theme.font.bodyBold },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
     yearStrip: { columnGap: YEAR_CHIP_GAP, paddingBottom: 12 },
-    yearChip: {
-      minWidth: YEAR_CHIP_STEP - YEAR_CHIP_GAP,
-      paddingHorizontal: 8,
-      alignItems: 'center',
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingVertical: 8,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
-    yearText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     monthCell: {
       flex: 1,
       minHeight: 44,
@@ -413,8 +359,8 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingVertical: 8,
       margin: 3,
-      borderRadius: theme.radius.md,
+      borderRadius: theme.radius.pill,
     },
-    monthCellText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    monthCellText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
   })
 );

@@ -25,7 +25,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
-import { FigureSkeleton } from '@/features/shared/FigureSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { Skeleton } from '@/components/Skeleton';
 import { GoalTile } from '@/features/goals/GoalTile';
 import { reuseUnchanged } from '@/lib/stableData';

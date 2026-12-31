@@ -1,7 +1,6 @@
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { useFocusEffect } from 'expo-router';
@@ -27,6 +26,7 @@ import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { Loan, LoanPayment, Account, Category } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import { ActionList, ActionSheetItem } from '@/components/ActionSheet';
@@ -461,10 +461,12 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false }: L
         ) : (
           <>
             {loadError && (
-              <View style={styles.loadError}>
-                <Text style={styles.errorText}>Couldn’t load the latest details: {loadError}</Text>
-                <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-              </View>
+              <ErrorBanner
+                placement="flush"
+                title="Couldn’t load the latest details"
+                detail={loadError}
+                onRetry={() => void load()}
+              />
             )}
 
             <LoanHero

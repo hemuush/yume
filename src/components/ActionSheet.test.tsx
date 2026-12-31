@@ -89,6 +89,23 @@ describe('ActionSheet', () => {
     expect(edit).not.toHaveBeenCalled();
   });
 
+  it('shows a row’s second line and its amount, and still runs it', () => {
+    const onPress = jest.fn();
+    const { tree } = render([
+      {
+        key: 'a',
+        label: 'Thali',
+        detail: 'Food & Dining · Cash',
+        amount: '₹210',
+        glyph: { name: '🍛', color: '#FFA8CE' },
+        onPress,
+      },
+    ]);
+    expect(labels(tree)).toEqual(['🍛', 'Thali', 'Food & Dining · Cash', '₹210']);
+    act(() => rowFor(tree, 'Thali').props.onPress());
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
   it('shows nothing while it is not visible', () => {
     const { tree } = render([{ key: 'a', label: 'Edit', onPress: jest.fn() }], false);
     expect(labels(tree)).toEqual([]);
