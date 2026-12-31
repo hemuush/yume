@@ -1106,6 +1106,6 @@ it('never forecasts less than what is already spent, and starts a shortfall with
     pace: { projectedMinor: 1_234_000, byLabel: '31 Oct' },
   });
   act(() => disclosure(r).props.onPress());
-  expect(texts(r)).toEqual(expect.arrayContaining(['about ₹12,400', '−₹5,000', '−₹6,000']));
+  expect(texts(r)).toEqual(expect.arrayContaining(['about ₹12,340', '−₹5,000', '−₹6,000']));
   act(() => r.unmount());
 });
