@@ -556,7 +556,7 @@ export async function getSetAside(
     reserved: number;
     rule_id: string | null;
   }>(
-    `SELECT a.id AS account, a.opening_balance_minor + ${ledgerFlowSql('a')} AS balance,
+    `SELECT a.id AS account, a.opening_balance_minor + ${ledgerFlowSql('a', `'${today}'`)} AS balance,
        g.reserved_amount_minor AS reserved, b.rule_id AS rule_id
      FROM savings_goals g JOIN accounts a ON a.id = g.linked_account_id
      LEFT JOIN annual_bill_goals b ON b.goal_id = g.id

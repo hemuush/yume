@@ -53,8 +53,12 @@ export const BUDGET_PACE_LABEL: Record<BudgetPaceState, string> = {
 
 const FORECAST_STEP = 10000;
 
-/** The forecast to the nearest hundred, rounded up instead when that would fall below what is already spent. */
+/**
+ * The forecast to the nearest hundred, rounded up instead when that would fall below what is already spent. With nothing
+ * more to come (the last day, say) it is what is spent, not rounded at all.
+ */
 export function forecastMinor(projectedMinor: number, spentMinor: number): number {
+  if (projectedMinor - spentMinor < 100) return spentMinor;
   const nearest = Math.round(projectedMinor / FORECAST_STEP) * FORECAST_STEP;
   return nearest >= spentMinor ? nearest : Math.ceil(spentMinor / FORECAST_STEP) * FORECAST_STEP;
 }

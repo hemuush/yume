@@ -82,7 +82,11 @@ export function HeroSum({
             />
           )}
           <WorkingRow label="Spent" value={takenOff(spentMinor)} />
-          <WorkingRow label="Saved" value={hideAmounts ? masked : takenOff(savingsMinor)} />
+          {/* Hidden amounts must not say which way savings went either. */}
+          <WorkingRow
+            label={!hideAmounts && savingsMinor < 0 ? 'Taken from savings' : 'Saved'}
+            value={hideAmounts ? masked : takenOff(savingsMinor)}
+          />
           {goalsMinor > 0 && (
             <WorkingRow label="Kept for goals" value={hideAmounts ? masked : takenOff(goalsMinor)} />
           )}

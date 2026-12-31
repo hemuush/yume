@@ -9,7 +9,7 @@ import { SavingsGoal } from '@/types';
 import { assertValidIsoDate } from '@/lib/date';
 import { goalLook } from '@/lib/goalLook';
 import { nextGoalColor } from './goalSeat';
-import { ledgerFlowSql, valuationAdjSql } from './valuationSql';
+import { flowToTodaySql, valuationAdjSql } from './valuationSql';
 import {
   assertSingleFollower,
   followerIdSql,
@@ -23,11 +23,11 @@ import {
  * share in reserved_amount_minor. Manual progress is retained in either account mode.
  */
 
-/** Reads SELECTed through GOAL_SELECT: the goal's row plus its account's balance when it follows one. */
-const GOAL_SELECT = `
+/** Reads SELECTed through goalSelect: the goal's row plus its account's balance when it follows one. */
+const goalSelect = () => `
   SELECT g.*, EXISTS(SELECT 1 FROM goal_activity history WHERE history.goal_id = g.id) AS has_history,
     CASE WHEN g.track_account = 1 AND a.id IS NOT NULL THEN
-      a.opening_balance_minor + ${ledgerFlowSql('a')} + ${valuationAdjSql('a')}
+      a.opening_balance_minor + ${flowToTodaySql('a')} + ${valuationAdjSql('a')}
       - COALESCE((SELECT SUM(r.reserved_amount_minor) FROM savings_goals r
           WHERE r.reserve_account=1 AND r.linked_account_id=a.id),0)
     END AS account_balance_minor,
@@ -76,7 +76,7 @@ function rowToGoal(
 export async function listSavingsGoals(includeArchived = false): Promise<SavingsGoal[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<SavingsGoalRow & { account_balance_minor: number | null }>(
-    `${GOAL_SELECT} WHERE NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.goal_id = g.id)
+    `${goalSelect()} WHERE NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.goal_id = g.id)
      ${includeArchived ? '' : 'AND g.archived = 0'} ORDER BY g.created_at ASC`
   );
   return rows.map(rowToGoal);
@@ -138,7 +138,7 @@ export async function createSavingsGoal(input: SavingsGoalInput): Promise<Saving
       ]
     );
     const row = await tx.getFirstAsync<SavingsGoalRow & { account_balance_minor: number | null }>(
-      `${GOAL_SELECT} WHERE g.id = ?`,
+      `${goalSelect()} WHERE g.id = ?`,
       [id]
     );
     created = rowToGoal(found(row, 'goal'));

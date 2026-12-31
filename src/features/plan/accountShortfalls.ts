@@ -3,12 +3,15 @@ import { addDaysToIsoDate } from '@/lib/date';
 import { recurringRulesInCurrency } from '@/lib/recurringScope';
 import { buildDueItems, PLAN_DAYS, type PlanDueItem } from './planOverview';
 import { isRunwayAccount } from './runway';
+import type { LaterEntry } from '@/db/laterEntries';
 
 export type FundingInputs = {
   accounts: Account[];
   rules: RecurringRule[];
   currency: string;
   loans: Loan[];
+  /** Entries already recorded for a later day; the balances don't hold them yet. */
+  later?: LaterEntry[];
 };
 export type AccountShortfall = {
   accountId: string;
@@ -24,7 +27,7 @@ export type AccountShortfall = {
 // First negative closing balance caused by a scheduled debit on each account.
 // Never guess the paying bank for an unlinked EMI or a credit card statement.
 export function accountShortfalls(
-  { accounts, rules, loans, currency }: FundingInputs,
+  { accounts, rules, loans, currency, later = [] }: FundingInputs,
   payments: LoanPayment[],
   today: string,
   scheduled?: PlanDueItem[]
@@ -40,6 +43,7 @@ export function accountShortfalls(
     const day = date < today ? today : date;
     days.set(day, (days.get(day) ?? 0) + amount);
   };
+  for (const entry of later) add(entry.accountId, entry.date, entry.amountMinor);
   const active = recurringRulesInCurrency(rules, live, currency);
   const byId = new Map(active.map((r) => [r.id, r]));
   const runs =

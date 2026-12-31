@@ -70,10 +70,11 @@ it('leaves an entry dated later out of the difference, so its day does not put t
     amountMinor: 200_000,
     date: nextMonth,
   });
-  // Yume shows 780,000 with the rent to come; the bank still holds 990,000 (10,000 more than the entries say today).
+  // The rent to come is in neither balance; the bank holds 10,000 more than the entries say today.
   expect(await getLaterEntriesMinor(bank)).toBe(-200_000);
   expect((await setActualBalance(bank, 990_000)).amountMinor).toBe(10_000);
-  expect(await listed(bank)).toBe(790_000);
+  expect(await listed(bank)).toBe(990_000);
+  expect(await getAccountBalance(bank)).toBe(990_000);
   await expect(setActualBalance(bank, 990_000)).rejects.toThrow('That is the balance it has now');
   // On the rent's day nothing more is needed.
   expect(await getLaterEntriesMinor(bank, nextMonth)).toBe(0);
