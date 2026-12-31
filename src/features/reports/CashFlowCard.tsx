@@ -259,7 +259,9 @@ export function CashFlowCard({
               />
               <Text style={styles.stripSub}>
                 {summary.best.label}
-                {summary.best.ratePct != null ? `, ${summary.best.ratePct}% kept` : ''}
+                {summary.best.ratePct != null && summary.best.keptMinor >= 0
+                  ? `, ${summary.best.ratePct}% kept`
+                  : ''}
               </Text>
             </View>
             <View style={[cell, divided]}>

@@ -31,6 +31,7 @@ export function createAddEntryActions(input: Input) {
     splitParts,
     categoryId,
     editing,
+    editBaseline,
     saving,
     addingRow,
     saveDone,
@@ -70,7 +71,8 @@ export function createAddEntryActions(input: Input) {
     if (!editing || saveInFlightRef.current || saving || addingRow || saveDone) return;
     confirmDeleteEntry({
       editing,
-      splitParts: splitParts?.length ?? 2,
+      // What is saved, not parts added or taken out here since: those are what goes.
+      splitParts: editBaseline?.partCount || 2,
       showUndo,
       onStart: () => {
         if (!mountedRef.current || committedRef.current || saveInFlightRef.current) return false;

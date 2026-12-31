@@ -45,6 +45,8 @@ export function useAddEntryState(input: Input) {
     refund: boolean;
     expr: string;
     split: string;
+    /** How many parts the saved split has; 0 when it is not split. */
+    partCount: number;
   } | null>(null);
 
   const [isLinked, setIsLinked] = useState(false);

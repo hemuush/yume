@@ -279,7 +279,11 @@ export const MoneyFlow = memo(function MoneyFlow({
       )}
       <SolidFade key={chart} play={changedChart} style={available.length === 1 && { marginTop: 8 }}>
         {chart === 'Calendar' ? (
-          calendar
+          <>
+            {calendar}
+            {/* Income, Kept with its sum, and Compare stay in reach here too; without spending they are above. */}
+            {leadsSpent && metrics}
+          </>
         ) : chart === 'Pace' ? (
           leadsSpent ? (
             metrics

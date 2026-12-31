@@ -37,6 +37,7 @@ export default function BackupScreen() {
     status,
     offPhoneCopyAt,
     files,
+    latestFile,
     hasFolder,
     folderError,
     frequency,
@@ -61,7 +62,6 @@ export default function BackupScreen() {
     forgetFolder,
     restoreFile,
   } = useBackup();
-  const latestFile = files.find((file) => file.summary);
   const shownFiles = showAll ? files.length : Math.min(files.length, COLLAPSED_FILES);
   const fileRow = (file: LocalBackupFile, i: number) => (
     <BackupRow

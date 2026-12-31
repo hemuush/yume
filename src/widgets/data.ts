@@ -125,9 +125,11 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
   const incomeMinor = roundedMinor(cmp.current.incomeMinor);
   const spentMinor = roundedMinor(cmp.current.expenseMinor);
   const savedMinor = roundedMinor(cmp.current.savingsContributionMinor ?? 0);
+  // As on Home: refunds past the month's spending are money back to spend.
+  const refundOver = roundedMinor(cmp.current.excessRefundMinor ?? 0);
   const setAsideMinor = roundedMinor(aside.goalsMinor) + roundedMinor(aside.comingMinor + later.savedMinor);
   const afterSetAside = takeSetAside(
-    carryMinor + incomeMinor - spentMinor - savedMinor + roundedMinor(older.usedMinor),
+    carryMinor + incomeMinor - spentMinor + refundOver - savedMinor + roundedMinor(older.usedMinor),
     setAsideMinor,
     roundedMinor(older.leftMinor),
     { dueMinor, savedMinor, olderUsedMinor: roundedMinor(older.usedMinor) }

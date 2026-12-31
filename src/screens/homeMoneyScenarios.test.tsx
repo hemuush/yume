@@ -87,6 +87,15 @@ async function helpers(today: string, opening: number) {
     createTransaction({ type: 'income', accountId: bank, categoryId: salary, amountMinor: paise(n), date });
   const exp = (n: number, date: string) =>
     createTransaction({ type: 'expense', accountId: bank, categoryId: food, amountMinor: paise(n), date });
+  const refund = (n: number, date: string) =>
+    createTransaction({
+      type: 'income',
+      isRefund: true,
+      accountId: bank,
+      categoryId: food,
+      amountMinor: paise(n),
+      date,
+    });
   const move = (from: string, to: string, n: number, date: string) =>
     createTransaction({ type: 'transfer', accountId: from, toAccountId: to, amountMinor: paise(n), date });
   const save = (n: number, date: string) => move(bank, pot, n, date);
@@ -120,7 +129,7 @@ async function helpers(today: string, opening: number) {
     });
   const runRepeats = () => runDueRecurringRules(today);
 
-  return { inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats };
+  return { inc, exp, refund, save, take, potHas, goal, invest, repeatSalary, runRepeats };
 }
 type Helpers = Awaited<ReturnType<typeof helpers>>;
 
@@ -135,6 +144,29 @@ interface Scenario {
 }
 
 const SCENARIOS: Scenario[] = [
+  {
+    name: 'A refund bigger than the month’s spending',
+    today: '2026-11-20',
+    setup: async ({ inc, exp, refund }: Helpers) => {
+      await inc(50000, '2026-10-01');
+      await exp(20000, '2026-10-05');
+      await refund(20000, '2026-11-03');
+      await exp(500, '2026-11-04');
+    },
+    shows: {
+      label: 'Left to spend',
+      figure: '₹49,500',
+      rows: [
+        ['Income', '₹0'],
+        ['Carried over', '+₹30,000'],
+        ['Spent', '+₹19,500'],
+        ['Saved', '₹0'],
+        ['Left to spend', '₹49,500'],
+        ['Likely spent by 30 Nov', 'about ₹0'],
+      ],
+      inHand: '₹49,500',
+    },
+  },
   {
     name: 'Saved only',
     today: '2026-12-15',

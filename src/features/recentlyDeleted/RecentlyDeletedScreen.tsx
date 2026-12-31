@@ -156,7 +156,10 @@ export default function RecentlyDeletedScreen() {
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const categoryOf = (id: string | null) => (id ? categoriesById.get(id) : undefined);
   const savingsIds = useMemo(() => savingsAccountIdsOf(accounts), [accounts]);
+  // A transfer whose account is gone can't be shown not to be savings, so it stays covered too.
   const isSavings = (entry: DeletedEntry) =>
+    (entry.type === 'transfer' &&
+      (!accountsById.has(entry.accountId) || !accountsById.has(entry.toAccountId ?? ''))) ||
     isSavingsEntry(
       {
         type: entry.type,

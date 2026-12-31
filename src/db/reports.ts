@@ -280,19 +280,15 @@ export async function getCategoryOverview(
     const d = new Date(y, m - 1 - (months - 1 - i), 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
-  const lastDay = new Date(y, m, 0).getDate();
+  // The month still running stops at today, as the total does: entries dated later are not in either yet.
+  const monthEnd = `${monthKeys[months - 1]}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  const barsEnd = range.start <= today && today < monthEnd ? today : monthEnd;
   const rows = await db.getAllAsync<{ month: string; total: number }>(
     `SELECT substr(t.date, 1, 7) AS month, SUM(${amountOf(kind)}) AS total FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      WHERE ${rowsOf(kind)} AND a.currency = ? AND t.date >= ? AND t.date <= ? AND ${inCategory}
      GROUP BY month`,
-    [
-      currency,
-      `${monthKeys[0]}-01`,
-      `${monthKeys[months - 1]}-${String(lastDay).padStart(2, '0')}`,
-      categoryId,
-      categoryId,
-    ]
+    [currency, `${monthKeys[0]}-01`, barsEnd, categoryId, categoryId]
   );
   // A month whose refunds outweighed its spending shows as zero, never below.
   const byMonth = new Map(rows.map((r) => [r.month, Math.max(0, r.total)]));

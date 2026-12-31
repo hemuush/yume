@@ -226,6 +226,8 @@ export default function DashboardScreen() {
     [recent, accountsById, currency, hideAmounts, categoriesById]
   );
   const dispExpense = roundedMinor(summary?.expenseMinor ?? 0);
+  // Refunds bigger than the period's spending: the spending reads zero, and the rest is money back to spend.
+  const refundOver = roundedMinor(summary?.excessRefundMinor ?? 0);
   // Where this month is heading — the current month only, and only once
   // there's enough of it to go on (monthPace returns null before the 5th).
   const todayIso = toLocalIsoDate(new Date());
@@ -256,7 +258,7 @@ export default function DashboardScreen() {
   // Bills and EMIs, and spending already entered for later this month.
   const stillToCome = roundedMinor(stillToPayMinor) + (isThisMonth ? roundedMinor(later.spentMinor) : 0);
   const afterSetAside = takeSetAside(
-    carryIn + dispIncome - dispExpense - savingsInPeriod + olderUsed,
+    carryIn + dispIncome - dispExpense + refundOver - savingsInPeriod + olderUsed,
     goalsKept + comingSavings,
     roundedMinor(olderMoney.leftMinor),
     isThisMonth
@@ -384,6 +386,7 @@ export default function DashboardScreen() {
                 onSeeInsights={openSpendingReports}
                 incomeMinor={dispIncome}
                 spentMinor={dispExpense}
+                refundOverMinor={refundOver}
                 savingsMinor={savingsInPeriod}
                 surplusMinor={surplusInPeriod}
                 carryMinor={carryIn}

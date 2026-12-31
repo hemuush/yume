@@ -172,6 +172,18 @@ describe('Recently deleted screen', () => {
     act(() => r.unmount());
   });
 
+  it('covers a transfer whose account is gone, which may have been savings', async () => {
+    const moved = { type: 'transfer', categoryId: null, note: '' };
+    mockEntries.current = [
+      entry({ ...moved, id: 'gone', accountId: 'bank', toAccountId: 'deleted-savings' }),
+      entry({ ...moved, id: 'known', accountId: 'bank', toAccountId: 'usd' }),
+    ];
+    const r = await render();
+    const rows = r.root.findAll((n) => !!n.props.entry && !!n.props.onRestore, { deep: false });
+    expect(rows.map((row) => row.props.sensitive)).toEqual([true, false]);
+    act(() => r.unmount());
+  });
+
   it('asks before deleting everything for good', async () => {
     mockEntries.current = [entry({})];
     const alert = jest.mocked(showAlert);

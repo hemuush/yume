@@ -70,6 +70,8 @@ export function useBackup() {
   const [safetyUnavailable, setSafetyUnavailable] = useState(false);
   // The backup files in the chosen folder, newest first.
   const [files, setFiles] = useState<LocalBackupFile[] | null>(null);
+  // The one the status card is about: not simply the first readable file, which a wrong clock may have dated ahead.
+  const [latestFile, setLatestFile] = useState<LocalBackupFile | null>(null);
   // A restore waiting on the preview sheet, and whether it's running.
   const [pending, setPending] = useState<{
     snapshot: BackupSnapshot;
@@ -105,6 +107,7 @@ export function useBackup() {
     setLocalFolderUri(folder);
     setFiles(list);
     const latest = list ? latestBackup(list, lastAt) : undefined;
+    setLatestFile(latest ?? null);
     setLastLocalBackup(latest?.exportedAt ?? null);
     setLocalResult(
       latest && result?.ok ? { ...result, sizeBytes: latest.sizeBytes } : result?.ok ? null : result
@@ -429,6 +432,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
     status,
     offPhoneCopyAt,
     files: files ?? [],
+    latestFile,
     hasFolder: !!localFolderUri,
     folderError,
     frequency,

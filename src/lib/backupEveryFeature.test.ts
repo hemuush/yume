@@ -305,3 +305,24 @@ it('restores amounts the app works out itself, even past the most one entry can 
   await restoreFromSnapshot(JSON.parse(JSON.stringify(before)));
   expect((await buildBackupSnapshot()).tables).toEqual(before.tables);
 });
+
+it('restores a recorded EMI that is more than the most one entry can be', async () => {
+  mockDb = await freshDb();
+  const bank = (await createAccount({ name: 'Bank', type: 'bank', openingBalanceMinor: 0 })).id;
+  await mockDb.runAsync("INSERT INTO categories (id, name, kind) VALUES ('emi', 'Loan payment', 'expense')");
+  await createLoan({
+    direction: 'borrowed',
+    counterparty: 'Bank',
+    principalMinor: MAX_AMOUNT_MINOR,
+    interestRateAnnualBp: 1200,
+    tenureMonths: 1,
+    startDate: today,
+  });
+  const emi = await mockDb.getFirstAsync<{ id: string }>('SELECT id FROM loan_payments');
+  await payInstallment(emi!.id, { accountId: bank, categoryId: 'emi', paidDate: today });
+  const before = await buildBackupSnapshot();
+  expect(before.tables.transactions[0].amount_minor).toBeGreaterThan(MAX_AMOUNT_MINOR);
+  mockDb = await freshDb();
+  await restoreFromSnapshot(JSON.parse(JSON.stringify(before)));
+  expect((await buildBackupSnapshot()).tables).toEqual(before.tables);
+});

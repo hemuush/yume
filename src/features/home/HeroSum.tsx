@@ -39,6 +39,7 @@ export function HeroSum({
     goalsMinor = 0,
     comingMinor = 0,
     laterInMinor = 0,
+    refundOverMinor = 0,
     spentMinor,
     savingsMinor,
     surplusMinor,
@@ -56,7 +57,7 @@ export function HeroSum({
             value={`${carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(carryMinor))}`}
           />
         )}
-        <WorkingRow label="Spent" value={takenOff(spentMinor)} />
+        <WorkingRow label="Spent" value={takenOff(spentMinor - refundOverMinor)} />
         {/* Hidden amounts must not say which way savings went either. */}
         <WorkingRow
           label={!hideAmounts && savingsMinor < 0 ? 'Taken from savings' : 'Saved'}

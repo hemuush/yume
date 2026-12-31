@@ -45,6 +45,17 @@ describe('CashFlowCard', () => {
     expect(shown).not.toContain('Left after spending');
   });
 
+  it('gives no share kept for the best month when every month was overspent', () => {
+    const overspent = ['Jan', 'Feb', 'Mar'].map((label) => ({
+      label,
+      incomeMinor: 10000,
+      expenseMinor: 20000,
+    }));
+    const shown = texts(render(<CashFlowCard points={overspent} inProgress={false} />));
+    expect(shown).toContain('Jan');
+    expect(shown.some((t) => t.includes('% kept'))).toBe(false);
+  });
+
   it('reads the month in full for a screen reader, with what was kept', () => {
     const r = render(<CashFlowCard points={flow} inProgress />);
     const labels = r.root

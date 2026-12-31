@@ -159,7 +159,8 @@ export function TrendChart({
     const before = selI > 0 ? points[selI - 1] : null;
     if (!before?.available) return '';
     const diff = roundedMinor(p.value - before.value);
-    return `${diff >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
+    if (diff === 0) return `unchanged on ${before.label}`;
+    return `${diff > 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
   })();
   const link = monthLink ? monthLink(selI, points.length) : null;
   const categories = bars ? (monthTop?.(selI) ?? []) : [];
@@ -388,7 +389,7 @@ export function TrendChart({
               : 'More finished months are needed for an average. '}
           {partial
             ? bars
-              ? 'A dashed outline is where this month is heading at its pace. '
+              ? 'The dashed line above this month’s bar is where it is heading at its pace. '
               : 'The dashed segment is the current month so far. '
             : ''}
           {points.some((p) => !p.available) ? 'Gaps are before tracking or in the future.' : ''}
