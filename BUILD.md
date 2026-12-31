@@ -28,7 +28,7 @@ npm test -- --runInBand
 npm run test:security
 npm run test:perf
 npx expo install --check
-npx expo-doctor
+npx expo-doctor@1.21.6 # pinned as in CI: 1.21.7 crashes on start
 node scripts/auditGate.js
 npx expo export --platform android
 ```
