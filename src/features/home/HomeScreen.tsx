@@ -98,6 +98,7 @@ export default function DashboardScreen() {
     summary,
     carryInMinor,
     olderMoney,
+    later,
     loanProgress,
     cardBills,
     currency,
@@ -236,7 +237,13 @@ export default function DashboardScreen() {
   const isThisMonth = loadedCursor.granularity === 'month' && loadedCursor.offset === 0;
   const paceMinor =
     paceInputs && summary && isThisMonth
-      ? monthPace({ spentMinor: summary.expenseMinor, ...paceInputs, today: todayIso })
+      ? monthPace({
+          spentMinor: summary.expenseMinor,
+          ...paceInputs,
+          // Entered for later this month: still to come, like a bill.
+          dueRestOfMonthMinor: paceInputs.dueRestOfMonthMinor + later.spentMinor,
+          today: todayIso,
+        })
       : null;
   const monthEndLabel = (() => {
     const [y, m] = todayIso.split('-').map(Number);
@@ -250,14 +257,16 @@ export default function DashboardScreen() {
   const olderUsed = roundedMinor(olderMoney.usedMinor);
   // This month, what goals keep in these accounts and the SIPs still to come are not free either.
   const goalsKept = isThisMonth ? roundedMinor(setAside.goalsMinor) : 0;
-  const comingSavings = isThisMonth ? roundedMinor(setAside.comingMinor) : 0;
+  const comingSavings = isThisMonth ? roundedMinor(setAside.comingMinor + later.savedMinor) : 0;
+  // Bills and EMIs, and spending already entered for later this month.
+  const stillToCome = roundedMinor(stillToPayMinor) + (isThisMonth ? roundedMinor(later.spentMinor) : 0);
   const afterSetAside = takeSetAside(
     carryIn + dispIncome - dispExpense - savingsInPeriod + olderUsed,
     goalsKept + comingSavings,
     roundedMinor(olderMoney.leftMinor),
     isThisMonth
       ? {
-          dueMinor: roundedMinor(stillToPayMinor),
+          dueMinor: stillToCome,
           savedMinor: savingsInPeriod,
           olderUsedMinor: olderUsed,
         }
@@ -382,7 +391,8 @@ export default function DashboardScreen() {
                 olderMinor={olderUsed + afterSetAside.olderMinor}
                 goalsMinor={goalsKept}
                 comingMinor={comingSavings}
-                dueMinor={isThisMonth ? roundedMinor(stillToPayMinor) : null}
+                dueMinor={isThisMonth ? stillToCome : null}
+                laterInMinor={isThisMonth ? roundedMinor(later.incomeMinor) : 0}
                 // Today is always about today — only alongside the current period.
                 today={todayGoal}
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}

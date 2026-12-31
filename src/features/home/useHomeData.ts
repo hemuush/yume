@@ -21,6 +21,7 @@ import {
   type SetAside,
   type PeriodSummary,
 } from '@/db/reports';
+import { getLaterInMonth, NOTHING_LATER, type LaterInMonth } from '@/db/laterInMonth';
 import { getUserName, getDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { privateSummary, isSavingsEntry } from '@/lib/privateSummary';
@@ -66,6 +67,8 @@ export function useHomeData(cursor: PeriodCursor) {
   const [carryInMinor, setCarryInMinor] = useState(0);
   // Money you had before Yume: what this period's savings used of it, and what is left.
   const [olderMoney, setOlderMoney] = useState<OlderMoney>(NO_OLDER_MONEY);
+  // Entries of this month dated after today.
+  const [later, setLater] = useState<LaterInMonth>(NOTHING_LATER);
   const summary = useMemo(
     () => rawSummary && privateSummary(rawSummary, hideAmounts),
     [rawSummary, hideAmounts]
@@ -130,13 +133,16 @@ export function useHomeData(cursor: PeriodCursor) {
     (c: PeriodCursor) => {
       const reference = new Date();
       const today = toLocalIsoDate(reference);
-      const range = periodRange(c, reference);
+      const whole = periodRange(c, reference);
+      // This month counts up to today, like the accounts; what is entered for later is shown apart.
+      const thisMonth = c.granularity === 'month' && c.offset === 0;
+      const range = thisMonth ? { start: whole.start, end: today } : whole;
       const daily =
         c.granularity === 'month'
           ? getDailyExpenseTotals(
               {
-                start: c.offset === 0 ? spendBarsStart(today) : range.start,
-                end: c.offset === 0 ? today : range.end,
+                start: c.offset === 0 ? spendBarsStart(today) : whole.start,
+                end: c.offset === 0 ? today : whole.end,
               },
               hideAmounts,
               'outgoing'
@@ -154,6 +160,7 @@ export function useHomeData(cursor: PeriodCursor) {
             : getTodaySpend(today, hideAmounts),
         c.offset !== 0 ? Promise.resolve(0) : getTodayEverydaySpend(today, hideAmounts),
         getOlderMoney(range, hideAmounts),
+        thisMonth ? getLaterInMonth(today, hideAmounts) : Promise.resolve(NOTHING_LATER),
       ]);
     },
     [hideAmounts]
@@ -163,7 +170,9 @@ export function useHomeData(cursor: PeriodCursor) {
   const landPeriod = useCallback(
     (
       c: PeriodCursor,
-      [tx, period, carry, daily, todaySpend, todayEveryday, older]: Awaited<ReturnType<typeof fetchPeriod>>
+      [tx, period, carry, daily, todaySpend, todayEveryday, older, later]: Awaited<
+        ReturnType<typeof fetchPeriod>
+      >
     ) => {
       setDailySpend((prev) => keepIfEqual(prev, daily));
       setTodaySpendMinor(todaySpend);
@@ -172,6 +181,7 @@ export function useHomeData(cursor: PeriodCursor) {
       setSummary((prev) => keepIfEqual(prev, period));
       setCarryInMinor(carry);
       setOlderMoney((prev) => keepIfEqual(prev, older));
+      setLater((prev) => keepIfEqual(prev, later));
       setLoadedCursor((prev) => keepIfEqual(prev, c));
       setPeriodPrivacy(hideAmounts);
     },
@@ -393,6 +403,7 @@ export function useHomeData(cursor: PeriodCursor) {
     summary,
     carryInMinor,
     olderMoney,
+    later,
     loanProgress,
     cardBills,
     currency,

@@ -68,6 +68,7 @@ export function RuleRow({
     ruleCadenceLabel(rule),
     `Next ${weekdayDayMonthMaybeYear(rule.nextRunDate)}`,
     rule.postingMode === 'confirm' && 'Confirm first',
+    rule.handEntered && 'Typed in already: record or skip',
     rule.nextAmountMinor != null && 'One-off amount',
   ];
   const when = joinSub(whenParts);

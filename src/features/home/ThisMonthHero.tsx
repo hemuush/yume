@@ -70,6 +70,7 @@ export function ThisMonthHero({
   olderMinor = 0,
   goalsMinor = 0,
   comingMinor = 0,
+  laterInMinor = 0,
   dueMinor = null,
   today = null,
   todaySpentMinor = null,
@@ -129,6 +130,7 @@ export function ThisMonthHero({
     olderMinor,
     goalsMinor,
     comingMinor,
+    laterInMinor,
     dueMinor,
     today,
     pace,
@@ -167,7 +169,9 @@ export function ThisMonthHero({
   const [picked, setPicked] = useState<{ period: string; key: SliceKey } | null>(null);
   // Carry-over joins the pool like income; a carried shortfall only lowers the headline. With "hide savings"
   // on, nothing may reveal savings.
-  const poolMinor = displayed.incomeMinor + Math.max(0, displayed.carryMinor);
+  // With nothing else to spend from, money taken out of savings is what there is.
+  const poolMinor =
+    displayed.incomeMinor + Math.max(0, displayed.carryMinor) || Math.max(0, -displayed.savingsMinor);
   const billsMinor = displayed.dueMinor ?? 0;
   const full = heroSlices(poolMinor, displayed.spentMinor, displayed.savingsMinor, billsMinor);
   const slices = hideAmounts ? withoutSavings(full) : full;
@@ -189,13 +193,16 @@ export function ThisMonthHero({
   const headMinor = spentOnly ? displayed.spentMinor : Math.abs(freeMinor);
   const headNeg = slices.hasIncome && freeMinor < 0;
   // Keep the caption about deductions; the disclosure retains the full income/carryover sum.
+  const fromSavings = !hideAmounts && displayed.savingsMinor < 0;
   const headCaption = !slices.hasIncome
     ? 'Add income to see what is left'
     : over && !hasDue
       ? 'more went out than came in'
       : displayed.surplusMinor < 0 && !hasDue
         ? 'below zero'
-        : `after ${hasDue ? (hideAmounts ? 'deductions and bills' : 'spending, savings and bills') : hideAmounts ? 'deductions' : 'spending and savings'}`;
+        : fromSavings
+          ? `after spending${hasDue ? ' and bills' : ''}, with savings used`
+          : `after ${hasDue ? (hideAmounts ? 'deductions and bills' : 'spending, savings and bills') : hideAmounts ? 'deductions' : 'spending and savings'}`;
 
   // A selected metric explains its figure without replacing the available balance.
   const sliceShown: Record<SliceKey, boolean> = {

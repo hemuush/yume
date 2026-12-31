@@ -1,4 +1,5 @@
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
+import { getLaterInMonth } from '@/db/laterInMonth';
 import { listAccounts, listCategories, listMostUsedExpenseCategories } from '@/db/ledger';
 import {
   getRangeComparison,
@@ -97,9 +98,10 @@ export interface ThisMonthWidgetData {
 export async function getThisMonthWidgetData(now: Date = new Date()): Promise<ThisMonthWidgetData> {
   const today = toLocalIsoDate(now);
   const hideSavings = await getHideSensitiveAmounts();
-  const [rawCmp, paceIn] = await Promise.all([
+  const [rawCmp, paceIn, later] = await Promise.all([
     getMonthComparisonOnce(now),
     getMonthPaceInputs(today, hideSavings),
+    getLaterInMonth(today, hideSavings),
   ]);
   // What earlier months left over, and bills still due this month: Home's card counts both, so the widget does.
   const range = periodRange(CURRENT_PERIOD, now);
@@ -110,24 +112,30 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
     getSetAside(today, hideSavings),
   ]);
   const carryMinor = roundedMinor(carryRaw);
-  const dueMinor = roundedMinor(dueRaw);
+  // As on Home: spending entered for later this month is still to come.
+  const dueMinor = roundedMinor(dueRaw) + roundedMinor(later.spentMinor);
   // As on Home: with savings hidden, spending in savings/investment categories leaves the figures, or the
   // widget's Spent would differ from Home's by exactly the hidden amount.
   const cmp = privateComparison(rawCmp, hideSavings);
   const incomeMinor = roundedMinor(cmp.current.incomeMinor);
   const spentMinor = roundedMinor(cmp.current.expenseMinor);
   const savedMinor = roundedMinor(cmp.current.savingsContributionMinor ?? 0);
-  const setAsideMinor = roundedMinor(aside.goalsMinor) + roundedMinor(aside.comingMinor);
+  const setAsideMinor = roundedMinor(aside.goalsMinor) + roundedMinor(aside.comingMinor + later.savedMinor);
   const afterSetAside = takeSetAside(
     carryMinor + incomeMinor - spentMinor - savedMinor + roundedMinor(older.usedMinor),
     setAsideMinor,
     roundedMinor(older.leftMinor),
     { dueMinor, savedMinor, olderUsedMinor: roundedMinor(older.usedMinor) }
   );
-  const pool = incomeMinor + Math.max(0, carryMinor);
+  const pool = incomeMinor + Math.max(0, carryMinor) || Math.max(0, -savedMinor);
   const slices = heroSlices(pool, spentMinor, savedMinor, dueMinor, setAsideMinor);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  const paceMinor = monthPace({ spentMinor: cmp.current.expenseMinor, ...paceIn, today });
+  const paceMinor = monthPace({
+    spentMinor: cmp.current.expenseMinor,
+    ...paceIn,
+    dueRestOfMonthMinor: paceIn.dueRestOfMonthMinor + later.spentMinor,
+    today,
+  });
   return {
     monthLabel: now.toLocaleDateString(undefined, { month: 'long' }),
     daysLeft: monthEnd.getDate() - now.getDate(),

@@ -114,7 +114,9 @@ export function buildUpcomingItems(input: {
       urgent: isDueUrgent(rule.nextRunDate),
       payable: false,
       pinned: daysUntilIsoDate(rule.nextRunDate) < 0,
-      ...(rule.postingMode === 'confirm' ? { toRecord: true } : {}),
+      ...(rule.postingMode === 'confirm' || (rule.handEntered && daysUntilIsoDate(rule.nextRunDate) <= 0)
+        ? { toRecord: true }
+        : {}),
     });
   }
   all.sort((a, b) =>

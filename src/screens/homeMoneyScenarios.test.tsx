@@ -273,7 +273,18 @@ const SCENARIOS: Scenario[] = [
       await exp(3000, '2026-12-05');
       await take(5000, '2026-12-04');
     },
-    shows: { label: 'Spent so far', figure: '₹3,000', rows: [], inHand: '₹2,000' },
+    shows: {
+      label: 'Left to spend',
+      figure: '₹2,000',
+      rows: [
+        ['Income', '₹0'],
+        ['Spent', '−₹3,000'],
+        ['Taken from savings', '+₹5,000'],
+        ['Left to spend', '₹2,000'],
+        ['Likely spent by 31 Dec', 'about ₹6,200'],
+      ],
+      inHand: '₹2,000',
+    },
   },
   {
     name: 'Kept for a goal in your bank',
@@ -437,14 +448,40 @@ const SCENARIOS: Scenario[] = [
       await exp(4000, '2026-12-25');
     },
     shows: {
-      label: 'Left to spend',
+      label: 'Left after bills',
       figure: '₹36,000',
       rows: [
         ['Income', '₹50,000'],
-        ['Spent', '−₹14,000'],
+        ['Spent', '−₹10,000'],
         ['Saved', '₹0'],
-        ['Left to spend', '₹36,000'],
+        ['Left to spend', '₹40,000'],
+        ['Still to pay', '−₹4,000'],
+        ['Left after bills', '₹36,000'],
         ['Likely spent by 31 Dec', 'about ₹24,700'],
+      ],
+      inHand: '₹40,000',
+    },
+  },
+  {
+    name: 'Income and savings dated later this month',
+    today: '2026-12-15',
+    setup: async ({ inc, exp, save }: Helpers) => {
+      await inc(50000, '2026-12-01');
+      await exp(10000, '2026-12-05');
+      await inc(7000, '2026-12-28');
+      await save(3000, '2026-12-28');
+    },
+    shows: {
+      label: 'Left to spend',
+      figure: '₹37,000',
+      rows: [
+        ['Income', '₹50,000'],
+        ['Spent', '−₹10,000'],
+        ['Saved', '₹0'],
+        ['Going to savings this month', '−₹3,000'],
+        ['Left to spend', '₹37,000'],
+        ['Coming in later, not counted', '+₹7,000'],
+        ['Likely spent by 31 Dec', 'about ₹20,700'],
       ],
       inHand: '₹40,000',
     },
@@ -480,15 +517,15 @@ const SCENARIOS: Scenario[] = [
     },
     shows: {
       label: 'Left to spend',
-      figure: '₹1,00,000',
+      figure: '₹50,000',
       rows: [
-        ['Income', '₹1,00,000'],
+        ['Income', '₹50,000'],
         ['Spent', '₹0'],
         ['Saved', '₹0'],
-        ['Left to spend', '₹1,00,000'],
+        ['Left to spend', '₹50,000'],
         ['Likely spent by 31 Dec', 'about ₹0'],
       ],
-      inHand: '₹1,00,000',
+      inHand: '₹50,000',
     },
   },
   {

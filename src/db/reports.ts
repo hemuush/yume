@@ -1,4 +1,5 @@
 import { getDb } from './client';
+import { handEnteredSql } from './handEntry';
 import { toLocalIsoDate, addDaysToIsoDate, isoDatesInRange, dayOfIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
 import { FIXED_CATEGORY_NAMES } from '@/lib/fixedCategory';
@@ -444,8 +445,9 @@ async function recurringDueByRule(
     interval_count: number;
     anchor_day: number | null;
     end_date: string | null;
+    hand_entered: number;
   }>(
-    `SELECT r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
+    `SELECT ${handEnteredSql('r')} AS hand_entered, r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
      FROM recurring_rules r
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND ${
@@ -459,24 +461,29 @@ async function recurringDueByRule(
      }`,
     [currency, monthEnd]
   );
-  return rules.map((r) => {
-    const runs = runsBetween(
-      {
-        nextRunDate: r.next_run_date,
-        scheduledDate: r.scheduled_date,
-        frequency: r.frequency,
-        intervalCount: r.interval_count,
-        anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
-        endDate: r.end_date,
-      },
-      '',
-      monthEnd
-    );
-    // A one-off amount belongs to the next occurrence alone, when that one is counted.
-    const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
-    const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
-    return { id: r.id, count: runs, totalMinor: r.amount_minor * runs + oneOff };
-  });
+  return rules
+    .map((r) => {
+      const runs = runsBetween(
+        {
+          nextRunDate: r.next_run_date,
+          scheduledDate: r.scheduled_date,
+          frequency: r.frequency,
+          intervalCount: r.interval_count,
+          anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
+          endDate: r.end_date,
+        },
+        '',
+        monthEnd
+      );
+      // A one-off amount belongs to the next occurrence alone, when that one is counted.
+      const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
+      const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
+      // The run already typed in is in the ledger: not owed again.
+      const typed = r.hand_entered && runs > 0 ? 1 : 0;
+      const totalMinor = r.amount_minor * runs + oneOff - typed * (r.next_amount_minor ?? r.amount_minor);
+      return { id: r.id, count: runs - typed, totalMinor };
+    })
+    .filter((r) => r.count > 0);
 }
 
 /**

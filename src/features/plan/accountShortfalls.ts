@@ -62,6 +62,8 @@ export function accountShortfalls(
     seenRuns.add(occurrence);
     const r = byId.get(run.ruleId);
     if (!r?.active) continue;
+    // Typed in already: the balance or the later entries hold it.
+    if (r.handEntered && run.dueDate === r.nextRunDate) continue;
     add(r.accountId, run.dueDate, r.type === 'income' ? run.amountMinor : -run.amountMinor);
     if (r.type === 'transfer') add(r.toAccountId, run.dueDate, run.amountMinor);
   }

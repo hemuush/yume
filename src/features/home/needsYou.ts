@@ -92,6 +92,7 @@ export interface NeedsYouInput {
     amountMinor: number;
     currency?: string;
     count: number;
+    handEntered?: boolean;
     firstDate: string;
     latestDate: string;
   }[];
@@ -198,8 +199,9 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       key: `record-${entry.ruleId}-${entry.latestDate}`,
       tone: 'urgent',
       title: entry.title,
-      detail:
-        entry.count > 1
+      detail: entry.handEntered
+        ? 'You typed one already: record or skip'
+        : entry.count > 1
           ? `${entry.count} to record since ${dayMonth(entry.firstDate)}`
           : late === 0
             ? 'Due today'

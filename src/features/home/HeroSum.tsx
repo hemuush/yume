@@ -49,6 +49,7 @@ export function HeroSum({
     olderMinor = 0,
     goalsMinor = 0,
     comingMinor = 0,
+    laterInMinor = 0,
     spentMinor,
     savingsMinor,
     surplusMinor,
@@ -109,6 +110,9 @@ export function HeroSum({
               <WorkingRow label="Still to pay" value={`−${formatMoney(dueMinor)}`} due />
               <WorkingRow label="Left after bills" value={formatMoneyDisplay(freeMinor)} total />
             </>
+          )}
+          {!hideAmounts && laterInMinor > 0 && (
+            <WorkingRow label="Coming in later, not counted" value={`+${formatMoney(laterInMinor)}`} />
           )}
           {pace && (
             <WorkingRow

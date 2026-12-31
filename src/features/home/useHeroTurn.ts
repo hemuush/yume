@@ -35,6 +35,8 @@ export interface HeroContent {
   goalsMinor?: number;
   /** SIPs and transfers into savings still to come this month; already off surplusMinor. */
   comingMinor?: number;
+  /** Income entered for later this month, not counted until its day. */
+  laterInMinor?: number;
   /**
    * EMIs and bills still to pay this month (null outside the current month; 0 = none). The headline is free to use minus
    * this.
@@ -74,6 +76,7 @@ export function useHeroTurn({
   olderMinor,
   goalsMinor,
   comingMinor,
+  laterInMinor,
   dueMinor,
   today,
   pace,
@@ -119,6 +122,7 @@ export function useHeroTurn({
       olderMinor,
       goalsMinor,
       comingMinor,
+      laterInMinor,
       dueMinor,
       periodKey,
       todaySpentMinor,
@@ -148,6 +152,7 @@ export function useHeroTurn({
       olderMinor,
       goalsMinor,
       comingMinor,
+      laterInMinor,
       dueMinor,
       todaySpent,
       todayGoal,
