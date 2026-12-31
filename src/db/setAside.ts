@@ -1,5 +1,4 @@
 import { getDb } from './client';
-import { toLocalIsoDate } from '@/lib/date';
 import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import { PUBLIC_CATEGORY_FAMILY } from './spendSql';
@@ -49,10 +48,9 @@ export function runOlderMoney(months: MonthMoney[], olderMinor: number): Map<str
   return used;
 }
 
-function readOlderMoney(excludeSensitive: boolean) {
-  // An entry dated later has not moved any money yet.
-  const today = toLocalIsoDate(new Date());
-  return cachedRead(`olderMoney:${excludeSensitive}:${today}`, async () => {
+/** `upTo` leaves out entries dated after it: Home asks up to today, as what is entered for later has moved nothing. */
+function readOlderMoney(excludeSensitive: boolean, upTo = '9999-12-31') {
+  return cachedRead(`olderMoney:${excludeSensitive}:${upTo}`, async () => {
     const db = await getDb();
     const currency = await getDefaultCurrency();
     const opening = await db.getFirstAsync<{ total: number | null }>(
@@ -71,7 +69,7 @@ function readOlderMoney(excludeSensitive: boolean) {
          JOIN transactions t ON t.account_id = a.id
          WHERE a.type = 'savings' AND a.currency = ? AND t.type = 'transfer' AND t.date <= ?)
        GROUP BY month`,
-      [currency, today, currency, today]
+      [currency, upTo, currency, upTo]
     );
     // Without older money, or anything moved into savings, every month pays for its own.
     if (!olderMinor || !saved.some((r) => r.total > 0))
@@ -88,7 +86,7 @@ function readOlderMoney(excludeSensitive: boolean) {
            }
          GROUP BY t.date)
        GROUP BY month`,
-      [today, currency]
+      [upTo, currency]
     );
     const months = new Map<string, MonthMoney>();
     const at = (month: string) => {
@@ -112,7 +110,7 @@ export async function getOlderMoneyUsedBefore(before: string, excludeSensitive =
 
 /** The older money a period of whole months used for savings, and what is left of it afterwards. */
 export async function getOlderMoney(range: DateRange, excludeSensitive = false): Promise<OlderMoney> {
-  const { olderMinor, used } = await readOlderMoney(excludeSensitive);
+  const { olderMinor, used } = await readOlderMoney(excludeSensitive, range.end);
   const [from, to] = [range.start.slice(0, 7), range.end.slice(0, 7)];
   let usedMinor = 0;
   let leftMinor = olderMinor;

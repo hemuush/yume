@@ -68,8 +68,13 @@ function coalesced<A extends unknown[], T>(
 // Keyed by the month asked for, so a widget built for a given `now` never reuses another month's comparison.
 const getMonthComparisonOnce = coalesced(
   (now: Date) =>
-    getRangeComparison(periodRange(CURRENT_PERIOD, now), previousPeriodRange(CURRENT_PERIOD, now), 'month'),
-  (now) => `${now.getFullYear()}-${now.getMonth()}`
+    // Up to today, as on Home: what is entered for later has not happened yet.
+    getRangeComparison(
+      { start: periodRange(CURRENT_PERIOD, now).start, end: toLocalIsoDate(now) },
+      previousPeriodRange(CURRENT_PERIOD, now),
+      'month'
+    ),
+  (now) => toLocalIsoDate(now)
 );
 
 export interface ThisMonthWidgetData {
@@ -108,7 +113,7 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
   const [carryRaw, dueRaw, older, aside] = await Promise.all([
     getCarryInMinor(range.start, hideSavings),
     getStillToPayThisMonth(today, hideSavings),
-    getOlderMoney(range, hideSavings),
+    getOlderMoney({ start: range.start, end: today }, hideSavings),
     getSetAside(today, hideSavings),
   ]);
   const carryMinor = roundedMinor(carryRaw);
