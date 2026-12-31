@@ -82,19 +82,19 @@ async function helpers(today: string, opening: number) {
   const food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
   const salary = (await createCategory({ name: 'Salary', kind: 'income' })).id;
 
-  const paise = (rupees) => Math.round(rupees * 100);
-  const inc = (n, date) =>
+  const paise = (rupees: number) => Math.round(rupees * 100);
+  const inc = (n: number, date: string) =>
     createTransaction({ type: 'income', accountId: bank, categoryId: salary, amountMinor: paise(n), date });
-  const exp = (n, date) =>
+  const exp = (n: number, date: string) =>
     createTransaction({ type: 'expense', accountId: bank, categoryId: food, amountMinor: paise(n), date });
-  const move = (from, to, n, date) =>
+  const move = (from: string, to: string, n: number, date: string) =>
     createTransaction({ type: 'transfer', accountId: from, toAccountId: to, amountMinor: paise(n), date });
-  const save = (n, date) => move(bank, pot, n, date);
-  const take = (n, date) => move(pot, bank, n, date);
-  const potHas = async (n) => {
+  const save = (n: number, date: string) => move(bank, pot, n, date);
+  const take = (n: number, date: string) => move(pot, bank, n, date);
+  const potHas = async (n: number) => {
     await updateAccount(pot, { name: 'Pot', type: 'savings', openingBalanceMinor: paise(n) });
   };
-  const goal = async (n) => {
+  const goal = async (n: number) => {
     const g = await createSavingsGoal({
       name: 'Trip',
       targetAmountMinor: paise(20000),
@@ -104,11 +104,11 @@ async function helpers(today: string, opening: number) {
     });
     await contributeToGoal(g.id, paise(n));
   };
-  const invest = async (n, date) => {
+  const invest = async (n: number, date: string) => {
     const fund = (await createAccount({ name: 'Fund', type: 'savings', tracked: true })).id;
     await move(bank, fund, n, date);
   };
-  const repeatSalary = (n, date) =>
+  const repeatSalary = (n: number, date: string) =>
     createRecurringRule({
       type: 'income',
       accountId: bank,
