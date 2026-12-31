@@ -9,6 +9,7 @@ import { undoRefundReceipt } from '@/db/refundTracking';
 import { deleteSplit, restoreSplit } from '@/db/splits';
 import { trackedSource, valueKeptNotice } from '@/features/investments/trackedSource';
 import { askIfScheduled } from '@/features/recurring/askIfScheduled';
+import { askKeepDue } from '@/features/recurring/askKeepDue';
 import { pushOnce } from '@/lib/pushOnce';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -46,6 +47,30 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           }),
       },
     ]);
+
+  const remove = (keepDue = false) =>
+    run('Couldn’t delete', async () => {
+      if (!tx) return;
+      if (tx.splitId) {
+        const snapshots = await deleteSplit(tx.splitId);
+        haptics.warn();
+        onChanged();
+        showUndo('Split moved to Recently deleted', async () => {
+          await restoreSplit(snapshots);
+          onChanged();
+        });
+        return;
+      }
+      const notice = await valueKeptNotice(tx);
+      const snapshot = keepDue ? await deleteTransaction(tx.id, { keepDue }) : await deleteTransaction(tx.id);
+      haptics.warn();
+      if (keepDue) emitTransactionsChanged();
+      onChanged();
+      showUndo(notice ?? 'Moved to Recently deleted', async () => {
+        await restoreTransaction(snapshot);
+        onChanged();
+      });
+    });
 
   return {
     busy,
@@ -94,28 +119,15 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
         });
       }),
     /** Moves the entry to Recently deleted, with an undo. A split is one payment: its parts go, and come back, together. */
-    remove: () =>
-      run('Couldn’t delete', async () => {
-        if (!tx) return;
-        if (tx.splitId) {
-          const snapshots = await deleteSplit(tx.splitId);
-          haptics.warn();
-          onChanged();
-          showUndo('Split moved to Recently deleted', async () => {
-            await restoreSplit(snapshots);
-            onChanged();
-          });
-          return;
-        }
-        const notice = await valueKeptNotice(tx);
-        const snapshot = await deleteTransaction(tx.id);
-        haptics.warn();
-        onChanged();
-        showUndo(notice ?? 'Moved to Recently deleted', async () => {
-          await restoreTransaction(snapshot);
-          onChanged();
-        });
-      }),
+    remove: () => remove(),
+    /** For an entry a schedule recorded, asks about that run and deletes on the answer. False when there is nothing to ask. */
+    askScheduledDelete: async () => {
+      if (!tx?.ruleId || tx.splitId) return false;
+      const choice = await askKeepDue(tx.id);
+      if (choice === null) return false;
+      if (choice !== 'cancelled') await remove(choice === 'keep');
+      return true;
+    },
     undoLoanPayment: (loanPaymentId: string) =>
       confirmUndo(
         'Undo this EMI payment?',

@@ -324,7 +324,12 @@ export function TransactionDetailModal({
                   onPress={() => {
                     if (!askDelete) {
                       haptics.tap();
-                      setAskDelete(true);
+                      // A scheduled entry asks about its run instead of "Delete?".
+                      if (tx.ruleId && !tx.splitId)
+                        void actions.askScheduledDelete().then((asked) => {
+                          if (!asked) setAskDelete(true);
+                        });
+                      else setAskDelete(true);
                       return;
                     }
                     void actions.remove();

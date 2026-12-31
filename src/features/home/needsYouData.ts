@@ -40,7 +40,7 @@ async function listToRecord(
   hideSensitive: boolean
 ): Promise<NonNullable<NeedsYouInput['toRecord']>> {
   const due = (await listRecurringRules()).filter(
-    (r) => r.active && (r.postingMode === 'confirm' || r.handEntered) && r.nextRunDate <= today
+    (r) => r.active && (r.postingMode === 'confirm' || r.handEntered || r.held) && r.nextRunDate <= today
   );
   if (due.length === 0) return [];
   const [accounts, categories] = await Promise.all([listAccounts(true), listCategories(true)]);

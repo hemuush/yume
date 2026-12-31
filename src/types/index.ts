@@ -207,6 +207,8 @@ export interface RecurringRule {
   postingMode?: 'automatic' | 'confirm';
   /** The next run looks typed in by hand already (db/handEntry.ts), so it waits for a tap. */
   handEntered?: boolean;
+  /** Its entry was deleted to be recorded again, so it waits to be recorded or skipped. */
+  held?: boolean;
   nextAmountMinor?: number | null;
   scheduledDate?: string | null;
   id: string;

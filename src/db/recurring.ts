@@ -39,6 +39,7 @@ export function rowToRule(row: RecurringRuleRow): RecurringRule {
     nextAmountMinor: row.next_amount_minor ?? null,
     scheduledDate: row.scheduled_date ?? null,
     ...(row.hand_entered ? { handEntered: true } : {}),
+    ...(row.held_date && row.held_date === row.next_run_date ? { held: true } : {}),
   };
 }
 
@@ -411,8 +412,8 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
             await tx.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);
             return;
           }
-          // Typed in already: it waits to be recorded or skipped.
-          if (current.hand_entered) return;
+          // Typed in already, or its entry was deleted to be recorded again: it waits to be recorded or skipped.
+          if (current.hand_entered || current.held_date === cursor) return;
           try {
             await assertValidTransactionInput(input, tx);
             await assertActiveRuleTargets(tx, input);

@@ -136,7 +136,7 @@ export async function listEntriesToRecord(today: string): Promise<AttentionItem[
   const db = await getDb();
   const rules = await listActiveSchedule(db, await getHideSensitiveAmounts());
   return rules
-    .filter((rule) => rule.posting_mode === 'confirm')
+    .filter((rule) => rule.posting_mode === 'confirm' || rule.held_date === rule.next_run_date)
     .flatMap((rule) =>
       scheduledRuns(rule, today).map((run) => ({
         kind: 'record' as const,

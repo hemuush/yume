@@ -95,7 +95,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     endDate: r.endDate,
     amountMinor: r.amountMinor,
     label: ruleLabel(r),
-    ...(r.postingMode === 'confirm' ? { confirm: true } : {}),
+    ...(r.postingMode === 'confirm' || r.held ? { confirm: true } : {}),
     ...(r.handEntered ? { handEntered: true } : {}),
     ...(r.type === 'transfer' ? { transfer: transferOf(r) } : {}),
   });
