@@ -18,6 +18,7 @@ import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { LoansHeroSkeleton } from '@/components/PageSkeletons';
+import { BalanceLabel } from '@/components/BalanceSummary';
 
 const RING = 100;
 const STROKE = 12;
@@ -148,7 +149,7 @@ export function LoansHero({
           <View style={[styles.summary, stacked && styles.summaryStacked]}>
             {owes && <RepaidRing fraction={totals.repaidFraction} />}
             <View style={[styles.summaryCopy, stacked && styles.summaryCopyStacked]}>
-              <Text style={styles.label}>{onlyLent ? 'Owed to you' : 'You owe'}</Text>
+              <BalanceLabel icon="bank-outline">{onlyLent ? 'Owed to you' : 'You owe'}</BalanceLabel>
               <CountUpAmount
                 minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
                 style={[summaryFigureBig, onlyLent && { color: theme.colors.incomeText }]}
@@ -239,13 +240,12 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     ringSub: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
     debtFree: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.incomeText },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginTop: 4 },
-    factLabel: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
+    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     factValue: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontSize: 15,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },

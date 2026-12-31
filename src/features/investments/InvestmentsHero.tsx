@@ -2,7 +2,6 @@ import { undatedHoldings, type Portfolio } from '@/lib/portfolio';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { balanceStyles as balance } from '@/components/BalanceSummary';
 import { homeInk } from '@/theme/ink';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -15,6 +14,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { SCREEN } from '@/components/screenStyles';
+import { BalanceLabel } from '@/components/BalanceSummary';
 
 /**
  * The first card of the Investments page: what the holdings are worth and, in one line, the gain on what went in and
@@ -57,7 +57,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   return (
     <View style={styles.card}>
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.lead}>
-        <Text style={balance.label}>Worth now</Text>
+        <BalanceLabel icon="chart-line">Worth now</BalanceLabel>
         {hideAmounts ? (
           <Text style={styles.figure}>
             {formatMaskableMoney(portfolio.valueMinor, { currency, masked: true })}

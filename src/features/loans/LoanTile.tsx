@@ -226,8 +226,8 @@ const styles = themedStyles(() =>
     footLate: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.expenseText },
     payHit: { minHeight: 46, minWidth: 44, justifyContent: 'center', paddingHorizontal: 2 },
     pay: {
-      paddingHorizontal: 16,
-      paddingVertical: 6,
+      paddingHorizontal: 18,
+      paddingVertical: 7,
       borderRadius: 16,
       backgroundColor: theme.colors.action,
     },

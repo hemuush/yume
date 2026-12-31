@@ -177,6 +177,8 @@ const styles = themedStyles(() =>
       minWidth: 140,
       minHeight: 128,
       borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth * 2,
+      borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,
     },

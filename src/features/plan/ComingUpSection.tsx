@@ -357,13 +357,13 @@ const s = themedStyles(() =>
     // The Pay pill is part of the row, which is the one tap target (44 dp tall at least in practice).
     rowAction: {
       minWidth: 34,
-      minHeight: 30,
+      minHeight: 32,
       paddingHorizontal: 4,
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: theme.radius.pill,
     },
-    payPill: { paddingHorizontal: 14 },
+    payPill: { paddingHorizontal: 18 },
     payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
   })
 );

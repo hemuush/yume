@@ -1,4 +1,5 @@
-import { balanceStyles as balance } from '@/components/BalanceSummary';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { balanceStyles as balance, BalanceLabel } from '@/components/BalanceSummary';
 import { ScaleButton } from '@/components/ScaleButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ShortfallNotice } from './ShortfallNotice';
@@ -43,6 +44,7 @@ export function UpcomingDates({
   currency,
   selection,
   onSelectionChange,
+  onAdd,
 }: {
   runway: Runway;
   shortfalls?: AccountShortfall[];
@@ -53,6 +55,8 @@ export function UpcomingDates({
   currency?: string;
   selection: UpcomingSelection;
   onSelectionChange: (selection: UpcomingSelection) => void;
+  /** Opens a new scheduled entry, from the button on an empty list. */
+  onAdd?: () => void;
 }) {
   const { accent } = useAccent();
   const stacked = useStacked();
@@ -122,7 +126,7 @@ export function UpcomingDates({
         onChange={(value) => onSelectionChange({ ...selection, mode: value })}
       />
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
-        <Text style={balance.label}>{headLabel}</Text>
+        <BalanceLabel icon="calendar-clock">{headLabel}</BalanceLabel>
         <View style={s.head}>
           <Text
             style={[balance.figure, s.headFigure, stacked && s.headFigureStacked]}
@@ -252,7 +256,9 @@ export function UpcomingDates({
             subtitle={
               mode === 'income' ? 'Tap + Add and choose Income.' : 'Bills and EMIs you schedule show here.'
             }
-          />
+          >
+            {onAdd && <PrimaryButton title="Add a scheduled entry" onPress={onAdd} />}
+          </EmptyState>
         </View>
       )}
     </View>
