@@ -68,7 +68,9 @@ export function BudgetHero({
       <View style={styles.facts}>
         {facts.map((fact) => (
           <View key={fact.label} style={styles.fact}>
-            <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>{fact.value}</Text>
+            <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+              {fact.value}
+            </Text>
             <Text style={styles.factLabel}>{fact.label}</Text>
           </View>
         ))}

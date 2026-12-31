@@ -121,7 +121,9 @@ export const BudgetTile = memo(function BudgetTile({
               />
               {over && (
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText} maxFontSizeMultiplier={1}>!</Text>
+                  <Text style={styles.badgeText} maxFontSizeMultiplier={1}>
+                    !
+                  </Text>
                 </View>
               )}
             </View>

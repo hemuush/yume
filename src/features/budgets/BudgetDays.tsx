@@ -54,7 +54,9 @@ export function BudgetDays({
   return (
     <View>
       <View style={styles.head}>
-        <Text style={styles.heading} accessibilityRole="header">Day by day</Text>
+        <Text style={styles.heading} accessibilityRole="header">
+          Day by day
+        </Text>
         <Text style={styles.note} accessibilityLiveRegion="polite">
           {picked ? said(picked) : `${spendingDays} spending ${spendingDays === 1 ? 'day' : 'days'}`}
         </Text>

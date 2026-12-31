@@ -51,7 +51,9 @@ export function BudgetsEmpty({
   return (
     <View>
       <View style={[styles.card, styles.intro]}>
-        <Text accessibilityRole="header" style={styles.title}>No budgets yet</Text>
+        <Text accessibilityRole="header" style={styles.title}>
+          No budgets yet
+        </Text>
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
           {EXAMPLES.map((pct) => (
             <View key={pct} style={styles.example}>
@@ -64,7 +66,9 @@ export function BudgetsEmpty({
       </View>
       {suggestions.length > 0 && (
         <>
-          <Text style={styles.heading} accessibilityRole="header">Start from last month</Text>
+          <Text style={styles.heading} accessibilityRole="header">
+            Start from last month
+          </Text>
           <View style={styles.card}>
             {suggestions.map((item, index) => (
               <View key={item.categoryId} style={[styles.row, index > 0 && styles.divider]}>
