@@ -361,6 +361,15 @@ export function chartTransactionsFor(
   });
 }
 
+/** The entries a period's figure adds up: one still running leaves out those dated after today. */
+export function countedEntries<T extends { date: string }>(
+  entries: readonly T[],
+  fromDate: string,
+  today: string
+): readonly T[] {
+  return fromDate <= today ? entries.filter((e) => e.date <= today) : entries;
+}
+
 export function netActivitySpend(transactions: readonly Transaction[]): number {
   return Math.max(
     0,

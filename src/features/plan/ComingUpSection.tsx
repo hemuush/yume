@@ -148,7 +148,8 @@ export function ComingUpSection({
                 const incoming = isMoneyIn(item);
                 const recordable = !!item.confirm && !!item.ruleId && !!onRecord && item.dueDate <= today;
                 // Money coming in or moving has no red or amber tone, so say in words that it is late.
-                const overdueDays = !tone && item.ruleId ? daysBetween(item.dueDate, today) : 0;
+                const overdueDays =
+                  !tone && !item.typed && item.ruleId ? daysBetween(item.dueDate, today) : 0;
                 const lateLabel =
                   overdueDays > 0 ? `${overdueDays} day${overdueDays === 1 ? '' : 's'} late` : '';
                 // What the icon already says ("Bill", "EMI", "Income") is spoken but not written out.
@@ -157,7 +158,10 @@ export function ComingUpSection({
                   : tone
                     ? dueDateLabel(item.dueDate)
                     : '';
-                const written = [item.transfer?.sub ?? dueText, lateLabel].filter(Boolean).join(' · ');
+                const typedText = item.typed ? 'Typed in already: record or skip' : '';
+                const written = [typedText || (item.transfer?.sub ?? dueText), lateLabel]
+                  .filter(Boolean)
+                  .join(' · ');
                 const spoken = [KIND_LABEL[item.kind], written].filter(Boolean).join(', ');
                 // The true minus sign on screen, as Home's rows show it.
                 const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;

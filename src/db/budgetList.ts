@@ -1,3 +1,4 @@
+import { countedRange } from './countedRange';
 import { BudgetRow } from './rows';
 import { getDb, AppDb } from './client';
 import { getDefaultCurrency } from './settings';
@@ -254,7 +255,7 @@ async function readBudgetsForMonth(
   );
 
   if (rows.length === 0) return [];
-  const entriesIn = await spendEntriesByCategory(db, currency, monthRange(periodMonth));
+  const entriesIn = await spendEntriesByCategory(db, currency, countedRange(monthRange(periodMonth)));
   const carried = await carriedInto(
     db,
     currency,

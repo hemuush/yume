@@ -96,6 +96,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     amountMinor: r.amountMinor,
     label: ruleLabel(r),
     ...(r.postingMode === 'confirm' ? { confirm: true } : {}),
+    ...(r.handEntered ? { handEntered: true } : {}),
     ...(r.type === 'transfer' ? { transfer: transferOf(r) } : {}),
   });
   // Any of these can be opened (an alert leads to one in another currency too); only the default currency's are added up.

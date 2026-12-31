@@ -3,7 +3,7 @@ import type { PeriodComparison } from '@/db/reports';
 import { parseLocalIsoDate } from '@/lib/date';
 import { privateComparison } from '@/lib/privateSummary';
 import type { Transaction } from '@/types';
-import { netActivitySpend, weekCompareLabel, weekContaining } from './transactions.helpers';
+import { countedEntries, netActivitySpend, weekCompareLabel, weekContaining } from './transactions.helpers';
 import type { LoadedPeriod } from './useActivityLedger';
 
 /** What the spent figure and the Insights sheet both say about the period shown. */
@@ -29,7 +29,10 @@ export function useActivityFigures({
   narrowedTo: string | null;
 }) {
   const headline = useMemo(() => privateComparison(comparison, hideAmounts), [comparison, hideAmounts]);
-  const scopedSpend = useMemo(() => netActivitySpend(narrowedTransactions), [narrowedTransactions]);
+  const scopedSpend = useMemo(
+    () => netActivitySpend(countedEntries(narrowedTransactions, loadedPeriod.fromDate, today)),
+    [narrowedTransactions, loadedPeriod.fromDate, today]
+  );
   const unsettled = comparisonPending || comparisonFailed;
   const periodIsCurrent = today >= loadedPeriod.fromDate && today <= loadedPeriod.toDate;
   return {

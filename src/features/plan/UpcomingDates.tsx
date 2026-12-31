@@ -62,7 +62,10 @@ export function UpcomingDates({
   const stacked = useStacked();
   const [pickerOpen, setPickerOpen] = useState(false);
   const { mode } = selection;
-  const dates = runway.days.filter((day) => (mode === 'income' ? day.inMinor : day.outMinor) > 0);
+  // By what is listed, not by the total: a day whose only payment was typed in already adds up to nothing.
+  const dates = runway.days.filter((day) =>
+    day.items.some((item) => isMoneyIn(item) === (mode === 'income'))
+  );
   const picked = selection.dates[mode];
   // A date that left the window (or the other mode has none) falls back to the whole list.
   const index = dates.findIndex((day) => day.date === picked);
@@ -76,17 +79,21 @@ export function UpcomingDates({
   const matchesDirection = (item: RunwayDay['items'][number]) => isMoneyIn(item) === (mode === 'income');
   const visibleItems = shownDays.flatMap((day) => day.items.filter(matchesDirection));
   const visibleTotal = shownDays.reduce((sum, day) => sum + amount(day), 0);
-  const visibleCount = visibleItems.length;
+  const visibleCount = visibleItems.filter((item) => !item.typed).length;
   const countLabel = `${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`;
   const overdueMinor =
     mode === 'income'
       ? 0
-      : visibleItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
+      : visibleItems
+          .filter((item) => item.dueDate < today && !item.typed)
+          .reduce((sum, item) => sum + item.amountMinor, 0);
   // The chart spans the entire window even when the total is scoped to one date.
   const lateToday =
     mode === 'outgoing' &&
     dates.some(
-      (day) => day.date === today && day.items.some((item) => matchesDirection(item) && item.dueDate < today)
+      (day) =>
+        day.date === today &&
+        day.items.some((item) => matchesDirection(item) && item.dueDate < today && !item.typed)
     );
   const maxDay = Math.max(1, ...dates.map(amount));
   // Only the days money moves on, so the chart stays short however empty the month is.

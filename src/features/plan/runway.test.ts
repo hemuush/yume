@@ -133,3 +133,25 @@ describe('scheduled transfers in the runway and Upcoming', () => {
     expect(buildRunway(buildDueItems([], [plain]), '2026-11-01', 3).days[0].items).toEqual([]);
   });
 });
+
+it('lists a run typed in already without counting it as due', () => {
+  const items = buildDueItems(
+    [],
+    [
+      {
+        id: 'rent',
+        type: 'expense',
+        active: true,
+        nextRunDate: '2026-03-05',
+        amountMinor: 800_000,
+        label: 'Rent',
+        handEntered: true,
+      },
+    ],
+    []
+  );
+  const [first] = buildRunway(items, '2026-03-06', 30).days;
+  expect(first.items).toHaveLength(1);
+  expect(first.items[0].typed).toBe(true);
+  expect(first.outMinor).toBe(0);
+});

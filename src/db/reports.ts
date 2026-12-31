@@ -1,5 +1,6 @@
 import { getDb } from './client';
 import { handEnteredSql } from './handEntry';
+import { countedRange } from './countedRange';
 import { toLocalIsoDate, addDaysToIsoDate, isoDatesInRange, dayOfIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
 import { FIXED_CATEGORY_NAMES } from '@/lib/fixedCategory';
@@ -41,9 +42,10 @@ const toIso = toLocalIsoDate;
  */
 export async function getSubcategoryBreakdown(
   parentCategoryId: string,
-  range: DateRange,
+  period: DateRange,
   kind: 'expense' | 'income' = 'expense'
 ): Promise<CategoryBreakdownItem[]> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const parent = await db.getFirstAsync<{ name: string; color: string }>(
@@ -98,10 +100,11 @@ const ACCOUNT_TOP_CATEGORIES = 3;
  * (subcategories rolled up). Default currency, refunds off; `excludeSensitive` drops savings/investments.
  */
 export async function getAccountBreakdown(
-  range: DateRange,
+  period: DateRange,
   kind: 'expense' | 'income' = 'expense',
   excludeSensitive = false
 ): Promise<AccountBreakdownItem[]> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const clean = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
@@ -246,9 +249,10 @@ export interface CategoryOverview {
 export async function getCategoryOverview(
   categoryId: string,
   kind: 'expense' | 'income',
-  range: DateRange,
+  period: DateRange,
   months = 6
 ): Promise<CategoryOverview> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const inCategory = `(t.category_id = ? OR t.category_id IN (SELECT id FROM categories WHERE parent_id = ?))`;
@@ -323,10 +327,11 @@ export interface DailyExpensePoint {
  * Net reports deduct refunds; outgoing daily trackers count purchases without refilling the daily allowance.
  */
 export async function getDailyExpenseTotals(
-  range: DateRange,
+  period: DateRange,
   excludeSensitive = false,
   basis: 'net' | 'outgoing' | 'signed' = 'net'
 ): Promise<DailyExpensePoint[]> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const rows = await db.getAllAsync<{ date: string; total: number }>(
