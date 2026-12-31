@@ -73,7 +73,8 @@ export function StagedList({
         const incomeLike = r.kind === 'transaction' ? r.type === 'income' : r.sign === -1;
         const expenseLike = r.kind === 'transaction' ? r.type === 'expense' : r.sign === 1;
         return (
-          <MovingRow key={r.id} style={[styles.stagedRow, i > 0 && styles.stagedRowDivider]}>
+          <MovingRow key={r.id} style={styles.stagedRow}>
+            {i > 0 && <View style={styles.stagedRule} />}
             <CategoryIcon
               name={r.kind === 'transaction' ? r.categoryIcon : 'account-multiple'}
               color={r.kind === 'friend' || r.type === 'transfer' ? secondary : r.categoryColor}

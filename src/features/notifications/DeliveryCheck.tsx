@@ -102,18 +102,27 @@ export const DeliveryCheck = memo(function DeliveryCheck({
         accessibilityLabel="Delivery check"
         accessibilityValue={{ text: `${deliveryTitle}, ${deliverySub}` }}
       >
-        <View
-          style={[
-            styles.live,
-            {
-              backgroundColor: deliveryOk
-                ? theme.colors.income
+        <View style={styles.live}>
+          <Feather
+            name={
+              deliveryOk
+                ? 'check'
+                : !delivery && !error
+                  ? 'clock'
+                  : delivery && !delivery.permitted
+                    ? 'lock'
+                    : 'alert-circle'
+            }
+            size={18}
+            color={
+              deliveryOk
+                ? theme.colors.incomeText
                 : !delivery && !error
                   ? theme.colors.textMuted
-                  : theme.colors.expense,
-            },
-          ]}
-        />
+                  : theme.colors.expenseText
+            }
+          />
+        </View>
         <View style={styles.troubleCopy}>
           <Text style={styles.troubleLabel}>{deliveryTitle}</Text>
           <Text style={styles.deliveryHint}>{deliverySub}</Text>
@@ -196,7 +205,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 16 },
     deliveryNote: { paddingBottom: 8 },
-    live: { width: 8, height: 8, borderRadius: 4, marginHorizontal: 11 },
+    live: { width: 30, alignItems: 'center' },
     troubleRow: {
       minHeight: 52,
       flexDirection: 'row',
@@ -213,8 +222,8 @@ const styles = themedStyles(() =>
     },
     deliveryHint: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 11,
+      lineHeight: 16,
       color: theme.colors.textSecondary,
       marginTop: 1,
     },

@@ -98,7 +98,7 @@ export const styles = themedStyles(() =>
       paddingVertical: 5,
     },
     workingTotal: {
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
       marginTop: 3,
       paddingTop: 8,

@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { theme } from '@/constants/theme';
@@ -140,6 +141,7 @@ export function CategoryDetail({
           </View>
           {sorted.slice(0, SHOWN).map((tx) => {
             const account = accounts.find((a) => a.id === tx.accountId);
+            const cat = categories.find((c) => c.id === tx.categoryId);
             const back = kind === 'expense' && tx.type === 'income';
             return (
               <Pressable
@@ -149,6 +151,7 @@ export function CategoryDetail({
                 accessibilityRole="button"
                 accessibilityLabel={`${tx.note || name}, ${dayMonth(tx.date)}. Open entry`}
               >
+                <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
                 <View style={styles.mid}>
                   <Text style={styles.name} numberOfLines={2}>
                     {tx.note || name}
@@ -199,7 +202,7 @@ const styles = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
+      gap: 8,
       minHeight: 52,
       paddingVertical: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -219,7 +222,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    all: { minHeight: 44, justifyContent: 'center' },
+    all: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     allText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

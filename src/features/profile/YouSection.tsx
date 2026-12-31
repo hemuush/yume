@@ -13,6 +13,7 @@ import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { Skeleton } from '@/components/Skeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { ListCard } from '@/components/SummaryCard';
 import { SettingsRow } from '@/components/SettingsRow';
 import { Section } from '@/components/Section';
@@ -129,14 +130,15 @@ export function YouSection({
     // Not a full-screen gate: the shell's header, identity and tabs are already visible; this only fills
     // this section's own space while it loads.
     return (
-      <View
-        style={styles.balancePlaceholder}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Skeleton width={120} height={10} radius={5} />
-        <Skeleton width={200} height={36} radius={10} />
-        <Skeleton width={100} height={10} radius={5} />
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.balancePlaceholder}>
+          <Skeleton width={120} height={10} radius={5} />
+          <Skeleton width={200} height={36} radius={10} />
+          <Skeleton width={100} height={10} radius={5} />
+        </View>
+        <View style={{ marginTop: 24 }}>
+          <CardRowsSkeleton rows={4} subtitle />
+        </View>
       </View>
     );
   }

@@ -44,7 +44,7 @@ export const homeRow = themedStyles(() =>
     // Starts where the names start.
     divider: {
       marginLeft: HOME_MARK + MARK_GAP,
-      height: StyleSheet.hairlineWidth,
+      height: 1,
       backgroundColor: theme.colors.borderSoft,
     },
     // A link under a list ("+ Add account"), in line with the names above it.

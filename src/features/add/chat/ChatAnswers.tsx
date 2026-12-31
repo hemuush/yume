@@ -137,7 +137,7 @@ function UsualStep({ chat }: StepProps) {
     });
   return (
     <View style={s.pickCard}>
-      {chat.usual.map((u) => (
+      {chat.usual.map((u, i) => (
         <Pressable
           key={`${u.categoryId}:${u.amountMinor}:${u.accountId}`}
           accessibilityRole="button"
@@ -152,6 +152,7 @@ function UsualStep({ chat }: StepProps) {
           onPress={() => chat.pickUsual(u)}
           style={withPressed(s.usualRow)}
         >
+          {i > 0 && <View style={s.usualRule} />}
           <CategoryIcon name={u.categoryIcon} color={u.categoryColor} square={20} size={19} />
           <View style={s.usualMid}>
             <Text style={s.usualName} numberOfLines={stacked ? undefined : 1}>
@@ -270,7 +271,7 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
           onPress={() => chat.answer('account', '')}
           style={withPressed(s.noneRow)}
         >
-          <Feather name="slash" size={16} color={theme.colors.textSecondary} />
+          <Feather name="slash" size={18} color={theme.colors.textSecondary} style={s.noneIcon} />
           <Text style={s.noneText}>Not tied to an account</Text>
         </Pressable>
       )}
@@ -283,7 +284,7 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
         accessibilityRole="button"
         accessibilityLabel="Add an account"
         onPress={onAdd}
-        style={withPressed(s.noneRow)}
+        style={withPressed(s.addRow)}
       >
         <Feather name="plus" size={16} color={theme.colors.link} />
         <Text style={s.footText}>Add an account</Text>
@@ -312,7 +313,7 @@ function PersonStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) {
         accessibilityRole="button"
         accessibilityLabel="Add a person"
         onPress={onAdd}
-        style={withPressed(s.noneRow)}
+        style={withPressed(s.addRow)}
       >
         <Feather name="plus" size={16} color={theme.colors.link} />
         <Text style={s.footText}>{people.length > 0 ? 'Add a person' : 'Add your first person'}</Text>

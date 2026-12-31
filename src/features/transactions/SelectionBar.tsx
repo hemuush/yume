@@ -7,6 +7,7 @@ import { Chip } from '@/components/Chip';
 import { FormError } from '@/components/FormError';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SCREEN } from '@/components/screenStyles';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
 import { useUndoToast } from '@/components/UndoToast';
@@ -243,13 +244,13 @@ const styles = themedStyles(() =>
     // Laid over the list like the tab bar under it: the page's own colour inside a fine outline.
     bar: {
       position: 'absolute',
-      left: 16,
-      right: 16,
+      left: SCREEN.gutter,
+      right: SCREEN.gutter,
       minHeight: 60,
       borderRadius: theme.radius.xl2,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
-      paddingLeft: 18,
+      paddingLeft: 14,
       paddingRight: 8,
       paddingVertical: 6,
       flexDirection: 'row',

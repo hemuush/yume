@@ -85,6 +85,7 @@ export const HoldingRow = memo(function HoldingRow({
       progress={
         share !== undefined ? { pct: share * 100, animKey: `holding-share:${holding.id}` } : undefined
       }
+      trailing={<Feather name="chevron-right" size={15} color={theme.colors.textMuted} />}
       onPress={() => onOpen(holding.account)}
       divider={divider}
     />

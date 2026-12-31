@@ -3,9 +3,8 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { KickerDot } from '@/components/KickerDot';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
@@ -108,7 +107,7 @@ export function InvestmentPanel({
           title="Update value"
           variant="secondary"
           onPress={onUpdate}
-          style={styles.action}
+          style={styles.actionWide}
         />
         {onAddSip && (
           <PrimaryButton
@@ -130,10 +129,9 @@ export function InvestmentPanel({
         )}
       </View>
 
-      <View style={styles.labelRow}>
-        <KickerDot color={theme.colors.link} />
-        <Text style={styles.label}>Updates</Text>
-      </View>
+      <Text style={styles.label} accessibilityRole="header">
+        Updates
+      </Text>
       {onRetryHistory ? (
         <>
           <Text style={styles.empty} accessibilityLiveRegion="polite">
@@ -152,8 +150,6 @@ export function InvestmentPanel({
       ) : (
         <View style={styles.card}>
           {valuations.slice(0, historyLimit).map((v, i) => {
-            const plain = masked || roundedMinor(v.gainMinor) === 0;
-            const down = v.gainMinor < 0;
             const date = dayMonthMaybeYear(v.date);
             return (
               <Pressable
@@ -166,19 +162,6 @@ export function InvestmentPanel({
                   text: `${money(v.valueMinor)}, ${gainLabel(v, { currency: account.currency, masked, moneyOnly: true })}`,
                 }}
               >
-                <View style={styles.tile}>
-                  <Feather
-                    name={plain ? 'bar-chart-2' : down ? 'trending-down' : 'trending-up'}
-                    size={16}
-                    color={
-                      plain
-                        ? theme.colors.textSecondary
-                        : down
-                          ? theme.colors.expenseText
-                          : theme.colors.incomeText
-                    }
-                  />
-                </View>
                 <View style={styles.rowText}>
                   <Text style={styles.rowValue}>{money(v.valueMinor)}</Text>
                   <Text style={styles.rowMeta}>
@@ -191,6 +174,7 @@ export function InvestmentPanel({
                   currency={account.currency}
                   moneyOnly
                 />
+                <Feather name="chevron-right" size={15} color={theme.colors.textMuted} />
               </Pressable>
             );
           })}
@@ -234,8 +218,7 @@ function Stat({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-    label: { ...EYEBROW, marginBottom: 0 },
+    label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top, marginBottom: SECTION_GAP.bottom },
     trioCard: { marginVertical: 6 },
     trio: { flexDirection: 'row' },
     trioStacked: { flexDirection: 'column', paddingVertical: 4 },
@@ -250,8 +233,14 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    contextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-    card: { marginTop: 4 },
+    contextRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    card: {},
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -260,7 +249,6 @@ const styles = themedStyles(() =>
       paddingVertical: 6,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    tile: { width: 20, alignItems: 'center' },
     rowText: { flex: 1, minWidth: 0 },
     rowValue: {
       fontFamily: theme.font.bodyMedium,
@@ -272,13 +260,17 @@ const styles = themedStyles(() =>
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     sip: {
       fontFamily: theme.font.body,
-      fontSize: 12,
+      fontSize: 13,
+      lineHeight: 19,
+      textAlign: 'center',
       color: theme.colors.textSecondary,
       marginTop: 6,
       flexShrink: 1,
     },
     actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 },
     action: { flexGrow: 1, minHeight: 44 },
+    // Update value leads on a line of its own; the other two share the next.
+    actionWide: { flexGrow: 1, flexBasis: '100%', minHeight: 44 },
     older: { marginTop: 8 },
   })
 );

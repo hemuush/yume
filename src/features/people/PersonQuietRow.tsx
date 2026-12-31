@@ -21,10 +21,11 @@ export const PersonQuietRow = memo(function PersonQuietRow({
   return (
     <ScaleButton
       onPress={() => onOpen(person)}
-      style={[styles.personRow, divider && styles.rowDivider]}
+      style={styles.personRow}
       accessibilityRole="button"
       accessibilityLabel={`${person.name}, settled`}
     >
+      {divider && <View style={styles.personRule} />}
       <View style={styles.tileAvatar}>
         <Text maxFontSizeMultiplier={1.3} style={styles.tileInitial}>
           {personInitials(person.name)}

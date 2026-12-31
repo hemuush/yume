@@ -116,8 +116,8 @@ export const styles = themedStyles(() =>
     hintFirst: { marginTop: 0, marginBottom: 8 },
 
     heroLabel: { ...FIGURE_LABEL },
-    // The pad's button on one side and its width on the other keep the amount in the middle.
-    amountSide: { width: 44 },
+    // The pad's button on one side and the width it takes (44 less the 12 it hangs out) on the other keep the amount in the middle.
+    amountSide: { width: 32 },
     padToggle: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
     summaryText: { ...FIGURE_SUB },
     // Fits on one row when space permits; long labels and enlarged text wrap naturally.
@@ -210,7 +210,7 @@ export const styles = themedStyles(() =>
     addToListText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
 
     // The entries queued with Add to list: a heading and ruled rows.
-    staged: { marginTop: 12 },
+    staged: { marginBottom: 12 },
     stagedHeadRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -227,7 +227,14 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     stagedRow: { flexDirection: 'row', alignItems: 'center', columnGap: MARK_GAP, paddingVertical: 4 },
-    stagedRowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    stagedRule: {
+      position: 'absolute',
+      top: 0,
+      start: MARK + MARK_GAP,
+      end: 0,
+      height: 1,
+      backgroundColor: theme.colors.divider,
+    },
     stagedMid: { flex: 1, minWidth: 0 },
     stagedLabel: {
       fontFamily: theme.font.bodyMedium,

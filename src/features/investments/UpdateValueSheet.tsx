@@ -308,7 +308,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
     },
     pressed: { opacity: theme.opacity.pressed },
-    estimateText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
+    estimateText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     estimateHint: {
       fontFamily: theme.font.body,
       fontSize: 12,

@@ -286,7 +286,7 @@ const styles = themedStyles(() =>
     moreText: { ...homeRow.linkText, flexShrink: 1 },
     retry: { minHeight: 48, justifyContent: 'center' },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18 },
-    refunds: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    refunds: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     mark: { width: HOME_MARK, alignItems: 'center' },
   })
 );

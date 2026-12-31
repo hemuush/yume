@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { EmptyState } from '@/components/EmptyState';
 import { Text, TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -11,7 +12,7 @@ import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SCREEN } from '@/components/screenStyles';
 import { showAlert } from '@/components/AppDialog';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { FIELD_LABEL, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -202,7 +203,7 @@ export default function FamilySheetScreen() {
           />
         </View>
 
-        <Text style={styles.label} accessibilityRole="header">
+        <Text style={styles.fieldLabel} accessibilityRole="header">
           Papers and anything else
         </Text>
         <TextInput
@@ -225,12 +226,10 @@ export default function FamilySheetScreen() {
         />
 
         {loaded && empty ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle} accessibilityRole="header">
-              Nothing to put in yet
-            </Text>
-            <Text style={styles.hint}>Add an account or a loan, or write a note above.</Text>
-          </View>
+          <EmptyState
+            title="Nothing to put in yet"
+            subtitle="Add an account or a loan, or write a note above."
+          />
         ) : loaded ? (
           <>
             <Text style={styles.label} accessibilityRole="header">
@@ -262,17 +261,17 @@ export default function FamilySheetScreen() {
         ) : null}
       </KeyboardAwareScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
+        <Text style={styles.foot}>
+          {hideAmounts && prefs.amounts && data.have.some((line) => line.isPrivate)
+            ? 'Hide amounts is on, so savings show as ••••.'
+            : 'No account or card numbers are added.'}
+        </Text>
         <PrimaryButton
           title={several ? `Share picture ${page + 1}` : 'Share picture'}
           loading={busy}
           disabled={busy || !loaded || empty}
           onPress={() => void share()}
         />
-        <Text style={styles.foot}>
-          {hideAmounts && prefs.amounts && data.have.some((line) => line.isPrivate)
-            ? 'Hide amounts is on, so savings show as ••••.'
-            : 'No account or card numbers are added.'}
-        </Text>
       </View>
     </View>
   );
@@ -283,6 +282,7 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     content: { paddingHorizontal: SCREEN.gutter, paddingTop: theme.layout.screenTopGap, paddingBottom: 24 },
     label: { ...SECTION_TITLE, marginTop: 16, marginBottom: 6 },
+    fieldLabel: { ...FIELD_LABEL, marginTop: 16 },
     note: {
       minHeight: 48,
       marginBottom: 16,
@@ -301,9 +301,6 @@ const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
     },
-    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
-    empty: { alignItems: 'center', gap: 4, paddingVertical: 28, paddingHorizontal: 16 },
-    emptyTitle: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
     footer: {
       paddingHorizontal: SCREEN.gutter,
       paddingTop: 8,

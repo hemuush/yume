@@ -162,7 +162,7 @@ function Lines({
 const styles = themedStyles(() =>
   StyleSheet.create({
     // As tall as the chart and its dates.
-    emptyBox: { minHeight: HEIGHT + 18, justifyContent: 'center', paddingHorizontal: PAD },
+    emptyBox: { minHeight: HEIGHT + 20, justifyContent: 'center', paddingHorizontal: PAD },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     chart: { minHeight: HEIGHT },
     axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },

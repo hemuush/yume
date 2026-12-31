@@ -651,19 +651,24 @@ describe('days as a heading above their rows', () => {
       act(() => tree.unmount());
     }));
 
-  it('sits the picked day of the chart on a soft tint, and leaves the others plain', () =>
+  it('puts a short accent rule under the picked day of the chart, with no fill, and leaves the others plain', () =>
     withWidth(() => {
-      const tint = (selected: boolean) => {
+      const heading = (selected: boolean) => {
         const tree = day({ selected });
-        const heading = tree.root.find(
+        const head = tree.root.find(
           (n) => typeof n.type === 'string' && n.props.accessibilityRole === 'header'
         );
-        const flat = StyleSheet.flatten(heading.props.style);
+        const rules = head.findAll(
+          (n) =>
+            typeof n.type === 'string' &&
+            StyleSheet.flatten(n.props.style)?.backgroundColor === theme.colors.today
+        );
+        const fill = StyleSheet.flatten(head.props.style).backgroundColor;
         act(() => tree.unmount());
-        return flat.backgroundColor;
+        return { rules: rules.length, fill };
       };
-      expect(tint(true)).toEqual(expect.any(String));
-      expect(tint(false)).toBeUndefined();
+      expect(heading(true)).toEqual({ rules: 1, fill: undefined });
+      expect(heading(false)).toEqual({ rules: 0, fill: undefined });
     }));
 
   it('says a day of only transfers by how many there were, and draws spending and money in as signed figures', () =>

@@ -110,6 +110,7 @@ export default function LoansWorkspace() {
         </EmptyState>
       ) : (
         <>
+          {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
           {[
             { title: 'Your loans', rows: borrowed },
             { title: 'Owed to you', rows: owedToYou },
@@ -136,7 +137,6 @@ export default function LoansWorkspace() {
                 </View>
               )
           )}
-          {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
           {closedLoans.length > 0 && <ClosedLoans loans={closedLoans} hues={hues} onOpen={sheets.openLoan} />}
         </>
       )}

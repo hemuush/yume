@@ -19,14 +19,14 @@ export const SCREEN = {
 } as const;
 
 /**
- * The quiet look's card: no fill, no rounded box, just a hairline above and below. Spread it into a style that used
- * to be a card (inside a `themedStyles` factory), and give the content the 16dp gutter by its padding and margin.
+ * A group set off on the page: no fill, no rounded box, just a 1 dp rule above and below. Spread it into a style
+ * (inside a `themedStyles` factory) and give the content the screen gutter by its padding and margin.
  */
 export const flatSection = () =>
   ({
     backgroundColor: 'transparent',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: theme.colors.borderSoft,
   }) as const;
 
@@ -51,7 +51,7 @@ export const screenStyles = themedStyles(() =>
       paddingHorizontal: SCREEN.rowInset,
       minHeight: SCREEN.rowMinHeight,
     },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     mid: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,

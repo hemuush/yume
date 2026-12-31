@@ -900,6 +900,8 @@ describe('Add screen', () => {
     await press(tree, 'Add more');
     expect(texts(tree)).toContain('₹80 · Food is already on your list below. Tap again to add it anyway.');
     expect(texts(tree)).toContain('1 ready to save');
+    // The list stands above the fields of the next entry, as drawn.
+    expect(texts(tree).indexOf('1 ready to save')).toBeLessThan(texts(tree).indexOf('Food'));
   });
 
   it('uses the account the category was last used with, until you pick one yourself', async () => {

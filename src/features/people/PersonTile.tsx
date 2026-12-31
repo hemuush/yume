@@ -1,7 +1,6 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { memo } from 'react';
 import { View } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { PersonWithBalance } from '@/db/people';
@@ -35,11 +34,12 @@ export const PersonTile = memo(function PersonTile({
     <ReanimatedAnimated.View layout={ROW_LAYOUT} exiting={ROW_EXIT}>
       <ScaleButton
         onPress={() => onOpen(person)}
-        style={[styles.personRow, divider && styles.rowDivider]}
+        style={styles.personRow}
         accessibilityRole="button"
         accessibilityHint="Open activity and settlement options"
         accessibilityLabel={`${person.name}, ${owed ? 'Owes you' : 'You owe'} ${formatMoney(Math.abs(dispBalanceMinor))}`}
       >
+        {divider && <View style={styles.personRule} />}
         <View style={styles.tileAvatar}>
           <Text maxFontSizeMultiplier={1.3} style={styles.tileInitial}>
             {personInitials(person.name)}
@@ -64,12 +64,6 @@ export const PersonTile = memo(function PersonTile({
             <Text style={styles.personSide}>{owed ? 'owes you' : 'you owe'}</Text>
           </View>
         </View>
-        <MaterialCommunityIcons
-          accessible={false}
-          name="chevron-right"
-          size={20}
-          color={theme.colors.textMuted}
-        />
       </ScaleButton>
     </ReanimatedAnimated.View>
   );

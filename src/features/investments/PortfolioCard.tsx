@@ -59,7 +59,8 @@ export const PortfolioCard = memo(function PortfolioCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    chips: { width: 160 },
+    // Four chips of 44, the smallest a finger can be asked to hit.
+    chips: { width: 176 },
     // A row of its own at large text, where four chips need the width.
     chipsStacked: { width: '100%' },
   })

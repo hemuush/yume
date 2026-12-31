@@ -45,8 +45,11 @@ export function PeopleNet({
     >
       <FigureBlock label={label} figure={figure} />
       <View style={[styles.sides, stacked && styles.sidesStacked]}>
-        {sides.map((side) => (
-          <View key={side.label} style={[styles.side, stacked && styles.sideStacked]}>
+        {sides.map((side, i) => (
+          <View
+            key={side.label}
+            style={[styles.side, stacked ? styles.sideStacked : i > 0 && styles.sideNext]}
+          >
             <Text style={styles.sideLabel}>{side.label}</Text>
             <Text
               style={[styles.sideFigure, { color: side.color }]}
@@ -69,6 +72,8 @@ const styles = themedStyles(() =>
     sidesStacked: { flexDirection: 'column', gap: 8 },
     side: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4 },
     sideStacked: { flex: 0 },
+    // A fine upright rule between the two sides.
+    sideNext: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
     sideLabel: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
@@ -80,8 +85,8 @@ const styles = themedStyles(() =>
     },
     sideFigure: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 21,
+      fontSize: 17,
+      lineHeight: 23,
       fontVariant: ['tabular-nums'],
     },
     sideSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },

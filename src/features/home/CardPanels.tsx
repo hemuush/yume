@@ -201,7 +201,7 @@ const styles = themedStyles(() =>
       gap: 8,
       paddingVertical: 9,
     },
-    billDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    billDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     billLabel: {
       flexGrow: 1,
       flexBasis: 140,

@@ -236,10 +236,8 @@ export function SplitScreen() {
             const pct = amount > 0 && totalMinor > 0 ? (amount / totalMinor) * 100 : 0;
             const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
-              <View
-                key={p.key}
-                style={[h.row, styles.partRow, stacked && styles.partRowStacked, i > 0 && styles.partDivider]}
-              >
+              <View key={p.key} style={[h.row, styles.partRow, stacked && styles.partRowStacked]}>
+                {i > 0 && <View style={styles.partRule} />}
                 <ScaleButton
                   onPress={() => openPicker({ mode: 'change', key: p.key })}
                   style={[styles.pickArea, stacked && styles.pickAreaStacked]}
@@ -384,7 +382,15 @@ const styles = themedStyles(() =>
     piece: { minWidth: 4, borderRadius: 2 },
     stays: { ...FIGURE_SUB, marginTop: 12 },
     partRow: { paddingVertical: 8, gap: 4 },
-    partDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    // Starts under the category's name, past its icon.
+    partRule: {
+      position: 'absolute',
+      top: 0,
+      start: 36,
+      end: 0,
+      height: 1,
+      backgroundColor: theme.colors.divider,
+    },
     share: {
       fontFamily: theme.font.body,
       fontSize: 11,

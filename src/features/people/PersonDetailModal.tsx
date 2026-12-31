@@ -2,6 +2,8 @@ import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { Text } from '@/components/Text';
 import { getCachedCurrency } from '@/db/settings';
 import { useFocusEffect } from 'expo-router';
@@ -450,13 +452,16 @@ export function PersonDetailModal({
       {tab === 'history' && linkedLoans.length > 0 && (
         <>
           <Text style={styles.sectionTitle}>Linked loans</Text>
-          {linkedLoans.map((loan) => (
+          {linkedLoans.map((loan, i) => (
             <Pressable
               key={loan.id}
-              style={withPressed(styles.row)}
+              style={withPressed([styles.row, i > 0 && styles.rowDivider])}
               onPress={() => openLoan(loan)}
               accessibilityRole="button"
             >
+              <View style={styles.loanIcon}>
+                <CategoryGlyph name="hand-coin-outline" size={19} color={theme.colors.link} />
+              </View>
               <View style={styles.detailCopy}>
                 <Text style={styles.rowLabel} numberOfLines={2}>
                   {loan.direction === 'borrowed' ? 'You borrowed' : 'You lent'} ·{' '}
@@ -465,6 +470,7 @@ export function PersonDetailModal({
                 <Text style={styles.rowSub}>{LOAN_STATUS[loan.status]}</Text>
               </View>
               <Text style={styles.rowValue}>{formatMoney(roundedMinor(loan.outstandingPrincipalMinor))}</Text>
+              <Feather name="chevron-right" size={15} color={theme.colors.textSecondary} />
             </Pressable>
           ))}
           <Text style={styles.hintText}>Loans are not part of the balance above.</Text>

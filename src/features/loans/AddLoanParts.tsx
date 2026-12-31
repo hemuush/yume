@@ -45,12 +45,17 @@ export function OptionCards<T extends string>({
               pressed && styles.pressed,
             ]}
           >
-            <MaterialCommunityIcons
-              name={o.icon as McIconName}
-              size={20}
-              color={active ? theme.colors.textPrimary : theme.colors.textMuted}
-            />
-            <View style={styles.copy}>
+            <View style={!stacked && styles.head}>
+              <MaterialCommunityIcons
+                name={o.icon as McIconName}
+                size={20}
+                color={active ? theme.colors.textPrimary : theme.colors.textMuted}
+              />
+              {active && !stacked && (
+                <MaterialCommunityIcons name="check" size={18} color={theme.colors.textPrimary} />
+              )}
+            </View>
+            <View style={stacked && styles.copy}>
               <Text style={[styles.title, active && styles.titleActive]}>{o.title}</Text>
               <Text style={styles.sub}>{o.sub}</Text>
             </View>
@@ -112,7 +117,8 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row', gap: 8, marginBottom: 12 },
     rowStacked: { flexDirection: 'column' },
     // Shared only side by side: in a column a zero flex basis has no height to share.
-    cardShared: { flex: 1 },
+    cardShared: { flex: 1, flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' },
+    head: { minHeight: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     card: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -135,7 +141,13 @@ const styles = themedStyles(() =>
     },
     titleActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 },
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginBottom: 14,
+    },
     stepBtn: {
       width: 44,
       height: 44,

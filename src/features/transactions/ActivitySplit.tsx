@@ -68,7 +68,12 @@ export function ActivitySplit({
                   { backgroundColor: on ? theme.colors.background : chartColor(category?.color ?? '') },
                 ]}
               />
-              <Text style={[styles.name, on && styles.nameOn]} numberOfLines={1}>
+              <Text
+                style={[styles.name, on && styles.nameOn]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
                 {name}
               </Text>
               <Text style={[styles.percent, on && styles.nameOn]}>{c.percent}%</Text>
@@ -98,8 +103,9 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 5,
-      paddingHorizontal: 8,
+      // Tight, so “Groceries” stays whole in a third of a 360 dp phone.
+      gap: 4,
+      paddingHorizontal: 6,
       borderRadius: theme.radius.pill,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,

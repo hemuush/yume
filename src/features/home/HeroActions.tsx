@@ -127,13 +127,13 @@ const styles = themedStyles(() =>
       width: 16,
       height: 16,
       borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.home.control,
+      backgroundColor: theme.colors.surfaceAlt,
     },
     placeholderLabel: {
       width: 44,
       height: 10,
       borderRadius: 5,
-      backgroundColor: theme.colors.home.control,
+      backgroundColor: theme.colors.surfaceAlt,
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {

@@ -180,7 +180,7 @@ const styles = themedStyles(() =>
     forgetText: {
       fontFamily: theme.font.bodyBold,
       fontSize: 13,
-      color: homeInk.link,
+      color: theme.colors.expenseText,
     },
     disabled: { opacity: theme.opacity.disabled },
     small: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },

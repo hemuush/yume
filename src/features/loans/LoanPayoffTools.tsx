@@ -9,7 +9,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import type { DebtShare } from './loanTotals';
 import type { Timeline } from './timelineLayout';
 
-/** The payoff timeline in its own card under the list. Shown only when every borrowed balance has an end date. */
+/** The payoff timeline folded between the next payment and the list. Shown only when every borrowed balance has an end date. */
 export function LoanPayoffTools({ timeline, shares }: { timeline?: Timeline | null; shares: DebtShare[] }) {
   const complete =
     timeline &&
@@ -46,7 +46,7 @@ export function LoanPayoffTools({ timeline, shares }: { timeline?: Timeline | nu
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    timeline: { marginHorizontal: SCREEN.gutter, marginTop: 18, ...flatSection() },
+    timeline: { marginHorizontal: SCREEN.gutter, marginTop: 8, ...flatSection(), borderTopWidth: 0 },
     lanes: { gap: 14, paddingBottom: 14 },
     lane: { gap: 6 },
     laneHead: {

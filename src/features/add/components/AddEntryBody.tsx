@@ -43,13 +43,14 @@ export function AddEntryBody({ model }: Props): ReactElement {
       >
         <LoadNotice model={model} />
         <DraftNotices model={model} />
+        {/* What is already on the list comes first, then the fields of the next one. */}
+        {rows.length > 0 && (
+          <StagedList rows={rows} accounts={accounts} categories={categories} onRemove={removeRow} />
+        )}
         {formReady && (
           <LayoutAnimationConfig skipEntering>
             <Fields model={model} />
           </LayoutAnimationConfig>
-        )}
-        {rows.length > 0 && (
-          <StagedList rows={rows} accounts={accounts} categories={categories} onRemove={removeRow} />
         )}
       </KeyboardAwareScrollView>
     </View>

@@ -6,6 +6,7 @@ import { applyPrepayment, previewPrepayment, PrepaymentSummary } from '@/db/loan
 import { toWholeMinor, formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { Loan, Account } from '@/types';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -52,7 +53,9 @@ function PrepaymentPreview({
   const closes = preview.newRemainingCount === 0;
   return (
     <View style={previewStyles.card}>
-      <Text style={previewStyles.head}>{lent ? 'If they prepay this' : 'If you prepay this'}</Text>
+      <Text style={previewStyles.head} accessibilityRole="header">
+        {lent ? 'If they prepay this' : 'If you prepay this'}
+      </Text>
       <PreviewRow
         label={lent ? 'Interest you won’t receive' : 'Interest saved'}
         value={formatMoney(preview.interestSavedMinor)}
@@ -104,7 +107,7 @@ const previewStyles = themedStyles(() =>
       ...flatSection(),
     },
     warning: { marginBottom: 12 },
-    head: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
+    head: { ...SECTION_TITLE, marginBottom: 2 },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
     label: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     value: {

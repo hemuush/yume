@@ -155,7 +155,7 @@ export default function RecurringScreen() {
           loadError ? null : (
             <View style={styles.skeletons}>
               <FigureSkeleton />
-              <CardRowsSkeleton rows={3} meter />
+              <CardRowsSkeleton rows={3} subtitle />
               <CardRowsSkeleton rows={2} subtitle />
             </View>
           )
@@ -180,7 +180,8 @@ export default function RecurringScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     scroll: { flex: 1 },
-    skeletons: { marginTop: theme.layout.screenTopGap, gap: SCREEN.sectionGap },
+    // Starts under the room the Money out / Money in tabs take, so the figure does not jump down.
+    skeletons: { marginTop: 58, gap: SCREEN.sectionGap },
     container: { flex: 1, backgroundColor: theme.colors.home.background },
   })
 );

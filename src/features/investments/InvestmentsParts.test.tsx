@@ -290,6 +290,7 @@ describe('InvestmentPanel figures', () => {
     expect(texts(tree)).toContain(inr(0));
     expect(texts(tree).filter((t) => /^[+−]/.test(t))).toEqual([]);
     const names = tree.root.findAll((n) => typeof n.props.name === 'string').map((n) => n.props.name);
-    expect(names).toContain('bar-chart-2');
+    expect(names).not.toContain('trending-up');
+    expect(names).not.toContain('trending-down');
   });
 });

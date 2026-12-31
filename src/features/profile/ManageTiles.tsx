@@ -55,7 +55,7 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
 const styles = themedStyles(() =>
   StyleSheet.create({
     icon: { width: 30, alignItems: 'center' },
-    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     alert: { color: theme.colors.expenseText },
   })
 );

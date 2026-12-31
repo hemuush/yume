@@ -212,20 +212,27 @@ export const styles = themedStyles(() =>
     monthRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      minHeight: 44,
+      gap: 8,
+      minHeight: 52,
+      paddingVertical: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.borderSoft,
     },
-    monthName: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    monthName: {
+      flex: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
     monthAmount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
 
-    trendLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+    trendLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
     trendLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
     tidyNudge: { marginTop: 8, minHeight: 44, justifyContent: 'center' },
@@ -273,7 +280,7 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    catLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
+    catLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
 
     catTop: {
       flexDirection: 'row',
@@ -293,8 +300,8 @@ export const styles = themedStyles(() =>
     catDot: { width: 6, height: 6, borderRadius: 3 },
     catPct: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
+      fontSize: 11,
+      color: theme.colors.textSecondary,
       minWidth: 38,
       textAlign: 'right',
     },
@@ -337,9 +344,9 @@ export const styles = themedStyles(() =>
     },
     daySub: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textMuted,
-      marginTop: 2,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
     },
     dayAmt: {
       fontVariant: ['tabular-nums'],
@@ -349,7 +356,6 @@ export const styles = themedStyles(() =>
     },
     daySpinner: { paddingVertical: 24 },
     dayError: {},
-    dayEmpty: { alignItems: 'center', paddingVertical: 8, gap: 4 },
     dayTotalRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

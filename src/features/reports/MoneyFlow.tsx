@@ -393,7 +393,7 @@ export const MoneyFlow = memo(function MoneyFlow({
             },
           ].map((row) => (
             <View key={row.label} style={s.sumRow} accessible>
-              <Feather name={row.icon} size={18} color={row.color} />
+              <Feather name={row.icon} size={18} color={row.color} style={s.sumIcon} />
               <Text style={s.name}>{row.label}</Text>
               <Text style={[s.value, { color: row.color }]}>{row.value}</Text>
             </View>
@@ -460,11 +460,12 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
+    sumIcon: { width: 30, textAlign: 'center' },
     sumRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 12,
+      gap: 8,
       minHeight: 52,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.borderSoft,

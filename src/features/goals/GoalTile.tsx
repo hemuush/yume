@@ -107,7 +107,7 @@ export const GoalTile = memo(function GoalTile({
             <MaterialCommunityIcons
               name={reached ? 'check' : 'bullseye-arrow'}
               size={ROW_ICON}
-              color={tone ?? theme.colors.textPrimary}
+              color={tone ?? theme.colors.link}
             />
           </View>
           <View style={[styles.columns, stacked && styles.columnsStacked]}>

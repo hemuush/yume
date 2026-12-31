@@ -119,7 +119,8 @@ export const styles = themedStyles(() =>
       marginBottom: 12,
     },
     pickerLabel: GROUP_LABEL,
-    iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+    // Seven to a row on a 393 dp phone.
+    iconGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: GRID_GAP },
     iconGridMore: { paddingTop: GRID_GAP },
     iconChoice: {
       width: 44,
@@ -173,7 +174,7 @@ export const styles = themedStyles(() =>
     parentChipTextOn: { color: theme.colors.background },
     parentChipText: {
       flexShrink: 1,
-      fontSize: 12,
+      fontSize: 13,
       fontFamily: theme.font.bodyMedium,
       color: theme.colors.textPrimary,
     },

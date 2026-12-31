@@ -73,7 +73,8 @@ export function StalePill({ account }: { account: Account }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    pill: { alignSelf: 'flex-start' },
+    // No alignment of its own: it ends under a right-hand figure and centres in a row, as its parent says.
+    pill: {},
     text: { fontFamily: theme.font.bodyMedium, fontSize: 11, lineHeight: 16, fontVariant: ['tabular-nums'] },
   })
 );

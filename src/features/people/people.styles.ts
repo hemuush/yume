@@ -12,7 +12,6 @@ export const styles = themedStyles(() =>
     search: { marginHorizontal: SCREEN.gutter, marginBottom: 8 },
     emptyText: {
       fontFamily: theme.font.body,
-      marginHorizontal: SCREEN.gutter,
       color: theme.colors.textMuted,
       fontSize: 13,
     },
@@ -85,7 +84,16 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    // The rule between two people starts under the name, past the ring.
+    personRule: {
+      position: 'absolute',
+      top: 0,
+      start: 34 + 12,
+      end: 0,
+      height: 1,
+      backgroundColor: theme.colors.divider,
+    },
+    rowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     // The detail sheet's linked-loan and history rows: a plain divided list
     // suits a modal's inner list better than more tiles.
     row: {
@@ -93,13 +101,13 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.borderSoft,
+      paddingVertical: 4,
+      minHeight: 52,
     },
     moreBtn: {
       width: 44,
       height: 44,
+      marginRight: -8,
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
@@ -126,7 +134,8 @@ export const styles = themedStyles(() =>
     },
     // Between the name field and its Save button.
     nameError: { marginBottom: 8 },
-    historyIcon: { width: 20, alignItems: 'center', flexShrink: 0 },
+    // A linked loan's thin icon; its words start where every icon row's do.
+    loanIcon: { width: 20, marginRight: 8, alignItems: 'center', flexShrink: 0 },
     // The "Settle ₹X" chip under the amount.
     settleRow: { flexDirection: 'row', marginBottom: 14 },
   })

@@ -23,6 +23,7 @@ import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
+import { useFontScale } from '@/hooks/useFontScale';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -56,6 +57,7 @@ export function Wishlist({
   const [data, setData] = useState<WishData>();
   const today = useToday();
   const stacked = useStacked();
+  const fontScale = useFontScale();
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const filtered = useHasChanged(filter);
@@ -98,6 +100,8 @@ export function Wishlist({
         }}
       />
     );
+  // The label and Arrange share a line only while both fit across the narrowest phone.
+  const beside = !stacked && fontScale <= 1;
   const rows = filter === 'all' ? active : groups[filter];
   const close = () => {
     setSelected(null);
@@ -115,7 +119,7 @@ export function Wishlist({
         <View>
           {canArrange && (
             <ScaleButton
-              style={s.sort}
+              style={[s.sort, beside && s.sortBeside]}
               accessibilityLabel="Arrange wishlist"
               accessibilityRole="button"
               onPress={() => setOrdering(true)}
@@ -124,7 +128,7 @@ export function Wishlist({
             </ScaleButton>
           )}
           <FigureBlock
-            style={s.hero}
+            style={[s.hero, !beside && s.heroBelow]}
             label="Planned purchases"
             figure={money(total)}
             sub={
@@ -285,7 +289,7 @@ export function Wishlist({
 const s = themedStyles(() =>
   StyleSheet.create({
     page: { marginHorizontal: SCREEN.gutter, gap: 12 },
-    // In the corner of the figure's block, over its label's line, and drawn above the light.
+    // In the corner of the figure's block, drawn above the light: on its label's line, or over it with larger text.
     sort: {
       position: 'absolute',
       top: 0,
@@ -296,6 +300,7 @@ const s = themedStyles(() =>
       alignItems: 'flex-end',
       justifyContent: 'center',
     },
+    sortBeside: { top: 6 },
     sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     loading: { margin: SCREEN.gutter },
     stale: {
@@ -305,7 +310,8 @@ const s = themedStyles(() =>
       borderLeftColor: theme.colors.expenseText,
     },
     staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
-    hero: { marginHorizontal: 0, paddingTop: 44 },
+    hero: { marginHorizontal: 0 },
+    heroBelow: { paddingTop: 44 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
     heroRule: { marginTop: 24, marginBottom: 6, marginHorizontal: 24 },
     short: { ...FIGURE_SUB, marginTop: 6, color: theme.colors.warnInk },

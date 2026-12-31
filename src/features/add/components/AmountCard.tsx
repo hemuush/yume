@@ -8,7 +8,7 @@ import { getCurrencySymbol } from '@/lib/money';
 import { spacedSum } from '@/lib/padMath';
 import { styles } from '@/features/add/add.styles';
 import { ADD_TYPES, EntryType } from '@/features/add/addEntry';
-import { useStacked } from '@/hooks/useStacked';
+import { useFontScale } from '@/hooks/useFontScale';
 
 /**
  * The amount stays visible above the fields, the page's one large figure on its soft light. The kicker follows the type.
@@ -53,7 +53,8 @@ export function AmountCard({
           ? 'You moved'
           : null;
   const amountLabel = sentence ?? (typeLabel ? `${typeLabel} amount` : 'Amount');
-  const stacked = useStacked('early');
+  // Only large text lets the figure wrap: on a narrow phone it stays on one line in the middle and shrinks to fit.
+  const stacked = useFontScale() > 1.15;
   return (
     <View style={styles.hero}>
       <SoftLight />

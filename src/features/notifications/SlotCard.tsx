@@ -45,6 +45,13 @@ export const SlotCard = memo(function SlotCard({
   return (
     <View style={styles.card} testID={`${kind}-slot`}>
       <View style={styles.head}>
+        <View style={styles.icon}>
+          <Feather
+            name={kind === 'morning' ? 'sun' : 'bell'}
+            size={18}
+            color={kind === 'morning' ? theme.colors.warnInk : theme.colors.link}
+          />
+        </View>
         <View style={h.mid}>
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.sub}>{sub}</Text>
@@ -91,8 +98,10 @@ const styles = themedStyles(() =>
       fontSize: theme.typeSize.row,
       color: theme.colors.textPrimary,
     },
-    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    time: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    icon: { width: 30, alignItems: 'center' },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    // Under the name, past the icon.
+    time: { flexDirection: 'row', alignItems: 'center', gap: 12, marginStart: 38 },
     off: { opacity: theme.opacity.disabled },
     step: {
       width: 44,
@@ -112,6 +121,12 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       textAlign: 'center',
     },
-    range: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    range: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      marginStart: 38,
+      color: theme.colors.textSecondary,
+    },
   })
 );

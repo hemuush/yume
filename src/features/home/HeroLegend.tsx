@@ -81,7 +81,7 @@ export const legendStyles = themedStyles(() =>
       justifyContent: 'center',
       gap: 3,
     },
-    metricRule: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
+    metricRule: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     metricStacked: {
       flex: 0,
       maxWidth: undefined,
@@ -93,7 +93,7 @@ export const legendStyles = themedStyles(() =>
       borderLeftWidth: 0,
     },
     metricStackedRule: {
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     label: { ...FIGURE_LABEL, flexShrink: 1, letterSpacing: 2 },

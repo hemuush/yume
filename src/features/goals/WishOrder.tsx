@@ -129,12 +129,15 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
         );
       })}
       <FormError message={error} />
-      <PrimaryButton
-        title="Save order"
-        loading={pending}
-        onPress={() => void run(() => orderWishes(rows), saved)}
-      />
-      <PrimaryButton title="Cancel" variant="secondary" compact onPress={cancel} />
+      <View style={s.actions}>
+        <PrimaryButton title="Cancel" variant="secondary" style={s.action} onPress={cancel} />
+        <PrimaryButton
+          title="Save order"
+          style={s.action}
+          loading={pending}
+          onPress={() => void run(() => orderWishes(rows), saved)}
+        />
+      </View>
     </View>
   );
 }
@@ -147,6 +150,8 @@ const s = themedStyles(() =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.divider,
     },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+    action: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
     name: { flex: 1 },
     grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60 },
     heading: SECTION_TITLE,

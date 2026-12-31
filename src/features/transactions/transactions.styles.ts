@@ -35,6 +35,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       padding: 0,
     },
+    searchClearButton: { marginRight: -12 },
     searchLoading: { paddingVertical: 40, alignItems: 'center' },
     // Above the results: how many matched (or that this is only the newest of more).
     searchCount: {
@@ -71,7 +72,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       maxWidth: 300,
     },
-    searchSuggest: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+    searchSuggest: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     searchSuggestChip: {
       // Drawn 40 tall like the filter chips; the touch area stays 48 (hitSlop).
       minHeight: 40,
@@ -92,7 +93,9 @@ export const styles = themedStyles(() =>
     recentClear: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     recentCard: {},
     recentRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52 },
-    recentDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    // The icon's slot and the gap are the list's own, so the words and the rule start where the entries' names do.
+    recentIcon: { width: 20, alignItems: 'center' },
+    recentDivider: { marginLeft: 36, height: 1, backgroundColor: theme.colors.divider },
     recentText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
 
     periodBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -142,8 +145,8 @@ export const styles = themedStyles(() =>
     // Shown while a line is being moved, above the tab bar like the undo bar.
     dragHint: {
       position: 'absolute',
-      left: 20,
-      right: 20,
+      left: SCREEN.gutter,
+      right: SCREEN.gutter,
       minHeight: 46,
       borderRadius: 23,
       paddingHorizontal: 16,
@@ -291,7 +294,7 @@ export const styles = themedStyles(() =>
       marginTop: -6,
       marginBottom: 14,
       paddingTop: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     subGroupLabel: {

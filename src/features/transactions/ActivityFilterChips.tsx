@@ -1,4 +1,3 @@
-import { EmptyScene } from '@/components/EmptyScene';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useRef } from 'react';
 import {
@@ -232,7 +231,6 @@ export function SearchStatus({
   if (query.length < minChars) {
     return (
       <View style={styles.searchEmpty}>
-        <EmptyScene scene="search" />
         <Text style={styles.searchEmptyTitle}>Search everything</Text>
         <Text style={styles.searchEmptySub}>
           Labels, notes, categories, accounts, friends, amounts and dates.
@@ -270,17 +268,21 @@ export function SearchStatus({
             </View>
             <View style={styles.recentCard}>
               {recent.map((q, i) => (
-                <Pressable
-                  key={q}
-                  onPress={() => onPick?.(q)}
-                  style={withPressed([styles.recentRow, i > 0 && styles.recentDivider])}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Search again for ${q}`}
-                >
-                  <Feather name="clock" size={15} color={theme.colors.textMuted} />
-                  <Text style={styles.recentText}>{q}</Text>
-                  <Feather name="arrow-up-left" size={15} color={theme.colors.textMuted} />
-                </Pressable>
+                <View key={q}>
+                  {i > 0 && <View style={styles.recentDivider} />}
+                  <Pressable
+                    onPress={() => onPick?.(q)}
+                    style={withPressed(styles.recentRow)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search again for ${q}`}
+                  >
+                    <View style={styles.recentIcon}>
+                      <Feather name="clock" size={15} color={theme.colors.textMuted} />
+                    </View>
+                    <Text style={styles.recentText}>{q}</Text>
+                    <Feather name="arrow-up-left" size={15} color={theme.colors.textMuted} />
+                  </Pressable>
+                </View>
               ))}
             </View>
           </View>

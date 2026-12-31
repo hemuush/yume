@@ -219,9 +219,13 @@ export default function TidyUpScreen() {
                     numberOfLines={1}
                     adjustsFontSizeToFit
                   >
-                    {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
+                    {toLook}
                   </Text>
-                  {!allTidy && <Text style={styles.leadSub}>Fixes can be undone</Text>}
+                  <Text style={styles.leadSub}>
+                    {allTidy
+                      ? 'Nothing to fix'
+                      : `${toLook} ${toLook === 1 ? 'thing' : 'things'} · Fixes can be undone`}
+                  </Text>
                 </View>
                 {checklist}
               </View>
@@ -316,17 +320,17 @@ export default function TidyUpScreen() {
                           </View>
                           <View style={styles.actions}>
                             <PrimaryButton
+                              title="Move to opening balance"
+                              onPress={() => moveBalance(g)}
+                              disabled={busy}
+                              style={styles.actionWide}
+                            />
+                            <PrimaryButton
                               title={one ? 'It’s real income' : 'They’re real income'}
                               variant="secondary"
                               onPress={() => keepIncome(g)}
                               disabled={busy}
-                              style={styles.action}
-                            />
-                            <PrimaryButton
-                              title="Move to opening balance"
-                              onPress={() => moveBalance(g)}
-                              disabled={busy}
-                              style={styles.action}
+                              style={styles.actionWide}
                             />
                           </View>
                         </View>
@@ -386,5 +390,7 @@ const styles = themedStyles(() =>
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
     action: { flexGrow: 1, flexBasis: 140 },
+    // Too long for half a row at 360 dp: one to a line.
+    actionWide: { width: '100%' },
   })
 );

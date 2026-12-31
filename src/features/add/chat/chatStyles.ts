@@ -75,8 +75,15 @@ export const s = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: 16,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
+    },
+    // Starts under the words, past the icon, as in the account list.
+    usualRule: {
+      position: 'absolute',
+      top: 0,
+      start: 36,
+      end: 0,
+      height: 1,
+      backgroundColor: theme.colors.divider,
     },
     usualMid: { flex: 1, minWidth: 0 },
     usualName: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
@@ -90,6 +97,15 @@ export const s = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: 16,
+    },
+    noneIcon: { width: 20, textAlign: 'center' },
+    // "Add an account", "Add a person": a link in the middle, under the list.
+    addRow: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      columnGap: 6,
     },
     noneText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 6 },

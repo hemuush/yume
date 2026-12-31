@@ -92,7 +92,6 @@ export function WishDetails({
       {!!item.note && <Text style={s.meta}>{item.note}</Text>}
       {!!item.url && (
         <PrimaryButton
-          compact
           variant="secondary"
           title="Open product link"
           onPress={() => {
@@ -112,12 +111,7 @@ export function WishDetails({
                 title="Edit or set money aside"
                 onPress={() => onPage('edit')}
               />
-              <PrimaryButton
-                compact
-                variant="secondary"
-                title="Link an expense"
-                onPress={() => onPage('link')}
-              />
+              <PrimaryButton variant="secondary" title="Link an expense" onPress={() => onPage('link')} />
             </>
           )}
           <SheetLink label="Remove wish" onPress={() => onPage('remove')} />

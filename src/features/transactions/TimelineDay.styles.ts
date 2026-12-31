@@ -38,8 +38,8 @@ export const styles = themedStyles(() =>
       paddingHorizontal: BLEED,
     },
     dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-    // The chart’s picked day: its heading sits on a soft tint, so the list answers the tap.
-    headOn: { borderRadius: theme.radius.md, backgroundColor: theme.colors.home.selected },
+    // The chart’s picked day or week: a short accent rule under its heading, taking no room, so the list answers the tap.
+    headRule: { position: 'absolute', left: BLEED, bottom: 0 },
     dayLabel: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayTotal: {
       maxWidth: '100%',

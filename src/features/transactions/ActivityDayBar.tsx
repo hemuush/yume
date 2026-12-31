@@ -133,7 +133,8 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
       maxWidth: '100%',
     },
-    steps: { flexDirection: 'row', alignItems: 'center' },
+    // The last arrow stands on the gutter; the rest of its 44 dp reaches into the margin.
+    steps: { flexDirection: 'row', alignItems: 'center', marginRight: -13 },
     step: {
       width: 44,
       height: 44,
@@ -157,7 +158,7 @@ const styles = themedStyles(() =>
       gap: 4,
       alignItems: 'center',
       justifyContent: 'flex-start',
-      paddingHorizontal: 4,
+      paddingRight: 4,
     },
     linkText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
   })

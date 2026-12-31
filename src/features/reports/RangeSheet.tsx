@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -114,7 +114,7 @@ export function RangeSheet({
         />
       }
     >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.picks}>
+      <View style={styles.picks}>
         {picks.map((p) => {
           const on = range?.start === p.range.start && range?.end === p.range.end;
           return (
@@ -134,7 +134,7 @@ export function RangeSheet({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       <Text style={styles.instruction} accessibilityLiveRegion="polite">
         {end ? 'Choose a start day, then an end day.' : `Start: ${dayMonthYear(start)}. Choose an end day.`}
@@ -226,7 +226,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginBottom: 12,
     },
-    picks: { gap: 8, paddingBottom: 14 },
+    picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 14 },
     pick: {
       paddingHorizontal: 14,
       minHeight: 44,

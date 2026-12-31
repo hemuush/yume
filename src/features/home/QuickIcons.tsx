@@ -118,7 +118,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       paddingTop: 12,
       gap: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.divider,
     },
     row: { flexDirection: 'row' },

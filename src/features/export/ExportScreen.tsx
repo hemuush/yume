@@ -205,13 +205,6 @@ export default function ExportScreen() {
             onChange={(next) => pick(openPeriod(months, next, today))}
             disabled={busy || empty}
           />
-          <View style={styles.stepper}>
-            {stepped && stepper(-1, older)}
-            <Text style={styles.period} accessibilityLiveRegion="polite">
-              {title}
-            </Text>
-            {stepped && stepper(1, newer)}
-          </View>
           {kind === 'month' && recent.length > 1 && (
             <ScrollView
               horizontal
@@ -240,6 +233,13 @@ export default function ExportScreen() {
               })}
             </ScrollView>
           )}
+          <View style={styles.stepper}>
+            {stepped && stepper(-1, older)}
+            <Text style={styles.period} accessibilityLiveRegion="polite">
+              {title}
+            </Text>
+            {stepped && stepper(1, newer)}
+          </View>
           {askedEmpty && !empty && (
             <Text style={styles.askedEmpty} accessibilityLiveRegion="polite">
               {`Nothing in ${periodLabel(asked)}, so this is the latest with entries.`}
@@ -344,7 +344,7 @@ const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textMuted,
     },
-    strip: { gap: 6, paddingVertical: 2 },
+    strip: { gap: 8, paddingVertical: 2 },
     stripChip: {
       minHeight: 44,
       paddingHorizontal: 14,
@@ -394,12 +394,8 @@ const styles = themedStyles(() =>
     stepOff: { opacity: theme.opacity.limit },
     period: {
       flex: 1,
+      ...SECTION_TITLE,
       textAlign: 'center',
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      letterSpacing: 2.2,
-      textTransform: 'uppercase',
-      color: homeInk.text,
     },
     hint: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     foot: {
