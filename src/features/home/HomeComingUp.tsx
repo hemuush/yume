@@ -123,6 +123,8 @@ export function HomeComingUp({
         roundedMinor(items.reduce((sum, entry) => sum + (stillToPayParts.get(entry.key)?.totalMinor ?? 0), 0))
       : 0;
   const showRefunds = refunds.length > 0 || refundError;
+  // With one payment listed that is all of the total, the summary line would only repeat its row.
+  const onlyRow = !!stillToPayParts && items.length === 1 && laterMinor === 0;
   // With nothing inside the window the empty row still says what comes next (soonest first, as `all` is sorted).
   const later = first
     ? undefined
@@ -136,7 +138,11 @@ export function HomeComingUp({
     <Section
       compact
       title="Upcoming"
-      subtitle={stillToPayMinor > 0 ? `${formatMoney(stillToPayMinor)} still to pay this month` : undefined}
+      subtitle={
+        stillToPayMinor > 0 && !onlyRow
+          ? `${formatMoney(stillToPayMinor)} still to pay this month`
+          : undefined
+      }
       onSeeAll={onSeeAll}
       actionLabel="View scheduled"
     >

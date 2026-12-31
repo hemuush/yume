@@ -949,6 +949,38 @@ describe('the allocation breakdown', () => {
       act(() => r.unmount());
     }));
 
+  it('opens the sum from the balance in the ring, with no second line for it', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const r = render({ spendingTrend: { daily: [], today: '2026-10-22' } });
+      const line = () =>
+        r.root.findAll((n) => n.props.accessibilityLabel === 'How it adds up' && n.props.onPress);
+      expect(line()).toHaveLength(0);
+      const balance = () =>
+        r.root.find((n) => n.props.accessibilityHint === 'How it adds up' && n.props.onPress);
+      act(() => balance().props.onPress());
+      expect(balance().props.accessibilityState.expanded).toBe(true);
+      expect(texts(r)).toContain('Income');
+      expect(line()).toHaveLength(0);
+      act(() => r.unmount());
+    }));
+
+  it('says today’s figure in the goal row when there is no goal, and not a second time under the card', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const { AllowanceTile } = require('./AllowanceTile');
+      const r = render({
+        today: null,
+        todaySpentMinor: 12_500,
+        surplusMinor: 79_400,
+        onEditGoal: jest.fn(),
+        onOpenGarden: jest.fn(),
+        spendingTrend: { daily: [], today: '2026-10-22' },
+      });
+      expect(r.root.findAllByType(AllowanceTile)).toHaveLength(0);
+      expect(texts(r)).toContain('₹125 spent · set a daily goal');
+      expect(texts(r).some((t) => t.endsWith('over pace'))).toBe(true);
+      act(() => r.unmount());
+    }));
+
   it('keeps the entry shortcuts visible at large text sizes', () =>
     withScreen({ width: 360, fontScale: 2 }, () => {
       const r = render({});

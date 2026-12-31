@@ -364,12 +364,15 @@ export function ThisMonthHero({
   const beside = roomy && legend.length > 0;
   // Today's goal line stays under the week view too, so the Add buttons below it do not move.
   const hasTodayRow = isCurrentMonth && !!onEditGoal && !!onOpenGarden;
+  // With the balance in the ring, the day's figure is already said there, so without a goal the goal row also says what
+  // today can still take. Where the ring has no room for it (large text), the allowance keeps its own lines.
+  const todayInRow = balanceInDial && shownTodaySpend != null;
   const allowance = (
     <>
       {isCurrentMonth && onEditGoal && onOpenGarden ? (
         <>
           {/* With a goal, the row below speaks for today; without one the month’s allowance stays. */}
-          {shownToday == null && (perDayMinor != null || shownTodaySpend != null) && (
+          {shownToday == null && !todayInRow && (perDayMinor != null || shownTodaySpend != null) && (
             <AllowanceTile
               perDayMinor={perDayMinor}
               daysLeft={daysLeft}
@@ -383,6 +386,7 @@ export function ThisMonthHero({
             streakDays={displayed.streakDays ?? null}
             onEditGoal={editGoal}
             onOpenGarden={onOpenGarden}
+            free={todayInRow ? { spentMinor: shownTodaySpend, budgetMinor: todayBudgetMinor ?? 0 } : null}
           />
         </>
       ) : perDayMinor != null || shownTodaySpend != null ? (
@@ -560,6 +564,8 @@ export function ThisMonthHero({
             dueMinor={hasDue ? billsMinor : 0}
             hideAmounts={hideAmounts}
             open={showWorking}
+            // The balance in the ring opens the sum itself.
+            button={!balanceInDial}
             warm={warmWorking}
             onWarm={() => setWarmWorking(true)}
             onToggle={toggleWorking}

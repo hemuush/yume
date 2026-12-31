@@ -44,6 +44,9 @@ export const styles = themedStyles(() =>
     },
     stepOff: { opacity: theme.opacity.disabled },
     balanceLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: summaryInk.secondary },
+    dialLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    // Without the line, the card keeps a little room under its links.
+    noBreakdown: { height: 8 },
     breakdown: {
       alignSelf: 'center',
       flexDirection: 'row',
