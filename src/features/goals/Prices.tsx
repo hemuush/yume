@@ -31,7 +31,7 @@ export function Prices({ item }: { item: Wish }) {
   if (!prices?.length) return null;
   const change = item.price - prices[prices.length - 1].price;
   return (
-    <View style={s.panel}>
+    <View>
       <ScaleButton
         accessibilityRole="button"
         accessibilityState={{ expanded }}

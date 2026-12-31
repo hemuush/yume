@@ -38,23 +38,7 @@ export function loanIcon(loan: Pick<Loan, 'direction' | 'assetLabel'>): string {
   return loan.direction === 'borrowed' ? 'bank-outline' : 'hand-coin-outline';
 }
 
-const barTones = (): Record<string, string> => ({
-  [theme.colors.idGold]: theme.colors.idGoldDeep,
-  [theme.colors.idCoral]: theme.colors.idCoralDeep,
-  [theme.colors.primary]: theme.colors.primary,
-});
-
-/** The mid-tone a loan's thin bars are drawn in: still inside the pastel band, so it never reads as ink. */
-export function loanBarTone(hue: string): string {
-  return barTones()[hue] ?? shade(hue, 62);
-}
-
-/** The pale fill behind a loan's icon tile. */
-export function loanTint(hue: string): string {
-  return shade(hue, 93);
-}
-
-/** The loan's icon colour on that tile. */
+/** The loan's icon colour as a thin line on the page. */
 export function loanGlyph(hue: string): string {
   return shade(hue, 30, 10);
 }

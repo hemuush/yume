@@ -84,23 +84,3 @@ export function moneyFlow(current: Summary, previous: Summary) {
     excess: roundedMinor(current.excessRefundMinor ?? 0),
   };
 }
-
-// A single branch can be wider than a row. Stack the ends in proportion to their
-// widths, with enough room for each two-line touch target.
-export function ribbons(branches: Branch[], total: number, row: number) {
-  const trunk = Math.min(162, branches.length * row * 0.7);
-  const widths = branches.map((b) => (trunk * b.amount) / total);
-  const height = widths.reduce((sum, w) => sum + Math.max(row, w + 4), 0);
-  let from = (height - trunk) / 2,
-    to = 0;
-  const bands = widths.map((w) => {
-    const h = Math.max(row, w + 4);
-    const end = to + (h - w) / 2;
-    const path = `M5 ${from} C86 ${from} 114 ${end} 195 ${end} v${w} C114 ${end + w} 86 ${from + w} 5 ${from + w} Z`;
-    const band = { path, end, w, h };
-    from += w;
-    to += h;
-    return band;
-  });
-  return { height, trunk, bands };
-}

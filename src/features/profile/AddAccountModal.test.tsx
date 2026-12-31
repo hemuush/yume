@@ -18,15 +18,21 @@ jest.mock('@/components/ModalSheet', () => ({
     ),
 }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (p: { icon: string }) =>
-    require('react').createElement(require('react-native').View, { testID: 'draft', icon: p.icon }),
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (p: { title: string; kicker: string; figure?: string; meta?: string }) =>
+    require('react').createElement(require('react-native').View, { testID: 'draft', ...p }),
 }));
-jest.mock('@/components/FormInput', () => ({ FormInput: () => null }));
+jest.mock('@/components/FormInput', () => ({
+  FormInput: (p: { error?: string | null }) =>
+    require('@/test-support/withFieldError').withFieldError(p, null),
+}));
 jest.mock('@/components/Chip', () => ({ Chip: () => null }));
 jest.mock('@/components/PrimaryButton', () => ({ PrimaryButton: () => null }));
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
-jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
+jest.mock('@/components/AmountField', () => ({
+  AmountField: (p: { error?: string | null }) =>
+    require('@/test-support/withFieldError').withFieldError(p, null),
+}));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 
 const mockCreateAccount = jest.fn();
@@ -196,16 +202,18 @@ describe('Investment account type', () => {
     }
   });
 
-  it('draws the header with the picture of the kind of investment chosen, as everywhere else', async () => {
+  it('leads with the type and the name as they are chosen', async () => {
     mockListAccounts.mockResolvedValue([bank]);
     const { tree } = await render();
-    const icon = () => tree.root.findByProps({ testID: 'draft' }).props.icon;
-    expect(icon()).not.toBe('chart-areaspline');
+    const draft = () => tree.root.findAllByProps({ testID: 'draft' })[0].props;
+    expect(draft()).toMatchObject({ kicker: 'Bank', title: 'New account' });
     await act(async () => byProps(tree, { label: 'Investment' }).props.onPress());
+    expect(draft().kicker).toBe('Investment');
     await act(async () => byProps(tree, { label: 'Mutual fund' }).props.onPress());
-    expect(icon()).toBe('chart-areaspline');
     await act(async () => byProps(tree, { label: 'Gold' }).props.onPress());
-    expect(icon()).toBe('gold');
+    expect(
+      [byProps(tree, { label: 'Mutual fund' }), byProps(tree, { label: 'Gold' })].map((c) => c.props.active)
+    ).toEqual([false, true]);
   });
 
   it('saves an investment as a tracked savings account with its kind and funding account', async () => {
@@ -316,6 +324,17 @@ describe('Credit card minimum due', () => {
     await act(async () => byProps(tree, { label: 'Minimum due (%)' }).props.onChangeText('150'));
     await save(tree);
     expect(texts(tree)).toContain('Minimum due is a share of the statement, from 0 to 100%');
+    expect(mockCreateAccount).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it('marks the limit, not the opening balance, when the limit is over the cap', async () => {
+    const { tree } = await render();
+    await fillCard(tree);
+    await act(async () => byProps(tree, { label: 'Credit limit' }).props.onChangeText('9999999999999'));
+    await save(tree);
+    expect(byProps(tree, { label: 'Credit limit' }).props.error).toMatch(/credit limit/);
+    expect(byProps(tree, { label: 'Owed on it now' }).props.error).toBeNull();
     expect(mockCreateAccount).not.toHaveBeenCalled();
     act(() => tree.unmount());
   });

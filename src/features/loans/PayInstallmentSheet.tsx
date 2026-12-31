@@ -14,12 +14,14 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DateField } from '@/components/DateField';
 import { useUndoToast } from '@/components/UndoToast';
-import { modalFooterStyles as f, theme } from '@/constants/theme';
-import { DraftCard } from '@/components/DraftCard';
+import { modalFooterStyles as f } from '@/constants/theme';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { noBreak } from '@/lib/keepTogether';
@@ -71,6 +73,7 @@ export function PayInstallmentSheet({
   const [lateFee, setLateFee] = useState('');
   const [feeOpen, setFeeOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'date' | 'fee'>(error, setError);
   const [busy, setBusy] = useState(false);
   // Read once: Plan reloads (with the EMI already taken off) before the sheet closes.
   const [balanceBefore] = useState(balanceMinor);
@@ -95,8 +98,10 @@ export function PayInstallmentSheet({
     setError(null);
     try {
       assertValidIsoDate(paidDateIso);
-      if (paidDateIso > toLocalIsoDate(new Date())) throw new Error('Pick today or an earlier date');
-      if (lateFee.trim() && !(feeMinor > 0)) throw new Error('Enter a valid late fee, or leave it blank');
+      if (paidDateIso > toLocalIsoDate(new Date()))
+        throw problem.fail('date', 'Pick today or an earlier date');
+      if (lateFee.trim() && !(feeMinor > 0))
+        throw problem.fail('fee', 'Enter a valid late fee, or leave it blank');
     } catch (e) {
       setError(errorMessage(e));
       return;
@@ -180,7 +185,7 @@ export function PayInstallmentSheet({
       }
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             title={busy ? 'Recording…' : lent ? 'Record receipt' : early ? 'Pay early' : 'Confirm payment'}
             loading={busy && !done}
@@ -192,9 +197,7 @@ export function PayInstallmentSheet({
         </View>
       }
     >
-      <DraftCard
-        hue={lent ? theme.colors.secondary : theme.colors.idCoralDeep}
-        icon="calendar-check"
+      <DraftFigure
         title={`${lent ? 'Into' : 'From'} ${account?.name ?? '—'}`}
         kicker={`EMI #${installment.installmentNumber} · ${noBreak(`due ${weekdayDayMonthMaybeYear(installment.dueDate)}`)}`}
         figure={formatMoneyDisplay(installment.emiAmountMinor)}
@@ -224,13 +227,16 @@ export function PayInstallmentSheet({
           {lent ? 'Received on' : 'Paid on'} {dayMonthYear(submittedDate ?? paidDateIso)}
         </Text>
       ) : (
-        <DateField
-          label={lent ? 'Received on' : 'Paid on'}
-          value={paidDateIso}
-          onChange={setPaidDateIso}
-          maxDate={todayIso}
-          pastFacing
-        />
+        <>
+          <DateField
+            label={lent ? 'Received on' : 'Paid on'}
+            value={paidDateIso}
+            onChange={setPaidDateIso}
+            maxDate={todayIso}
+            pastFacing
+          />
+          <FieldError message={problem.at('date')} />
+        </>
       )}
       {!busy && accounts.length > 1 && (
         <>
@@ -254,7 +260,13 @@ export function PayInstallmentSheet({
         !!feeCategoryId &&
         (feeOpen ? (
           <>
-            <AmountField label="Late fee" value={lateFee} onChangeText={setLateFee} placeholder="0" />
+            <AmountField
+              label="Late fee"
+              error={problem.at('fee')}
+              value={lateFee}
+              onChangeText={setLateFee}
+              placeholder="0"
+            />
             <Text style={styles.hintText}>Saved as its own expense. The EMI and the loan stay the same.</Text>
           </>
         ) : (

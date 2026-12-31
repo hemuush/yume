@@ -6,7 +6,6 @@ import { theme } from '@/constants/theme';
 import { initialOf } from '@/lib/initial';
 import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
-import { useAccent } from '@/theme/AccentContext';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './profile.styles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -25,7 +24,7 @@ interface Props {
 }
 
 /**
- * Profile's personal card, with an explicit edit action and an inline name form.
+ * Whose Yume this is: an initial in a thin ring, the name and since when, with an explicit edit action and an inline name form.
  */
 export function ProfileIdentity({
   name,
@@ -38,21 +37,18 @@ export function ProfileIdentity({
   onCancel,
   saving = false,
 }: Props) {
-  const { accent, onAccent } = useAccent();
   const stacked = useStacked();
 
   return (
     <View style={local.card}>
       <View style={[local.row, stacked && local.rowStacked]}>
-        <View style={[local.ring, { borderColor: accent }]}>
-          <View
-            style={[local.avatar, { backgroundColor: accent }]}
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={name?.trim() ? `${name.trim()}’s avatar` : 'Your avatar'}
-          >
-            <Text style={[local.avatarInitial, { color: onAccent }]}>{initialOf(name) || 'Y'}</Text>
-          </View>
+        <View
+          style={local.avatar}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={name?.trim() ? `${name.trim()}’s avatar` : 'Your avatar'}
+        >
+          <Text style={local.avatarInitial}>{initialOf(name) || 'Y'}</Text>
         </View>
         <View style={[local.text, stacked && local.textStacked]}>
           <Text style={local.name} numberOfLines={stacked ? undefined : 2}>
@@ -67,7 +63,7 @@ export function ProfileIdentity({
             accessibilityLabel={name ? 'Edit profile name' : 'Add your name'}
             style={withPressed(local.editPill)}
           >
-            <Feather name="edit-2" size={16} color={theme.colors.link} />
+            <Feather name="edit-2" size={17} color={theme.colors.textSecondary} />
             {!name && <Text style={local.editText}>Add</Text>}
           </Pressable>
         )}
@@ -114,42 +110,40 @@ export function ProfileIdentity({
 
 const local = themedStyles(() =>
   StyleSheet.create({
-    // Keep the name on the page so the account balance is the first card.
     card: {
       marginHorizontal: SCREEN.gutter,
       marginVertical: 0,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
-    ring: { padding: 2, borderRadius: 28, borderWidth: 2 },
     avatar: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      borderWidth: 1.2,
+      borderColor: theme.colors.ink,
       alignItems: 'center',
       justifyContent: 'center',
-      // A circular View's background can render clipped to a stale layout on Android.
-      overflow: 'hidden',
     },
-    avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 17 },
-    text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
+    avatarInitial: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    text: { flex: 1, minWidth: 0, justifyContent: 'center' },
     textStacked: { flexBasis: '65%' },
-    name: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     editPill: {
       minHeight: theme.accessibility.minTouchTarget,
+      minWidth: theme.accessibility.minTouchTarget,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-end',
       gap: 6,
-      paddingHorizontal: 10,
-      minWidth: theme.accessibility.minTouchTarget,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.primaryTint,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.primaryTint,
     },
-    editText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    editText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     editForm: { marginTop: 8, gap: 6 },
     inputLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     editActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

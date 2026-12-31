@@ -1,12 +1,12 @@
-import { selectedFill } from '@/theme/interactionColors';
 import { useState } from 'react';
-import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
+import { SECTION_TITLE } from '@/constants/textStyles';
+import { AccentRule } from '@/components/AccentRule';
 import { haptics } from '@/lib/haptics';
 import { gridRows } from '@/lib/gridRows';
 import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
@@ -14,7 +14,7 @@ import { customRangeLabel, financialYearOf, financialYearRange } from '@/lib/per
 import type { DateRange } from '@/types';
 import { dayMonthYear, longMonthYear } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
-import { FIRST_FILL, shade } from '@/lib/color';
+import { FIRST_FILL } from '@/lib/color';
 import { themedStyles } from '@/theme/themedStyles';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -53,7 +53,6 @@ export function RangeSheet({
   onClose: () => void;
   onApply: (range: DateRange) => void;
 }) {
-  const { accent, onAccent } = useAccent();
   const today = toLocalIsoDate(new Date());
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState<string | null>(initial.end);
@@ -115,7 +114,7 @@ export function RangeSheet({
         />
       }
     >
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.picks}>
+      <View style={styles.picks}>
         {picks.map((p) => {
           const on = range?.start === p.range.start && range?.end === p.range.end;
           return (
@@ -127,10 +126,7 @@ export function RangeSheet({
                 setEnd(p.range.end);
                 setViewMonth((p.range.end > today ? today : p.range.end).slice(0, 7));
               }}
-              style={withPressed([
-                styles.pick,
-                on && { backgroundColor: selectedFill(accent), borderColor: selectedFill(accent) },
-              ])}
+              style={withPressed([styles.pick, on && styles.pickOn])}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
             >
@@ -138,7 +134,7 @@ export function RangeSheet({
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       <Text style={styles.instruction} accessibilityLiveRegion="polite">
         {end ? 'Choose a start day, then an end day.' : `Start: ${dayMonthYear(start)}. Choose an end day.`}
@@ -151,7 +147,7 @@ export function RangeSheet({
           accessibilityRole="button"
           accessibilityLabel="Previous month"
         >
-          <Feather name="chevron-left" size={20} color={theme.colors.ink} />
+          <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
         </Pressable>
         <Text style={styles.monthLabel} accessibilityLiveRegion="polite">
           {monthTitle}
@@ -165,7 +161,7 @@ export function RangeSheet({
           accessibilityRole="button"
           accessibilityLabel="Next month"
         >
-          <Feather name="chevron-right" size={20} color={theme.colors.ink} />
+          <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
 
@@ -189,7 +185,7 @@ export function RangeSheet({
                 style={withPressed([
                   styles.slot,
                   styles.cell,
-                  inside && { backgroundColor: shade(accent, 95) },
+                  inside && { backgroundColor: theme.colors.primaryTint },
                 ])}
                 disabled={future}
                 onPress={() => tapDay(iso)}
@@ -199,12 +195,18 @@ export function RangeSheet({
                 accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
                 testID={`range-day-${iso}`}
               >
-                <View style={[styles.day, isEnd && { backgroundColor: accent, borderColor: accent }]}>
+                <View
+                  style={[
+                    styles.day,
+                    isEnd && { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+                  ]}
+                >
                   <Text
-                    style={[styles.dayText, future && styles.dayTextDisabled, isEnd && { color: onAccent }]}
+                    style={[styles.dayText, future && styles.dayTextDisabled, isEnd && styles.dayTextEnd]}
                   >
                     {Number(iso.slice(8))}
                   </Text>
+                  {iso === today && !isEnd && <AccentRule style={styles.today} />}
                 </View>
               </Pressable>
             );
@@ -218,27 +220,28 @@ export function RangeSheet({
 const styles = themedStyles(() =>
   StyleSheet.create({
     instruction: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 13,
-      color: theme.colors.textPrimary,
+      lineHeight: 19,
+      color: theme.colors.textSecondary,
       marginBottom: 12,
     },
-    picks: { gap: 8, paddingBottom: 14 },
+    picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 14 },
     pick: {
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       minHeight: 44,
       justifyContent: 'center',
       paddingVertical: 8,
       borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
     },
     pickText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    pickTextOn: { fontFamily: theme.font.bodyBold },
+    pickOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    pickTextOn: { color: theme.colors.background },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    monthLabel: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    monthLabel: { ...SECTION_TITLE },
     row: { flexDirection: 'row' },
     slot: { flex: 1, minWidth: 0 },
     weekday: {
@@ -256,11 +259,13 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: 'transparent',
       backgroundColor: FIRST_FILL,
     },
-    dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    today: { position: 'absolute', bottom: 2, width: 12 },
+    dayTextEnd: { fontFamily: theme.font.bodyBold, color: theme.colors.background },
+    dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
   })
 );

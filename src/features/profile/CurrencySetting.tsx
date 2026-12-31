@@ -70,7 +70,7 @@ export const CurrencySetting = memo(function CurrencySetting({
             {SUPPORTED_CURRENCIES.map((c, i) => (
               <Pressable
                 key={c.code}
-                style={withPressedTint(accent, [styles.pickerRow, i > 0 && h.divider])}
+                style={withPressedTint(accent, styles.pickerRow)}
                 onPress={() => {
                   setOpen(false);
                   onSelect(c.code);
@@ -79,6 +79,7 @@ export const CurrencySetting = memo(function CurrencySetting({
                 accessibilityLabel={`${c.label}, ${c.code}`}
                 accessibilityState={{ selected: currency === c.code, checked: currency === c.code }}
               >
+                {i > 0 && <View style={[h.rowRule, styles.pickerRule]} />}
                 <View style={styles.codeBubble}>
                   <Text style={styles.codeText}>{c.code}</Text>
                 </View>

@@ -1,6 +1,7 @@
 import { getDb } from './client';
 import type { AppDb } from './dbTypes';
 import { toLocalIsoDate } from '@/lib/date';
+import { countedRange } from './countedRange';
 import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import type { DateRange } from '@/types';
@@ -111,7 +112,8 @@ export interface PeriodSummary {
  * Every aggregate here joins `accounts` and filters to the default currency: transactions carry no currency,
  * so summing across currencies would add face values; other-currency accounts work individually, just not here.
  */
-export function getPeriodSummary(range: DateRange): Promise<PeriodSummary> {
+export function getPeriodSummary(period: DateRange): Promise<PeriodSummary> {
+  const range = countedRange(period);
   // Home reads the month alone, then its Needs you list, Activity and Reports read it against the month before.
   return cachedRead(`periodSummary:${range.start}:${range.end}`, () => loadPeriodSummary(range));
 }

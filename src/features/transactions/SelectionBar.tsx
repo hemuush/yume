@@ -7,6 +7,7 @@ import { Chip } from '@/components/Chip';
 import { FormError } from '@/components/FormError';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SCREEN } from '@/components/screenStyles';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
 import { useUndoToast } from '@/components/UndoToast';
@@ -65,7 +66,15 @@ export function SelectionBar({
   const [error, setError] = useState<string | null>(null);
   const ids = selected.map((tx) => tx.id);
   const none = ids.length === 0;
-  const payFrom = spendableAccountsOf(accounts.filter((a) => !a.archived));
+  // An entry can't change currency, so an account that could take none of the ticked ones isn't offered.
+  const currencies = new Set(
+    selected
+      .filter((tx) => tx.type !== 'transfer')
+      .flatMap((tx) => accounts.find((a) => a.id === tx.accountId)?.currency ?? [])
+  );
+  const payFrom = spendableAccountsOf(accounts.filter((a) => !a.archived)).filter(
+    (a) => currencies.size === 0 || currencies.has(a.currency)
+  );
   const isIncome = (tx: Transaction) => tx.type === 'income' && !tx.isRefund;
   const hasIncome = selected.some(isIncome);
   const hasSpending = selected.some((tx) => tx.type !== 'transfer' && !isIncome(tx));
@@ -139,7 +148,7 @@ export function SelectionBar({
       accessibilityLabel={`${label}, ${plural(ids.length, 'entry', 'entries')}`}
       accessibilityState={{ disabled: none || busy }}
     >
-      <Feather name={icon} size={16} color={theme.colors.onInk} />
+      <Feather name={icon} size={18} color={theme.colors.ink} />
       <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
@@ -232,27 +241,29 @@ export function SelectionBar({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The same deep pill as the drag hint and the Undo toast, in the same place.
+    // Laid over the list like the tab bar under it: the page's own colour inside a fine outline.
     bar: {
       position: 'absolute',
-      left: 16,
-      right: 16,
-      minHeight: 52,
-      borderRadius: 26,
-      paddingLeft: 18,
+      left: SCREEN.gutter,
+      right: SCREEN.gutter,
+      minHeight: 60,
+      borderRadius: theme.radius.xl2,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      paddingLeft: 14,
       paddingRight: 8,
-      paddingVertical: 4,
+      paddingVertical: 6,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 4,
-      backgroundColor: theme.colors.action,
+      backgroundColor: theme.colors.home.background,
     },
     count: { flexGrow: 1, minHeight: 44, justifyContent: 'center' },
-    countText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
-    allText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.onInk },
-    action: { minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    actionText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.onInk },
+    countText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    allText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 19, color: theme.colors.link },
+    action: { minHeight: 46, minWidth: 62, alignItems: 'center', justifyContent: 'center', gap: 4 },
+    actionText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
     off: { opacity: theme.opacity.disabled },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     hint: {

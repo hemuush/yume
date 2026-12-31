@@ -6,6 +6,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { SCREEN } from '@/components/screenStyles';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -112,7 +113,7 @@ export default function RecurringScreen() {
             <HeaderSummary
               figure={formatMoney(dueMinor, scoped?.currency)}
               rest={`due in ${PLAN_DAYS} days`}
-              dot={theme.colors.slice.spent}
+              dot={theme.colors.ink}
             />
           ) : undefined
         }
@@ -153,7 +154,8 @@ export default function RecurringScreen() {
         {!scoped ? (
           loadError ? null : (
             <View style={styles.skeletons}>
-              <CardRowsSkeleton rows={3} meter />
+              <FigureSkeleton />
+              <CardRowsSkeleton rows={3} subtitle />
               <CardRowsSkeleton rows={2} subtitle />
             </View>
           )
@@ -178,7 +180,8 @@ export default function RecurringScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     scroll: { flex: 1 },
-    skeletons: { marginTop: theme.layout.screenTopGap, gap: SCREEN.sectionGap },
+    // Starts under the room the Money out / Money in tabs take, so the figure does not jump down.
+    skeletons: { marginTop: 58, gap: SCREEN.sectionGap },
     container: { flex: 1, backgroundColor: theme.colors.home.background },
   })
 );

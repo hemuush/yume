@@ -99,12 +99,18 @@ export function RepeatEntrySheet({
 
   const shown = (entries ?? []).filter((entry) => !hideAmounts || !entry.isSensitive);
   const items: ActionSheetItem[] = [
-    ...shown.map((entry) => ({
-      key: `${entry.type}:${entry.accountId}:${entry.categoryId}:${entry.amountMinor}`,
-      label: repeatEntryLabel(entry),
-      icon: (entry.type === 'income' ? 'arrow-down-left' : 'arrow-up-right') as ActionSheetItem['icon'],
-      onPress: () => void logAgain(entry),
-    })),
+    ...shown.map((entry) => {
+      const note = entry.note.trim();
+      const path = categoryPath(entry.categoryName, entry.parentName);
+      return {
+        key: `${entry.type}:${entry.accountId}:${entry.categoryId}:${entry.amountMinor}`,
+        label: note || path,
+        detail: note ? path : undefined,
+        amount: `${entry.type === 'income' ? '+' : ''}${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && !!entry.isSensitive, exact: true })}`,
+        glyph: { name: entry.categoryIcon, color: entry.categoryColor },
+        onPress: () => void logAgain(entry),
+      };
+    }),
     ...(fromAdd
       ? []
       : [

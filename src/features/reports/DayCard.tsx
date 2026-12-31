@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { SuuIllustration } from '@/components/SuuIllustration';
+import { EmptyState } from '@/components/EmptyState';
 import { Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
@@ -38,12 +38,9 @@ export function DayCard({
       ) : txs === null ? (
         <LoadingRows label="Loading this day" style={styles.dayLoading} />
       ) : txs.length === 0 ? (
-        <View style={styles.dayEmpty}>
-          <SuuIllustration size={72} pose="sleepy" />
-          <Text style={styles.empty}>Nothing on this day.</Text>
-        </View>
+        <EmptyState title="Nothing on this day." />
       ) : (
-        txs.map((tx) => {
+        txs.map((tx, i) => {
           const cat = tx.categoryId ? catById.get(tx.categoryId) : undefined;
           const primary =
             cat?.name ?? (tx.type === 'transfer' ? 'Transfer' : tx.type === 'income' ? 'Income' : 'Expense');
@@ -57,9 +54,12 @@ export function DayCard({
               accessibilityRole="button"
               style={withPressed(styles.dayRow)}
             >
+              {i > 0 && <View style={styles.rowRule} />}
               <CategoryIcon
                 name={cat?.icon ?? (tx.type === 'transfer' ? 'swap-horizontal' : 'tag')}
                 color={cat?.color}
+                size={19}
+                square={30}
               />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>

@@ -3,9 +3,8 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { KickerDot } from '@/components/KickerDot';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
@@ -16,7 +15,6 @@ import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
 import { GainBadge, StalePill } from './GainPill';
 import { themedStyles } from '@/theme/themedStyles';
-import { flatSection } from '@/components/screenStyles';
 
 export interface NextSip {
   amountMinor: number;
@@ -109,7 +107,7 @@ export function InvestmentPanel({
           title="Update value"
           variant="secondary"
           onPress={onUpdate}
-          style={styles.action}
+          style={styles.actionWide}
         />
         {onAddSip && (
           <PrimaryButton
@@ -131,10 +129,9 @@ export function InvestmentPanel({
         )}
       </View>
 
-      <View style={styles.labelRow}>
-        <KickerDot color={theme.colors.link} />
-        <Text style={styles.label}>Updates</Text>
-      </View>
+      <Text style={styles.label} accessibilityRole="header">
+        Updates
+      </Text>
       {onRetryHistory ? (
         <>
           <Text style={styles.empty} accessibilityLiveRegion="polite">
@@ -153,8 +150,6 @@ export function InvestmentPanel({
       ) : (
         <View style={styles.card}>
           {valuations.slice(0, historyLimit).map((v, i) => {
-            const plain = masked || roundedMinor(v.gainMinor) === 0;
-            const down = v.gainMinor < 0;
             const date = dayMonthMaybeYear(v.date);
             return (
               <Pressable
@@ -167,30 +162,6 @@ export function InvestmentPanel({
                   text: `${money(v.valueMinor)}, ${gainLabel(v, { currency: account.currency, masked, moneyOnly: true })}`,
                 }}
               >
-                <View
-                  style={[
-                    styles.tile,
-                    {
-                      backgroundColor: plain
-                        ? theme.colors.inkWash
-                        : down
-                          ? theme.colors.expenseTint
-                          : theme.colors.incomeTint,
-                    },
-                  ]}
-                >
-                  <Feather
-                    name={plain ? 'bar-chart-2' : down ? 'trending-down' : 'trending-up'}
-                    size={16}
-                    color={
-                      plain
-                        ? theme.colors.textSecondary
-                        : down
-                          ? theme.colors.expenseText
-                          : theme.colors.incomeText
-                    }
-                  />
-                </View>
                 <View style={styles.rowText}>
                   <Text style={styles.rowValue}>{money(v.valueMinor)}</Text>
                   <Text style={styles.rowMeta}>
@@ -203,6 +174,7 @@ export function InvestmentPanel({
                   currency={account.currency}
                   moneyOnly
                 />
+                <Feather name="chevron-right" size={15} color={theme.colors.textMuted} />
               </Pressable>
             );
           })}
@@ -246,52 +218,59 @@ function Stat({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-    label: { ...EYEBROW, marginBottom: 0 },
-    trioCard: { ...flatSection(), marginHorizontal: -4, overflow: 'hidden' },
+    label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top, marginBottom: SECTION_GAP.bottom },
+    trioCard: { marginVertical: 6 },
     trio: { flexDirection: 'row' },
     trioStacked: { flexDirection: 'column', paddingVertical: 4 },
     // One under another a stat takes its own height, not a share of none.
-    statStacked: { flex: 0, paddingVertical: 6 },
-    stat: { flex: 1, paddingVertical: 10, paddingHorizontal: 12, gap: 4 },
-    statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
-    statLabel: { ...EYEBROW, marginBottom: 0 },
+    statStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: 6 },
+    stat: { flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
+    statDivider: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
+    statLabel: { ...EYEBROW, letterSpacing: 1, textAlign: 'center' },
     statValue: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    contextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-    card: { ...flatSection(), marginTop: 8, marginHorizontal: -4, overflow: 'hidden' },
+    contextRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    card: {},
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
-      paddingHorizontal: 12,
+      minHeight: 54,
       paddingVertical: 6,
     },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    tile: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     rowText: { flex: 1, minWidth: 0 },
     rowValue: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    rowMeta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
+    rowMeta: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     sip: {
       fontFamily: theme.font.body,
-      fontSize: 12,
+      fontSize: 13,
+      lineHeight: 19,
+      textAlign: 'center',
       color: theme.colors.textSecondary,
       marginTop: 6,
       flexShrink: 1,
     },
     actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 },
     action: { flexGrow: 1, minHeight: 44 },
+    // Update value leads on a line of its own; the other two share the next.
+    actionWide: { flexGrow: 1, flexBasis: '100%', minHeight: 44 },
     older: { marginTop: 8 },
   })
 );

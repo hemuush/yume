@@ -3,7 +3,7 @@ import { forwardRef, useState } from 'react';
 import { View, StyleSheet, TextInputProps, type TextInputInstance } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { useSheetSurface } from './SheetSurface';
+import { FieldError } from './FieldError';
 import { FIELD_LABEL } from '@/constants/textStyles';
 import { shade } from '@/lib/color';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
@@ -13,13 +13,15 @@ const SELECTION = themedValue(() => ({ light: shade(theme.colors.primary, 78, -3
 
 interface Props extends TextInputProps {
   label: string;
+  /** Why what is in this field is refused: a red rule under it, and the words below. */
+  error?: string | null;
 }
 
+/** A labelled text field: the words on the page with one fine rule under them, inked while it is being typed in. */
 export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput(
-  { label, style, onFocus, onBlur, ...rest },
+  { label, error, style, onFocus, onBlur, ...rest },
   ref
 ) {
-  const inSheet = useSheetSurface();
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
@@ -27,7 +29,7 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
       <TextInput
         ref={ref}
         accessibilityLabel={label}
-        style={[styles.input, inSheet && styles.sheetInput, focused && styles.inputFocused, style]}
+        style={[styles.input, focused && styles.inputFocused, !!error && styles.inputWrong, style]}
         {...(getScheme() === 'light' && { selectionColor: SELECTION.light })}
         cursorColor={theme.colors.action}
         placeholderTextColor={theme.colors.textMuted}
@@ -41,6 +43,7 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
         }}
         {...rest}
       />
+      <FieldError message={error} />
     </View>
   );
 });
@@ -48,26 +51,18 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginBottom: 12 },
-    label: { ...FIELD_LABEL, marginBottom: 6 },
+    label: FIELD_LABEL,
     input: {
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-      borderRadius: theme.radius.lg,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      minHeight: 48,
-      fontSize: theme.typeSize.row,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+      paddingHorizontal: 0,
+      paddingVertical: 8,
+      minHeight: 44,
+      fontSize: theme.typeSize.title,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
-      backgroundColor: theme.colors.surfaceAlt,
     },
-    sheetInput: {
-      backgroundColor: getScheme() === 'dark' ? theme.colors.surfaceAlt : theme.colors.home.surface,
-      borderColor: theme.colors.home.edge,
-    },
-    inputFocused: {
-      borderColor: theme.colors.action,
-      backgroundColor: theme.colors.surface,
-    },
+    inputFocused: { borderBottomColor: theme.colors.action },
+    inputWrong: { borderBottomColor: theme.colors.expenseText },
   })
 );

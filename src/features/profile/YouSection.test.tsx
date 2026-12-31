@@ -210,6 +210,13 @@ describe('Profile · You section', () => {
     expect(router.push).toHaveBeenCalledWith('/people');
   });
 
+  it('opens the family sheet from its row', async () => {
+    const tree = await render();
+    press(tree, 'Family sheet');
+    expect(router.push).toHaveBeenCalledWith('/family-sheet');
+    act(() => tree.unmount());
+  });
+
   it('says why the balance runs negative when a loan’s asset isn’t tracked, and links to Loans', async () => {
     const tree = await render();
     expect(texts(tree).some((t) => t.startsWith('Loans count only as money owed'))).toBe(false);
@@ -335,7 +342,8 @@ describe('AccountTiles columns', () => {
     return count;
   };
   it('puts two tiles in a row, and one at large text or on a narrow screen', () => {
-    expect(fullWidthAt(390, 1)).toBe(0);
+    // Three accounts: a pair, then the odd one as a row of its own.
+    expect(fullWidthAt(390, 1)).toBe(1);
     expect(fullWidthAt(390, 1.5)).toBe(3);
     expect(fullWidthAt(320, 1)).toBe(3);
   });

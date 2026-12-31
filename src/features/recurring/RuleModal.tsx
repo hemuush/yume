@@ -17,12 +17,10 @@ import { haptics } from '@/lib/haptics';
 import { Account, Category, RecurringRule, RecurrenceFrequency, TransactionType } from '@/types';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { InsightDisclosure } from '@/components/InsightCard';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { SettingsRow } from '@/components/SettingsRow';
-import { theme, modalFooterStyles as f } from '@/constants/theme';
+import { modalFooterStyles as f } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
-import { useAccent } from '@/theme/AccentContext';
-import { hexToRgba } from '@/lib/color';
 import { weekdayDayMonthMaybeYear, dayMonth } from '@/lib/dateLabels';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
@@ -39,6 +37,8 @@ import { AccountChoices } from './AccountChoices';
 import { RuleSchedule } from './RuleSchedule';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { categorySentence, parentNameOf, joinSub } from '@/lib/categoryLabel';
 import { gluePiece } from '@/lib/keepTogether';
@@ -115,7 +115,6 @@ export function RuleModal({
   const editing = useStableValue(editingRead);
   const prefill = useStableValue(prefillRead);
   const { show: showUndo } = useUndoToast();
-  const { accent, secondary } = useAccent();
   const [type, setType] = useState<TransactionType>('expense');
   const [accountId, setAccountId] = useState<string | null>(null);
   const [toAccountId, setToAccountId] = useState<string | null>(null);
@@ -135,6 +134,10 @@ export function RuleModal({
     await action();
   });
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount' | 'account' | 'category' | 'to' | 'end' | 'interval'>(
+    error,
+    setError
+  );
   const [tab, setTab] = useState<'setup' | 'schedule'>('setup');
   // The entered fields as the sheet opened, so closing with something changed asks first.
   const [openedWith, setOpenedWith] = useState('');
@@ -246,32 +249,38 @@ export function RuleModal({
   // A new rule keeps its prefilled day of the month until its start date is changed.
   const newAnchor = !editing && startDate === prefill?.nextRunDate ? prefill.anchorDay : undefined;
 
+  // The field may be on the other tab, where nothing would show: go there.
+  const wrong = (field: Parameters<typeof problem.fail>[0], message: string) => {
+    setTab(field === 'end' || field === 'interval' ? 'schedule' : 'setup');
+    problem.fail(field, message);
+  };
+
   const submit = async () => {
     setError(null);
-    const amountMinor = toMinor(parseFloat(amount || '0'));
+    const amountMinor = toMinor(Number(amount || '0'));
     if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid amount');
+      wrong('amount', 'Enter a valid amount');
       return;
     }
     if (!effectiveAccountId) {
-      setError('Add an account first');
+      wrong('account', 'Add an account first');
       return;
     }
     if (type !== 'transfer' && !categoryId) {
-      setError('Pick a category');
+      wrong('category', 'Pick a category');
       return;
     }
     if (type === 'transfer' && (!effectiveToAccountId || effectiveToAccountId === effectiveAccountId)) {
-      setError('Pick the account it goes to');
+      wrong('to', 'Pick the account it goes to');
       return;
     }
     if (hasEndDate && endDate < startDate) {
-      setError('The end date is before the start date');
+      wrong('end', 'The end date is before the start date');
       return;
     }
     const interval = parseInt(intervalCount || '0', 10);
     if (!Number.isInteger(interval) || interval <= 0 || interval > MAX_INTERVAL[frequency]) {
-      setError(`Repeat interval must be between 1 and ${MAX_INTERVAL[frequency]}`);
+      wrong('interval', `Repeat interval must be between 1 and ${MAX_INTERVAL[frequency]}`);
       return;
     }
 
@@ -433,7 +442,7 @@ export function RuleModal({
         onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            <FormError message={error} />
+            <FormError message={problem.rest} />
             <PrimaryButton
               title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create entry'}
               onPress={submitOnce}
@@ -443,9 +452,7 @@ export function RuleModal({
           </View>
         }
       >
-        <DraftCard
-          hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
-          icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
+        <DraftFigure
           kicker={joinSub([
             cadenceLabel(frequency, typedInterval(intervalCount, frequency)),
             gluePiece(`next ${weekdayDayMonthMaybeYear(startDate)}`),
@@ -485,6 +492,7 @@ export function RuleModal({
               key={editing?.id ?? 'new'}
               sensitive={sensitiveSource}
               label="Amount"
+              error={problem.at('amount')}
               value={amount}
               onChangeText={setAmount}
               placeholder="0.00"
@@ -492,7 +500,6 @@ export function RuleModal({
             <View style={[h.card, h.cardInSheet]}>
               <SettingsRow
                 compact
-                round
                 icon="bank"
                 label={type === 'transfer' ? 'From' : 'Account'}
                 value={accountName(effectiveAccountId)}
@@ -516,7 +523,6 @@ export function RuleModal({
                 <>
                   <SettingsRow
                     compact
-                    round
                     icon="swap-horizontal"
                     label="To"
                     value={accountName(effectiveToAccountId) ?? 'Pick one'}
@@ -539,9 +545,7 @@ export function RuleModal({
                 <>
                   <SettingsRow
                     compact
-                    round
                     icon={cat?.icon ?? 'shape-outline'}
-                    iconBg={cat ? hexToRgba(cat.color, 0.25) : theme.colors.surfaceAlt}
                     label="Category"
                     value={
                       cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Pick one'
@@ -566,6 +570,7 @@ export function RuleModal({
                 </>
               )}
             </View>
+            <FieldError message={problem.at('account') ?? problem.at('to') ?? problem.at('category')} />
             <FormInput
               label={type === 'expense' ? 'Label (optional)' : 'Note (optional)'}
               value={note}
@@ -603,6 +608,8 @@ export function RuleModal({
             onEnds={setHasEndDate}
             onEndDate={setEndDate}
             anchorDay={newAnchor}
+            intervalError={problem.at('interval')}
+            endError={problem.at('end')}
             onNextOccurrence={() => {
               if (!saving) setOccurrenceVisible(true);
             }}

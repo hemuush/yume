@@ -111,7 +111,7 @@ describe('split page', () => {
 
   it('opens with the payment in its first category, and asks for a second', () => {
     const tree = open();
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Groceries', 'The rest', 'Add a category']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Groceries', '100% · The rest', 'Add a category']));
     expect(doneButton(tree).props).toMatchObject({ title: 'Add a 2nd category', disabled: true });
   });
 
@@ -144,7 +144,7 @@ describe('split page', () => {
         'Bank · Today',
         '₹2,400',
         '₹1,800 stays in Groceries',
-        '75%',
+        '75% · The rest',
         '25%',
       ])
     );

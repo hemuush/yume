@@ -178,6 +178,8 @@ interface TrackedBalanceInput {
     status: 'active' | 'closed' | 'defaulted';
     outstandingPrincipalMinor: number;
     assetValueMinor: number | null;
+    /** YYYY-MM-DD. */
+    startDate?: string;
   }[];
   people: { balanceMinor: number }[];
   defaultCurrency: string;
@@ -192,13 +194,18 @@ export interface TrackedBalanceParts {
   peopleMinor: number;
 }
 
-/** The three terms computeTrackedBalance adds up — Profile shows them as a sum. */
+/**
+ * The three terms computeTrackedBalance adds up — Profile shows them as a sum. A loan that starts on a later day is left
+ * out until then, as the money it brings is left out of its account, and as getNetWorthTrend does.
+ */
 export function trackedBalanceParts(input: TrackedBalanceInput): TrackedBalanceParts {
+  const today = toIso(new Date());
   return {
     accountsMinor: input.accounts
       .filter((a) => a.currency === input.defaultCurrency)
       .reduce((sum, a) => sum + a.currentBalanceMinor, 0),
     loansMinor: input.loans.reduce((sum, l) => {
+      if (l.startDate && l.startDate > today) return sum;
       if (l.status === 'closed') return sum + (l.direction === 'borrowed' ? (l.assetValueMinor ?? 0) : 0);
       return (
         sum + loanNetWorthContribution(l.direction, l.outstandingPrincipalMinor, 0, l.assetValueMinor ?? 0)
@@ -212,7 +219,8 @@ export function trackedBalanceParts(input: TrackedBalanceInput): TrackedBalanceP
  * Net worth at each of the last `months` month-ends (latest = `reference`), cut off at that date. Transfers
  * between two counted accounts net to zero; one with an archived account moves only its counted side, so the
  * latest point is what the accounts add up to (money moved out of an account before closing it). A paid installment
- * with no `paid_date` is dated by its `due_date`.
+ * with no `paid_date` is dated by its `due_date`. The month in progress stops at today, as the balances on You do, even
+ * when `reference` is its last day (Reports asks for the whole period).
  */
 export async function getNetWorthTrend(months = 6, reference: Date = new Date()): Promise<NetWorthPoint[]> {
   const db = await getDb();
@@ -223,28 +231,34 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
     return i === 0 ? reference : new Date(reference.getFullYear(), reference.getMonth() - i + 1, 0);
   });
 
+  const todayIso = toIso(new Date());
+  const thisMonth = todayIso.slice(0, 7);
+  // What is dated later this month sorts after this month's own total and before the next month's.
+  const monthOf = (date: string) =>
+    `CASE WHEN ${date} > '${todayIso}' AND substr(${date}, 1, 7) = '${thisMonth}' THEN '${thisMonth}~' ELSE substr(${date}, 1, 7) END`;
+
   // One grouped pass over the ledger, not one full re-sum per month. Archived accounts are excluded to match
   // listAccounts()'s default, else they'd count toward Net Worth after vanishing from the Accounts tab's total.
   // Account by account, each from its covering index (see ledgerFlowSql on the plus).
   const monthlyNet = await db.getAllAsync<{ ym: string; net: number }>(
     `SELECT ym, SUM(net) AS net FROM (
-       SELECT substr(t.date, 1, 7) AS ym,
+       SELECT ${monthOf('t.date')} AS ym,
          SUM(CASE t.type WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END) AS net
        FROM accounts a CROSS JOIN transactions t ON t.account_id = a.id
        WHERE a.currency = ? AND a.archived = 0 AND t.type IN ('income', 'expense') AND +t.date <= ?
        GROUP BY ym
        UNION ALL
-       SELECT substr(t.date, 1, 7), t.amount_minor
+       SELECT ${monthOf('t.date')}, t.amount_minor
        FROM accounts gone CROSS JOIN transactions t ON t.account_id = gone.id
        JOIN accounts a ON a.id = t.to_account_id
        WHERE gone.archived = 1 AND a.currency = ? AND a.archived = 0 AND t.type = 'transfer' AND +t.date <= ?
        UNION ALL
-       SELECT substr(t.date, 1, 7), -t.amount_minor
+       SELECT ${monthOf('t.date')}, -t.amount_minor
        FROM accounts gone CROSS JOIN transactions t ON t.to_account_id = gone.id
        JOIN accounts a ON a.id = t.account_id
        WHERE gone.archived = 1 AND a.currency = ? AND a.archived = 0 AND t.type = 'transfer' AND +t.date <= ?
        UNION ALL
-       SELECT substr(b.date, 1, 7), b.amount_minor
+       SELECT ${monthOf('b.date')}, b.amount_minor
        FROM balance_corrections b JOIN accounts a ON a.id = b.account_id
        WHERE a.currency = ? AND a.archived = 0 AND b.date <= ?
      ) GROUP BY ym`,
@@ -266,7 +280,9 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
 
   // Everything else is read for all the month-ends at once: a query per month made this 23 trips through the queue
   // for seven points, and 38 for a year's.
-  const cutoffIsos = cutoffs.map(toIso);
+  const cutoffIsos = cutoffs
+    .map(toIso)
+    .map((day) => (day.startsWith(thisMonth) && day > todayIso ? todayIso : day));
   const monthEnds = `month_ends(k, day) AS (VALUES ${cutoffIsos.map((_, k) => `(${k}, ?)`).join(', ')})`;
   const valuedAndOwed = await db.getAllAsync<{ k: number; valuation: number | null; people: number | null }>(
     `WITH ${monthEnds}
@@ -330,7 +346,8 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
 
 /**
  * Spending per calendar month ('YYYY-MM' → minor units, default currency), and the first month with any entry.
- * Feeds the period picker, which shows what each month cost and fades the months before your first entry.
+ * Feeds the period picker, which shows what each month cost and fades the months before your first entry. Entries dated
+ * after today wait for their day, as in that month's own figures.
  */
 export async function getSpendByMonth(
   excludeSensitive = false
@@ -343,10 +360,10 @@ export async function getSpendByMonth(
             SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END) AS total
      FROM transactions t
      CROSS JOIN accounts a ON a.id = t.account_id
-     WHERE a.currency = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
+     WHERE a.currency = ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
      GROUP BY month
      ORDER BY month`,
-    [currency]
+    [currency, toIso(new Date())]
   );
   return {
     // A month of refunds never shows as negative spending.

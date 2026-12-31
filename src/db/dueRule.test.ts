@@ -1,5 +1,6 @@
 /** A bill paid early by hand is matched to its schedule, which moves on only when the person says it is that bill. */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
+import { REAL_TIMERS } from '@/test-support/realTimers';
 
 const mockTestDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({ getDb: async () => mockTestDb }));
@@ -181,7 +182,11 @@ describe('a payment that is not quite like its schedule', () => {
 
   it('says the schedule ends, and names the year of a date in another one', async () => {
     await rule({ endDate: '2027-02-10' });
-    const q = scheduledQuestion((await findDueRule(entry))!);
+    const due = (await findDueRule(entry))!;
+    // Asked in December, January's date is in another year.
+    jest.useFakeTimers({ doNotFake: REAL_TIMERS, now: new Date(2026, 11, 31, 12) });
+    const q = scheduledQuestion(due);
+    jest.useRealTimers();
     expect(q.message).toContain('Say yes and the schedule ends here');
     expect(q.message).toContain(String(2027));
   });

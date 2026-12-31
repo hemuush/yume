@@ -3,7 +3,6 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { softTint } from '@/components/softTint';
 import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -12,13 +11,13 @@ import type { StoryAction, StoryCard } from './reportsInsights';
 import { styles as shared } from './reports.styles';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
-/** The round mark each read leads with. */
-const MARK = 32;
+/** The slot each read's mark sits in, as wide as a row's icon. */
+const MARK = 30;
 
-const TONE_HEX = themedValue(() => ({
-  coral: theme.colors.slice.free,
-  sky: theme.colors.primary,
-  lavender: theme.colors.collection.investments,
+const TONE_INK = themedValue(() => ({
+  coral: theme.colors.warnInk,
+  sky: theme.colors.link,
+  lavender: theme.colors.accentInk,
 }));
 
 // "Already spoken for" leads with a moon instead.
@@ -51,19 +50,20 @@ export function ReportInsights({
       <Text style={shared.blockTitle} accessibilityRole="header">
         {title}
       </Text>
-      <View style={s.grid}>
+      <View>
         {shown.map((card, index) => {
           const label = [card.kicker, card.big, card.detail, card.foot, card.cta].filter(Boolean).join('. ');
           const body = (
             <>
-              <View style={[s.mark, { backgroundColor: softTint(TONE_HEX[card.tone], 0.3) }]}>
+              {index > 0 && <View style={shared.rowRule} />}
+              <View style={s.mark}>
                 {card.moonFraction != null ? (
                   <MoonPhase size={24} litFraction={card.moonFraction} accent={accent} />
                 ) : (
                   <Feather
                     name={ICON[card.key.replace(/^pattern-/, '')] ?? 'info'}
-                    size={15}
-                    color={theme.colors.ink}
+                    size={18}
+                    color={TONE_INK[card.tone]}
                   />
                 )}
               </View>
@@ -76,7 +76,7 @@ export function ReportInsights({
               {card.action && <Feather name="chevron-right" size={17} color={theme.colors.link} />}
             </>
           );
-          const style = [s.tile, index > 0 && s.divider];
+          const style = s.tile;
           return card.action ? (
             <Pressable
               key={card.key}
@@ -116,30 +116,20 @@ export function ReportInsights({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginBottom: 8 },
-    grid: {
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-      overflow: 'hidden',
-    },
-    tile: { paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    block: { marginTop: 16, marginBottom: 8 },
+    tile: { paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     content: { flex: 1, gap: 2 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     more: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
     moreText: { fontSize: 13, fontFamily: theme.font.bodyMedium, color: theme.colors.link },
     mark: {
       width: MARK,
       height: MARK,
-      borderRadius: MARK / 2,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    big: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 20, color: theme.colors.textPrimary },
-    detail: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    foot: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
+    kicker: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    big: { fontFamily: theme.font.bodyMedium, fontSize: 15, lineHeight: 20, color: theme.colors.textPrimary },
+    detail: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
+    foot: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textMuted },
   })
 );

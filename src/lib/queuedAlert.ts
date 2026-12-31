@@ -45,3 +45,8 @@ export interface QueuedAlert {
       }
     | { kind: 'spike'; categoryId: string; periodMonth: string };
 }
+
+/** A queued alert with live figures. `wordsOn` words it for the day it goes out: the month it is about may be over by then. */
+export interface ResolvedAlert extends QueuedAlert {
+  wordsOn?: (day: Date) => { title: string; body: string; extra: string };
+}

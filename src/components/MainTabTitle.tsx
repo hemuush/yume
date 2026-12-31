@@ -10,7 +10,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export function MainTabTitle({ title, onPress }: { title: string; onPress?: () => void }) {
   const content = (
     <>
-      <YumeLogo size={26} />
+      <YumeLogo size={20} />
       <Text style={styles.title} numberOfLines={1} accessibilityRole={onPress ? undefined : 'header'}>
         {title}
       </Text>
@@ -32,12 +32,17 @@ export function MainTabTitle({ title, onPress }: { title: string; onPress?: () =
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: HEADER.actionSize, flexShrink: 1 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 10,
+      minHeight: HEADER.actionSize,
+      flexShrink: 1,
+    },
     title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 22,
-      lineHeight: 28,
-      letterSpacing: 0.2,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 17,
+      lineHeight: 24,
       color: theme.colors.ink,
       flexShrink: 1,
     },

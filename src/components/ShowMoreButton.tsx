@@ -16,10 +16,8 @@ export function ShowMoreButton({ count, onPress }: { count: number; onPress: () 
 const styles = themedStyles(() =>
   StyleSheet.create({
     more: {
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.primaryTint,
       alignSelf: 'center',
-      marginTop: 10,
+      marginTop: 4,
       minHeight: 44,
       justifyContent: 'center',
       paddingVertical: 8,

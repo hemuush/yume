@@ -6,7 +6,7 @@ let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: mockHide, toggleHideAmounts: jest.fn() }),
 }));
-jest.mock('@/components/GrowFill', () => ({ GrowFill: () => null }));
+jest.mock('@/features/shared/ProgressRule', () => ({ ProgressRule: () => null }));
 jest.mock('@/components/CountUpAmount', () => {
   const { Text: RNText } = jest.requireActual('react-native');
   const { formatMoney } = jest.requireActual('@/lib/money');

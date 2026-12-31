@@ -7,11 +7,11 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { getDefaultCurrency } from './settings';
 import { Account, InvestmentKind } from '@/types';
 import { isCycleDay } from '@/lib/cardCycle';
-import { assertValidIsoDate } from '@/lib/date';
+import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import {
   correctionsSql,
-  ledgerFlowSql,
+  flowToTodaySql,
   valuationAdjSql,
   latestValuedAtSql,
   latestValueSql,
@@ -33,23 +33,24 @@ export async function getAccountBalance(accountId: string): Promise<number> {
   );
   if (!account) throw new Error(`Account ${accountId} not found`);
 
+  const today = toLocalIsoDate(new Date());
   const inflow = await db.getFirstAsync<{ total: number | null }>(
     `SELECT SUM(amount_minor) as total FROM transactions
-     WHERE (type = 'income' AND account_id = ?)
-        OR (type = 'transfer' AND to_account_id = ?)`,
-    [accountId, accountId]
+     WHERE ((type = 'income' AND account_id = ?)
+        OR (type = 'transfer' AND to_account_id = ?)) AND date <= ?`,
+    [accountId, accountId, today]
   );
   const outflow = await db.getFirstAsync<{ total: number | null }>(
     `SELECT SUM(amount_minor) as total FROM transactions
-     WHERE (type = 'expense' AND account_id = ?)
-        OR (type = 'transfer' AND account_id = ?)`,
-    [accountId, accountId]
+     WHERE ((type = 'expense' AND account_id = ?)
+        OR (type = 'transfer' AND account_id = ?)) AND date <= ?`,
+    [accountId, accountId, today]
   );
 
   const ledger = account.opening_balance_minor + (inflow?.total ?? 0) - (outflow?.total ?? 0);
   // A tracked account is worth its latest valuation plus what moved since; "Set actual balance" adds its corrections.
   const adj = await db.getFirstAsync<{ adj: number }>(
-    `SELECT ${valuationAdjSql('a')} + ${correctionsSql('a')} AS adj FROM accounts a WHERE a.id = ?`,
+    `SELECT ${valuationAdjSql('a')} + ${correctionsSql('a', `'${today}'`)} AS adj FROM accounts a WHERE a.id = ?`,
     [accountId]
   );
   return ledger + (adj?.adj ?? 0);
@@ -111,7 +112,8 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
 
 export async function listAccounts(includeArchived = false): Promise<Account[]> {
   // One shared read serves both lists: it adds up every balance from the ledger, and nearly every screen asks for it.
-  const all = await cachedRows('accounts', readAccounts);
+  // Keyed by the day too: an entry dated today joins the balance at midnight without anything being written.
+  const all = await cachedRows(`accounts:${toLocalIsoDate(new Date())}`, readAccounts);
   return includeArchived ? all : all.filter((account) => !account.archived);
 }
 
@@ -119,12 +121,13 @@ async function readAccounts(): Promise<Account[]> {
   const db = await getDb();
   // One grouped query for all balances (as getAccountBalance), not per-account queries in the shared queue.
   // CASE selects investment columns (valuation gap, in/out, latest update) only for tracked accounts.
+  const today = toLocalIsoDate(new Date());
   const flowSum = (when: string) =>
     `CASE WHEN a.tracked = 1 THEN COALESCE((SELECT SUM(${when}) FROM transactions t
-       WHERE t.account_id = a.id OR t.to_account_id = a.id), 0) END`;
+       WHERE (t.account_id = a.id OR t.to_account_id = a.id) AND t.date <= '${today}'), 0) END`;
   const rows = await db.getAllAsync<AccountRow & BalanceColumns>(
     `SELECT a.*,
-       a.opening_balance_minor + ${ledgerFlowSql('a')} AS current_balance_minor,
+       a.opening_balance_minor + ${flowToTodaySql('a')} AS current_balance_minor,
        ${correctionsSql('a')} AS corrected_minor,
        ${valuationAdjSql('a')} AS inv_adj,
        ${flowSum(`CASE WHEN t.type = 'income' AND t.account_id = a.id THEN t.amount_minor ELSE 0 END`)} AS inv_income,

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Pressable, Animated, StyleSheet } from 'react-native';
+import { Pressable, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { FIGURE_LABEL } from '@/constants/textStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { HEADER } from '@/components/headerMetrics';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -70,8 +71,11 @@ export function PeriodButton({
   accessibilityLabel,
   onPress,
   line,
+  sub,
 }: {
   label: string;
+  /** A small second line: the period's total in Activity's collapsed header. */
+  sub?: string;
   accessibilityLabel: string;
   onPress: () => void;
   line?: boolean;
@@ -86,17 +90,32 @@ export function PeriodButton({
       onPressOut={onPressOut}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.pill, iconOnly && styles.iconOnly, line && styles.pillLine, animatedStyle]}
+      style={[
+        styles.pill,
+        !!sub && styles.pillSub,
+        iconOnly && styles.iconOnly,
+        line && styles.pillLine,
+        animatedStyle,
+      ]}
     >
       {iconOnly ? (
         <Feather name="calendar" size={18} color={theme.colors.link} />
+      ) : sub ? (
+        <View style={styles.stack}>
+          <Text style={styles.pillText} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.subText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {sub}
+          </Text>
+        </View>
       ) : (
         <Text
           style={[styles.pillText, line && styles.pillTextLine]}
           numberOfLines={1}
           // "December 2025 · Whole month" is wider than a 360 dp phone has between the arrows.
           adjustsFontSizeToFit={line}
-          minimumFontScale={0.7}
+          minimumFontScale={0.6}
         >
           {label}
         </Text>
@@ -108,6 +127,16 @@ export function PeriodButton({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // Two short lines in the button's usual height, and narrow enough to sit beside the title.
+    pillSub: { paddingHorizontal: 10 },
+    stack: { flexShrink: 1, alignItems: 'center' },
+    subText: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 13,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textSecondary,
+    },
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -115,9 +144,8 @@ const styles = themedStyles(() =>
       minHeight: HEADER.actionSize,
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
       borderWidth: 1,
-      borderColor: theme.colors.home.edge,
+      borderColor: theme.colors.borderSoft,
       maxWidth: 140,
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.ink, flexShrink: 1 },
@@ -128,8 +156,8 @@ const styles = themedStyles(() =>
       maxWidth: undefined,
       paddingHorizontal: 0,
       borderWidth: 0,
-      backgroundColor: 'transparent',
     },
-    pillTextLine: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center' },
+    // Spaced capitals like the other labels, a little closer so the year fits between the arrows.
+    pillTextLine: { ...FIGURE_LABEL, letterSpacing: 1.6, color: theme.colors.ink },
   })
 );

@@ -8,9 +8,8 @@ import { styles } from './hero.styles';
 
 /** The figure shrinks a step as it grows, so a long amount stays inside the ring. */
 function ringFontSize(amount: string): number {
-  if (amount.length <= 7) return 30;
-  if (amount.length === 8) return 27;
-  return amount.length === 9 ? 24 : 21;
+  if (amount.length <= 9) return 46;
+  return amount.length <= 12 ? 40 : 34;
 }
 
 /**
@@ -58,7 +57,7 @@ export function HeroFigure({
 }) {
   const stacked = useStacked();
   const amount = formatMoneyDisplay(day ? day.spentMinor : (amountMinor ?? 0));
-  const ringText = inRing && [styles.dialAmount, { fontSize: ringFontSize(amount) }];
+  const ringText = inRing && { fontSize: ringFontSize(amount) };
   const opensSum = hasSum && !day;
   return (
     <Pressable
@@ -86,13 +85,13 @@ export function HeroFigure({
         else if (e.nativeEvent.actionName === 'increment' && canStepForward) onStep(1);
       }}
     >
-      <Text style={[styles.balanceLabel, inRing && styles.dialLabel]}>{day ? day.name : label}</Text>
+      <Text style={styles.balanceLabel}>{day ? day.name : label}</Text>
       {day ? (
         <Text
           style={[styles.headValue, ringText]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
-          minimumFontScale={0.75}
+          minimumFontScale={0.5}
         >
           {amount}
         </Text>
@@ -103,10 +102,10 @@ export function HeroFigure({
           style={[styles.headValue, ringText, negative && styles.headValueNeg]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
-          minimumFontScale={0.75}
+          minimumFontScale={0.5}
         />
       ) : (
-        <Text style={[styles.headValue, inRing && styles.dialAmount]}>—</Text>
+        <Text style={styles.headValue}>—</Text>
       )}
       {inRing && <Text style={styles.dialCaption}>{ringCaption}</Text>}
     </Pressable>

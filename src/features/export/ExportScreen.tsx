@@ -2,7 +2,6 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View, ScrollView, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -10,18 +9,18 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_TITLE, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
+import { SoftLight } from '@/components/SoftLight';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAppLock } from '@/lib/AppLockContext';
 import { authenticate } from '@/lib/appLock';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
-import { useStacked } from '@/hooks/useStacked';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { errorMessage } from '@/lib/errorMessage';
@@ -45,7 +44,6 @@ type Format = 'pdf' | 'excel';
  */
 export default function ExportScreen() {
   const insets = useSafeAreaInsets();
-  const stacked = useStacked();
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('export');
   const { accent, secondary, dot } = useAccent();
   const { lockEnabled } = useAppLock();
@@ -163,8 +161,8 @@ export default function ExportScreen() {
     >
       <Feather
         name={dir === -1 ? 'chevron-left' : 'chevron-right'}
-        size={20}
-        color={theme.colors.textPrimary}
+        size={18}
+        color={theme.colors.textSecondary}
       />
     </ScaleButton>
   );
@@ -195,7 +193,7 @@ export default function ExportScreen() {
             placement="section"
           />
         )}
-        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
+        <View style={styles.card}>
           <SegmentedControl
             options={[
               { label: 'Month', value: 'month' },
@@ -207,13 +205,6 @@ export default function ExportScreen() {
             onChange={(next) => pick(openPeriod(months, next, today))}
             disabled={busy || empty}
           />
-          <View style={styles.stepper}>
-            {stepped && stepper(-1, older)}
-            <Text style={styles.period} accessibilityLiveRegion="polite">
-              {title}
-            </Text>
-            {stepped && stepper(1, newer)}
-          </View>
           {kind === 'month' && recent.length > 1 && (
             <ScrollView
               horizontal
@@ -242,6 +233,13 @@ export default function ExportScreen() {
               })}
             </ScrollView>
           )}
+          <View style={styles.stepper}>
+            {stepped && stepper(-1, older)}
+            <Text style={styles.period} accessibilityLiveRegion="polite">
+              {title}
+            </Text>
+            {stepped && stepper(1, newer)}
+          </View>
           {askedEmpty && !empty && (
             <Text style={styles.askedEmpty} accessibilityLiveRegion="polite">
               {`Nothing in ${periodLabel(asked)}, so this is the latest with entries.`}
@@ -257,19 +255,17 @@ export default function ExportScreen() {
               <Text style={styles.stripText}>{`Back to ${periodLabel(range)}`}</Text>
             </ScaleButton>
           )}
-          <View style={[styles.facts, stacked && styles.factsStacked]}>
-            <View style={[styles.fact, stacked && styles.factStacked]}>
-              <Text style={styles.factLabel}>Entries</Text>
-              <Text style={styles.factValue}>{loaded && !empty ? preview.count.toLocaleString() : '—'}</Text>
-            </View>
-            <View style={[styles.fact, stacked ? styles.factStacked : styles.factDivider]}>
-              <Text style={styles.factLabel}>Spent</Text>
-              <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
-                {loaded && !empty ? formatMoney(preview.spentMinor) : '—'}
-              </Text>
-            </View>
+          <View style={styles.figureBlock}>
+            <SoftLight />
+            <Text style={styles.factLabel}>Entries</Text>
+            <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+              {loaded && !empty ? preview.count.toLocaleString() : '—'}
+            </Text>
+            <Text style={styles.factSub}>
+              Spent <Text>{loaded && !empty ? formatMoney(preview.spentMinor) : '—'}</Text>
+            </Text>
           </View>
-        </LinearGradient>
+        </View>
 
         <Text style={styles.label} accessibilityRole="header">
           File type
@@ -296,21 +292,17 @@ export default function ExportScreen() {
                 accessibilityLabel={choice.title}
                 accessibilityHint={choice.hint}
                 accessibilityState={{ checked: on, selected: on, disabled: busy }}
-                style={[styles.format, stacked && styles.fullWidth, on && styles.formatSelected]}
+                style={styles.format}
               >
-                <View
-                  style={[
-                    styles.formatIcon,
-                    { backgroundColor: choice.value === 'pdf' ? theme.colors.idCoral : theme.colors.idSage },
-                  ]}
-                >
-                  <Feather name={choice.icon} size={18} color={theme.colors.ink} />
+                {choice.value === 'excel' && <View style={h.rowRule} />}
+                <View style={styles.formatIcon}>
+                  <Feather name={choice.icon} size={18} color={theme.colors.link} />
                 </View>
-                <Text style={styles.formatTitle}>{choice.title}</Text>
-                <Text style={styles.hint}>{choice.hint}</Text>
-                <View style={[styles.radio, on && styles.radioOn]}>
-                  {on && <Feather name="check" size={13} color={theme.colors.surface} />}
+                <View style={styles.formatText}>
+                  <Text style={styles.formatTitle}>{choice.title}</Text>
+                  <Text style={styles.hint}>{choice.hint}</Text>
                 </View>
+                {on && <Feather name="check" size={20} color={theme.colors.textPrimary} />}
               </ScaleButton>
             );
           })}
@@ -335,72 +327,37 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     scroll: { flex: 1 },
     content: { paddingHorizontal: SCREEN.gutter, gap: 8 },
-    card: {
-      padding: 14,
-      gap: 8,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
+    card: { gap: 8 },
     label: { ...SECTION_TITLE, marginTop: 4 },
-    formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    fullWidth: { flexBasis: '100%' },
-    format: {
-      flex: 1,
-      minHeight: 82,
-      padding: 10,
-      gap: 2,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.surface,
-      // The same edge chosen or not, so picking a type never moves the content.
-      borderWidth: 1.5,
-      borderColor: theme.colors.borderSoft,
-      ...theme.shadow.card,
+    formats: {},
+    format: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
+    formatText: { flex: 1, minWidth: 0 },
+    formatIcon: { width: 30, alignItems: 'center' },
+    formatTitle: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
     },
-    formatSelected: { borderColor: homeInk.link, backgroundColor: theme.colors.primaryTint },
-    formatIcon: {
-      width: 34,
-      height: 34,
-      borderRadius: theme.radius.md,
-      marginBottom: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
-    radio: {
-      position: 'absolute',
-      top: 12,
-      right: 12,
-      width: 22,
-      height: 22,
-      borderRadius: 11,
-      borderWidth: 1.5,
-      borderColor: theme.colors.inkOff,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    radioOn: { backgroundColor: homeInk.link, borderColor: homeInk.link },
     note: {
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textMuted,
     },
-    strip: { gap: 6, paddingVertical: 2 },
+    strip: { gap: 8, paddingVertical: 2 },
     stripChip: {
       minHeight: 44,
-      paddingHorizontal: 13,
+      paddingHorizontal: 14,
       justifyContent: 'center',
       borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     backToRange: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 13 },
-    // Only the picked month is tinted, like every other chip.
-    stripChipOn: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
+    // The picked month is filled with ink, like every other chip.
+    stripChipOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
     stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },
-    stripTextOn: { color: theme.colors.textPrimary },
+    stripTextOn: { color: theme.colors.background },
     askedEmpty: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -408,30 +365,16 @@ const styles = themedStyles(() =>
       color: homeInk.secondary,
       textAlign: 'center',
     },
-    facts: {
-      flexDirection: 'row',
-      paddingTop: 10,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
-    fact: { flex: 1, minWidth: 0, alignItems: 'center' },
-    // Large text: one under the other, so a whole amount fits on its line.
-    factsStacked: { flexDirection: 'column', gap: 8 },
-    factStacked: { flex: 0 },
-    factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
-    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    factValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
+    figureBlock: { paddingVertical: 16 },
+    factLabel: { ...FIGURE_LABEL },
+    factSub: FIGURE_SUB,
+    factValue: { ...FIGURE, marginTop: 4 },
     footer: {
-      padding: 16,
+      paddingHorizontal: SCREEN.gutter,
       paddingTop: 8,
       gap: 8,
-      backgroundColor: theme.colors.surface,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.background,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     stepper: {
@@ -447,17 +390,14 @@ const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
     },
     stepOff: { opacity: theme.opacity.limit },
     period: {
       flex: 1,
+      ...SECTION_TITLE,
       textAlign: 'center',
-      fontFamily: theme.font.roundedBold,
-      fontSize: 22,
-      color: homeInk.text,
     },
-    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
+    hint: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     foot: {
       fontFamily: theme.font.body,
       fontSize: 12,

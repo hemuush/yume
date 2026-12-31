@@ -1,4 +1,5 @@
 import { View, Pressable, StyleSheet } from 'react-native';
+import { AccentRule } from '@/components/AccentRule';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { hexToRgba } from '@/lib/color';
@@ -7,21 +8,20 @@ import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { longMonth, longWeekday } from '@/lib/dateLabels';
-import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-/** How dark a day's circle is: the share of the month's busiest day, eased so quiet days still show. */
+/** How long the rule under a day is: the share of the month's busiest day, eased so quiet days still show. */
 export function heatShare(minor: number, peak: number): number {
   return peak > 0 && minor > 0 ? Math.pow(Math.min(1, minor / peak), 0.7) : 0;
 }
 
 /**
- * The month as a calendar. Each day is a circle tinted by what was spent that day (darker is more), today wears a coral
- * ring, the picked day is solid, days to come are plain (one with an entry dated ahead can be picked too), and a small coral dot sits under each day a bill is due. Tapping
- * a day picks it (Activity then lists that day). With amounts hidden every past day is one flat tint, so the pattern of
- * spending is not shown either.
+ * The month as a calendar. Under each day is a short rule as long as what was spent that day (longer is more); today is
+ * bold over the accent rule, the picked day is a disc of ink, days to come are faint (one with an entry dated ahead can
+ * be picked too), and a small accent dot sits under each day a bill is due. Tapping a day picks it (Activity then lists
+ * that day). With amounts hidden every past day has the same rule, so the pattern of spending is not shown either.
  */
 export function ActivityCalendar({
   monthStart,
@@ -105,25 +105,26 @@ export function ActivityCalendar({
                 <View
                   style={[
                     styles.circle,
-                    // Always a background, even for a day to come (a 1 % tint nobody can see): on Android a view that
+                    // Always a background, even for a plain day (a 1 % tint nobody can see): on Android a view that
                     // gets its first background after it was drawn loses its rounded corners and shows a square.
-                    !isSelected && {
-                      backgroundColor: hexToRgba(homeInk.tick, future && !coming ? 0.01 : 0.1 + 0.55 * share),
-                    },
-                    isSelected && styles.circleSelected,
-                    date === today && !isSelected && styles.circleToday,
+                    { backgroundColor: isSelected ? theme.colors.ink : hexToRgba(theme.colors.ink, 0.01) },
                   ]}
                 >
                   <Text
                     style={[
                       styles.day,
                       future && !coming && styles.dayFuture,
+                      date === today && styles.dayToday,
                       isSelected && styles.daySelected,
-                      !hideAmounts && minor > 0 && minor === peak && styles.dayPeak,
                     ]}
                   >
                     {day}
                   </Text>
+                  {date === today ? (
+                    <AccentRule style={styles.todayRule} onInk={isSelected} />
+                  ) : (
+                    share > 0 && !isSelected && <View style={[styles.spent, { width: 6 + 12 * share }]} />
+                  )}
                 </View>
                 {hasBill && <View style={styles.bill} />}
               </Pressable>
@@ -142,38 +143,40 @@ const styles = themedStyles(() =>
     weekday: {
       flex: 1,
       textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      paddingBottom: 2,
-      color: homeInk.secondary,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 11,
+      lineHeight: 16,
+      paddingBottom: 4,
+      color: theme.colors.textSecondary,
     },
     cell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     // Grows with large text, so a two-digit date never breaks inside it.
     circle: {
-      minWidth: 28,
-      minHeight: 28,
+      minWidth: 34,
+      minHeight: 34,
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    // The picked day lifts a little, with a soft shadow under it.
-    circleSelected: {
-      backgroundColor: homeInk.text,
-      transform: [{ scale: 1.06 }],
-      boxShadow: '0px 4px 12px rgba(10, 20, 48, 0.28)',
+    day: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
+    dayFuture: { color: theme.colors.textMuted, opacity: 0.55 },
+    dayToday: { fontFamily: theme.font.bodyBold },
+    daySelected: { color: theme.colors.background, fontFamily: theme.font.bodyBold },
+    todayRule: { position: 'absolute', bottom: 5, width: 12 },
+    spent: {
+      position: 'absolute',
+      bottom: 2,
+      height: 2,
+      borderRadius: 1,
+      backgroundColor: theme.colors.ink,
     },
-    circleToday: { borderWidth: 1.5, borderColor: homeInk.today },
-    day: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.text },
-    dayFuture: { color: homeInk.faint },
-    daySelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
-    dayPeak: { fontFamily: theme.font.bodyBold },
     bill: {
       position: 'absolute',
       bottom: 0,
       width: 4,
       height: 4,
       borderRadius: 2,
-      backgroundColor: homeInk.today,
+      backgroundColor: theme.colors.today,
     },
   })
 );

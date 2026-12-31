@@ -5,8 +5,6 @@ import { DOCK_ENTER } from '@/lib/animation';
 import { Text } from '@/components/Text';
 import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
-import Feather from '@expo/vector-icons/Feather';
-import { theme } from '@/constants/theme';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/add/add.styles';
 import { AmountPad } from '@/components/AmountPad';
@@ -118,8 +116,6 @@ export function AddEntryFooter({ model }: Props): ReactElement {
   const saveButton = (
     <PrimaryButton
       title={saveTitle}
-      icon="check"
-      textColor={theme.colors.onCoral}
       done={saveDone}
       loading={saving && !saveDone}
       onPress={submit}
@@ -151,7 +147,6 @@ export function AddEntryFooter({ model }: Props): ReactElement {
       accessibilityState={{ disabled: addToListDisabled }}
       accessibilityHint="Keeps this entry on a list and starts the next one; Save saves them all"
     >
-      <Feather name="plus" size={14} color={theme.colors.textPrimary} />
       <Text maxFontSizeMultiplier={DOCK_FONT_SCALE} style={styles.addToListText}>
         {addingRow ? 'Adding…' : 'Add more'}
       </Text>

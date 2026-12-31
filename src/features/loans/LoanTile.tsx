@@ -2,7 +2,8 @@ import { ChangedGlow } from '@/components/ChangedGlow';
 import { Pressable, StyleSheet, View } from 'react-native';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
-import { GrowFill } from '@/components/GrowFill';
+import { ProgressRule } from '@/features/shared/ProgressRule';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { LOAN_ATTENTION_DAYS } from './loanTotals';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import type { McIconName } from '@/components/iconName';
@@ -17,26 +18,22 @@ import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Loan } from '@/types';
-import { homeInk } from '@/theme/ink';
-import { loanBarTone, loanGlyph, loanIcon, loanTint } from './loanIdentity';
+import { loanGlyph, loanIcon } from './loanIdentity';
 
 /**
- * One open loan on the Loans screen. Money you borrowed is a slim row with the bar under the name, stacked with its
- * neighbours in one surface; it carries a Pay pill only when its EMI is late or due within a week. Money you lent is a
- * card of its own: icon, name, what is left, a thin bar, then the next payment with its Received pill.
+ * One open loan on the Loans screen, as a row whose rule is how much is repaid. Money you borrowed carries a Pay button
+ * only when its EMI is late or due within a week; money you lent always has Received beside its next payment.
  */
 export function LoanTile({
   loan,
   hue,
   progress,
-  divider,
   onPress,
   onPay,
 }: {
   loan: Loan;
   hue: string;
   progress: LoanProgress | undefined;
-  divider?: boolean;
   onPress: () => void;
   onPay: () => void;
 }) {
@@ -51,10 +48,14 @@ export function LoanTile({
   const lateDays = -days;
   const late = lateDays > 0;
   const soon = !!dueDate && !late && days <= LOAN_ATTENTION_DAYS;
+  // More than one late: the count and the total, as Scheduled says it.
+  const manyLate = borrowed && (progress?.overdueCount ?? 0) > 1 ? progress!.overdueCount! : 0;
   const when = !dueDate
     ? ''
     : late
-      ? `Overdue by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}`
+      ? manyLate
+        ? `${manyLate} EMIs overdue`
+        : `Overdue by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}`
       : days === 0
         ? 'today'
         : days === 1
@@ -62,204 +63,142 @@ export function LoanTile({
           : weekdayDayMonthMaybeYear(dueDate);
   const foot = !dueDate
     ? ''
-    : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
+    : `${late ? `${when} · ${formatMoney(manyLate ? progress!.overdueMinor! : emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
   // An EMI due today is as pressing as a late one, in the same red as on Home and Plan.
   const pressing = late || days === 0;
-  const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;
   const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}${foot ? ', ' + foot : ''}`;
-  if (borrowed) {
-    const urgent = late || soon;
-    return (
-      <View style={divider && styles.divider}>
-        <ChangedGlow
-          id={`loan:${loan.id}`}
-          signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
-          createdAt={loan.createdAt}
-          radius={0}
-        />
+  // Lent money can always be marked received; an EMI of yours offers Pay once it is late or close.
+  const urgent = late || soon;
+  const action = borrowed ? (urgent ? (manyLate ? 'Pay oldest' : 'Pay') : null) : dueDate ? 'Received' : null;
+  const footTone = [
+    styles.foot,
+    urgent && styles.footStrong,
+    urgent && (pressing ? styles.late : styles.soon),
+  ];
+  return (
+    <View>
+      <ChangedGlow
+        id={`loan:${loan.id}`}
+        signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
+        createdAt={loan.createdAt}
+        radius={0}
+      />
+      <View style={styles.row}>
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={label}
           accessibilityHint="Opens loan details"
-          style={withPressed(styles.row)}
+          style={withPressed(styles.body)}
         >
-          <View style={[styles.icon, styles.rowIcon]}>
-            <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={17} color={theme.colors.link} />
-          </View>
-          <View style={styles.rowBody}>
-            <View style={styles.rowTop}>
-              <Text style={styles.rowName}>{loan.counterparty}</Text>
-              <Text style={styles.rowAmount}>{formatMoney(left)}</Text>
+          <MaterialCommunityIcons
+            accessible={false}
+            name={loanIcon(loan) as McIconName}
+            size={ROW_ICON}
+            color={loanGlyph(hue)}
+          />
+          <View style={styles.copy}>
+            <View style={styles.line}>
+              <Text style={styles.name}>{loan.counterparty}</Text>
+              {borrowed ? (
+                <Text style={styles.amount}>{formatMoney(left)}</Text>
+              ) : (
+                <CountUpAmount minor={left} style={styles.amount} />
+              )}
             </View>
-            <View
-              style={styles.rowTrack}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <GrowFill animKey={`loan-repaid:${loan.id}`} pct={fraction * 100} style={styles.rowFill} />
+            <View style={styles.line}>
+              {borrowed ? (
+                <>
+                  <Text style={footTone}>{foot}</Text>
+                  <Text style={styles.repaid}>{repaid} repaid</Text>
+                </>
+              ) : (
+                <Text style={styles.foot}>Lent · {repaid} repaid</Text>
+              )}
             </View>
-            <View style={styles.rowTop}>
-              <Text style={[styles.rowFoot, urgent && (pressing ? styles.rowLate : styles.rowSoon)]}>
-                {foot}
-              </Text>
-              <Text style={styles.rowPaid}>{repaid} repaid</Text>
-            </View>
+            {!borrowed && !!foot && <Text style={footTone}>{foot}</Text>}
           </View>
         </Pressable>
-        {urgent && (
+        {action && (
           <Pressable
             onPress={onPay}
             accessibilityRole="button"
-            accessibilityLabel={`Pay next EMI for ${loan.counterparty}`}
+            accessibilityLabel={`${borrowed ? 'Pay' : 'Mark received'} next EMI for ${loan.counterparty}`}
             accessibilityHint={`${formatMoney(emi)}, ${when}`}
-            style={({ pressed }) => [styles.payHit, styles.rowPay, pressed && styles.pressed]}
+            style={withPressed(styles.payHit)}
           >
             <View style={styles.pay}>
-              <Text style={styles.payText}>Pay</Text>
+              <Text style={styles.payText}>{action}</Text>
             </View>
           </Pressable>
         )}
       </View>
-    );
-  }
-
-  return (
-    <View style={[styles.card, !dueDate && styles.noPayment]}>
-      <ChangedGlow
-        id={`loan:${loan.id}`}
-        signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
-        createdAt={loan.createdAt}
-        radius={theme.radius.xl}
-      />
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint="Opens loan details"
-        style={withPressed(styles.cardBody)}
-      >
-        <View style={styles.cardTop}>
-          <View style={[styles.icon, { backgroundColor: loanTint(hue) }]}>
-            <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={17} color={loanGlyph(hue)} />
-          </View>
-          <View style={styles.cardCopy}>
-            <Text style={styles.name}>{loan.counterparty}</Text>
-            <Text style={styles.sub}>Lent · {repaid} repaid</Text>
-          </View>
-          <CountUpAmount minor={left} style={styles.amount} />
-        </View>
-        <View
-          style={styles.track}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <GrowFill
-            animKey={`loan-repaid:${loan.id}`}
-            pct={fraction * 100}
-            style={[styles.fill, { backgroundColor: loanBarTone(hue) }]}
-          />
-        </View>
-      </Pressable>
-      {!!dueDate && (
-        <View style={styles.cardFoot}>
-          <Text style={footStyle}>{foot}</Text>
-          <Pressable
-            onPress={onPay}
-            accessibilityRole="button"
-            accessibilityLabel={`Mark received next EMI for ${loan.counterparty}`}
-            accessibilityHint={`${formatMoney(emi)}, ${when}`}
-            style={({ pressed }) => [styles.payHit, pressed && styles.pressed]}
-          >
-            <View style={styles.pay}>
-              <Text style={styles.payText}>Received</Text>
-            </View>
-          </Pressable>
-        </View>
-      )}
+      <ProgressRule animKey={`loan-repaid:${loan.id}`} pct={fraction * 100} style={styles.rule} />
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    icon: {
-      width: 36,
-      height: 36,
-      borderRadius: theme.radius.md,
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    body: {
+      flex: 1,
+      minWidth: 0,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: ROW_GAP,
+      minHeight: 54,
+      paddingVertical: 10,
     },
-    fill: { height: 6 },
-    track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
-    pressed: { opacity: theme.opacity.pressed },
-    card: {
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      paddingStart: 12,
-      paddingEnd: 8,
-      paddingTop: 10,
-      ...theme.shadow.card,
-    },
-    cardBody: { paddingEnd: 4, gap: 8 },
-    noPayment: { paddingBottom: 12 },
-    cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
-    // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
-    cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
-    cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    foot: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    footSoon: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.warnInk },
-    footLate: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.expenseText },
-    payHit: { minHeight: 46, minWidth: 44, justifyContent: 'center', paddingHorizontal: 2 },
-    pay: {
-      paddingHorizontal: 16,
-      paddingVertical: 6,
-      borderRadius: 16,
-      backgroundColor: theme.colors.action,
-    },
-    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
-    row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-    rowIcon: { backgroundColor: theme.colors.primaryTint },
-    rowTrack: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
-    rowFill: { height: 6, backgroundColor: theme.colors.link },
-    rowSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
-    rowLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    rowPaid: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    rowPay: { alignSelf: 'flex-end', marginEnd: 12 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: homeInk.divider },
-    rowBody: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 6 },
-    rowTop: {
+    copy: { flex: 1, minWidth: 0 },
+    line: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'baseline',
       justifyContent: 'space-between',
-      gap: 8,
+      columnGap: 8,
     },
-    rowName: {
+    // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
+    name: {
       flexGrow: 1,
       flexShrink: 1,
-      flexBasis: 110,
-      minWidth: 110,
+      flexBasis: 90,
+      minWidth: 90,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: homeInk.text,
+      fontSize: theme.typeSize.row,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
     },
-    rowAmount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: homeInk.text,
+    amount: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    rowFoot: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    foot: {
+      flexShrink: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    footStrong: { fontFamily: theme.font.bodyMedium },
+    soon: { color: theme.colors.warnInk },
+    late: { color: theme.colors.expenseText },
+    repaid: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    payHit: { minHeight: 48, minWidth: 48, justifyContent: 'center' },
+    pay: {
+      minHeight: 36,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    rule: { marginLeft: ROW_TEXT },
   })
 );

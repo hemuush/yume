@@ -1,13 +1,14 @@
 import { View, StyleSheet } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { SCREEN } from '@/components/screenStyles';
-import { LinearGradient } from 'expo-linear-gradient';
+import { SoftLight } from '@/components/SoftLight';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { homeInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 import { ROW_LAYOUT } from '@/lib/animation';
 import ReanimatedAnimated from 'react-native-reanimated';
 
@@ -17,11 +18,10 @@ interface MoneyShare {
   minor: number;
 }
 
-/** The colours the bar's parts take in turn: the logo's blues and dot, then a quiet one for the rest. */
+/** The bar's parts from the ink down to a quiet line, biggest first: one divided line, not four colours. */
 const SHARE_COLORS = () => {
-  const { link, primary, secondary, coral, inkOff } = theme.colors;
-  // In dark mode the two blues are one, so the second part turns mint.
-  return [link, primary === link ? secondary : primary, coral, inkOff];
+  const { ink, textSecondary, otherSlice } = theme.colors;
+  return [ink, textSecondary, otherSlice, homeInk.rest];
 };
 
 /** A part too small to round to 1% still holds money. */
@@ -45,6 +45,8 @@ export function shareParts(shares: MoneyShare[]): (MoneyShare & { percent: numbe
 
 function ShareBar({ shares }: { shares: MoneyShare[] }) {
   const parts = shareParts(shares);
+  // Large text or a narrow screen: one name to a line, so none is cut.
+  const stacked = useStacked();
   if (parts.length < 2) return null;
   const colors = SHARE_COLORS();
   return (
@@ -64,7 +66,7 @@ function ShareBar({ shares }: { shares: MoneyShare[] }) {
       </View>
       <View style={styles.legend}>
         {parts.map((p, i) => (
-          <View key={p.id} style={styles.legendItem}>
+          <View key={p.id} style={[styles.legendItem, stacked && styles.legendItemWide]}>
             <View style={[styles.dot, { backgroundColor: colors[i] }]} />
             <Text style={styles.legendName} numberOfLines={1}>
               {p.name}
@@ -93,80 +95,50 @@ export function CashHero({
   shares?: MoneyShare[];
   children?: React.ReactNode;
 }) {
-  // A count with notes after it is too long for the label's row, so it takes its own line under the figure.
-  const long = sub.includes('·');
   return (
-    <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
-      <View style={styles.top}>
-        <View style={styles.topMain}>
-          <View style={styles.labelRow}>
-            <MaterialCommunityIcons
-              accessible={false}
-              name={masked ? 'eye-off-outline' : 'wallet-outline'}
-              size={17}
-              color={homeInk.link}
-            />
-            <Text style={styles.label}>{label}</Text>
-            {!long && <Text style={styles.sub}>{sub}</Text>}
-          </View>
-          {masked ? (
-            <Text style={styles.figure}>{formatMaskableMoney(0, { masked: true })}</Text>
-          ) : (
-            <CountUpAmount minor={minor} style={styles.figure} numberOfLines={1} adjustsFontSizeToFit />
-          )}
-          {long && <Text style={styles.sub}>{sub}</Text>}
-        </View>
-        {!masked && shares.length > 1 && <ShareBar shares={shares} />}
+    <View style={styles.block}>
+      <View>
+        <SoftLight />
+        <Text style={styles.label}>{label}</Text>
+        {masked ? (
+          <Text style={styles.figure}>{formatMaskableMoney(0, { masked: true })}</Text>
+        ) : (
+          <CountUpAmount minor={minor} style={styles.figure} numberOfLines={1} adjustsFontSizeToFit />
+        )}
+        <Text style={styles.sub}>{sub}</Text>
       </View>
+      {!masked && shares.length > 1 && <ShareBar shares={shares} />}
       {children}
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      // Home's washed card, as on Budgets, Goals and the other money screens.
-      borderRadius: theme.radius.xl,
-      overflow: 'hidden',
-      marginTop: 8,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    top: {
-      gap: 3,
-      paddingHorizontal: 14,
-      paddingTop: 10,
-      paddingBottom: 8,
-    },
-    topMain: { flexShrink: 1, minWidth: 0 },
-    labelRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, alignItems: 'center' },
-    label: {
-      flexGrow: 1,
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: homeInk.secondary,
-    },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -0.8,
-      fontVariant: ['tabular-nums'],
-      color: homeInk.text,
-    },
-    shares: { gap: 7, marginTop: 6, marginBottom: 2 },
-    bar: { flexDirection: 'row', gap: 3, height: 8 },
+    block: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    label: FIGURE_LABEL,
+    figure: { ...FIGURE, marginTop: 4 },
+    sub: FIGURE_SUB,
+    shares: { gap: 10, marginTop: 20, marginBottom: 16 },
+    bar: { flexDirection: 'row', gap: 4, height: 3 },
     // A sliver stays visible however small its share.
-    barPart: { flexBasis: 6, borderRadius: 5 },
-    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 3 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
-    dot: { width: 8, height: 8, borderRadius: 4 },
-    legendName: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.text },
-    legendPercent: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
-    sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    barPart: { flexBasis: 6, borderRadius: 1.5 },
+    // Two even columns, so the percentages line up.
+    legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, width: '47%' },
+    legendItemWide: { width: '100%' },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    legendName: {
+      flexShrink: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      color: theme.colors.textSecondary,
+    },
+    legendPercent: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textSecondary,
+    },
   })
 );

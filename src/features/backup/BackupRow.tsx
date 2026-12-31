@@ -2,12 +2,13 @@ import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * One saved backup, or the recovery snapshot, as a slim row: its point on the line, the date (with a Latest chip),
- * what is in it, and a pill to put it back. The recovery snapshot wears an amber tile so it never reads as a folder backup.
+ * One saved backup, or the recovery snapshot, as a row: its mark, the date (with a Latest chip),
+ * what is in it, and a pill to put it back. The recovery snapshot wears an amber mark so it never reads as a folder backup.
  */
 export function BackupRow({
   title,
@@ -36,16 +37,19 @@ export function BackupRow({
   disabled?: boolean;
   onPress?: () => void;
   divider?: boolean;
-  /** A folder backup drawn as a point on a line, newest first: where this one sits on it. */
+  /** A folder backup, newest first: where this one sits in the list. */
   timeline?: { first: boolean; last: boolean };
 }) {
   return (
-    <View style={[styles.row, divider && styles.divider]}>
+    <View style={styles.row}>
+      {(divider || (!!timeline && !timeline.first)) && <View style={h.rowRule} />}
       {timeline ? (
-        <View style={styles.rail} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.stem, timeline.first && styles.hidden]} />
-          <View style={[styles.dot, timeline.first && styles.dotLatest]} />
-          <View style={[styles.stem, timeline.last && styles.hidden]} />
+        <View style={styles.tile} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Feather
+            name="file"
+            size={17}
+            color={timeline.first ? theme.colors.link : theme.colors.textMuted}
+          />
         </View>
       ) : (
         recovery && (
@@ -54,16 +58,12 @@ export function BackupRow({
           </View>
         )
       )}
-      <View style={[styles.text, !!timeline && styles.textTimeline]}>
+      <View style={styles.text}>
         <Text style={styles.title}>{title}</Text>
         {/* The chip sits under the date, so it never cuts the time off on a narrow phone. */}
         <View style={styles.meta}>
           <Text style={styles.sub}>{sub}</Text>
-          {latest && (
-            <View style={styles.latest}>
-              <Text style={styles.latestText}>Latest</Text>
-            </View>
-          )}
+          {latest && <Text style={styles.latestText}>Latest</Text>}
         </View>
         {note ? <Text style={styles.sub}>{note}</Text> : null}
       </View>
@@ -83,37 +83,22 @@ export function BackupRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    rail: { width: 36, alignSelf: 'stretch', alignItems: 'center' },
-    stem: { flex: 1, width: 2, backgroundColor: theme.colors.home.selected },
-    hidden: { opacity: 0 },
-    dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: theme.colors.primary },
-    dotLatest: { backgroundColor: theme.colors.incomeText },
-    textTimeline: { paddingVertical: 10 },
-    tile: {
-      marginVertical: 10,
-      width: 36,
-      height: 36,
-      borderRadius: theme.radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.idGold,
-    },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
+    tile: { width: 30, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, minWidth: 0 },
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
     },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    latest: {
-      paddingHorizontal: 7,
-      paddingVertical: 2,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.idSage,
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    latestText: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.incomeText,
     },
-    latestText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.incomeText },
   })
 );

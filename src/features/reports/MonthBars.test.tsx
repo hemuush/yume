@@ -12,7 +12,6 @@ it('keeps each amount above its own bar rather than at the common chart top', ()
           { month: '2026-10', totalMinor: 40000 },
         ]}
         usualMinor={20000}
-        color="#FFA8CE"
       />
     );
   });

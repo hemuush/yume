@@ -205,6 +205,8 @@ export type RecurrenceFrequency = 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export interface RecurringRule {
   postingMode?: 'automatic' | 'confirm';
+  /** The next run looks typed in by hand already (db/handEntry.ts), so it waits for a tap. */
+  handEntered?: boolean;
   nextAmountMinor?: number | null;
   scheduledDate?: string | null;
   id: string;

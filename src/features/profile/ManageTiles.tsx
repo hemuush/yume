@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import type { McIconName } from '@/components/iconName';
-import { SCREEN } from '@/components/screenStyles';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { useStacked } from '@/hooks/useStacked';
 import { ScaleButton } from '@/components/ScaleButton';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -19,33 +19,34 @@ export interface ManageTile {
   onPress: () => void;
 }
 
-/** The places Settings leads to, two across (one across with large text). */
+/** The places Settings leads to, one to a line with fine rules between. */
 export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageTile[] }) {
-  const stacked = useStacked('early');
   const tones = {
-    lavender: [theme.colors.accentTint, theme.colors.accentInk],
-    mint: [theme.colors.secondaryTint, theme.colors.incomeText],
-    coral: [theme.colors.expenseTint, theme.colors.expenseText],
-    gold: [theme.colors.goldTint, theme.colors.warnInk],
+    lavender: theme.colors.accentInk,
+    mint: theme.colors.incomeText,
+    coral: theme.colors.expenseText,
+    gold: theme.colors.warnInk,
   } as const;
   return (
-    <View style={styles.grid}>
-      {tiles.map((tile) => (
+    <View style={h.card}>
+      {tiles.map((tile, i) => (
         <ScaleButton
           key={tile.label}
           onPress={tile.onPress}
           accessibilityRole="button"
           accessibilityLabel={tile.label}
           accessibilityHint={tile.sub}
-          style={[styles.tile, stacked && styles.tileWide]}
+          style={h.row}
         >
-          <View style={[styles.icon, { backgroundColor: tones[tile.tone][0] }]}>
-            <MaterialCommunityIcons name={tile.icon} size={16} color={tones[tile.tone][1]} />
+          {i > 0 && <View style={h.rowRule} />}
+          <View style={styles.icon}>
+            <MaterialCommunityIcons name={tile.icon} size={17} color={tones[tile.tone]} />
           </View>
-          <View style={styles.copy}>
-            <Text style={styles.label}>{tile.label}</Text>
+          <View style={h.mid}>
+            <Text style={h.title}>{tile.label}</Text>
             <Text style={[styles.sub, tile.alert && styles.alert]}>{tile.sub}</Text>
           </View>
+          <Feather name="chevron-right" size={18} color={theme.colors.textMuted} />
         </ScaleButton>
       ))}
     </View>
@@ -54,28 +55,8 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: SCREEN.gutter },
-    tile: {
-      flexGrow: 1,
-      flexBasis: '45%',
-      minWidth: 0,
-      minHeight: 50,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: 8,
-      paddingVertical: 6,
-      borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      ...theme.shadow.card,
-    },
-    tileWide: { flexBasis: '100%' },
-    icon: { width: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-    copy: { flex: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 17, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textSecondary },
+    icon: { width: 30, alignItems: 'center' },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     alert: { color: theme.colors.expenseText },
   })
 );

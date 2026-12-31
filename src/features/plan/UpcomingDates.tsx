@@ -1,4 +1,7 @@
-import { balanceStyles as balance } from '@/components/BalanceSummary';
+import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
+import { FIGURE_SUB } from '@/constants/textStyles';
+import { SCREEN } from '@/components/screenStyles';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ShortfallNotice } from './ShortfallNotice';
@@ -6,17 +9,14 @@ import type { AccountShortfall } from './accountShortfalls';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ActionSheet } from '@/components/ActionSheet';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { dayMonth, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { parseLocalIsoDate } from '@/lib/date';
-import { homeInk } from '@/theme/ink';
 import { formatMoney } from '@/lib/money';
-import { withPressedTint } from '@/lib/pressed';
-import { useStacked } from '@/hooks/useStacked';
+import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { isMoneyIn, type Runway, type RunwayDay } from './runway';
 import { PLAN_DAYS } from './planOverview';
@@ -24,7 +24,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 type Mode = 'outgoing' | 'income';
 /** The tallest bar in the card, in dp. */
-const BAR_HEIGHT = 30;
+const BAR_HEIGHT = 44;
 /** Show every scheduled date for this direction. */
 const ALL = 'all';
 
@@ -43,6 +43,7 @@ export function UpcomingDates({
   currency,
   selection,
   onSelectionChange,
+  onAdd,
 }: {
   runway: Runway;
   shortfalls?: AccountShortfall[];
@@ -53,12 +54,16 @@ export function UpcomingDates({
   currency?: string;
   selection: UpcomingSelection;
   onSelectionChange: (selection: UpcomingSelection) => void;
+  /** Opens a new scheduled entry, from the button on an empty list. */
+  onAdd?: () => void;
 }) {
   const { accent } = useAccent();
-  const stacked = useStacked();
   const [pickerOpen, setPickerOpen] = useState(false);
   const { mode } = selection;
-  const dates = runway.days.filter((day) => (mode === 'income' ? day.inMinor : day.outMinor) > 0);
+  // By what is listed, not by the total: a day whose only payment was typed in already adds up to nothing.
+  const dates = runway.days.filter((day) =>
+    day.items.some((item) => isMoneyIn(item) === (mode === 'income'))
+  );
   const picked = selection.dates[mode];
   // A date that left the window (or the other mode has none) falls back to the whole list.
   const index = dates.findIndex((day) => day.date === picked);
@@ -72,17 +77,21 @@ export function UpcomingDates({
   const matchesDirection = (item: RunwayDay['items'][number]) => isMoneyIn(item) === (mode === 'income');
   const visibleItems = shownDays.flatMap((day) => day.items.filter(matchesDirection));
   const visibleTotal = shownDays.reduce((sum, day) => sum + amount(day), 0);
-  const visibleCount = visibleItems.length;
+  const visibleCount = visibleItems.filter((item) => !item.typed).length;
   const countLabel = `${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`;
   const overdueMinor =
     mode === 'income'
       ? 0
-      : visibleItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
+      : visibleItems
+          .filter((item) => item.dueDate < today && !item.typed)
+          .reduce((sum, item) => sum + item.amountMinor, 0);
   // The chart spans the entire window even when the total is scoped to one date.
   const lateToday =
     mode === 'outgoing' &&
     dates.some(
-      (day) => day.date === today && day.items.some((item) => matchesDirection(item) && item.dueDate < today)
+      (day) =>
+        day.date === today &&
+        day.items.some((item) => matchesDirection(item) && item.dueDate < today && !item.typed)
     );
   const maxDay = Math.max(1, ...dates.map(amount));
   // Only the days money moves on, so the chart stays short however empty the month is.
@@ -121,30 +130,27 @@ export function UpcomingDates({
         value={mode}
         onChange={(value) => onSelectionChange({ ...selection, mode: value })}
       />
-      <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
-        <Text style={balance.label}>{headLabel}</Text>
-        <View style={s.head}>
-          <Text
-            style={[balance.figure, s.headFigure, stacked && s.headFigureStacked]}
-            accessibilityLiveRegion="polite"
+      <View>
+        {dates.length > 1 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Choose scheduled date"
+            accessibilityState={{ expanded: pickerOpen }}
+            onPress={() => setPickerOpen(true)}
+            style={withPressed(s.calendar)}
           >
-            {formatMoney(visibleTotal, currency)}
-          </Text>
-          <View style={{ flex: 1 }} />
-          {dates.length > 1 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose scheduled date"
-              accessibilityState={{ expanded: pickerOpen }}
-              onPress={() => setPickerOpen(true)}
-              hitSlop={4}
-              style={withPressedTint(accent, s.calendar)}
-            >
-              <Feather name="calendar" size={18} color={theme.colors.link} />
-            </Pressable>
-          )}
-        </View>
-        {headSub}
+            <Feather name="calendar" size={20} color={theme.colors.link} />
+          </Pressable>
+        )}
+        <FigureBlock
+          label={headLabel}
+          figure={
+            <Text style={figureStyle} numberOfLines={1} adjustsFontSizeToFit accessibilityLiveRegion="polite">
+              {formatMoney(visibleTotal, currency)}
+            </Text>
+          }
+          sub={headSub}
+        />
         {columns.length > 0 && (
           <ScrollView
             testID="runway-chart"
@@ -177,7 +183,7 @@ export function UpcomingDates({
                             ? theme.colors.expense
                             : mode === 'income'
                               ? theme.colors.incomeText
-                              : theme.colors.link,
+                              : theme.colors.ink,
                         },
                       ]}
                     />
@@ -207,7 +213,7 @@ export function UpcomingDates({
                       <Feather
                         name={delta < 0 ? 'chevron-left' : 'chevron-right'}
                         size={18}
-                        color={homeInk.link}
+                        color={theme.colors.ink}
                       />
                     </ScaleButton>
                   );
@@ -227,7 +233,7 @@ export function UpcomingDates({
             </Pressable>
           </View>
         )}
-      </LinearGradient>
+      </View>
       {mode === 'outgoing' && !!shortfalls?.length && <ShortfallNotice gaps={shortfalls} today={today} />}
       {pickerOpen && (
         <ActionSheet
@@ -252,7 +258,9 @@ export function UpcomingDates({
             subtitle={
               mode === 'income' ? 'Tap + Add and choose Income.' : 'Bills and EMIs you schedule show here.'
             }
-          />
+          >
+            {onAdd && <PrimaryButton title="Add a scheduled entry" onPress={onAdd} />}
+          </EmptyState>
         </View>
       )}
     </View>
@@ -261,53 +269,58 @@ export function UpcomingDates({
 const s = themedStyles(() =>
   StyleSheet.create({
     root: { gap: 6 },
-    heroSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
-    headFigure: { flexShrink: 1 },
-    headFigureStacked: { flexGrow: 1, flexBasis: 0 },
-    headText: { flexGrow: 1, flexShrink: 1, flexBasis: 110 },
-    headTextStacked: { flexBasis: '100%' },
+    // In the corner, beside the figure's label and drawn above the light; its icon ends on the gutter.
     calendar: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      position: 'absolute',
+      top: 4,
+      right: SCREEN.gutter - 14,
+      zIndex: 1,
+      width: 48,
+      height: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: homeInk.chip,
     },
-    columns: { flexGrow: 1, marginTop: 6 },
+    columns: { flexGrow: 1, marginTop: 16, paddingHorizontal: SCREEN.gutter },
     column: {
       flexGrow: 1,
       minWidth: 72,
       alignItems: 'center',
       paddingHorizontal: 2,
-      borderRadius: 10,
     },
     muted: { opacity: theme.opacity.disabled },
     columnValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
+      lineHeight: 16,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
     plot: { height: BAR_HEIGHT + 2, justifyContent: 'flex-end' },
-    bar: { width: 32, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
+    bar: { width: 3, borderRadius: 1.5 },
     columnDay: {
       marginTop: 4,
       fontFamily: theme.font.body,
       fontSize: 11,
-      color: theme.colors.home.secondaryText,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
     },
-    picked: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },
-    // A raised-pill tray, like Activity's Week/Month switch.
-    modeRow: { marginHorizontal: 16 },
+    picked: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: 6,
+      marginHorizontal: SCREEN.gutter,
+    },
+    modeRow: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     stepRow: { flexDirection: 'row', gap: 4 },
     step: {
       width: 44,
       height: 44,
       borderRadius: 22,
-      backgroundColor: theme.colors.home.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -322,12 +335,6 @@ const s = themedStyles(() =>
       paddingHorizontal: 8,
     },
     showAllText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    summary: {
-      marginHorizontal: 16,
-      padding: 12,
-      gap: 8,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.surface,
-    },
+    summary: { marginHorizontal: SCREEN.gutter },
   })
 );

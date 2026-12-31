@@ -2,6 +2,7 @@
  * SQL for a tracked account's value, derived: ledger balance (opening + income + transfers in − expenses −
  * transfers out) plus the latest valuation's gap against the ledger on its date; later entries then move it.
  */
+import { toLocalIsoDate } from '@/lib/date';
 
 /**
  * Every entry's effect on account `a` (the caller's accounts alias): income in, spending and transfers out,
@@ -18,6 +19,14 @@ export function ledgerFlowSql(a: string, dateBound?: string): string {
        FROM transactions t WHERE t.account_id = ${a}.id${upTo}), 0)
      + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = ${a}.id${upTo}), 0)
      + ${correctionsSql(a, dateBound)})`;
+}
+
+/**
+ * What account `a` holds today: an entry dated later is not in the account yet, so it counts from its day on. The date
+ * is written into the SQL, so callers bind nothing for it.
+ */
+export function flowToTodaySql(a: string): string {
+  return ledgerFlowSql(a, `'${toLocalIsoDate(new Date())}'`);
 }
 
 /** What "Set actual balance" has added to (or taken off) account `a`, up to `dateBound` when given. */

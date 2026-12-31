@@ -1,13 +1,7 @@
-import { StyleSheet } from 'react-native';
-import { theme } from '@/constants/theme';
-import { softShadow } from '@/components/screenStyles';
 import { themedValue } from '@/theme/themedStyles';
+import { SCREEN } from '@/components/screenStyles';
 
+/** A group on the Plan and Reports pages: flat on the page, on the screen gutter. */
 export const planWorkspaceCard = themedValue(() => ({
-  marginHorizontal: 16,
-  borderWidth: StyleSheet.hairlineWidth,
-  borderColor: theme.colors.home.edge,
-  borderRadius: theme.radius.xl,
-  backgroundColor: theme.colors.home.surface,
-  ...softShadow(),
+  marginHorizontal: SCREEN.gutter,
 }));

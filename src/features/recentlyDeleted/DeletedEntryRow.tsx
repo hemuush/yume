@@ -61,13 +61,14 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
         .join(' · ');
   const sign = entry.type === 'expense' ? '−' : entry.type === 'income' ? '+' : '';
   return (
-    <View style={[h.row, stacked && styles.stacked, divider && h.divider]}>
+    <View style={[h.row, stacked && styles.stacked]}>
+      {divider && <View style={h.rowRule} />}
       <DaysLeftRing daysLeft={entry.daysLeft}>
         <CategoryIcon
           name={isTransfer ? 'swap-horizontal' : (category?.icon ?? 'tag')}
           color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
-          square={38}
-          round
+          square={30}
+          size={17}
         />
       </DaysLeftRing>
       <View style={[h.mid, stacked && styles.midStacked]}>
@@ -89,7 +90,7 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
         <ScaleButton
           onPress={() => onRestore(entry)}
           disabled={disabled}
-          hitSlop={{ left: 8, right: 8 }}
+          hitSlop={{ top: 4, bottom: 4, left: 8, right: 8 }}
           accessibilityRole="button"
           accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}${entry.blockedReason ? `. ${entry.blockedReason}, so pick another` : ''}`}
           accessibilityState={{ disabled, busy: restoring }}
@@ -108,17 +109,26 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     stacked: { flexWrap: 'wrap' },
     midStacked: { flexBasis: '60%' },
-    end: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    endStacked: { width: '100%', justifyContent: 'flex-end', flexWrap: 'wrap' },
+    end: { alignItems: 'flex-end', gap: 4 },
+    endStacked: {
+      width: '100%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      flexWrap: 'wrap',
+    },
     // The second line under an entry's title sits right under the first.
     subNext: { marginTop: 0 },
     restore: {
-      minHeight: 44,
+      minHeight: 36,
       justifyContent: 'center',
+      minWidth: 64,
+      alignItems: 'center',
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
-      backgroundColor: homeInk.chip,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
+    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
   })
 );

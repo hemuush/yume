@@ -9,14 +9,13 @@ import { toMinor } from '@/lib/money';
 import { openingLabel, openingToMinor } from '@/lib/cardOpening';
 import type { Account, InvestmentKind } from '@/types';
 import { ModalSheet } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
-import { useAccent } from '@/theme/AccentContext';
-import { accountHue, accountIcon } from '@/lib/account';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { addValuation } from '@/db/valuations';
 import { toLocalIsoDate } from '@/lib/date';
@@ -27,7 +26,7 @@ import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
 import { CreditCardFields } from './CreditCardFields';
 import { AccountTypeChips } from './AccountTypeChips';
-import { readAccountForm } from './accountForm';
+import { readAccountForm, accountField, type AccountField } from './accountForm';
 
 export function AddAccountModal({
   visible,
@@ -42,7 +41,6 @@ export function AddAccountModal({
   initialChoice?: AccountChoice;
 }) {
   const stacked = useStacked();
-  const { accent } = useAccent();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
@@ -67,6 +65,7 @@ export function AddAccountModal({
   const currencyChosen = useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<AccountField | 'worth'>(error, setError);
   // Set once createAccount succeeds so a retry after a failed valuation only retries the valuation rather
   // than creating a duplicate account.
   const createdId = useRef<string | null>(null);
@@ -145,7 +144,7 @@ export function AddAccountModal({
         tracked,
         kind,
         openingBalanceMinor: openingToMinor(type, opening),
-        creditLimitMinor: creditLimit ? toMinor(parseFloat(creditLimit)) : null,
+        creditLimitMinor: creditLimit ? toMinor(Number(creditLimit)) : null,
         statementDay,
         dueDay,
         minDuePct,
@@ -154,13 +153,15 @@ export function AddAccountModal({
         maturity,
       });
       if (!read.values) {
-        setError(read.error);
+        const field = read.field ?? accountField(read.error);
+        if (field) problem.fail(field, read.error);
+        else setError(read.error);
         return;
       }
       const { openingBalanceMinor } = read.values;
-      const worthMinor = tracked && worth.trim() ? toMinor(parseFloat(worth)) : null;
+      const worthMinor = tracked && worth.trim() ? toMinor(Number(worth)) : null;
       if (worthMinor !== null && (!Number.isFinite(worthMinor) || worthMinor < 0)) {
-        setError('Enter what it is worth today');
+        problem.fail('worth', 'Enter what it is worth today');
         return;
       }
       // Money added at what it is worth today is counted from today. Money that has already grown or shrunk went
@@ -192,7 +193,7 @@ export function AddAccountModal({
 
   const fundingOptions = fundingChoices(existing, currency);
 
-  // The new account's card, tinted by the type you pick, then the form.
+  // The new account's name leads, under the type you pick, then the form.
   return (
     <ModalSheet
       dismissible={!saving}
@@ -201,7 +202,7 @@ export function AddAccountModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Create account'}
@@ -211,9 +212,8 @@ export function AddAccountModal({
         </View>
       }
     >
-      <DraftCard
-        hue={accountHue(type, accent)}
-        icon={accountIcon(type, tracked ? { kind } : false)}
+      <DraftFigure
+        nameLeads
         title={name.trim() || 'New account'}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
       />
@@ -226,6 +226,7 @@ export function AddAccountModal({
       />
       <FormInput
         label="Name"
+        error={problem.at('name')}
         value={name}
         onChangeText={setName}
         maxLength={80}
@@ -260,6 +261,7 @@ export function AddAccountModal({
         <View style={styles.pairCell}>
           <AmountField
             label={openingLabel(type, tracked)}
+            error={problem.at('opening')}
             value={opening}
             onChangeText={setOpening}
             placeholder="0"
@@ -269,6 +271,7 @@ export function AddAccountModal({
           <View style={styles.pairCell}>
             <AmountField
               label="Worth now (optional)"
+              error={problem.at('worth')}
               value={worth}
               onChangeText={setWorth}
               placeholder="Add it later"
@@ -284,6 +287,7 @@ export function AddAccountModal({
           onFunding={setFundingId}
           rate={rate}
           onRate={setRate}
+          rateError={problem.at('rate')}
           maturity={maturity}
           onMaturity={setMaturity}
           since={openingToMinor(type, opening) > 0 ? since : null}
@@ -293,6 +297,7 @@ export function AddAccountModal({
       )}
       {type === 'credit_card' && (
         <CreditCardFields
+          errorAt={problem.at}
           limit={creditLimit}
           onLimit={setCreditLimit}
           statementDay={statementDay}

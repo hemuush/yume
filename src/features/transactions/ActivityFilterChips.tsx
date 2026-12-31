@@ -1,14 +1,6 @@
-import { EmptyScene } from '@/components/EmptyScene';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useRef } from 'react';
-import {
-  View,
-  Pressable,
-  ScrollView,
-  ActivityIndicator,
-  useWindowDimensions,
-  type ScrollViewInstance,
-} from 'react-native';
+import { View, Pressable, ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -16,6 +8,7 @@ import { theme } from '@/constants/theme';
 import type { SearchTotals } from '@/db/ledger';
 import { formatMoney } from '@/lib/money';
 import type { ActivityType } from './activityFilter';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './transactions.styles';
@@ -108,7 +101,7 @@ export function ActivityFilterChips({
           accessibilityLabel={`Remove the ${categoryName(id)} filter`}
         >
           <Text style={styles.chipText}>{categoryName(id)}</Text>
-          <Feather name="x" size={13} color={theme.colors.link} />
+          <Feather name="x" size={13} color={theme.colors.textSecondary} />
         </Pressable>
       ))}
       {accountIds.map((id) => (
@@ -120,9 +113,9 @@ export function ActivityFilterChips({
           accessibilityRole="button"
           accessibilityLabel={`Remove the ${accountName(id)} filter`}
         >
-          <Feather name="credit-card" size={11} color={theme.colors.link} />
+          <Feather name="credit-card" size={13} color={theme.colors.textSecondary} />
           <Text style={styles.chipText}>{accountName(id)}</Text>
-          <Feather name="x" size={13} color={theme.colors.link} />
+          <Feather name="x" size={13} color={theme.colors.textSecondary} />
         </Pressable>
       ))}
       {!!expenseLabel && (
@@ -134,7 +127,7 @@ export function ActivityFilterChips({
           accessibilityLabel={`Remove the ${expenseLabel} label filter`}
         >
           <Text style={styles.chipText}>Label: {expenseLabel}</Text>
-          <Feather name="x" size={13} color={theme.colors.link} />
+          <Feather name="x" size={13} color={theme.colors.textSecondary} />
         </Pressable>
       )}
     </>
@@ -153,8 +146,6 @@ export function ActivityFilterChips({
   const filterButton = onOpenFilters && (
     <HeaderIconButton
       icon="sliders"
-      size={50}
-      glass
       onPress={onOpenFilters}
       label={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
       count={filterCount}
@@ -163,7 +154,7 @@ export function ActivityFilterChips({
   return (
     <>
       <View style={styles.typeFilterRow}>
-        {filterButton}
+        {filterButton && <View style={styles.filterButton}>{filterButton}</View>}
         {wrapTabs ? (
           pills
         ) : (
@@ -234,7 +225,6 @@ export function SearchStatus({
   if (query.length < minChars) {
     return (
       <View style={styles.searchEmpty}>
-        <EmptyScene scene="search" />
         <Text style={styles.searchEmptyTitle}>Search everything</Text>
         <Text style={styles.searchEmptySub}>
           Labels, notes, categories, accounts, friends, amounts and dates.
@@ -272,17 +262,21 @@ export function SearchStatus({
             </View>
             <View style={styles.recentCard}>
               {recent.map((q, i) => (
-                <Pressable
-                  key={q}
-                  onPress={() => onPick?.(q)}
-                  style={withPressed([styles.recentRow, i > 0 && styles.recentDivider])}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Search again for ${q}`}
-                >
-                  <Feather name="clock" size={15} color={theme.colors.textMuted} />
-                  <Text style={styles.recentText}>{q}</Text>
-                  <Feather name="arrow-up-left" size={15} color={theme.colors.textMuted} />
-                </Pressable>
+                <View key={q}>
+                  {i > 0 && <View style={styles.recentDivider} />}
+                  <Pressable
+                    onPress={() => onPick?.(q)}
+                    style={withPressed(styles.recentRow)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Search again for ${q}`}
+                  >
+                    <View style={styles.recentIcon}>
+                      <Feather name="clock" size={15} color={theme.colors.textMuted} />
+                    </View>
+                    <Text style={styles.recentText}>{q}</Text>
+                    <Feather name="arrow-up-left" size={15} color={theme.colors.textMuted} />
+                  </Pressable>
+                </View>
               ))}
             </View>
           </View>
@@ -291,11 +285,7 @@ export function SearchStatus({
     );
   }
   if (loading) {
-    return (
-      <View style={styles.searchLoading}>
-        <ActivityIndicator accessibilityLabel="Searching" color={theme.colors.ink} />
-      </View>
-    );
+    return <CardRowsSkeleton rows={5} subtitle label="Searching" />;
   }
   if (failed) {
     return (

@@ -87,7 +87,6 @@ export function AddDetailRow({
         <DetailChip
           icon={type === 'expense' ? 'tag' : 'edit-3'}
           label={note.trim() || (type === 'expense' ? 'Label' : 'Note')}
-          muted={!note.trim()}
           onPress={() => onNoteEditing(true)}
           accessibilityLabel={
             note.trim()

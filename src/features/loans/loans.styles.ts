@@ -1,42 +1,31 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
+import { FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL } from '@/constants/textStyles';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/theme/ink';
 
 // Shared by the Loans screen and its sheets.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    // The loans of one group sit in one white card, as the rows on Budgets and Friends & family do.
-    listCard: {
-      marginHorizontal: SCREEN.gutter,
-      overflow: 'hidden',
-      borderRadius: theme.radius.xl,
-      borderColor: theme.colors.home.edge,
-      borderWidth: StyleSheet.hairlineWidth,
-      backgroundColor: theme.colors.home.surface,
-    },
-    // Loans you lent are separate cards a little apart.
-    tileStack: { marginHorizontal: SCREEN.gutter, gap: 8 },
-    // Paid-off loans fold under a white card row, as Archived goals do.
+    list: { marginHorizontal: SCREEN.gutter },
+    // Paid-off loans fold under a plain row between rules.
     closedHeader: {
       minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
-      marginBottom: 6,
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.xl,
-      borderColor: theme.colors.home.edge,
-      borderWidth: StyleSheet.hairlineWidth,
-      backgroundColor: theme.colors.home.surface,
+      marginTop: 18,
+      ...flatSection(),
     },
-    closedDivider: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
-    cardSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 4 },
+    closedDivider: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
+    },
     errorText: {
       fontFamily: theme.font.body,
       color: theme.colors.expenseText,
@@ -45,7 +34,7 @@ export const styles = themedStyles(() =>
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginTop: 4,
       marginBottom: 8,
       lineHeight: 17,
@@ -55,31 +44,34 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingVertical: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     rowLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    rowSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
+    rowSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     rowValue: {
       fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    // A soft pill (the app's chip language) rather than grey capitals.
     statusTag: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 11,
+      lineHeight: 16,
       color: theme.colors.textSecondary,
       textTransform: 'capitalize',
-      backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: theme.radius.pill,
-      overflow: 'hidden',
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      marginTop: 3,
     },
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    fieldLabel: GROUP_LABEL,
+    question: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+      marginBottom: 10,
+    },
+    // A sheet's opening sentence.
+    lead: { ...FIGURE_SUB, textAlign: 'left', marginBottom: 14 },
     loadError: { gap: 8, marginBottom: 12 },
     rateRow: { flexWrap: 'wrap', gap: 8 },
     rateCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
@@ -93,9 +85,9 @@ export const styles = themedStyles(() =>
     progressRow: { flexDirection: 'row', gap: 4, marginBottom: 12 },
     progressSeg: {
       flex: 1,
-      height: 4,
+      height: 2,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.divider,
       overflow: 'hidden',
     },
     // Fades in over the segment as step 2 opens (AddLoanModal).
@@ -108,7 +100,6 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
-      paddingHorizontal: 14,
       paddingVertical: 10,
       marginBottom: 12,
       ...flatSection(),
@@ -117,7 +108,7 @@ export const styles = themedStyles(() =>
     assetTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     assetHint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-    forecast: { paddingHorizontal: 14, paddingBottom: 12, gap: 4 },
+    forecast: { paddingBottom: 12, gap: 4 },
     payoffAxis: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },
   })
 );

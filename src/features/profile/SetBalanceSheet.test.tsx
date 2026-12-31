@@ -84,9 +84,9 @@ it('shows the balance to the paisa and the difference, and saves only when there
 
 it('compares with today’s balance when entries are dated later', async () => {
   mockLater.mockResolvedValueOnce(-20_000);
-  await render(account({ currentBalanceMinor: 80_000 }));
+  await render(account({ currentBalanceMinor: 100_000 }));
   expect(said()).toContain('Bank is ₹1,000 in Yume today.');
-  expect(said()).toContain('Entries dated later (−₹200) come on top of what you type.');
+  expect(said()).toContain('Entries dated later (−₹200) count from their day.');
   act(() => field().onChangeText('1000'));
   expect(said()).toContain('That matches your entries.');
   act(() => field().onChangeText('950'));

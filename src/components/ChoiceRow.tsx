@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  I18nManager,
   View,
   Pressable,
   StyleSheet,
@@ -9,6 +10,7 @@ import {
 } from 'react-native';
 import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { Text } from './Text';
+import { AccentRule } from './AccentRule';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { haptics } from '@/lib/haptics';
@@ -67,13 +69,16 @@ export function ChoiceRow<T extends string>({
             s.selected,
             {
               position: 'absolute',
-              left: target.x,
+              // Measured from the physical left, while a `left` style is mirrored right-to-left.
+              [I18nManager.isRTL ? 'right' : 'left']: target.x,
               top: target.y,
               width: target.width,
               height: target.height,
             },
           ]}
-        />
+        >
+          <AccentRule />
+        </Animated.View>
       )}
       {options.map((option) => {
         const active = option.value === value;
@@ -112,14 +117,10 @@ export function ChoiceRow<T extends string>({
               haptics.tap();
               onChange(option.value);
             }}
-            style={withPressed([
-              s.option,
-              intrinsic ? s.intrinsic : s.equal,
-              fill && s.fill,
-              !target && active && s.selected,
-            ])}
+            style={withPressed([s.option, intrinsic ? s.intrinsic : s.equal, fill && s.fill])}
           >
             <Text style={[s.text, active && s.active]}>{option.label}</Text>
+            {!target && active && <AccentRule style={s.under} />}
           </Pressable>
         );
       })}
@@ -128,24 +129,15 @@ export function ChoiceRow<T extends string>({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    track: {
-      flexDirection: 'row',
-      padding: 3,
-      gap: 2,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
-    },
-    wrap: { flexWrap: 'wrap', borderRadius: 22 },
-    option: {
-      minHeight: 44,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: theme.radius.pill,
-    },
+    track: { flexDirection: 'row', padding: 3, gap: 2, borderRadius: theme.radius.pill },
+    wrap: { flexWrap: 'wrap' },
+    option: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
     equal: { flex: 1, minWidth: 0, paddingHorizontal: 3 },
     intrinsic: { paddingHorizontal: 12 },
     fill: { flexGrow: 1 },
-    selected: { backgroundColor: theme.colors.pill, borderRadius: theme.radius.pill, ...theme.shadow.tray },
+    // Glides to the chosen option and draws only the rule, at its foot.
+    selected: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
+    under: { position: 'absolute', bottom: 4, alignSelf: 'center' },
     text: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,

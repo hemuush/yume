@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
 import { styles } from './backup.styles';
@@ -15,7 +16,7 @@ export function FileRow({
   dimmed,
   divider,
 }: {
-  icon: 'download' | 'upload';
+  icon: 'share' | 'folder';
   label: string;
   sub: string;
   onPress?: () => void;
@@ -30,8 +31,9 @@ export function FileRow({
       accessibilityLabel={label}
       accessibilityHint={sub}
       accessibilityState={{ disabled: !onPress }}
-      style={[styles.fileRow, divider && styles.fileDivider, dimmed && styles.tileDimmed]}
+      style={[styles.fileRow, dimmed && styles.tileDimmed]}
     >
+      {divider && <View style={h.rowRule} />}
       <View style={styles.fileIcon}>
         <Feather name={icon} size={17} color={homeInk.link} />
       </View>

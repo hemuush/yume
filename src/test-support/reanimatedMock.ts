@@ -54,6 +54,7 @@ export function createReanimatedMock() {
     withRepeat: (toValue: unknown) => toValue,
     withTiming: (toValue: unknown) => toValue,
     withSpring: (toValue: unknown) => toValue,
+    withDelay: (_delay: number, value: unknown) => value,
     cancelAnimation: (...args: unknown[]) => mockCancelAnimation(...args),
     // src/lib/animation.ts builds its shared curve at import time.
     Easing: {

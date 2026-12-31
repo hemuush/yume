@@ -1,5 +1,5 @@
 /**
- * The top card of Budgets: what is left (or over) across all limits, how much is used, the month's state and the daily allowance. Made-up figures.
+ * The top card of Budgets: what is left (or over) across all limits, the month's state and the daily allowance. Made-up figures.
  */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
@@ -21,8 +21,14 @@ const figures = (over: Partial<BudgetsHeroFigures> = {}): BudgetsHeroFigures => 
   ...over,
 });
 
-const texts = (tree: ReactTestRenderer) =>
-  tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
+const flat = (children: unknown): string =>
+  [children]
+    .flat()
+    .map((c) =>
+      typeof c === 'object' && c ? flat((c as { props: { children: unknown } }).props.children) : String(c)
+    )
+    .join('');
+const texts = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map((t) => flat(t.props.children));
 
 function render(over: Partial<BudgetsHeroFigures> = {}) {
   let tree!: ReactTestRenderer;
@@ -40,20 +46,17 @@ describe('BudgetsHero', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('leads with what is left, then spent, budgeted and the daily allowance with the days left', () => {
+  it('leads with what is left of the limits, then the daily allowance and what was spent', () => {
     const shown = texts(render());
-    expect(shown).toEqual(
-      expect.arrayContaining([
-        'Left this month',
-        '₹14,820',
-        'Spent',
-        '₹24,180',
-        'Budgeted',
-        '₹39,000',
-        '₹690',
-        'A day · 13 days left',
-      ])
-    );
+    expect(shown).toEqual(expect.arrayContaining(['Left this month', '₹14,820', 'of ₹39,000', 'On track']));
+    expect(shown.some((t) => t.includes('a day · 13 days left'))).toBe(true);
+    expect(shown.some((t) => t.includes('₹24,180'))).toBe(true);
+  });
+
+  it('keeps paise, so what is left and what was spent add up to the limit', () => {
+    const shown = texts(render({ spentMinor: 2_418_050, leftMinor: 1_481_950 }));
+    expect(shown).toContain('₹14,819.50');
+    expect(shown.some((t) => t.includes('₹24,180.50'))).toBe(true);
   });
 
   it('reads the card out in words, with the even pace', () => {
@@ -70,8 +73,8 @@ describe('BudgetsHero', () => {
   it('names the month on pace, ahead of pace or over budget in one pill', () => {
     expect(texts(render())).toContain('On track');
     expect(texts(render({ tone: 'ahead' }))).toContain('Ahead of pace');
-    expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('1 category over');
-    expect(texts(render({ overCount: 2, tone: 'over' }))).toContain('2 categories over');
+    expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('1 over');
+    expect(texts(render({ overCount: 2, tone: 'over' }))).toContain('2 over');
   });
 
   it('turns to what is over once spending passes the limits', () => {
@@ -83,14 +86,14 @@ describe('BudgetsHero', () => {
       tone: 'over',
     });
     const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Over this month', '₹2,000']));
-    // No allowance is left to spread over the days.
-    expect(shown).toContain('—');
+    expect(shown).toEqual(expect.arrayContaining(['Over this month', '₹2,000', 'Over budget']));
+    // Nothing is left to spread over the days.
+    expect(shown.some((t) => t.includes('₹0') && t.includes('a day'))).toBe(true);
   });
 
   it('says last day, and explains nested limits when there are some', () => {
     const shown = texts(render({ daysLeft: 0, perDayMinor: null, nestedCount: 2 }));
-    expect(shown).toContain('A day · Last day');
+    expect(shown.some((t) => t.includes('— a day · last day'))).toBe(true);
     expect(shown.some((t) => t.startsWith('Subcategory limits count inside'))).toBe(true);
   });
 });

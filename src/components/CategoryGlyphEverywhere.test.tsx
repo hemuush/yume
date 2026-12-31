@@ -46,14 +46,12 @@ const SURFACES: Record<string, (icon: string) => React.ReactElement> = {
       icon={icon}
       title="T"
       kicker="K"
-      remaining="₹1"
-      over={false}
-      pct={50}
-      tone="ok"
-      animKey="k"
-      spent="₹1"
-      limit="₹2"
       status="S"
+      state="ok"
+      remaining="₹1"
+      of="left of ₹2"
+      pct={50}
+      facts={[]}
     />
   ),
   'a category tile': (icon) => <CategoryTile category={category(icon)} onPress={noop} onLongPress={noop} />,

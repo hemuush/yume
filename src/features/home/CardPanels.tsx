@@ -1,9 +1,10 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import { PaceBar } from '@/components/Frost';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { cardUsage, cardUsageColor, HIGH_USE_PCT } from '@/lib/cardUsage';
 import { dayMonth } from '@/lib/dateLabels';
 import type { AccountCardCycle } from '@/db/cardCycles';
@@ -71,6 +72,7 @@ export function CardBill({
   account,
   cycle,
   failed,
+  onRetry,
   money,
   feesCategoryId,
   onPayBill,
@@ -81,6 +83,8 @@ export function CardBill({
   cycle: AccountCardCycle | null;
   /** The bill could not be read. */
   failed: boolean;
+  /** Reads the bill again. */
+  onRetry: () => void;
   money: (minor: number) => string;
   /** The Fees & Charges category, when it exists, so a charge opens with it chosen. */
   feesCategoryId: string | null;
@@ -97,7 +101,11 @@ export function CardBill({
       : null;
   return (
     <>
-      {failed && <Text style={styles.note}>Couldn’t load this card’s bill.</Text>}
+      {failed && (
+        <View style={styles.failed}>
+          <ErrorNotice title="Couldn’t load this card’s bill." onRetry={onRetry} titleRole="alert" />
+        </View>
+      )}
       {cycle && (
         <>
           <Text style={styles.label}>Bill</Text>
@@ -132,7 +140,10 @@ export function CardBill({
               divider
               label={
                 cycle.leftToPayMinor === 0
-                  ? 'Paid in full'
+                  ? // A statement with nothing on it was never paid, there was just nothing to pay.
+                    cycle.statementMinor === 0
+                    ? 'Nothing to pay'
+                    : 'Paid in full'
                   : cycle.daysUntilDue < 0
                     ? `Left to pay · was due ${dayMonth(cycle.dueDate)}`
                     : `Left to pay by ${dayMonth(cycle.dueDate)}`
@@ -183,23 +194,23 @@ export function CardBill({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    label: EYEBROW,
+    label: { ...SECTION_TITLE, marginTop: 14 },
     usage: { gap: 6, marginTop: 4 },
     usageLine: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     usageBold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     note: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
+    failed: { marginTop: 12 },
     action: { marginTop: 8 },
-    lines: { ...flatSection(), marginTop: 8, marginHorizontal: -4, overflow: 'hidden' },
+    lines: { ...flatSection(), marginTop: 8 },
     billLine: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      paddingHorizontal: 14,
       paddingVertical: 9,
     },
-    billDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    billDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     billLabel: {
       flexGrow: 1,
       flexBasis: 140,

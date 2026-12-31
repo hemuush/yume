@@ -114,6 +114,7 @@ jest.mock('@/lib/safetyCopy', () => ({
 }));
 
 import { BackupRow } from '@/features/backup/BackupRow';
+import { BackupStatusCard } from '@/features/backup/BackupStatusCard';
 import BackupScreen from '../../../app/backup';
 import { getSafetyCopyInfo } from '@/lib/safetyCopy';
 import { RestorePreviewSheet } from './RestorePreviewSheet';
@@ -243,6 +244,26 @@ describe('Backup & restore · restore points', () => {
     // A date is never cut short to one line.
     const title = rows[1].findAllByType(Text)[0];
     expect(title.props.numberOfLines).toBeUndefined();
+  });
+
+  it('passes over a backup made while the clock was ahead, in the card and in the list', async () => {
+    const wrongClock = {
+      ...file(5),
+      uri: 'content://folder/yume-backup-2099-01-01',
+      exportedAt: '2099-01-01T09:00:00.000Z',
+      summary: { ...file(5).summary, entries: 999 },
+    };
+    const real = {
+      ...file(4),
+      uri: 'content://folder/yume-backup-2026-01-02',
+      exportedAt: mockState.lastAt!,
+      summary: { ...file(4).summary, entries: 12 },
+    };
+    mockState.files = [wrongClock, real];
+    const tree = await render();
+    const card = tree.root.findByType(BackupStatusCard);
+    expect(card.props.latest).toMatchObject({ entries: 12 });
+    expect(tree.root.findAllByType(BackupRow).map((r) => !!r.props.latest)).toEqual([false, true]);
   });
 
   it('lists the three newest, marks the latest, and expands in place', async () => {

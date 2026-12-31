@@ -1,11 +1,13 @@
 import { Pressable, View, StyleSheet } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
-import Animated, { useAnimatedProps } from 'react-native-reanimated';
-import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { Kicker } from '@/components/Frost';
-import { SummaryCard, summaryFigureBig, type SummaryFact } from '@/components/SummaryCard';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
+import { SCREEN } from '@/components/screenStyles';
+import { FIGURE_SUB } from '@/constants/textStyles';
+import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
+import { FigureFacts, type FigureFact } from '@/features/shared/FigureFacts';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
+import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { percentText } from '@/lib/savingsGoalProgress';
@@ -14,81 +16,12 @@ import { LOAN_ATTENTION_DAYS, type LoanTotals, type NextPayment } from './loanTo
 import type { Loan } from '@/types';
 import { daysUntilIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
-import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
-import { LoansHeroSkeleton } from '@/components/PageSkeletons';
-
-const RING = 100;
-const STROKE = 12;
-const RADIUS = (RING - STROKE) / 2;
-const ROUND = 2 * Math.PI * RADIUS;
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-
-/** How much of the borrowed money is paid back: a ring with the logo's coral dot where you are. */
-function RepaidRing({ fraction }: { fraction: number }) {
-  const done = Math.max(0, Math.min(1, fraction));
-  const share = useDrawnValue('loans-repaid', done);
-  const arc = useAnimatedProps(() => ({ strokeDasharray: `${ROUND * share.value} ${ROUND}` }));
-  const dot = useAnimatedProps(() => {
-    const angle = share.value * 2 * Math.PI - Math.PI / 2;
-    return { cx: RING / 2 + RADIUS * Math.cos(angle), cy: RING / 2 + RADIUS * Math.sin(angle) };
-  });
-  const angle = done * 2 * Math.PI - Math.PI / 2;
-  return (
-    <View style={styles.ring}>
-      <Svg
-        width={RING}
-        height={RING}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Circle
-          cx={RING / 2}
-          cy={RING / 2}
-          r={RADIUS}
-          stroke={theme.colors.home.surface}
-          strokeWidth={STROKE}
-          fill="none"
-        />
-        {done > 0 && (
-          <AnimatedCircle
-            animatedProps={arc}
-            cx={RING / 2}
-            cy={RING / 2}
-            r={RADIUS}
-            stroke={theme.colors.link}
-            strokeWidth={STROKE}
-            strokeLinecap="round"
-            strokeDasharray={`${ROUND * done} ${ROUND}`}
-            transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
-            fill="none"
-          />
-        )}
-        <AnimatedCircle
-          animatedProps={dot}
-          cx={RING / 2 + RADIUS * Math.cos(angle)}
-          cy={RING / 2 + RADIUS * Math.sin(angle)}
-          r={6}
-          fill={theme.colors.coral}
-          stroke={theme.colors.home.surface}
-          strokeWidth={2}
-        />
-      </Svg>
-      <View style={styles.ringCentre}>
-        <Text style={styles.ringText} maxFontSizeMultiplier={1.2}>
-          {percentText(done, 1)}
-          <Text style={styles.ringSub}>{'\nrepaid'}</Text>
-        </Text>
-      </View>
-    </View>
-  );
-}
 
 /**
- * First card on Loans: how much is repaid as a ring, beside what you owe, the debt-free month, the EMIs a month, the
- * interest still to pay and anything owed to you; under them, the EMI to pay next. Paid off, or only lending, it says
- * so instead.
+ * What Loans leads with: what you owe, the debt-free month and how much is repaid, then the EMIs a month, the interest
+ * still to pay and anything owed to you; under them, the EMI to pay next. Paid off, or only lending, it says so instead.
  */
 export function LoansHero({
   totals,
@@ -103,25 +36,25 @@ export function LoansHero({
   loading?: boolean;
 }) {
   const stacked = useStacked();
-  if (loading) {
-    return (
-      <SummaryCard wash>
-        <LoansHeroSkeleton />
-      </SummaryCard>
-    );
-  }
+  if (loading) return <FigureSkeleton />;
 
   const owes = totals.youOweMinor > 0;
   const onlyLent = !owes && totals.owedToYouMinor > 0;
   const allClear = !owes && !onlyLent;
-  const facts: SummaryFact[] = owes
+  const facts: FigureFact[] = owes
     ? [
         { label: 'EMIs a month', value: formatMoney(totals.emiPerMonthMinor) },
         ...(totals.interestLeftMinor > 0
           ? [{ label: 'Interest to go', value: formatMoney(totals.interestLeftMinor) }]
           : []),
         ...(totals.owedToYouMinor > 0
-          ? [{ label: 'Owed to you', value: formatMoney(totals.owedToYouMinor), tone: 'good' as const }]
+          ? [
+              {
+                label: 'Owed to you',
+                value: formatMoney(totals.owedToYouMinor),
+                color: theme.colors.incomeText,
+              },
+            ]
           : []),
       ]
     : onlyLent
@@ -133,50 +66,52 @@ export function LoansHero({
         ]
       : [];
 
-  return (
-    <SummaryCard wash>
-      {allClear ? (
-        <View style={styles.clear}>
-          <Kicker icon="check">Debt-free</Kicker>
-          <Text style={styles.title}>Everything is paid off</Text>
-          <Text style={styles.clearSub}>
-            {totals.closedCount} {totals.closedCount === 1 ? 'loan' : 'loans'} closed
+  if (allClear)
+    return (
+      <FigureBlock
+        label="Debt-free"
+        figure={
+          <Text style={[figureStyle, styles.clear]} numberOfLines={1} adjustsFontSizeToFit>
+            Everything is paid off
           </Text>
-        </View>
-      ) : (
-        <>
-          <View style={[styles.summary, stacked && styles.summaryStacked]}>
-            {owes && <RepaidRing fraction={totals.repaidFraction} />}
-            <View style={[styles.summaryCopy, stacked && styles.summaryCopyStacked]}>
-              <Text style={styles.label}>{onlyLent ? 'Owed to you' : 'You owe'}</Text>
-              <CountUpAmount
-                minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
-                style={[summaryFigureBig, onlyLent && { color: theme.colors.incomeText }]}
-                numberOfLines={stacked ? undefined : 1}
-                adjustsFontSizeToFit={!stacked}
-              />
-              {owes && totals.debtFreeDate && (
-                <Text style={styles.debtFree}>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
+        }
+        sub={`${totals.closedCount} ${totals.closedCount === 1 ? 'loan' : 'loans'} closed`}
+      />
+    );
+
+  return (
+    <View>
+      <FigureBlock
+        label={onlyLent ? 'Owed to you' : 'You owe'}
+        figure={
+          <CountUpAmount
+            minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
+            style={[figureStyle, onlyLent && { color: theme.colors.incomeText }]}
+            numberOfLines={stacked ? undefined : 1}
+            adjustsFontSizeToFit={!stacked}
+          />
+        }
+        sub={
+          owes ? (
+            <Text style={styles.sub}>
+              {totals.debtFreeDate && (
+                <>
+                  <Text>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
+                  {' · '}
+                </>
               )}
-              <View style={styles.facts}>
-                {facts.map((fact) => (
-                  <View key={fact.label}>
-                    <Text style={styles.factLabel}>{fact.label}</Text>
-                    <Text style={[styles.factValue, fact.tone === 'good' && styles.factGood]}>
-                      {fact.value}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          </View>
-          {owes && next && onPay && <NextStrip next={next} onPay={onPay} />}
-          {owes && !totals.debtFreeDate && (
-            <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
-          )}
-        </>
-      )}
-    </SummaryCard>
+              <Text>{`${percentText(totals.repaidFraction, 1)} repaid`}</Text>
+            </Text>
+          ) : undefined
+        }
+      >
+        {facts.length > 0 && <FigureFacts facts={facts} />}
+        {owes && !totals.debtFreeDate && (
+          <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
+        )}
+      </FigureBlock>
+      {owes && next && onPay && <NextStrip next={next} onPay={onPay} />}
+    </View>
   );
 }
 
@@ -187,18 +122,29 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   // Due today is as pressing as late, in the same red as on Home and Plan.
   const pressing = days <= 0;
   const soon = !pressing && days <= LOAN_ATTENTION_DAYS;
-  const tag = late
-    ? `Overdue by ${-days} ${days === -1 ? 'day' : 'days'}`
-    : days === 0
-      ? 'Due today'
-      : days === 1
-        ? 'Due tomorrow'
-        : soon
-          ? `Due in ${days} days`
-          : 'Next payment';
-  const text = `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
+  const many = next.overdueCount ?? 0;
+  const tag = many
+    ? `${many} EMIs overdue · ${formatMoney(next.overdueMinor ?? 0)}`
+    : late
+      ? `Overdue by ${-days} ${days === -1 ? 'day' : 'days'}`
+      : days === 0
+        ? 'Due today'
+        : days === 1
+          ? 'Due tomorrow'
+          : soon
+            ? `Due in ${days} days`
+            : 'Next payment';
+  const text = many
+    ? `${next.loan.counterparty} · oldest was ${weekdayDayMonthMaybeYear(next.dueDate)}`
+    : `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
   return (
     <View style={styles.strip}>
+      <MaterialCommunityIcons
+        accessible={false}
+        name="hand-coin-outline"
+        size={ROW_ICON}
+        color={pressing ? theme.colors.expenseText : soon ? theme.colors.warnInk : theme.colors.textPrimary}
+      />
       <View style={styles.stripCopy}>
         <Text style={[styles.stripTag, pressing && styles.stripLate, soon && styles.stripSoon]}>{tag}</Text>
         <Text style={styles.stripText}>{text}</Text>
@@ -211,7 +157,7 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
         style={({ pressed }) => [styles.stripHit, pressed && { opacity: theme.opacity.pressed }]}
       >
         <View style={styles.stripPay}>
-          <Text style={styles.stripPayText}>Pay</Text>
+          <Text style={styles.stripPayText}>{many > 1 ? 'Pay oldest' : 'Pay'}</Text>
         </View>
       </Pressable>
     </View>
@@ -220,64 +166,51 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    summary: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-    summaryStacked: { flexDirection: 'column', alignItems: 'stretch' },
-    summaryCopy: { flex: 1, minWidth: 0 },
-    summaryCopyStacked: { flex: 0 },
-    ring: { width: RING, height: RING, alignSelf: 'center' },
-    ringCentre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    ringText: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      lineHeight: 20,
-      textAlign: 'center',
-      color: theme.colors.textPrimary,
-    },
-    ringSub: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
-    debtFree: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.incomeText },
-    facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginTop: 4 },
-    factLabel: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
-    factValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      fontVariant: ['tabular-nums'],
-      color: homeInk.text,
-    },
-    factGood: { color: theme.colors.incomeText },
+    sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
+    clear: { fontFamily: theme.font.body, fontSize: 34, lineHeight: 44, color: theme.colors.incomeText },
     strip: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      paddingStart: 12,
-      paddingEnd: 2,
-      minHeight: 48,
-      borderRadius: 22,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      gap: ROW_GAP,
+      minHeight: 54,
+      marginTop: 14,
+      marginHorizontal: SCREEN.gutter,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
     },
-    stripCopy: { flex: 1, minWidth: 0, paddingVertical: 8, gap: 3 },
-    stripTag: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.secondary },
+    stripCopy: { flex: 1, minWidth: 0, paddingVertical: 8 },
+    stripTag: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
     stripSoon: { color: theme.colors.warnInk },
-    stripLate: { color: theme.colors.expenseText },
-    stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
-    stripHit: { minHeight: 46, minWidth: 44, justifyContent: 'center', paddingHorizontal: 6 },
-    stripPay: {
-      paddingHorizontal: 18,
-      paddingVertical: 7,
-      borderRadius: 17,
-      backgroundColor: theme.colors.action,
-    },
-    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
-    note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    clear: { gap: 8, paddingBottom: 10 },
-    clearSub: {
+    stripLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    stripText: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+      fontVariant: ['tabular-nums'],
+    },
+    stripHit: { minHeight: 48, minWidth: 48, justifyContent: 'center' },
+    // The one filled button on the page: the EMI due first.
+    stripPay: {
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.coral,
+    },
+    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onCoral },
+    note: {
+      marginTop: 10,
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      textAlign: 'center',
       color: theme.colors.textSecondary,
     },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
   })
 );

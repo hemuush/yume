@@ -199,3 +199,15 @@ it('shows late pay and a late SIP waiting to be recorded, each with Review and w
   expect(labels.find((l) => l.startsWith(long))).toMatch(/Overdue by 3 days, ₹5,000.*Review$/);
   act(() => r.unmount());
 });
+
+it('leaves out the total when the one payment listed is all of it', () => {
+  const one = { items: [payment('Rent', 2)], next: null };
+  const parts = new Map([['Rent', { totalMinor: 450000 }]]) as never;
+  const summary = (r: ReactTestRenderer) => texts(r).some((t) => t.includes('still to pay this month'));
+  const only = render({ upcoming: one, stillToPayMinor: 450000, stillToPayParts: parts });
+  expect(summary(only)).toBe(false);
+  const more = render({ upcoming: one, stillToPayMinor: 900000, stillToPayParts: parts });
+  expect(summary(more)).toBe(true);
+  act(() => only.unmount());
+  act(() => more.unmount());
+});

@@ -1,7 +1,6 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { LoanDetailModal } from '@/features/loans/LoanDetailModal';
 import { PayInstallmentSheet } from '@/features/loans/PayInstallmentSheet';
-import { loanHues } from '@/features/loans/loanIdentity';
 import { RuleModal } from '@/features/recurring/RuleModal';
 import { NextOccurrenceSheet } from '@/features/recurring/NextOccurrenceSheet';
 import { savingsAccountIdsOf } from '@/lib/account';
@@ -26,7 +25,6 @@ export function PlanSheets({
 }) {
   const { detail, paying } = usePlanSheets(sheets);
   const refresh = () => void reload();
-  const hues = useMemo(() => loanHues(data?.loanDetails ?? []), [data?.loanDetails]);
   const selectedLoan =
     detail?.kind === 'loan'
       ? data?.loanDetails.find((l) => l.id === detail.id && l.status !== 'closed')
@@ -46,7 +44,6 @@ export function PlanSheets({
         <LoanDetailModal
           key={selectedLoan.id}
           loan={selectedLoan}
-          hue={hues[selectedLoan.id]}
           onClose={sheets.closeDetail}
           onChanged={refresh}
         />

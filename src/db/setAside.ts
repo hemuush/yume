@@ -1,4 +1,5 @@
 import { getDb } from './client';
+import { toLocalIsoDate } from '@/lib/date';
 import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import { PUBLIC_CATEGORY_FAMILY } from './spendSql';
@@ -48,8 +49,17 @@ export function runOlderMoney(months: MonthMoney[], olderMinor: number): Map<str
   return used;
 }
 
-function readOlderMoney(excludeSensitive: boolean) {
-  return cachedRead(`olderMoney:${excludeSensitive}`, async () => {
+/**
+ * For a period that has begun, entries dated after today are left out: what is entered for later has moved nothing.
+ * One cut for every such period, so Home's reads of it share one pass over the ledger.
+ */
+const cutFor = (periodStart: string) => {
+  const today = toLocalIsoDate(new Date());
+  return periodStart <= today ? today : '9999-12-31';
+};
+
+function readOlderMoney(excludeSensitive: boolean, upTo: string) {
+  return cachedRead(`olderMoney:${excludeSensitive}:${upTo}`, async () => {
     const db = await getDb();
     const currency = await getDefaultCurrency();
     const opening = await db.getFirstAsync<{ total: number | null }>(
@@ -62,13 +72,13 @@ function readOlderMoney(excludeSensitive: boolean) {
       `SELECT month, SUM(amount) AS total FROM (
          SELECT substr(t.date, 1, 7) AS month, t.amount_minor AS amount FROM accounts a
          JOIN transactions t ON t.to_account_id = a.id
-         WHERE a.type = 'savings' AND a.currency = ? AND t.type = 'transfer'
+         WHERE a.type = 'savings' AND a.currency = ? AND t.type = 'transfer' AND t.date <= ?
          UNION ALL
          SELECT substr(t.date, 1, 7), -t.amount_minor FROM accounts a
          JOIN transactions t ON t.account_id = a.id
-         WHERE a.type = 'savings' AND a.currency = ? AND t.type = 'transfer')
+         WHERE a.type = 'savings' AND a.currency = ? AND t.type = 'transfer' AND t.date <= ?)
        GROUP BY month`,
-      [currency, currency]
+      [currency, upTo, currency, upTo]
     );
     // Without older money, or anything moved into savings, every month pays for its own.
     if (!olderMinor || !saved.some((r) => r.total > 0))
@@ -79,12 +89,13 @@ function readOlderMoney(excludeSensitive: boolean) {
       `SELECT substr(date, 1, 7) AS month, SUM(net) AS total FROM (
          SELECT t.date, SUM(CASE WHEN t.type = 'expense' THEN -t.amount_minor ELSE t.amount_minor END) AS net
          FROM transactions t
-         WHERE t.type IN ('income', 'expense') AND +t.account_id IN (SELECT id FROM accounts WHERE currency = ?)${
-           excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''
-         }
+         WHERE t.type IN ('income', 'expense') AND +t.date <= ?
+           AND +t.account_id IN (SELECT id FROM accounts WHERE currency = ?)${
+             excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''
+           }
          GROUP BY t.date)
        GROUP BY month`,
-      [currency]
+      [upTo, currency]
     );
     const months = new Map<string, MonthMoney>();
     const at = (month: string) => {
@@ -101,14 +112,14 @@ function readOlderMoney(excludeSensitive: boolean) {
 
 /** Older money that went into savings in the months before `before` (the first day of a month). */
 export async function getOlderMoneyUsedBefore(before: string, excludeSensitive = false): Promise<number> {
-  const { used } = await readOlderMoney(excludeSensitive);
+  const { used } = await readOlderMoney(excludeSensitive, cutFor(before));
   const month = before.slice(0, 7);
   return [...used].reduce((sum, [m, minor]) => (m < month ? sum + minor : sum), 0);
 }
 
 /** The older money a period of whole months used for savings, and what is left of it afterwards. */
 export async function getOlderMoney(range: DateRange, excludeSensitive = false): Promise<OlderMoney> {
-  const { olderMinor, used } = await readOlderMoney(excludeSensitive);
+  const { olderMinor, used } = await readOlderMoney(excludeSensitive, cutFor(range.start));
   const [from, to] = [range.start.slice(0, 7), range.end.slice(0, 7)];
   let usedMinor = 0;
   let leftMinor = olderMinor;

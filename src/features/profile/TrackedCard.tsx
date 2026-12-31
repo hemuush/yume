@@ -7,6 +7,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { chartColor } from '@/lib/categoryTone';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -21,7 +22,7 @@ function signedMoney(minor: number, plus = true, masked = false, currency?: stri
 function SumLine({ color, label, text }: { color: string; label: string; text: string }) {
   return (
     <View style={styles.sumLine}>
-      <View style={[styles.sumKey, { backgroundColor: color }]} />
+      <View style={[styles.sumKey, { backgroundColor: chartColor(color) }]} />
       <Text style={styles.sumLabel}>{label}</Text>
       <Text style={styles.sumValue}>{text}</Text>
     </View>
@@ -86,12 +87,12 @@ export function TrackedCard({
         >
           {signedMoney(totalMinor, false, masked, currency)}
         </Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.textMuted} />
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={200}>
         {() => (
           <View>
-            <View style={[styles.sumLines, styles.inset]}>
+            <View style={styles.sumLines}>
               <SumLine
                 color={secondary}
                 label={accountsLabel}
@@ -118,12 +119,12 @@ export function TrackedCard({
             </View>
             {untrackedAssetLoan ? (
               <Pressable
-                style={withPressedTint(secondary, [styles.hint, styles.hintWarn, styles.inset])}
+                style={withPressedTint(secondary, styles.hint)}
                 onPress={() => pushOnce('/loans')}
                 accessibilityRole="button"
                 accessibilityLabel="Loans count only as money owed. Open loans to add the value of something one paid for"
               >
-                <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.ink} />
+                <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.warnInk} />
                 <Text style={styles.hintText}>
                   Loans count only as money owed. If one paid for something you own, like a home, add its
                   value on the loan.
@@ -132,7 +133,7 @@ export function TrackedCard({
               </Pressable>
             ) : (
               hasLoans && (
-                <View style={[styles.hint, styles.inset]}>
+                <View style={styles.hint}>
                   <MaterialCommunityIcons
                     name="information-outline"
                     size={16}
@@ -154,18 +155,17 @@ export function TrackedCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
+      borderTopWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     head: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingHorizontal: 14,
       flexWrap: 'wrap',
-      paddingVertical: 4,
-      minHeight: 44,
+      paddingVertical: 8,
+      minHeight: 56,
     },
     headText: {
       flexGrow: 1,
@@ -174,8 +174,13 @@ const styles = themedStyles(() =>
       flexBasis: 116,
       minWidth: 116,
     },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    headSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    label: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    headSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     value: {
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyBold,
@@ -183,17 +188,10 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       flexShrink: 1,
     },
-    // The sum, on a brighter pane: each part, then a rule and the total.
-    sumLines: {
-      backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: theme.radius.md,
-      paddingHorizontal: 10,
-      paddingVertical: 10,
-      gap: 8,
-    },
-    inset: { marginHorizontal: 14, marginBottom: 8 },
+    // The sum: each part, then a rule and the total.
+    sumLines: { paddingTop: 4, paddingBottom: 12, gap: 8 },
     sumLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    sumKey: { width: 10, height: 10, borderRadius: 3 },
+    sumKey: { width: 6, height: 6, borderRadius: 3 },
     sumLabel: {
       flexGrow: 1,
       flexBasis: 100,
@@ -216,8 +214,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       paddingTop: 7,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.borderSoft,
     },
     sumTotalLabel: {
       flexGrow: 1,
@@ -232,15 +230,11 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      marginTop: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
+      minHeight: 44,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.borderSoft,
     },
-    hintWarn: { backgroundColor: theme.colors.idGold },
     hintText: {
       flex: 1,
       fontFamily: theme.font.body,

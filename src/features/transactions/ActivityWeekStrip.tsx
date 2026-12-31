@@ -1,23 +1,24 @@
 import { View, Pressable, StyleSheet } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
+import { AccentRule } from '@/components/AccentRule';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { themedStyles } from '@/theme/themedStyles';
-import { useAccent } from '@/theme/AccentContext';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
-import { hexToRgba } from '@/lib/color';
 import { parseLocalIsoDate } from '@/lib/date';
-import { homeInk } from '@/theme/ink';
 import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** A capsule's height, and the room above it for the tagged day's amount. */
-const BAR_MAX = 56;
-export const WEEK_AREA = BAR_MAX + 24;
-/** The least a day with any spending shows: a full round end. */
-const BAR_MIN = 14;
+/** The tallest column's height, and the room above it for that day's amount. */
+const BAR_MAX = 88;
+export const WEEK_AREA = BAR_MAX + 22;
+/** The least a day with any spending shows. */
+const BAR_MIN = 4;
+/** Every past day's height while amounts are hidden. */
+const BAR_HIDDEN = 28;
 
 interface StripDay {
   /** YYYY-MM-DD. */
@@ -42,10 +43,19 @@ export function stripDaysOf(bars: SpendBar[], daily?: ReadonlyMap<string, number
   }));
 }
 
+/** What an average day of the week has cost so far; 0 while there is nothing to average, or amounts are hidden. */
+export function weekAverageMinor(days: StripDay[], hideAmounts: boolean): number {
+  const elapsed = days.filter((d) => !d.future);
+  return !hideAmounts && elapsed.length > 1
+    ? Math.round(elapsed.reduce((sum, d) => sum + d.totalMinor, 0) / elapsed.length)
+    : 0;
+}
+
 /**
- * The week as seven capsules, drawn as Home draws its week: what each day spent fills its capsule, a dashed tick on
- * each marks the daily average, and one day (the picked one, else today) turns deep and wears its amount. Days to
- * come are faint. With amounts hidden every capsule fills alike, with no amounts or average. Tapping a day picks it.
+ * The week as seven thin columns, each wearing what its day spent, with a dotted line across them at the daily
+ * average (`ActivityHero` names it below). Today's column is in the accent. Picking a day rests the others and puts
+ * the short accent rule under its name. Days to come are faint. With amounts hidden every past day's column is alike,
+ * with no amounts or average. Tapping a day picks it.
  */
 export function ActivityWeekStrip({
   days,
@@ -61,15 +71,10 @@ export function ActivityWeekStrip({
   /** A page that is only there to slide in: dates and nothing to press. */
   inert?: boolean;
 }) {
-  const { accent } = useAccent();
   const elapsed = days.filter((d) => !d.future);
   const peak = Math.max(1, ...elapsed.map((d) => d.totalMinor));
-  const average =
-    !hideAmounts && elapsed.length > 1
-      ? Math.round(elapsed.reduce((sum, d) => sum + d.totalMinor, 0) / elapsed.length)
-      : 0;
+  const average = weekAverageMinor(days, hideAmounts);
   const averageHeight = (average / peak) * BAR_MAX;
-  const tagged = selected ?? days.find((d) => d.today)?.key;
   return (
     <View pointerEvents={inert ? 'none' : 'auto'}>
       <View style={styles.row}>
@@ -79,11 +84,11 @@ export function ActivityWeekStrip({
           const coming = !!day.comingMinor;
           const disabled = (day.future && !coming) || !!inert;
           const height = hideAmounts
-            ? 28
+            ? BAR_HIDDEN
             : day.totalMinor > 0
               ? Math.max(BAR_MIN, (day.totalMinor / peak) * BAR_MAX)
               : 0;
-          const isTagged = day.key === tagged;
+          const resting = selected != null && !isSelected;
           return (
             <Pressable
               key={day.key}
@@ -106,38 +111,36 @@ export function ActivityWeekStrip({
               }`}
             >
               <View style={styles.area}>
-                <View
-                  style={[
-                    styles.track,
-                    { backgroundColor: hexToRgba(accent, 0.2) },
-                    isSelected && styles.trackOn,
-                    day.future && !coming && styles.trackFuture,
-                  ]}
-                />
                 {!day.future && height > 0 && (
-                  <View
-                    style={[
-                      styles.bar,
-                      {
-                        height,
-                        backgroundColor: isTagged ? theme.colors.link : hexToRgba(accent, 0.6),
-                      },
-                    ]}
-                  />
-                )}
-                {average > 0 && <View style={[styles.averageTick, { bottom: averageHeight }]} />}
-                {!hideAmounts && !day.future && isTagged && day.totalMinor > 0 && (
-                  <View style={[styles.tagWrap, { bottom: height + 4 }]}>
-                    <View style={styles.tag}>
-                      <Text style={styles.amount} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  <>
+                    {!hideAmounts && (
+                      <Text
+                        style={[styles.amount, resting && styles.quiet]}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                        maxFontSizeMultiplier={1.15}
+                      >
                         {compactMoney(day.totalMinor)}
                       </Text>
-                    </View>
-                  </View>
+                    )}
+                    <View
+                      style={[
+                        styles.bar,
+                        { height },
+                        day.today && styles.barToday,
+                        resting && styles.barResting,
+                      ]}
+                    />
+                  </>
                 )}
               </View>
               <Text
-                style={[styles.name, isTagged && styles.labelOn, day.future && !coming && styles.faint]}
+                style={[
+                  styles.name,
+                  (selected ? isSelected : day.today) && styles.labelOn,
+                  day.future && !coming && styles.faint,
+                ]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -145,90 +148,63 @@ export function ActivityWeekStrip({
               >
                 {day.today ? 'Today' : SHORT_DAY[dt.getDay()]}
               </Text>
-              <Text style={[styles.numText, day.future && !coming && styles.faint]}>{dt.getDate()}</Text>
+              <View style={styles.mark}>{isSelected && <AccentRule />}</View>
             </Pressable>
           );
         })}
       </View>
-      {/* Always under the capsules, and its line is held while there is nothing to average, so the card keeps one
-          height from week to week. */}
-      <View style={styles.key}>
-        {average > 0 && <View style={styles.swatch} />}
-        <Text style={styles.averageText}>
-          {average > 0 ? `Daily average ${formatMoneyDisplay(average)}` : ' '}
-        </Text>
-      </View>
+      {average > 0 && (
+        <View pointerEvents="none" style={[styles.average, { top: WEEK_AREA - averageHeight }]}>
+          <Svg width="100%" height={2}>
+            <Line
+              x1="0"
+              y1="1"
+              x2="100%"
+              y2="1"
+              stroke={theme.colors.textMuted}
+              strokeWidth={1}
+              strokeDasharray="2 5"
+              opacity={0.6}
+            />
+          </Svg>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', gap: 6 },
-    day: { flex: 1, minWidth: 0, alignItems: 'center', paddingBottom: 4 },
+    row: { flexDirection: 'row' },
+    day: { flex: 1, minWidth: 0, alignItems: 'center' },
     area: { alignSelf: 'stretch', height: WEEK_AREA, alignItems: 'center', justifyContent: 'flex-end' },
-    track: {
-      position: 'absolute',
-      bottom: 0,
-      width: '100%',
-      maxWidth: 28,
-      height: BAR_MAX,
-      borderRadius: 14,
-      borderWidth: 1.5,
-      borderColor: 'transparent',
-    },
-    trackOn: { borderColor: theme.colors.inkLine },
-    trackFuture: { opacity: 0.45 },
-    bar: { width: '100%', maxWidth: 28, borderRadius: 14 },
-    averageTick: {
-      position: 'absolute',
-      width: '70%',
-      maxWidth: 24,
-      height: 0,
-      borderTopWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.inkOff,
-    },
-    // Wider than its column, so a long amount stays on one line.
-    tagWrap: { position: 'absolute', left: -12, right: -12, alignItems: 'center' },
-    tag: {
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 8,
-      backgroundColor: theme.colors.action,
-    },
+    bar: { width: 3, borderRadius: 1.5, backgroundColor: theme.colors.ink },
+    barToday: { backgroundColor: theme.colors.today },
+    barResting: { opacity: 0.35 },
+    average: { position: 'absolute', left: 0, right: 0, height: 2 },
     amount: {
-      fontFamily: theme.font.bodyBold,
+      alignSelf: 'stretch',
+      textAlign: 'center',
+      marginBottom: 4,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 14,
       fontVariant: ['tabular-nums'],
-      color: theme.colors.onInk,
+      color: theme.colors.textPrimary,
     },
+    quiet: { color: theme.colors.textMuted },
     name: {
       alignSelf: 'stretch',
       textAlign: 'center',
-      marginTop: 6,
-      fontFamily: theme.font.bodyMedium,
+      marginTop: 8,
+      fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 14,
-      color: homeInk.secondary,
+      color: theme.colors.textSecondary,
     },
-    labelOn: { fontFamily: theme.font.bodyBold, color: homeInk.text },
-    faint: { color: homeInk.faint },
-    numText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: homeInk.text },
-    key: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2 },
-    swatch: {
-      width: 14,
-      height: 0,
-      borderTopWidth: 1.5,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.inkOff,
-    },
-    averageText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      lineHeight: 13,
-      color: homeInk.secondary,
-    },
+    labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
+    faint: { color: theme.colors.textMuted, opacity: 0.6 },
+    // Held whether or not a day is picked, so picking one moves nothing.
+    mark: { height: 8, justifyContent: 'center' },
   })
 );

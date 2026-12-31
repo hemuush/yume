@@ -13,6 +13,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
+import { HOME_MARK } from './homeRow';
 
 /**
  * One recent-activity row: merchant/note leads, "category · account · day" beneath, amount right.
@@ -45,7 +46,7 @@ export function RecentTransactionRow({
   investRole?: InvestRole | null;
   /** Under one category's own screen the category is already known, so the sub line leaves it out. */
   omitCategory?: boolean;
-  /** A tighter row for sheets: smaller mark and type, less padding. */
+  /** A tighter row for sheets: a smaller mark and line, less padding. */
   dense?: boolean;
   currency?: string;
   /** Makes the row a button that opens the entry. */
@@ -73,16 +74,12 @@ export function RecentTransactionRow({
           dayLabel(tx.date),
         ]);
 
-  const rowStyle = [
-    styles.row,
-    dense && styles.denseRow,
-    stacked && styles.stackedRow,
-    divider && styles.divider,
-  ];
+  const rowStyle = [styles.row, dense && styles.denseRow, stacked && styles.stackedRow];
   const content = (
     <>
       <JustAddedGlow ids={[tx.id]} surface="home" />
-      <View style={[styles.lead, dense && styles.denseLead]}>
+      {divider && <View style={[h.rowRule, styles.rule]} />}
+      <View style={styles.lead}>
         <CategoryIcon
           name={
             investRole === 'invest'
@@ -94,9 +91,8 @@ export function RecentTransactionRow({
                   : (category?.icon ?? 'tag')
           }
           color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
-          square={dense ? DENSE_MARK : SCREEN.mark}
-          size={dense ? 14 : undefined}
-          round
+          square={HOME_MARK}
+          size={dense ? 18 : 20}
         />
       </View>
       <View style={[styles.mid, stacked && styles.stackedMid]}>
@@ -126,9 +122,6 @@ export function RecentTransactionRow({
   );
 }
 
-/** The category disc in a dense row, and the slot it sits in. */
-const DENSE_MARK = 32;
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     row: {
@@ -136,18 +129,17 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 12,
       paddingVertical: 10,
-      paddingHorizontal: 14,
       minHeight: SCREEN.rowMinHeight,
     },
-    denseRow: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
-    denseLead: { width: DENSE_MARK },
+    denseRow: { minHeight: 48, paddingVertical: 8 },
     denseTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15 },
-    denseSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, marginTop: 1 },
-    denseAmount: { fontFamily: theme.font.bodyBold, fontSize: 15 },
-    lead: { width: SCREEN.lead, alignItems: 'center', justifyContent: 'center' },
+    denseSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, marginTop: 1 },
+    denseAmount: { fontFamily: theme.font.bodyMedium, fontSize: 15 },
+    lead: { width: HOME_MARK, alignItems: 'center', justifyContent: 'center' },
     stackedRow: { flexWrap: 'wrap', rowGap: 6 },
     stackedMid: { flexGrow: 1, flexBasis: '70%' },
-    divider: h.divider,
+    // Past the 24 icon and its gap (12, tightened to 10).
+    rule: { left: HOME_MARK + 10 },
     mid: h.mid,
     title: h.title,
     sub: {
@@ -159,7 +151,6 @@ const styles = themedStyles(() =>
     },
     amount: {
       ...h.amount,
-      fontFamily: theme.font.bodyBold,
     },
     income: { color: theme.colors.incomeText },
     refund: { fontFamily: theme.font.bodyBold, color: theme.colors.incomeText },

@@ -84,6 +84,8 @@ export interface PlanRuleInput {
   transfer?: DueTransfer;
   /** The rule waits to be recorded by hand ("Confirm first"). */
   confirm?: boolean;
+  /** Its next run looks typed in by hand already. */
+  handEntered?: boolean;
 }
 
 /** What a scheduled transfer does to the money you can spend, and how its row describes it. */
@@ -111,6 +113,8 @@ export interface PlanDueItem {
   confirm?: boolean;
   /** Set on a transfer that leaves or re-enters your spending accounts. */
   transfer?: DueTransfer;
+  /** A run already typed in by hand: still listed, to record or skip, and left out of what is due. */
+  typed?: boolean;
 }
 
 /** A credit card's bill still to pay (from listCardCycles). */
@@ -171,6 +175,7 @@ export function buildDueItems(
         route: '/recurring',
         ruleId: r.id,
         ...(n === 0 && r.confirm ? { confirm: true } : {}),
+        ...(n === 0 && r.handEntered ? { typed: true } : {}),
         ...(r.transfer ? { transfer: r.transfer } : {}),
       });
       if (!r.frequency || !untilDate) break;
@@ -209,7 +214,7 @@ const PLAN_SOON_DAYS = 3;
  * when an EMI or card bill is a few days away, else nothing so colour still means something.
  */
 export function dueTone(item: PlanDueItem, today: string): 'urgent' | 'soon' | null {
-  if (item.kind !== 'emi' && item.kind !== 'bill') return null;
+  if (item.typed || (item.kind !== 'emi' && item.kind !== 'bill')) return null;
   const days = Math.round(
     (parseLocalIsoDate(item.dueDate).getTime() - parseLocalIsoDate(today).getTime()) / 86400000
   );

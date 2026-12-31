@@ -14,15 +14,18 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ModalSheet } from '@/components/ModalSheet';
+import { SoftLight } from '@/components/SoftLight';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { screenStyles as h } from '@/components/screenStyles';
+import { chartColor } from '@/lib/categoryTone';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { childrenOf } from '@/lib/categoryTree';
 import { categorySentence, categorySpoken, inParent, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoneyExact } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { AmountPad } from '@/components/AmountPad';
 import { applyPadKey, PadKey } from '@/lib/padMath';
-import { ListCard, SummaryCard, summaryFigureBig, summaryNote } from '@/components/SummaryCard';
+import { ListCard, SummaryCard } from '@/components/SummaryCard';
 import { getSplitSession, finishSplitSession, cancelSplitSession } from './splitSession';
 import {
   DraftPart,
@@ -194,12 +197,13 @@ export function SplitScreen() {
         contentContainerStyle={{ paddingTop: headerHeight + theme.layout.screenTopGap, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
-        <SummaryCard wash style={styles.top}>
-          <View style={styles.topRow}>
-            <Text style={summaryNote}>To split</Text>
-            {session.meta ? <Text style={[summaryNote, styles.meta]}>{session.meta}</Text> : null}
-          </View>
-          <Text style={summaryFigureBig}>{money(totalMinor)}</Text>
+        <SummaryCard style={styles.top}>
+          <SoftLight />
+          <Text style={styles.kicker}>To split</Text>
+          <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}>
+            {money(totalMinor)}
+          </Text>
+          {session.meta ? <Text style={styles.meta}>{session.meta}</Text> : null}
           {/* One bar for the whole payment, a piece per category; the rows below say the same in words. */}
           <View
             style={styles.bar}
@@ -211,7 +215,7 @@ export function SplitScreen() {
                 <ReanimatedAnimated.View
                   key={p.key}
                   layout={ROW_LAYOUT}
-                  style={{ flex: amounts[i], backgroundColor: catOf(p)?.color ?? theme.colors.inkHairline }}
+                  style={[styles.piece, { flex: amounts[i], backgroundColor: toneOf(catOf(p)?.color) }]}
                 />
               ) : null
             )}
@@ -232,10 +236,8 @@ export function SplitScreen() {
             const pct = amount > 0 && totalMinor > 0 ? (amount / totalMinor) * 100 : 0;
             const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
-              <View
-                key={p.key}
-                style={[h.row, styles.partRow, stacked && styles.partRowStacked, i > 0 && h.divider]}
-              >
+              <View key={p.key} style={[h.row, styles.partRow, stacked && styles.partRowStacked]}>
+                {i > 0 && <View style={styles.partRule} />}
                 <ScaleButton
                   onPress={() => openPicker({ mode: 'change', key: p.key })}
                   style={[styles.pickArea, stacked && styles.pickAreaStacked]}
@@ -245,35 +247,30 @@ export function SplitScreen() {
                   <CategoryIcon
                     name={cat?.icon ?? 'tag-outline'}
                     color={cat?.color ?? theme.colors.inkHairline}
+                    square={20}
+                    size={19}
                   />
                   <View style={h.mid}>
                     <Text style={[h.title, !cat && styles.placeholder]} numberOfLines={2}>
                       {cat ? cat.name : 'Pick a category'}
                     </Text>
-                    <View style={styles.shareRow}>
-                      <View
-                        style={[styles.dot, { backgroundColor: cat?.color ?? theme.colors.inkHairline }]}
-                      />
-                      <Text style={[h.sub, styles.share]} numberOfLines={1}>
-                        {[share ?? '0%', cat && parentOf(p) ? inParent(parentOf(p)) : null]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </Text>
-                    </View>
+                    <Text style={styles.share} numberOfLines={1}>
+                      {[
+                        share ?? '0%',
+                        cat && parentOf(p) ? inParent(parentOf(p)) : null,
+                        first ? 'The rest' : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
                   </View>
                 </ScaleButton>
                 {first ? (
                   <View
-                    style={[
-                      styles.box,
-                      stacked && styles.boxStacked,
-                      styles.restBox,
-                      nothingLeft && styles.restBoxBad,
-                    ]}
+                    style={[styles.box, stacked && styles.boxStacked]}
                     accessible
                     accessibilityLabel={`${nameOf(p.key)} holds the rest, ${money(Math.max(0, rest))}`}
                   >
-                    <Text style={[styles.restLabel, nothingLeft && styles.bad]}>The rest</Text>
                     <Text style={[styles.boxText, nothingLeft && styles.bad]}>
                       {money(Math.max(0, rest))}
                     </Text>
@@ -284,7 +281,7 @@ export function SplitScreen() {
                       haptics.tap();
                       setTarget(p.key);
                     }}
-                    style={[styles.box, stacked && styles.boxStacked, live && styles.boxLive]}
+                    style={[styles.box, styles.boxEdge, stacked && styles.boxStacked, live && styles.boxLive]}
                     accessibilityRole="button"
                     accessibilityState={{ selected: live }}
                     accessibilityLabel={`${nameOf(p.key)} amount, ${money(amount)}. Type it`}
@@ -305,7 +302,7 @@ export function SplitScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Take ${nameOf(p.key)} out of the split`}
                   >
-                    <Feather name="x" size={14} color={theme.colors.textSecondary} />
+                    <Feather name="x" size={16} color={theme.colors.textSecondary} />
                   </ScaleButton>
                 )}
               </View>
@@ -314,10 +311,10 @@ export function SplitScreen() {
           {canAddPart(parts) && (
             <ScaleButton
               onPress={() => openPicker({ mode: 'add' })}
-              style={[h.row, h.divider, styles.addRow]}
+              style={[h.row, styles.addRow]}
               accessibilityRole="button"
             >
-              <Feather name="plus" size={16} color={theme.colors.link} />
+              <Feather name="plus" size={15} color={theme.colors.link} />
               <Text style={styles.addText}>Add a category</Text>
             </ScaleButton>
           )}
@@ -371,26 +368,37 @@ export function SplitScreen() {
   );
 }
 
+/** A category's chart colour, deep enough for a thin line; a part with no category yet is a quiet grey. */
+const toneOf = (colour?: string) => (colour ? chartColor(colour) : theme.colors.borderSoft);
+
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    top: { marginTop: 0, marginBottom: 12, paddingVertical: 14 },
-    topRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
-    meta: { flexShrink: 1 },
-    bar: {
-      flexDirection: 'row',
-      gap: 2,
-      height: 10,
-      borderRadius: 5,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.surface,
+    top: { marginTop: 0, marginBottom: 12, paddingVertical: 14, gap: 0 },
+    kicker: { ...FIGURE_LABEL },
+    figure: { ...FIGURE },
+    meta: { ...FIGURE_SUB },
+    bar: { flexDirection: 'row', gap: 3, height: 4, marginTop: 14, marginHorizontal: 24 },
+    piece: { minWidth: 4, borderRadius: 2 },
+    stays: { ...FIGURE_SUB, marginTop: 12 },
+    partRow: { paddingVertical: 8, gap: 4 },
+    // Starts under the category's name, past its icon.
+    partRule: {
+      position: 'absolute',
+      top: 0,
+      start: 36,
+      end: 0,
+      height: 1,
+      backgroundColor: theme.colors.divider,
     },
-    stays: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    partRow: { paddingVertical: 8, paddingRight: 6, gap: 4 },
-    shareRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    dot: { width: 7, height: 7, borderRadius: 4 },
-    share: { flexShrink: 1 },
-    pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+    share: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 15,
+      marginTop: 1,
+      color: theme.colors.textSecondary,
+    },
+    pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: 16, minWidth: 0 },
     // Large text: the category on a row of its own, its amount under it, so neither breaks mid-word.
     partRowStacked: { flexWrap: 'wrap' },
     pickAreaStacked: { flexBasis: '100%' },
@@ -403,50 +411,41 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingHorizontal: 10,
       paddingVertical: 6,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.surface,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
     },
-    boxLive: { borderColor: theme.colors.textSecondary },
+    // An amount that can be typed; the one being typed into has an ink edge.
+    boxEdge: { borderRadius: 10, borderWidth: 1, borderColor: theme.colors.borderSoft },
+    boxLive: { borderColor: theme.colors.ink },
     boxRow: { flexDirection: 'row', alignItems: 'center' },
-    boxText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    caret: { width: 1.5, height: 15, backgroundColor: theme.colors.action, marginLeft: 2 },
-    restBox: { backgroundColor: theme.colors.incomeTint },
-    restBoxBad: { backgroundColor: theme.colors.expenseTint },
-    restLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      color: theme.colors.textSecondary,
-      marginBottom: 1,
+    boxText: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
     },
+    caret: { width: 1.5, height: 15, backgroundColor: theme.colors.today, marginLeft: 2 },
     bad: { color: theme.colors.expenseText },
     // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
-    remove: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
-    addRow: { minHeight: 44, gap: 8 },
+    remove: { width: 32, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
+    addRow: { minHeight: 44, gap: 6, justifyContent: 'center' },
     addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     status: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
+      fontSize: 13,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
       textAlign: 'center',
       marginBottom: 8,
     },
     // The same dock as Add's.
     footer: {
-      borderTopLeftRadius: theme.radius.xl2,
-      borderTopRightRadius: theme.radius.xl2,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      paddingHorizontal: 16,
+      backgroundColor: theme.colors.home.background,
+      paddingHorizontal: SCREEN.gutter,
       paddingTop: 8,
     },
     typing: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
       textAlign: 'center',
       marginBottom: 8,
     },

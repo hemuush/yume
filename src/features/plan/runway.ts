@@ -62,7 +62,7 @@ export function buildRunway(items: PlanDueItem[], today: string, count: number):
   const days = Array.from({ length: count }, (_, i): RunwayDay => {
     const date = addDaysToIsoDate(today, i);
     const dayItems = items.filter((it) => moves(it) && (i === 0 ? it.dueDate <= date : it.dueDate === date));
-    const total = (list: PlanDueItem[]) => list.reduce((sum, it) => sum + it.amountMinor, 0);
+    const total = (list: PlanDueItem[]) => list.reduce((sum, it) => sum + (it.typed ? 0 : it.amountMinor), 0);
     return {
       date,
       items: dayItems,

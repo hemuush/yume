@@ -1,6 +1,5 @@
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { plural } from '@/lib/plural';
@@ -19,7 +18,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const SEE_ALL_ON_TITLE = { marginTop: (22 - 48) / 2 };
 
 /**
- * Titled Home block with optional "See all →"; `badge` adds a count after the title (Needs you). `heading`
+ * Titled Home block with optional "See all"; `badge` adds a count after the title (Needs you). `heading`
  * replaces the title text (Plans tabs sit there); `right` replaces "See all" (Profile's "+ Account").
  */
 export function Section({
@@ -69,7 +68,7 @@ export function Section({
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
             </View>
             {badge != null && badge > 0 && (
-              <View accessible style={styles.badge} accessibilityLabel={plural(badge, 'item')}>
+              <View accessible accessibilityLabel={plural(badge, 'item')}>
                 <Text style={styles.badgeText}>{badge}</Text>
               </View>
             )}
@@ -91,7 +90,6 @@ export function Section({
             ]}
           >
             <Text style={styles.seeAllText}>{actionLabel}</Text>
-            <Feather name="arrow-right" size={14} color={theme.colors.action} />
           </AnimatedPressable>
         )}
       </View>
@@ -127,30 +125,22 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       fontVariant: ['tabular-nums'],
     },
-    badge: {
-      minWidth: 20,
-      minHeight: 20,
-      paddingHorizontal: 6,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.action,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onInk },
+    badgeText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     seeAll: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      justifyContent: 'flex-end',
       minHeight: 48,
       minWidth: 48,
       maxWidth: '50%',
     },
-    seeAllStacked: { alignSelf: 'flex-start', maxWidth: '100%' },
+    seeAllStacked: { alignSelf: 'flex-start', justifyContent: 'flex-start', maxWidth: '100%' },
     seeAllText: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
-      color: theme.colors.action,
+      textAlign: 'right',
+      color: theme.colors.link,
     },
   })
 );

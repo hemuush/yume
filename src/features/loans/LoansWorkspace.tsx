@@ -110,21 +110,21 @@ export default function LoansWorkspace() {
         </EmptyState>
       ) : (
         <>
+          {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
           {[
-            { title: 'Your loans', rows: borrowed, style: styles.listCard },
-            { title: 'Owed to you', rows: owedToYou, style: styles.tileStack },
+            { title: 'Your loans', rows: borrowed },
+            { title: 'Owed to you', rows: owedToYou },
           ].map(
-            ({ title, rows, style }) =>
+            ({ title, rows }) =>
               rows.length > 0 && (
                 <View key={title}>
                   <Text accessibilityRole="header" style={listTitle}>
                     {title}
                   </Text>
-                  <View style={style}>
-                    {rows.map((loan, index) => (
+                  <View style={styles.list}>
+                    {rows.map((loan) => (
                       <MovingRow key={loan.id}>
                         <LoanListItem
-                          divider={index > 0}
                           loan={loan}
                           hue={hues[loan.id]}
                           progress={progress[loan.id]}
@@ -137,13 +137,12 @@ export default function LoansWorkspace() {
                 </View>
               )
           )}
-          {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
           {closedLoans.length > 0 && <ClosedLoans loans={closedLoans} hues={hues} onOpen={sheets.openLoan} />}
         </>
       )}
     </LoadFade>
   );
-  const workspaceSheets = <LoansSheets sheets={sheets} hues={hues} reload={load} />;
+  const workspaceSheets = <LoansSheets sheets={sheets} reload={load} />;
   return (
     <View style={styles.container}>
       <HomeWallpaper />
@@ -152,11 +151,7 @@ export default function LoansWorkspace() {
         listInset={headerHeight}
         summary={
           totals.youOweMinor > 0 ? (
-            <HeaderSummary
-              figure={formatMoney(totals.youOweMinor)}
-              rest="to repay"
-              dot={theme.colors.slice.spent}
-            />
+            <HeaderSummary figure={formatMoney(totals.youOweMinor)} rest="to repay" dot={theme.colors.ink} />
           ) : undefined
         }
         title="Loans"

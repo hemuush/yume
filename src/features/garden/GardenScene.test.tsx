@@ -1,6 +1,5 @@
 import { create, act } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { GardenScene } from './GardenScene';
 
 jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
@@ -49,7 +48,9 @@ describe('GardenScene', () => {
     const height = (fontScale: number) => {
       size.mockReturnValue({ width: 393, height: 852, scale: 3, fontScale });
       const tree = render();
-      const found = StyleSheet.flatten(tree.root.findByType(LinearGradient).props.style).height;
+      const found = StyleSheet.flatten(
+        tree.root.findAllByProps({ testID: 'garden-scene' })[0].props.style
+      ).minHeight;
       act(() => tree.unmount());
       return found;
     };
@@ -62,7 +63,7 @@ describe('GardenScene', () => {
     }
   });
 
-  it('shows the sun with how much of today’s goal is used, and drops it while amounts are hidden', () => {
+  it('draws how much of today’s goal is used as a line, and drops it while amounts are hidden', () => {
     const tree = render();
     expect(
       tree.root.findAll((n) => n.props.accessibilityLabel === 'Spent 60% of today’s goal').length

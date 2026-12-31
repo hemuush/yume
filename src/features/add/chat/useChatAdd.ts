@@ -567,7 +567,9 @@ export function useChatAdd() {
     if (entry.categoryId) params.categoryId = entry.categoryId;
     if (entry.note) params.note = entry.note;
     if (entry.refund) params.refund = '1';
-    if (entry.type === 'friend' || split) params.chatId = prepareChatHandoff(entry, split);
+    // A split left before its second part was made is not a split: the form gets the plain entry, as Cancel leaves it here.
+    const parts = split && split.length > 1 ? split : null;
+    if (entry.type === 'friend' || parts) params.chatId = prepareChatHandoff(entry, parts);
     reset();
     pushOnce({ pathname: '/add-transaction', params });
   }, [entry, reset, step, padMinor, split]);

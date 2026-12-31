@@ -17,6 +17,8 @@ export interface UpcomingItem {
   sortDate: string;
   route: '/loans' | `/loans?pay=${string}` | '/recurring' | PayCardRoute;
   ruleId?: string;
+  /** Its line icon on Home: a rule's own category, a bank for an EMI, a card for a card bill. */
+  icon?: { name: string; color?: string };
   urgent: boolean;
   /** An EMI or card bill to pay: its row ends in a "Pay" pill when pinned. */
   payable: boolean;
@@ -56,6 +58,8 @@ export function buildUpcomingItems(input: {
   rules: RecurringRule[];
   accountName: (id: string | null | undefined) => string | undefined;
   categoryName: (id: string | null) => string | undefined;
+  /** A category's icon and colour, for a rule's row. */
+  categoryIcon?: (id: string | null) => { name: string; color?: string } | undefined;
   /** Accounts that are investments: a recurring transfer into one is listed as a SIP. */
   investmentIds?: ReadonlySet<string>;
 }): Upcoming {
@@ -93,6 +97,7 @@ export function buildUpcomingItems(input: {
   for (const rule of input.rules) {
     if (!rule.active) continue;
     const isTransfer = rule.type === 'transfer';
+    const icon = isTransfer ? { name: 'swap-horizontal' } : input.categoryIcon?.(rule.categoryId);
     const role = input.investmentIds ? investRole(rule, input.investmentIds) : null;
     all.push({
       key: rule.id,
@@ -111,10 +116,13 @@ export function buildUpcomingItems(input: {
       sortDate: rule.nextRunDate,
       route: '/recurring',
       ruleId: rule.id,
+      ...(icon && input.categoryIcon ? { icon } : {}),
       urgent: isDueUrgent(rule.nextRunDate),
       payable: false,
       pinned: daysUntilIsoDate(rule.nextRunDate) < 0,
-      ...(rule.postingMode === 'confirm' ? { toRecord: true } : {}),
+      ...(rule.postingMode === 'confirm' || (rule.handEntered && daysUntilIsoDate(rule.nextRunDate) <= 0)
+        ? { toRecord: true }
+        : {}),
     });
   }
   all.sort((a, b) =>

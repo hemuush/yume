@@ -6,12 +6,12 @@ import { FormError } from '@/components/FormError';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
-import { FIELD_LABEL } from '@/constants/textStyles';
 import { modalFooterStyles as f, theme } from '@/constants/theme';
 import type { DeletedEntry, RestoreChoice } from '@/db/recentlyDeleted';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { spendableAccountsOf } from '@/lib/account';
 import { errorMessage } from '@/lib/errorMessage';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Account, Category } from '@/types';
 
@@ -127,13 +127,13 @@ export function RestoreElsewhereSheet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    label: { ...FIELD_LABEL, marginBottom: 6 },
+    label: GROUP_LABEL,
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
     hint: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textMuted,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.textSecondary,
       marginBottom: 12,
     },
   })

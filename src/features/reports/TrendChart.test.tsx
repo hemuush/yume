@@ -35,8 +35,11 @@ const trend = trendEnding(false);
 
 const chartTouch = (r: ReactTestRenderer) =>
   r.root.findAll((n) => typeof n.props.onPress === 'function' && n.props.testID === 'trend-touch')[0];
-const texts = (r: ReactTestRenderer) =>
-  r.root.findAllByType(Text).map((t) => [t.props.children].flat(Infinity).join(''));
+/** Every line drawn, and the picked month's sentence as the figure block says it. */
+const texts = (r: ReactTestRenderer) => [
+  ...r.root.findAllByType(Text).map((t) => [t.props.children].flat(Infinity).join('')),
+  r.root.findAllByProps({ testID: 'trend-read' })[0].props.accessibilityLabel as string,
+];
 
 function chart(inProgress: boolean) {
   let r!: ReactTestRenderer;

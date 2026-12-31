@@ -100,7 +100,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
                   onDrag(true);
                 }}
               >
-                <Feather name="menu" size={16} color={theme.colors.textMuted} />
+                <Feather name="menu" size={18} color={theme.colors.textMuted} />
                 <View style={s.name}>
                   <Text style={s.title} numberOfLines={2}>
                     {row.name}
@@ -120,7 +120,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
                   <Feather
                     name={by === 1 ? 'chevron-down' : 'chevron-up'}
                     size={20}
-                    color={theme.colors.link}
+                    color={theme.colors.ink}
                   />
                 </ScaleButton>
               ))}
@@ -129,25 +129,39 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
         );
       })}
       <FormError message={error} />
-      <PrimaryButton
-        title="Save order"
-        loading={pending}
-        onPress={() => void run(() => orderWishes(rows), saved)}
-      />
-      <PrimaryButton title="Cancel" variant="secondary" compact onPress={cancel} />
+      <View style={s.actions}>
+        <PrimaryButton title="Cancel" variant="secondary" style={s.action} onPress={cancel} />
+        <PrimaryButton
+          title="Save order"
+          style={s.action}
+          loading={pending}
+          onPress={() => void run(() => orderWishes(rows), saved)}
+        />
+      </View>
     </View>
   );
 }
 const s = themedStyles(() =>
   StyleSheet.create({
     body: { gap: ROW_GAP },
-    row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.divider,
+    },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+    action: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
     name: { flex: 1 },
-    grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
+    grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60 },
     heading: SECTION_TITLE,
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
-    hint: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
-    error: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
+    title: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    hint: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     off: { opacity: theme.opacity.limit },
   })

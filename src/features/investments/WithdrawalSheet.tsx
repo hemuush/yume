@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { AmountField } from '@/components/AmountField';
 import { Chip } from '@/components/Chip';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -38,6 +39,7 @@ export function WithdrawalSheet({
   const [value, setValue] = useState('');
   const [units, setUnits] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'left' | 'units'>(error, setError);
   const start = useEffectEvent(() => {
     setChoice(ask && expectedLeft(ask) === 0 ? 'all' : 'part');
     setValue('');
@@ -59,12 +61,12 @@ export function WithdrawalSheet({
     }
     const valueMinor = value.trim() ? toMinor(Number(value)) : NaN;
     if (!Number.isFinite(valueMinor) || valueMinor < 0) {
-      setError('Enter what is left of it, or choose Sold all');
+      problem.fail('left', 'Enter what is left of it, or choose Sold all');
       return;
     }
     const unitsLeft = units.trim() ? Number(units) : null;
     if (unitsLeft != null && (!Number.isFinite(unitsLeft) || unitsLeft < 0)) {
-      setError('Enter the units left, or leave it blank');
+      problem.fail('units', 'Enter the units left, or leave it blank');
       return;
     }
     // Left blank, the old count is forgotten (as the hint says) rather than kept as if nothing was sold.
@@ -78,7 +80,7 @@ export function WithdrawalSheet({
       title={`Taking out ${formatMoneyExact(shown.amountMinor, account.currency)}`}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton title="Save" onPress={submit} />
           {/* More than it was worth can’t be left alone: it would show the investment below zero. */}
           {left != null && (
@@ -108,6 +110,7 @@ export function WithdrawalSheet({
         <>
           <AmountField
             label="What is left worth?"
+            error={problem.at('left')}
             value={value}
             onChangeText={setValue}
             placeholder="e.g. 44560"
@@ -125,6 +128,7 @@ export function WithdrawalSheet({
             <>
               <AmountField
                 label="Units left"
+                error={problem.at('units')}
                 places={4}
                 value={units}
                 onChangeText={setUnits}
@@ -148,7 +152,13 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginBottom: 12,
     },
-    hint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: -6 },
-    chip: { flexDirection: 'row', marginTop: -4, marginBottom: 14 },
+    hint: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+      marginBottom: 8,
+    },
+    chip: { flexDirection: 'row', marginBottom: 14 },
   })
 );

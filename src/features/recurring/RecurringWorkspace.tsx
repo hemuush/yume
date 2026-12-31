@@ -1,3 +1,5 @@
+import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
+import { PLAN_DAYS } from '@/features/plan/planOverview';
 import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { memo, useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
@@ -96,11 +98,23 @@ export default function RecurringWorkspace({
   if (!hasData) return failed || null;
   if (!loaded) return null;
 
-  const outsideSchedule = activeRules.filter((rule) => !scheduledRuleIds.has(rule.id));
+  // Hidden savings entries are kept out of the 30 days above, so those due soon are listed as hidden, not as later.
+  const soonBy = addDaysToIsoDate(toLocalIsoDate(new Date()), PLAN_DAYS - 1);
+  const unscheduled = activeRules.filter((rule) => !scheduledRuleIds.has(rule.id));
+  const hiddenSoon = unscheduled.filter((rule) => masked.has(rule.id) && rule.nextRunDate <= soonBy);
+  const outsideSchedule = unscheduled.filter((rule) => !hiddenSoon.includes(rule));
   const paused = pausedRules.filter((rule) => !scheduledRuleIds.has(rule.id));
   return (
     <>
       {failed}
+      {hiddenSoon.length > 0 && (
+        <>
+          <SectionHead title="Amounts hidden" />
+          <ListCard style={[styles.list, planWorkspaceCard]}>
+            {hiddenSoon.map((rule, index) => ruleRow(rule, index))}
+          </ListCard>
+        </>
+      )}
       {outsideSchedule.length > 0 && (
         <>
           <SectionHead title="Later" />

@@ -1,6 +1,5 @@
 import { Text, StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { hexToRgba } from '@/lib/color';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 
@@ -56,10 +55,8 @@ const heights = (r: ReactTestRenderer) =>
 const FULL = 60;
 const smaller = (ratio: number) => 14 + Math.sqrt(ratio) * (FULL - 14);
 
-it('draws the capsules in the accent, without changing spending heights', () => {
-  const pack = mockPack;
+it('draws the columns in ink and the picked one in today’s colour, without changing spending heights', () => {
   const tree = render([{ date: '2026-10-17', totalMinor: 10000 }], '2026-10-17');
-  // Each capsule's fill is one solid colour (no gradient): the theme colour, and the picked day in the deeper blue.
   const colours = fills(tree).map((n) => {
     const inner = n.findAll(
       (c) => String(c.type) === 'View' && StyleSheet.flatten(c.props.style)?.backgroundColor !== undefined
@@ -67,15 +64,8 @@ it('draws the capsules in the accent, without changing spending heights', () => 
     return StyleSheet.flatten(inner.props.style).backgroundColor;
   });
   expect(colours).toHaveLength(7);
-  expect(colours.filter((c) => c === hexToRgba(pack.primary, 0.6))).toHaveLength(6);
-  expect(colours.filter((c) => c === theme.colors.link)).toHaveLength(1);
-  const tracks = tree.root.findAll(
-    (n) => String(n.type) === 'View' && StyleSheet.flatten(n.props.style)?.maxWidth === 28
-  );
-  expect(tracks).toHaveLength(7);
-  expect(
-    tracks.every((n) => StyleSheet.flatten(n.props.style).backgroundColor === hexToRgba(pack.primary, 0.2))
-  ).toBe(true);
+  expect(colours.filter((c) => c === theme.colors.ink)).toHaveLength(6);
+  expect(colours.filter((c) => c === theme.colors.today)).toHaveLength(1);
   expect(heights(tree)).toEqual([0, 0, 0, 0, 0, 0, FULL]);
 });
 

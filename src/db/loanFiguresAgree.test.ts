@@ -4,6 +4,7 @@
  * same on Home, on Scheduled and in the list of unpaid EMIs.
  */
 import { createRealDataTestDb, type AsyncDb } from '@/test-support/realDataTestDb';
+import { REAL_TIMERS } from '@/test-support/realTimers';
 
 jest.setTimeout(120000);
 
@@ -35,6 +36,9 @@ import { resetSettingsCache, setDefaultCurrency } from '@/db/settings';
 import { buildPlanData } from '@/features/plan/planData';
 import { addDaysToIsoDate, addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
 
+// Scheduled looks 30 days ahead, so on the 1st of a 31-day month it cannot list the 31st that Home counts. A fixed
+// mid-month day keeps the whole month inside both.
+jest.useFakeTimers({ doNotFake: REAL_TIMERS, now: new Date(2027, 0, 15, 12) });
 const TODAY = toLocalIsoDate(new Date());
 
 function random(seed: number) {

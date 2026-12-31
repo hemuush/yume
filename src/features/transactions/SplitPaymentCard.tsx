@@ -24,19 +24,30 @@ export function SplitPaymentCard({
 }) {
   const { hideAmounts } = usePrivacy();
   const [parts, setParts] = useState<Transaction[]>([]);
+  // Said, not hidden: without the card this part reads as the whole payment.
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     setParts([]);
+    setFailed(false);
     if (!tx.splitId) return;
     let alive = true;
     getSplitParts(tx.splitId)
       .then((found) => {
         if (alive) setParts(found);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
     return () => {
       alive = false;
     };
   }, [tx]);
+  if (failed)
+    return (
+      <Text accessibilityRole="alert" style={styles.hintText}>
+        This is part of a split. Couldn’t load the other parts. Reopen this entry to retry.
+      </Text>
+    );
   if (parts.length === 0) return null;
   const currencyOf = (entry: Transaction) => accounts.find((a) => a.id === entry.accountId)?.currency;
   const total = formatMaskableMoney(

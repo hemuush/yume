@@ -2,15 +2,18 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, Keyboard, StyleSheet } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
 import { Text } from '@/components/Text';
+import Feather from '@expo/vector-icons/Feather';
 import { SearchBox } from '@/components/SearchBox';
 import { withPressed } from '@/lib/pressed';
 import { Amount } from '@/components/Amount';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { expenseLabelTotals } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
 import { DateRange } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
+import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export function ExpenseLabelsReport({
@@ -65,17 +68,30 @@ export function ExpenseLabelsReport({
       subtitle={`${dayMonthYear(range.start)} – ${dayMonthYear(range.end)}`}
       scrollable
     >
-      <View style={s.summary}>
-        <Text style={s.summaryLabel}>Net spending</Text>
-        {status === 'ready' ? (
-          <Amount minor={rows.reduce((total, row) => total + row.totalMinor, 0)} style={s.total} />
-        ) : (
-          <Text style={s.status} accessibilityLiveRegion="polite">
-            {status === 'loading' ? 'Loading spending…' : 'Spending couldn’t load'}
-          </Text>
-        )}
-        <Text style={s.sub}>After refunds</Text>
-      </View>
+      {status === 'error' ? (
+        <ErrorBanner
+          placement="flush"
+          title="Spending couldn’t load"
+          onRetry={() => setRetry((value) => value + 1)}
+        />
+      ) : (
+        <View style={s.summary}>
+          <Text style={s.summaryLabel}>Net spending</Text>
+          {status === 'ready' ? (
+            <Amount
+              minor={rows.reduce((total, row) => total + row.totalMinor, 0)}
+              style={s.total}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            />
+          ) : (
+            <Text style={s.status} accessibilityLiveRegion="polite">
+              Loading spending…
+            </Text>
+          )}
+          <Text style={s.after}>After refunds</Text>
+        </View>
+      )}
       <SearchBox
         label="Search report labels"
         placeholder="Find a label"
@@ -87,15 +103,6 @@ export function ExpenseLabelsReport({
         onSubmit={() => Keyboard.dismiss()}
         editable={status === 'ready'}
       />
-      {status === 'error' && (
-        <PrimaryButton
-          compact
-          variant="secondary"
-          title="Retry"
-          onPress={() => setRetry((value) => value + 1)}
-          style={s.retry}
-        />
-      )}
       {status === 'ready' && matching.length === 0 && (
         <Text style={s.empty}>{query.trim() ? 'No matching labels.' : 'No spending in this period.'}</Text>
       )}
@@ -106,8 +113,12 @@ export function ExpenseLabelsReport({
             : 'By label'}
         </Text>
       )}
-      {matching.slice(0, limit).map((row) => (
+      {matching.slice(0, limit).map((row, i) => (
         <View key={row.label} style={s.row}>
+          {i > 0 && <View style={shared.rowRule} />}
+          <View style={s.icon}>
+            <Feather name="file-text" size={18} color={theme.colors.warnInk} />
+          </View>
           <View style={s.names}>
             <Text style={s.name}>{row.label || 'No label'}</Text>
             <Text style={s.sub}>
@@ -134,15 +145,10 @@ export function ExpenseLabelsReport({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    summary: { gap: 4, marginBottom: 14, minHeight: 80 },
-    summaryLabel: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    total: {
-      fontFamily: theme.font.bodyBold,
-      fontVariant: ['tabular-nums'],
-      fontSize: 22,
-      color: theme.colors.textPrimary,
-    },
-    retry: { marginTop: 16 },
+    summary: { marginTop: 8, marginBottom: 16, minHeight: 92 },
+    summaryLabel: { ...FIGURE_LABEL },
+    total: { ...FIGURE, marginTop: 4 },
+    after: FIGURE_SUB,
     empty: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -154,14 +160,13 @@ const s = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
+      minHeight: 52,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.borderSoft,
     },
-    names: { flexGrow: 1, flexBasis: 140 },
+    icon: { width: 30, alignItems: 'center' },
+    names: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 100 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     amount: {
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],
@@ -173,15 +178,10 @@ const s = themedStyles(() =>
     status: {
       fontFamily: theme.font.body,
       fontSize: 17,
+      textAlign: 'center',
       color: theme.colors.textSecondary,
       paddingVertical: 4,
     },
-    caption: {
-      fontFamily: theme.font.body,
-      color: theme.colors.textMuted,
-      fontSize: 12,
-      marginTop: 16,
-      marginBottom: 4,
-    },
+    caption: { ...SECTION_TITLE, marginTop: 22, marginBottom: 4 },
   })
 );

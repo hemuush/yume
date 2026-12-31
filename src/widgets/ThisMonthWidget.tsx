@@ -96,8 +96,12 @@ export function ThisMonthWidget({
         {!spentOnly && (
           <Figure label="Spent" value={formatMoney(spentMinor)} color={widgetColor.slice.spent} />
         )}
-        {!hideSavings && savedMinor > 0 && (
-          <Figure label="Saved" value={formatMoney(savedMinor)} color={widgetColor.slice.saved} />
+        {!hideSavings && savedMinor !== 0 && (
+          <Figure
+            label={savedMinor > 0 ? 'Saved' : 'From savings'}
+            value={formatMoney(Math.abs(savedMinor))}
+            color={widgetColor.slice.saved}
+          />
         )}
         {dueMinor > 0 && (
           <Figure label="Bills left" value={formatMoney(dueMinor)} color={widgetColor.slice.due} />

@@ -3,9 +3,12 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
+import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { withPressed, withPressedTint } from '@/lib/pressed';
@@ -39,7 +42,6 @@ export function CategoryDetail({
   categoryId,
   name,
   kind,
-  color,
   range,
   version,
   onOpenEntry,
@@ -48,7 +50,6 @@ export function CategoryDetail({
   categoryId: string;
   name: string;
   kind: 'expense' | 'income';
-  color: string;
   range: DateRange;
   /** Reads again after a change to the ledger. */
   version: number;
@@ -117,7 +118,7 @@ export function CategoryDetail({
   return (
     <View style={styles.block}>
       {months.some((m) => m.totalMinor > 0) && (
-        <MonthBars months={months} color={color} usualMinor={usualMonthly(months)} />
+        <MonthBars months={months} usualMinor={usualMonthly(months)} />
       )}
       {entries.length > 0 && (
         <View>
@@ -139,8 +140,9 @@ export function CategoryDetail({
               </View>
             )}
           </View>
-          {sorted.slice(0, SHOWN).map((tx) => {
+          {sorted.slice(0, SHOWN).map((tx, i) => {
             const account = accounts.find((a) => a.id === tx.accountId);
+            const cat = categories.find((c) => c.id === tx.categoryId);
             const back = kind === 'expense' && tx.type === 'income';
             return (
               <Pressable
@@ -150,6 +152,8 @@ export function CategoryDetail({
                 accessibilityRole="button"
                 accessibilityLabel={`${tx.note || name}, ${dayMonth(tx.date)}. Open entry`}
               >
+                {i > 0 && <View style={shared.rowRule} />}
+                <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
                 <View style={styles.mid}>
                   <Text style={styles.name} numberOfLines={2}>
                     {tx.note || name}
@@ -195,27 +199,30 @@ const styles = themedStyles(() =>
       gap: 8,
       minHeight: 44,
     },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    title: { ...SECTION_TITLE },
     order: { minWidth: 164 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      minHeight: 48,
-      paddingVertical: 6,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
+      gap: 8,
+      minHeight: 52,
+      paddingVertical: 8,
     },
     mid: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    all: { minHeight: 44, justifyContent: 'center' },
+    all: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     allText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

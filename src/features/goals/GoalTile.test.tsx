@@ -1,4 +1,4 @@
-/** What a goal card in the grid says: the share, the amounts, one status chip and its button. Made-up figures. */
+/** What a goal row says: the share, the amounts, one status and its button. Made-up figures. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
@@ -11,7 +11,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 
 import { router } from 'expo-router';
 import { formatMoney } from '@/lib/money';
-import { GrowFill } from '@/components/GrowFill';
+import { ProgressRule } from '@/features/shared/ProgressRule';
 import { GoalTile } from './GoalTile';
 import type { Account, SavingsGoal } from '@/types';
 
@@ -46,7 +46,8 @@ beforeEach(() => {
 it('shows the name, the saved of target, the share and its date', () => {
   const shown = texts(render(goal()));
   expect(shown).toContain('Goa trip');
-  expect(shown).toContain(`${formatMoney(4000000)} of ${formatMoney(10000000)}`);
+  expect(shown).toContain(formatMoney(4000000));
+  expect(shown).toContain(`of ${formatMoney(10000000)}`);
   expect(shown.some((t) => t.startsWith('By ') && t.includes('2999'))).toBe(true);
   expect(shown).toContain('40%');
 });
@@ -123,7 +124,7 @@ describe('GoalTile', () => {
   });
 
   it('fills the progress bar to the saved share', () => {
-    expect(render(rainyDay()).root.findByType(GrowFill).props.pct).toBeCloseTo(81);
+    expect(render(rainyDay()).root.findByType(ProgressRule).props.pct).toBeCloseTo(81);
   });
 
   it('has a button to add money, and none on an archived goal', () => {

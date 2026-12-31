@@ -1,7 +1,7 @@
 import { FormError } from '@/components/FormError';
 import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
@@ -10,7 +10,6 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { formatMoney } from '@/lib/money';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { plural } from '@/lib/plural';
-import { useAccent } from '@/theme/AccentContext';
 import { LoanBasicsStep, LoanStartStep } from './AddLoanSteps';
 import { styles } from './loans.styles';
 import { useLoanSetup } from './useLoanSetup';
@@ -32,7 +31,6 @@ export function AddLoanModal({
   onClose: () => void;
   onCreated: () => void;
 }) {
-  const { accent } = useAccent();
   const setup = useLoanSetup(visible, onCreated);
   const { step, direction, counterparty, rate, tenureMonths, principalMinor, previewEmi, saving, error } =
     setup;
@@ -89,9 +87,7 @@ export function AddLoanModal({
         </View>
       }
     >
-      <DraftCard
-        hue={direction === 'borrowed' ? theme.colors.idCoralDeep : theme.colors.secondary}
-        icon={direction === 'borrowed' ? 'bank-outline' : 'hand-coin-outline'}
+      <DraftFigure
         title={counterparty.trim() || (direction === 'borrowed' ? 'New loan' : 'Money you lent')}
         kicker={[rate ? `${rate}%` : null, tenureMonths > 0 ? tenureLabel(tenureMonths) : null]
           .filter(Boolean)
@@ -108,10 +104,10 @@ export function AddLoanModal({
         Step {step} of 2 · {step === 1 ? 'The loan' : 'How it started'}
       </Text>
       <View style={styles.progressRow}>
-        <View style={[styles.progressSeg, { backgroundColor: accent }]} />
+        <View style={[styles.progressSeg, { backgroundColor: theme.colors.ink }]} />
         <View style={styles.progressSeg}>
           <Animated.View
-            style={[styles.progressSegOverlay, { backgroundColor: accent, opacity: step2Fill }]}
+            style={[styles.progressSegOverlay, { backgroundColor: theme.colors.ink, opacity: step2Fill }]}
           />
         </View>
       </View>

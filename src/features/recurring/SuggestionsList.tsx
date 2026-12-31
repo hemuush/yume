@@ -8,6 +8,7 @@ import { MovingRow } from '@/components/MovingRow';
 import { SubscriptionSuggestion } from '@/db/subscriptions';
 import { formatMoney } from '@/lib/money';
 import { theme } from '@/constants/theme';
+import { ROW_ICON } from '@/features/shared/rowMetrics';
 import { styles } from './recurring.styles';
 import { SectionHead } from './SectionHead';
 import { dayMonth } from '@/lib/dateLabels';
@@ -35,7 +36,7 @@ export function SuggestionsList({
         {suggestions.map((s, i) => (
           <MovingRow key={s.key} style={[styles.suggestion, i > 0 && styles.rowDivider]}>
             <View style={styles.suggestionHead}>
-              <CategoryIcon name={s.icon} color={s.color} />
+              <CategoryIcon name={s.icon} color={s.color} square={ROW_ICON} size={18} />
               <View style={styles.ruleCopy}>
                 <Text style={styles.rowTitle}>{categorySentence(s.categoryName, s.parentName)}</Text>
                 <Text style={styles.rowSub}>
@@ -48,6 +49,7 @@ export function SuggestionsList({
             <View style={styles.suggestionActions}>
               <Pressable
                 style={withPressed(styles.make)}
+                hitSlop={{ top: 6, bottom: 6 }}
                 onPress={() => onMakeRecurring(s)}
                 accessibilityRole="button"
                 accessibilityLabel={`Schedule ${categorySentence(s.categoryName, s.parentName)}`}

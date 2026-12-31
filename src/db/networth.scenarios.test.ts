@@ -155,7 +155,7 @@ describe('getNetWorthTrend and closed accounts', () => {
     const kept = await make('KeptAccount', 0);
     const accountsTotal = async () =>
       (await listAccounts()).reduce((sum, a) => sum + a.currentBalanceMinor, 0);
-    const reference = new Date(2032, 4, 31);
+    const reference = new Date(2024, 4, 31);
     const gapBefore = (await getNetWorthTrend(1, reference))[0].netWorthMinor - (await accountsTotal());
 
     const move = (from: string, to: string, amountMinor: number) =>
@@ -164,7 +164,7 @@ describe('getNetWorthTrend and closed accounts', () => {
         accountId: from,
         toAccountId: to,
         amountMinor,
-        date: '2032-05-10',
+        date: '2024-05-10',
       });
     await move(kept.id, closing.id, 50_000);
     await move(closing.id, kept.id, 750_000);

@@ -102,18 +102,27 @@ export const DeliveryCheck = memo(function DeliveryCheck({
         accessibilityLabel="Delivery check"
         accessibilityValue={{ text: `${deliveryTitle}, ${deliverySub}` }}
       >
-        <View
-          style={[
-            styles.live,
-            {
-              backgroundColor: deliveryOk
-                ? theme.colors.income
+        <View style={styles.live}>
+          <Feather
+            name={
+              deliveryOk
+                ? 'check'
+                : !delivery && !error
+                  ? 'clock'
+                  : delivery && !delivery.permitted
+                    ? 'lock'
+                    : 'alert-circle'
+            }
+            size={18}
+            color={
+              deliveryOk
+                ? theme.colors.incomeText
                 : !delivery && !error
                   ? theme.colors.textMuted
-                  : theme.colors.expense,
-            },
-          ]}
-        />
+                  : theme.colors.expenseText
+            }
+          />
+        </View>
         <View style={styles.troubleCopy}>
           <Text style={styles.troubleLabel}>{deliveryTitle}</Text>
           <Text style={styles.deliveryHint}>{deliverySub}</Text>
@@ -194,12 +203,11 @@ export const DeliveryCheck = memo(function DeliveryCheck({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
-    deliveryNote: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 8 },
-    live: { width: 10, height: 10, borderRadius: 5, marginRight: 2 },
+    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 16 },
+    deliveryNote: { paddingBottom: 8 },
+    live: { width: 30, alignItems: 'center' },
     troubleRow: {
-      minHeight: 48,
-      paddingHorizontal: 14,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
@@ -208,13 +216,14 @@ const styles = themedStyles(() =>
     troubleLabel: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
     },
     deliveryHint: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 11,
+      lineHeight: 16,
       color: theme.colors.textSecondary,
       marginTop: 1,
     },

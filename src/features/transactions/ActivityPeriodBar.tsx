@@ -20,9 +20,8 @@ const VIEW_SCOPES: { label: string; value: ViewScope }[] = [
 ];
 
 /**
- * Under Activity's title: one pill, ‹ This week ▾ ›, and the Week | Month switch beside it, drawn the same way as the
- * filter chips below (the picked one in the theme's ink). Dragging the pill (or the Spent card below, which shares the
- * same `swipe`) steps the period, same as the chevrons.
+ * Under Activity's title: the Week | Month tabs, and the period between its two arrows beside them, all bare on the
+ * page. Dragging the period (or the picture below, which shares the same `swipe`) steps it, same as the chevrons.
  */
 export function ActivityPeriodBar({
   heading,
@@ -52,7 +51,15 @@ export function ActivityPeriodBar({
   const stepForwardPress = usePressScale();
   return (
     <View style={[styles.periodBar, stackPeriod && styles.periodBarStacked]}>
-      {/* The pill clips what slides inside it: a drag moves the arrows and the name together and never draws over the
+      <ChoiceRow
+        label="Activity period"
+        options={VIEW_SCOPES}
+        value={scope}
+        onChange={onScope}
+        intrinsic={!stackPeriod}
+        style={stackPeriod ? { alignSelf: 'stretch' } : styles.scopeTabs}
+      />
+      {/* It clips what slides inside it: a drag moves the arrows and the name together and never draws over the
           Week | Month switch beside it. */}
       <View style={[styles.periodPill, stackPeriod && styles.periodPillStacked]} {...swipe.panHandlers}>
         <ReanimatedAnimated.View
@@ -67,7 +74,7 @@ export function ActivityPeriodBar({
             accessibilityRole="button"
             accessibilityLabel={scope === 'month' ? 'Previous month' : 'Previous week'}
           >
-            <Feather name="chevron-left" size={16} color={theme.colors.textPrimary} />
+            <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
           </AnimatedPressable>
           <Pressable
             onPress={onPickMonth}
@@ -100,18 +107,10 @@ export function ActivityPeriodBar({
             accessibilityLabel={scope === 'month' ? 'Next month' : 'Next week'}
             accessibilityState={{ disabled: atLast }}
           >
-            <Feather name="chevron-right" size={16} color={theme.colors.textPrimary} />
+            <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
           </AnimatedPressable>
         </ReanimatedAnimated.View>
       </View>
-      <ChoiceRow
-        label="Activity period"
-        options={VIEW_SCOPES}
-        value={scope}
-        onChange={onScope}
-        intrinsic={!stackPeriod}
-        style={stackPeriod && { alignSelf: 'stretch' }}
-      />
     </View>
   );
 }

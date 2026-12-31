@@ -14,14 +14,9 @@ jest.mock('@/components/ModalSheet', () => ({
   SheetLink: ({ label }: { label: string }) =>
     require('react').createElement(require('react-native').Text, null, `link:${label}`),
 }));
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (p: { icon: string; figure?: string; meta?: string }) =>
-    require('react').createElement(require('react-native').View, {
-      testID: 'draft',
-      icon: p.icon,
-      figure: p.figure,
-      meta: p.meta,
-    }),
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (p: { title: string; kicker: string; figure?: string; meta?: string }) =>
+    require('react').createElement(require('react-native').View, { testID: 'draft', ...p }),
 }));
 jest.mock('@/components/FormInput', () => ({ FormInput: () => null }));
 jest.mock('@/components/Chip', () => ({ Chip: () => null }));
@@ -193,12 +188,16 @@ describe('AccountDetailModal investments', () => {
     );
   });
 
-  it('draws the header with the picture of the investment kind, and follows a different kind picked', async () => {
+  it('leads with the type, and moves the picked kind to a different one', async () => {
     const tree = await render(tracked());
-    const icon = () => tree.root.findByProps({ testID: 'draft' }).props.icon;
-    expect(icon()).toBe('gold');
+    const active = (label: string) =>
+      tree.root.find((n) => typeof n.type === 'function' && n.props.label === label).props.active;
+    const draft = () => tree.root.findAllByProps({ testID: 'draft' })[0].props;
+    expect(draft().kicker).toBe('Investment');
     await press(tree, 'Mutual fund');
-    expect(icon()).toBe('chart-areaspline');
+    expect([active('Gold'), active('Mutual fund')]).toEqual([false, true]);
+    await press(tree, 'Savings');
+    expect(draft().kicker).toBe('Savings');
   });
 
   it('turns an ordinary savings account into an investment by picking the type', async () => {

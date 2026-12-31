@@ -1,6 +1,9 @@
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { Text } from '@/components/Text';
 import { getCachedCurrency } from '@/db/settings';
 import { useFocusEffect } from 'expo-router';
@@ -25,10 +28,11 @@ import { formatMoney, toMinor } from '@/lib/money';
 import { roundedMinor, allocateRoundedMinor } from '@/lib/round';
 import { Account, Category, Loan, PersonLedgerEntry } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetLink } from '@/components/SheetActions';
 import { FormInput } from '@/components/FormInput';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { SheetTabs } from '@/components/SheetTabs';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
@@ -46,7 +50,6 @@ import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
-import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 
 const LOAN_STATUS: Record<Loan['status'], string> = {
@@ -67,7 +70,6 @@ export function PersonDetailModal({
   onChanged: () => void | Promise<void>;
 }) {
   const { show: showUndo } = useUndoToast();
-  const { accent } = useAccent();
   const stacked = useStacked();
   const [ledger, setLedger] = useState<PersonLedgerEntry[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -79,6 +81,7 @@ export function PersonDetailModal({
   // Which of the two buttons was pressed, so only that one shows it is working.
   const [savingSign, setSavingSign] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount'>(error, setError);
   const [tab, setTab] = useState<'settle' | 'history'>('settle');
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -161,9 +164,9 @@ export function PersonDetailModal({
     if (running.current || !detailsLoaded || loadError) return;
     setError(null);
     const { amount, note, dateIso: date, accountId } = form.get();
-    const amountMinor = toMinor(parseFloat(amount || '0'));
+    const amountMinor = toMinor(Number(amount || '0'));
     if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid amount');
+      problem.fail('amount', 'Enter a valid amount');
       return;
     }
     running.current = true;
@@ -387,7 +390,7 @@ export function PersonDetailModal({
           />
         ) : (
           <View style={f.footerCol}>
-            <FormError message={error} />
+            <FormError message={problem.rest} />
             <View style={[f.footerRow, stacked && styles.footerStack]}>
               {actions.map(({ sign, title }, i) => (
                 <PrimaryButton
@@ -405,20 +408,18 @@ export function PersonDetailModal({
         )
       }
     >
-      {/* The balance as a card, mint when they owe you and coral when you owe them, then two pages: record money
+      {/* The balance, green when they owe you and red when you owe them, then two pages: record money
           either way, and the history. */}
-      <DraftCard
-        hue={
-          dispBalanceMinor > 0
-            ? theme.colors.secondary
-            : dispBalanceMinor < 0
-              ? theme.colors.idCoralDeep
-              : accent
-        }
-        icon="account-outline"
+      <DraftFigure
         kicker={dispBalanceMinor > 0 ? 'Owes you' : dispBalanceMinor < 0 ? 'You owe' : 'All square'}
         figure={formatMoney(Math.abs(dispBalanceMinor))}
-        figureColor={dispBalanceMinor < 0 ? theme.colors.expenseText : undefined}
+        figureColor={
+          dispBalanceMinor > 0
+            ? theme.colors.incomeText
+            : dispBalanceMinor < 0
+              ? theme.colors.expenseText
+              : undefined
+        }
         per="balance"
         title={name}
         meta={
@@ -432,10 +433,12 @@ export function PersonDetailModal({
         }
       />
       {loadError && (
-        <View style={styles.loadError}>
-          <Text style={styles.errorText}>Couldn’t load the latest details: {loadError}</Text>
-          <PrimaryButton title="Retry" variant="secondary" compact onPress={load} />
-        </View>
+        <ErrorBanner
+          placement="flush"
+          title="Couldn’t load the latest details"
+          detail={loadError}
+          onRetry={load}
+        />
       )}
       <SheetTabs
         options={[
@@ -449,13 +452,16 @@ export function PersonDetailModal({
       {tab === 'history' && linkedLoans.length > 0 && (
         <>
           <Text style={styles.sectionTitle}>Linked loans</Text>
-          {linkedLoans.map((loan) => (
+          {linkedLoans.map((loan, i) => (
             <Pressable
               key={loan.id}
-              style={withPressed(styles.row)}
+              style={withPressed([styles.row, i > 0 && styles.rowDivider])}
               onPress={() => openLoan(loan)}
               accessibilityRole="button"
             >
+              <View style={styles.loanIcon}>
+                <CategoryGlyph name="hand-coin-outline" size={19} color={theme.colors.link} />
+              </View>
               <View style={styles.detailCopy}>
                 <Text style={styles.rowLabel} numberOfLines={2}>
                   {loan.direction === 'borrowed' ? 'You borrowed' : 'You lent'} ·{' '}
@@ -464,13 +470,21 @@ export function PersonDetailModal({
                 <Text style={styles.rowSub}>{LOAN_STATUS[loan.status]}</Text>
               </View>
               <Text style={styles.rowValue}>{formatMoney(roundedMinor(loan.outstandingPrincipalMinor))}</Text>
+              <Feather name="chevron-right" size={15} color={theme.colors.textSecondary} />
             </Pressable>
           ))}
           <Text style={styles.hintText}>Loans are not part of the balance above.</Text>
         </>
       )}
 
-      {tab === 'settle' && <SettleForm form={form} accounts={accounts} balanceMinor={balanceMinor} />}
+      {tab === 'settle' && (
+        <SettleForm
+          form={form}
+          accounts={accounts}
+          balanceMinor={balanceMinor}
+          amountError={problem.at('amount')}
+        />
+      )}
 
       {tab === 'history' && (
         <PersonHistory

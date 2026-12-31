@@ -9,6 +9,7 @@ import {
   type GestureResponderEvent,
   type PanResponderInstance,
 } from 'react-native';
+import { softTint } from '@/components/softTint';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -113,12 +114,13 @@ export function DraggableLine({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    tile: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.home.surface },
+    tile: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.home.background },
     lifted: {
       // Not zIndex on Android: changing it moves the native view among its siblings, which cancels the touch holding it.
       // Elevation draws the line on top without moving it.
       ...Platform.select({ android: { elevation: 8 }, default: { zIndex: 2 } }),
-      boxShadow: '0px 10px 24px rgba(16,32,51,0.18)',
+      // The hairline edge is what shows on the dark page, where a shadow does not.
+      boxShadow: `0px 0px 0px 1px ${theme.colors.borderSoft}, 0px 10px 24px ${softTint(theme.colors.onFlat, 0.18)}`,
     },
   })
 );

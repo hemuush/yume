@@ -16,6 +16,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { EntryHero } from './EntryHero';
 import { SettingsRow } from '@/components/SettingsRow';
 import { theme } from '@/constants/theme';
+import { useAccent } from '@/theme/AccentContext';
 import { screenStyles as h } from '@/components/screenStyles';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { isSavingsEntry } from '@/lib/privateSummary';
@@ -31,7 +32,6 @@ import { useEntryActions } from './useEntryActions';
 import { RuleModal } from '@/features/recurring/RuleModal';
 import { styles } from './transactions.styles';
 import { useReturnOrPush } from '@/hooks/useReturnOrPush';
-import { useAccent } from '@/theme/AccentContext';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { getSplitParts } from '@/db/splits';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
@@ -311,7 +311,13 @@ export function TransactionDetailModal({
         footer={
           canCorrect ? (
             <View style={styles.detailFoot}>
-              <PrimaryButton title="Edit" onPress={edit} disabled={busy} style={styles.detailEdit} />
+              <PrimaryButton
+                title="Edit"
+                onPress={edit}
+                disabled={busy}
+                textColor={theme.colors.background}
+                style={styles.detailEdit}
+              />
               {/* Asks once in place ("Delete?"), then deletes with an undo. */}
               {canEdit && (
                 <Pressable
@@ -387,13 +393,7 @@ export function TransactionDetailModal({
               />
             </>
           }
-          amountColor={
-            tx.type === 'expense'
-              ? theme.colors.expenseText
-              : tx.type === 'income'
-                ? theme.colors.incomeText
-                : theme.colors.textPrimary
-          }
+          amountColor={tx.type === 'income' ? theme.colors.incomeText : theme.colors.textPrimary}
           title={route ?? cat?.name ?? kind}
           meta={
             route
@@ -447,7 +447,7 @@ export function TransactionDetailModal({
                 accessibilityHint={a.sub}
               >
                 <View style={styles.quickIcon}>
-                  <Feather name={a.icon} size={15} color={theme.colors.ink} />
+                  <Feather name={a.icon} size={20} color={theme.colors.ink} />
                 </View>
                 <Text style={styles.quickText}>{a.short}</Text>
               </Pressable>
@@ -458,7 +458,6 @@ export function TransactionDetailModal({
         {!!tx.note && (
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
-              round
               icon="note-text-outline"
               iconBg={theme.colors.idGold}
               field
@@ -471,7 +470,6 @@ export function TransactionDetailModal({
         {from && (
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
-              round
               icon="calendar-sync"
               iconBg={theme.colors.idGold}
               field

@@ -1,4 +1,5 @@
 import { found } from './found';
+import { handEnteredSql } from './handEntry';
 import { RecurringRuleRow } from './rows';
 import { getDb } from './client';
 import { followAnnualBillOn, nextBillPayment, spendAnnualBillMoneyOn } from './annualBills';
@@ -37,6 +38,7 @@ export function rowToRule(row: RecurringRuleRow): RecurringRule {
     postingMode: row.posting_mode ?? 'automatic',
     nextAmountMinor: row.next_amount_minor ?? null,
     scheduledDate: row.scheduled_date ?? null,
+    ...(row.hand_entered ? { handEntered: true } : {}),
   };
 }
 
@@ -129,7 +131,8 @@ export function listRecurringRules(): Promise<RecurringRule[]> {
   return cachedRows('recurringRules', async () => {
     const db = await getDb();
     const rows = await db.getAllAsync<RecurringRuleRow>(
-      'SELECT * FROM recurring_rules ORDER BY active DESC, next_run_date ASC'
+      `SELECT r.*, ${handEnteredSql('r')} AS hand_entered FROM recurring_rules r
+       ORDER BY r.active DESC, r.next_run_date ASC`
     );
     return rows.map(rowToRule);
   });
@@ -394,7 +397,7 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
           // An edit, pause, delete or restore can run between catch-up occurrences.
           // Compare the complete rule inside the same transaction as the insert.
           const current = await tx.getFirstAsync<RecurringRuleRow>(
-            'SELECT * FROM recurring_rules WHERE id = ?',
+            `SELECT r.*, ${handEnteredSql('r')} AS hand_entered FROM recurring_rules r WHERE r.id = ?`,
             [rule.id]
           );
           if (
@@ -408,6 +411,8 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
             await tx.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);
             return;
           }
+          // Typed in already: it waits to be recorded or skipped.
+          if (current.hand_entered) return;
           try {
             await assertValidTransactionInput(input, tx);
             await assertActiveRuleTargets(tx, input);

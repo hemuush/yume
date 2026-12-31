@@ -11,7 +11,11 @@ import { formatMoney } from '@/lib/money';
 import { theme } from '@/constants/theme';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { categorySentence } from '@/lib/categoryLabel';
+import { ROW_ICON } from '@/features/shared/rowMetrics';
 import { styles } from './budgets.styles';
+
+/** The outline is 36 high; the slop makes the target 48. */
+const CONTINUE_SLOP = { top: 6, bottom: 6 };
 
 /**
  * Last month's budgets that have no budget this month. One pill carries them
@@ -41,6 +45,7 @@ export function LapsedBudgetsCard({
   const continueButton = (
     <Pressable
       style={withPressed(styles.continueBtn)}
+      hitSlop={CONTINUE_SLOP}
       onPress={onContinueAll}
       disabled={busy}
       accessibilityRole="button"
@@ -92,11 +97,12 @@ export function LapsedBudgetsCard({
         {() =>
           items.map((item) => (
             <View key={item.categoryId} style={styles.lapsedRow}>
-              <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={30} size={14} />
+              <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={ROW_ICON} size={18} />
               <Text style={styles.lapsedName}>{categorySentence(item.categoryName, item.parentName)}</Text>
               <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)} a month</Text>
               <Pressable
                 style={withPressed(styles.continueBtn)}
+                hitSlop={CONTINUE_SLOP}
                 onPress={() => onContinue(item)}
                 disabled={busy}
                 accessibilityRole="button"

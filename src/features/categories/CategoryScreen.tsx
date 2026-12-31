@@ -291,7 +291,7 @@ export default function CategoryScreen() {
                 subtitle={usual != null && usual > 0 ? `usually ${compactMoney(usual)}` : undefined}
               >
                 <ListCard style={styles.chartCard}>
-                  <MonthBars months={overview.months} color={category.color} usualMinor={usual} />
+                  <MonthBars months={overview.months} usualMinor={usual} />
                 </ListCard>
               </Section>
 
@@ -415,23 +415,22 @@ export default function CategoryScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    chartCard: { paddingHorizontal: 14, paddingVertical: 10 },
+    chartCard: { paddingTop: 4 },
     heroAction: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     noLimit: {
       ...flatSection(),
-      marginHorizontal: 2,
+      marginHorizontal: SCREEN.gutter,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 44,
-      paddingHorizontal: 14,
+      minHeight: 52,
       paddingVertical: 8,
     },
     noLimitText: {
       flex: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
     },
     activityLink: { minHeight: 44, maxWidth: '55%', flexDirection: 'row', alignItems: 'center', gap: 6 },
     activityLinkText: {

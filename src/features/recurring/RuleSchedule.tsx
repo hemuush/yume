@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
+import { FieldError } from '@/components/FieldError';
 import { DateField } from '@/components/DateField';
 import { DateTile } from '@/components/DateTile';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -7,8 +8,6 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
-import { shade } from '@/lib/color';
-import { useAccent } from '@/theme/AccentContext';
 import type { RecurrenceFrequency, RecurringRule } from '@/types';
 import { styles } from './recurring.styles';
 import { frequencyNoun, previewRuns, typedInterval } from './recurring.helpers';
@@ -42,6 +41,8 @@ export function RuleSchedule({
   onEndDate,
   anchorDay,
   onNextOccurrence,
+  intervalError,
+  endError,
 }: {
   editing: RecurringRule | null;
   postingMode: 'automatic' | 'confirm';
@@ -62,8 +63,9 @@ export function RuleSchedule({
   /** A new entry's real day of the month, when its first date is a clamped one. */
   anchorDay: number | undefined;
   onNextOccurrence: () => void;
+  intervalError?: string | null;
+  endError?: string | null;
 }) {
-  const { accent } = useAccent();
   const upcoming = previewRuns({
     editing,
     startDate,
@@ -97,6 +99,7 @@ export function RuleSchedule({
       <AmountField
         decimal={false}
         label={`Every how many ${frequencyNoun(frequency, 2)}`}
+        error={intervalError}
         value={interval}
         onChangeText={onInterval}
         placeholder="1"
@@ -109,13 +112,16 @@ export function RuleSchedule({
       {endDate !== null && (
         <DateField label="Ends on" value={suggestedEndDate} onChange={onEndDate} minDate={startDate} />
       )}
+      <FieldError message={endError} />
       {/* None while the end is before the start: Save says so. */}
       {upcoming.length > 0 && (
         <>
           <Text style={styles.fieldLabel}>Coming up</Text>
           <View style={styles.upcoming}>
-            {upcoming.map((d, i) => (
-              <DateTile key={d} iso={d} background={i === 0 ? shade(accent, 95) : undefined} />
+            {upcoming.map((d) => (
+              <View key={d} style={styles.nextDate}>
+                <DateTile iso={d} />
+              </View>
             ))}
           </View>
         </>

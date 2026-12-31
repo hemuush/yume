@@ -3,8 +3,9 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
-import { MonthDial } from './MonthDial';
+import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
+import { SoftLight } from '@/components/SoftLight';
 import { SolidFade } from '@/components/SolidFade';
 import { ActionSheet } from '@/components/ActionSheet';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -51,8 +52,8 @@ function FocusCaption({ text }: { text: string | null }) {
 }
 
 /**
- * Home's compact month card: available money, an inline period footer and calculation disclosure,
- * with entry shortcuts below. Daily allowance and recent spending remain visible. Swipe it sideways
+ * The top of Home: the month as a ring around what is left, its figures and links under it, then the entry shortcuts
+ * and today's line. Swipe it sideways
  * to step the period. `displayed` lags `periodKey` so the old figures slide out first (see useHeroTurn).
  */
 export function ThisMonthHero({
@@ -70,6 +71,8 @@ export function ThisMonthHero({
   olderMinor = 0,
   goalsMinor = 0,
   comingMinor = 0,
+  laterInMinor = 0,
+  refundOverMinor = 0,
   dueMinor = null,
   today = null,
   todaySpentMinor = null,
@@ -113,7 +116,7 @@ export function ThisMonthHero({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const roomy = !useStacked('early');
+  const balanceDialSize = useBalanceDialSize();
   const { displayed, slideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
     todaySpentMinor,
@@ -129,6 +132,8 @@ export function ThisMonthHero({
     olderMinor,
     goalsMinor,
     comingMinor,
+    laterInMinor,
+    refundOverMinor,
     dueMinor,
     today,
     pace,
@@ -167,7 +172,9 @@ export function ThisMonthHero({
   const [picked, setPicked] = useState<{ period: string; key: SliceKey } | null>(null);
   // Carry-over joins the pool like income; a carried shortfall only lowers the headline. With "hide savings"
   // on, nothing may reveal savings.
-  const poolMinor = displayed.incomeMinor + Math.max(0, displayed.carryMinor);
+  // With nothing else to spend from, money taken out of savings is what there is.
+  const poolMinor =
+    displayed.incomeMinor + Math.max(0, displayed.carryMinor) || Math.max(0, -displayed.savingsMinor);
   const billsMinor = displayed.dueMinor ?? 0;
   const full = heroSlices(poolMinor, displayed.spentMinor, displayed.savingsMinor, billsMinor);
   const slices = hideAmounts ? withoutSavings(full) : full;
@@ -189,13 +196,16 @@ export function ThisMonthHero({
   const headMinor = spentOnly ? displayed.spentMinor : Math.abs(freeMinor);
   const headNeg = slices.hasIncome && freeMinor < 0;
   // Keep the caption about deductions; the disclosure retains the full income/carryover sum.
+  const fromSavings = !hideAmounts && displayed.savingsMinor < 0;
   const headCaption = !slices.hasIncome
     ? 'Add income to see what is left'
     : over && !hasDue
       ? 'more went out than came in'
       : displayed.surplusMinor < 0 && !hasDue
         ? 'below zero'
-        : `after ${hasDue ? (hideAmounts ? 'deductions and bills' : 'spending, savings and bills') : hideAmounts ? 'deductions' : 'spending and savings'}`;
+        : fromSavings
+          ? `after spending${hasDue ? ' and bills' : ''}, with savings used`
+          : `after ${hasDue ? (hideAmounts ? 'deductions and bills' : 'spending, savings and bills') : hideAmounts ? 'deductions' : 'spending and savings'}`;
 
   // A selected metric explains its figure without replacing the available balance.
   const sliceShown: Record<SliceKey, boolean> = {
@@ -259,7 +269,6 @@ export function ThisMonthHero({
         {
           key: 'spent',
           label: 'Spent',
-          color: summaryInk.tick,
           minor: displayed.spentMinor,
           share: hideAmounts ? undefined : sharePct(slices.spent),
           onPress: hideAmounts ? undefined : () => pick('spent'),
@@ -271,7 +280,6 @@ export function ThisMonthHero({
               {
                 key: 'saved',
                 label: 'Saved',
-                color: theme.colors.slice.saved,
                 minor: displayed.savingsMinor,
                 share: sharePct(slices.saved),
                 onPress: () => pick('saved'),
@@ -285,7 +293,6 @@ export function ThisMonthHero({
               {
                 key: 'due',
                 label: 'Bills left',
-                color: theme.colors.slice.due,
                 minor: billsMinor,
                 share: hideAmounts ? undefined : sharePct(slices.due ?? 0),
                 onPress: () => {
@@ -337,6 +344,12 @@ export function ThisMonthHero({
     : perDayMinor != null
       ? `≈ ${formatMoney(perDayMinor)} a day · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
       : headCaption;
+  // Inside the ring the figure says its own line; outside it, this one follows it.
+  const captionLine = (
+    <Text style={styles.figureCaption} accessibilityElementsHidden importantForAccessibility="no">
+      {headCaption}
+    </Text>
+  );
   const figure = (
     <HeroFigure
       periodKey={displayed.periodKey}
@@ -361,15 +374,17 @@ export function ThisMonthHero({
     />
   );
 
-  const beside = roomy && legend.length > 0;
-  // Today's goal line stays under the week view too, so the Add buttons below it do not move.
+  // Today's goal line stays under the week view too, so what is under it does not move.
   const hasTodayRow = isCurrentMonth && !!onEditGoal && !!onOpenGarden;
+  // With the balance in the ring, the day's figure is already said there, so without a goal the goal row also says what
+  // today can still take. Where the ring has no room for it (large text), the allowance keeps its own lines.
+  const todayInRow = balanceInDial && shownTodaySpend != null;
   const allowance = (
     <>
       {isCurrentMonth && onEditGoal && onOpenGarden ? (
         <>
           {/* With a goal, the row below speaks for today; without one the month’s allowance stays. */}
-          {shownToday == null && (perDayMinor != null || shownTodaySpend != null) && (
+          {shownToday == null && !todayInRow && (perDayMinor != null || shownTodaySpend != null) && (
             <AllowanceTile
               perDayMinor={perDayMinor}
               daysLeft={daysLeft}
@@ -383,6 +398,7 @@ export function ThisMonthHero({
             streakDays={displayed.streakDays ?? null}
             onEditGoal={editGoal}
             onOpenGarden={onOpenGarden}
+            free={todayInRow ? { spentMinor: shownTodaySpend, budgetMinor: todayBudgetMinor ?? 0 } : null}
           />
         </>
       ) : perDayMinor != null || shownTodaySpend != null ? (
@@ -392,17 +408,15 @@ export function ThisMonthHero({
           todaySpentMinor={shownTodaySpend}
           todayBudgetMinor={todayBudgetMinor}
         />
-      ) : balanceInDial ? null : (
-        // Inside the ring the caption is already said under the figure.
-        <Text style={styles.figureCaption} accessibilityElementsHidden importantForAccessibility="no">
-          {headCaption}
-        </Text>
-      )}
+      ) : null}
     </>
   );
   return (
     <View>
-      <View style={[styles.card, styles.surface]}>
+      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : balanceDialSize) : 130 }]}>
+        <SoftLight size={dial ? 460 : 380} />
+      </View>
+      <View style={styles.card}>
         <View style={styles.bar}>
           <Pressable
             accessibilityRole="button"
@@ -438,10 +452,9 @@ export function ThisMonthHero({
                 )}
                 {dial && displayed.spendingTrend ? (
                   <>
-                    <View
-                      style={[styles.dialTop, beside && styles.dialInline, stacked && styles.dialTopStacked]}
-                    >
+                    <View style={[styles.dialTop, stacked && styles.dialTopStacked]}>
                       {!balanceInDial && figure}
+                      {!balanceInDial && captionLine}
                       <MonthDial
                         daily={displayed.spendingTrend.daily}
                         today={displayed.spendingTrend.today}
@@ -475,12 +488,14 @@ export function ThisMonthHero({
                           );
                         }}
                       />
-                      {beside && <HeroLegend items={legend} beside />}
                     </View>
-                    {!beside && legend.length > 0 && <HeroLegend items={legend} />}
+                    {legend.length > 0 && <HeroLegend items={legend} />}
                   </>
                 ) : (
-                  <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>
+                  <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>
+                    {figure}
+                    {captionLine}
+                  </View>
                 )}
               </View>
               {!dial && legend.length > 0 && <HeroLegend items={legend} />}
@@ -534,11 +549,11 @@ export function ThisMonthHero({
               </View>
             </View>
           )}
-          {/* Fades in whichever view a switch brings in, as a sheet of the card’s colour lifting off it. */}
+          {/* Fades in whichever view a switch brings in, as a sheet of the page’s colour lifting off it. */}
           <SolidFade
             key={showingWeek ? 'week' : 'overview'}
             play={switched}
-            coverColor={theme.colors.home.surface}
+            coverColor={theme.colors.home.background}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           />
@@ -551,6 +566,11 @@ export function ThisMonthHero({
             pickerOpen={dayPickerOpen}
             onChooseDay={dial ? () => setDayPickerOpen(true) : undefined}
             onInsights={onSeeInsights ? () => onSeeInsights(displayed.periodKey) : undefined}
+            sum={
+              slices.hasIncome
+                ? { open: showWorking, onWarm: () => setWarmWorking(true), onToggle: toggleWorking }
+                : null
+            }
           />
         )}
         {!showingWeek && slices.hasIncome && (
@@ -561,13 +581,11 @@ export function ThisMonthHero({
             hideAmounts={hideAmounts}
             open={showWorking}
             warm={warmWorking}
-            onWarm={() => setWarmWorking(true)}
-            onToggle={toggleWorking}
           />
         )}
       </View>
-      {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
       <EntryButtons />
+      {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
       {dayPickerOpen && dial && (
         <ActionSheet
           visible

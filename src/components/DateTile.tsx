@@ -9,24 +9,21 @@ import { themedStyles } from '@/theme/themedStyles';
 const TILE_FONT_SCALE = 1.3;
 
 /**
- * A date as a small tile ("01" over "OCT") for rows about a day (Home's Upcoming, Plan's Coming up, recurring
+ * A date as two short lines ("01" over "OCT") for rows about a day (Home's Upcoming, Plan's Coming up, recurring
  * dates). `urgent` = red for overdue/due today; `soon` = amber for the next few days.
  */
 export function DateTile({
   iso,
-  background = theme.colors.surfaceAlt,
   urgent = false,
   soon = false,
 }: {
   iso: string;
-  background?: string;
   urgent?: boolean;
   soon?: boolean;
 }) {
   const warn = !urgent && soon;
-  const fill = urgent ? theme.colors.expenseTint : warn ? theme.colors.idGold : background;
   return (
-    <View style={[styles.tile, { backgroundColor: fill }]}>
+    <View style={styles.tile}>
       <Text
         maxFontSizeMultiplier={TILE_FONT_SCALE}
         style={[styles.day, urgent && styles.urgent, warn && styles.soon]}
@@ -50,18 +47,17 @@ const styles = themedStyles(() =>
       minHeight: SCREEN.mark,
       paddingHorizontal: 2,
       paddingVertical: 4,
-      borderRadius: 13,
       alignItems: 'center',
       justifyContent: 'center',
     },
     day: {
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       lineHeight: 17,
       color: theme.colors.textPrimary,
     },
     month: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       letterSpacing: 0.7,
       color: theme.colors.textSecondary,

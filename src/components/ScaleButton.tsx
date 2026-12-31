@@ -3,7 +3,7 @@ import { usePressScale } from '@/hooks/usePressScale';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** One native transform for the entire button, including its fill and shadow. */
+/** One native transform for the entire button, including its fill. */
 export function ScaleButton({
   style,
   onPressIn: callerPressIn,

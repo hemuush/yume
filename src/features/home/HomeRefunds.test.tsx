@@ -8,7 +8,8 @@ jest.mock('@/components/MaterialCommunityIcons', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 import { HomeRefunds } from './HomeRefunds';
-import { SCREEN } from '@/components/screenStyles';
+import { UpcomingRow } from './UpcomingRow';
+import { HOME_MARK } from './homeRow';
 import { HomeComingUp } from './HomeComingUp';
 const refund = (id: string, dueDate: string | null = null): ExpectedRefund => ({
   id,
@@ -220,6 +221,10 @@ it('keeps a hidden sensitive refund out of the compact total', () => {
 it('gives Home’s refund mark the same width as a bill’s, so their text lines up', () => {
   const tree = render(<HomeRefunds refunds={[refund('a')]} failed={false} onOpen={jest.fn()} />);
   const widths = tree.root.findAllByType(View).map((v) => StyleSheet.flatten(v.props.style)?.width);
-  expect(widths).toContain(SCREEN.mark);
-  expect(widths).not.toContain(SCREEN.lead);
+  expect(widths).toContain(HOME_MARK);
+  const bill = render(
+    <UpcomingRow title="Rent" subtitle="Due today" amountMinor={100} date="2026-10-22" onPress={jest.fn()} />
+  );
+  const billWidths = bill.root.findAllByType(View).map((v) => StyleSheet.flatten(v.props.style)?.width);
+  expect(billWidths).toContain(HOME_MARK);
 });

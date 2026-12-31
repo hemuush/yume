@@ -5,7 +5,7 @@ import { PALETTES } from '@/theme/palette';
 import { applyScheme } from '@/theme/scheme';
 import { AccountsWidget } from './AccountsWidget';
 import { WidgetIcon } from './WidgetShell';
-import { widgetColor, widgetInk, widgetTint } from './widgetTheme';
+import { widgetAlpha, widgetColor, widgetInk, widgetTint } from './widgetTheme';
 
 afterEach(() => applyScheme('light'));
 
@@ -18,6 +18,15 @@ it('draws the same shades in dark mode as in light', () => {
   expect(shades()).toEqual(light);
   expect(contrastRatio(widgetColor.ink, widgetTint(BRAND.primary, 90))).toBeGreaterThanOrEqual(4.5);
   expect(contrastRatio(widgetInk(BRAND.primary), widgetColor.white)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('draws a category colour the phone cannot read (a hand-edited backup) as the logo’s sky', () => {
+  for (const bad of ['teal', '', '#12', '#zzzzzz']) {
+    expect(widgetAlpha(bad, 0.25)).toBe(widgetAlpha(BRAND.primary, 0.25));
+    expect(widgetTint(bad)).toBe(widgetTint(BRAND.primary));
+  }
+  expect(widgetAlpha('#0f8', 0.25)).toBe('rgba(0, 255, 136, 0.25)');
+  expect(widgetAlpha('#F0876A', 0.25)).toBe('rgba(240, 135, 106, 0.25)');
 });
 
 it('writes in the same colours as the app’s light mode', () => {

@@ -63,7 +63,7 @@ afterEach(() => act(() => mounted.splice(0).forEach((t) => t.unmount())));
 
 describe('AddDetailRow', () => {
   it.each([
-    [1, 1],
+    [1, 2],
     [1.5, 2],
   ])('keeps the same footer row count with long values at font scale %s', (fontScale, rowCount) => {
     const viewport = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({
@@ -81,7 +81,11 @@ describe('AddDetailRow', () => {
         const rows = tree.root
           .findByType(DetailBar)
           .findAllByType(View)
-          .filter((node) => StyleSheet.flatten(node.props.style)?.flexDirection === 'row');
+          // The rows of chips, not the chips (an icon beside a word) themselves.
+          .filter((node) => {
+            const flat = StyleSheet.flatten(node.props.style);
+            return flat?.flexDirection === 'row' && flat.borderWidth === undefined;
+          });
         expect(rows).toHaveLength(rowCount);
         expect(chip(tree, 'Split this payment')).toBeDefined();
       }

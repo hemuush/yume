@@ -814,7 +814,7 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('keeps the metrics below the dial when the side column would be too narrow', () =>
+  it('lays the metrics out in columns below the dial on a small phone', () =>
     withScreen({ width: 360, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legend = r.root.findByType(HeroLegend);
@@ -822,14 +822,13 @@ describe('the allocation breakdown', () => {
       act(() => r.unmount());
     }));
 
-  it('keeps the balance inside the dial and puts the three metrics beside it on a roomy phone', () =>
+  it('keeps the balance inside the dial and puts the three metrics in columns below it', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(legends[0].props.beside).toBe(true);
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
       const dial = r.root.findByType(MonthDial);
       expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
       const nodes = r.root.findAll(() => true);
@@ -946,6 +945,40 @@ describe('the allocation breakdown', () => {
       later.mockRestore();
       act(() => (goBack as () => void)());
       expect(reading()).toBe(false);
+      act(() => r.unmount());
+    }));
+
+  it('opens the same sum from the balance in the ring and from its link', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const r = render({ spendingTrend: { daily: [], today: '2026-10-22' } });
+      const line = () =>
+        r.root.findAll((n) => n.props.accessibilityLabel === 'How it adds up' && n.props.onPress);
+      expect(line().length).toBeGreaterThan(0);
+      const balance = () =>
+        r.root.find((n) => n.props.accessibilityHint === 'How it adds up' && n.props.onPress);
+      act(() => balance().props.onPress());
+      expect(balance().props.accessibilityState.expanded).toBe(true);
+      expect(texts(r)).toContain('Left to spend');
+      expect(line()[0].props.accessibilityState.expanded).toBe(true);
+      act(() => line()[0].props.onPress());
+      expect(balance().props.accessibilityState.expanded).toBe(false);
+      act(() => r.unmount());
+    }));
+
+  it('says today’s figure in the goal row when there is no goal, and not a second time under the card', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const { AllowanceTile } = require('./AllowanceTile');
+      const r = render({
+        today: null,
+        todaySpentMinor: 12_500,
+        surplusMinor: 79_400,
+        onEditGoal: jest.fn(),
+        onOpenGarden: jest.fn(),
+        spendingTrend: { daily: [], today: '2026-10-22' },
+      });
+      expect(r.root.findAllByType(AllowanceTile)).toHaveLength(0);
+      expect(texts(r)).toContain('₹125 spent · set a daily goal');
+      expect(texts(r).some((t) => t.endsWith('over pace'))).toBe(true);
       act(() => r.unmount());
     }));
 
@@ -1074,6 +1107,6 @@ it('never forecasts less than what is already spent, and starts a shortfall with
     pace: { projectedMinor: 1_234_000, byLabel: '31 Oct' },
   });
   act(() => disclosure(r).props.onPress());
-  expect(texts(r)).toEqual(expect.arrayContaining(['about ₹12,400', '−₹5,000', '−₹6,000']));
+  expect(texts(r)).toEqual(expect.arrayContaining(['about ₹12,340', '−₹5,000', '−₹6,000']));
   act(() => r.unmount());
 });

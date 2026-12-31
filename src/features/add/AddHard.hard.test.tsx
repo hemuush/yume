@@ -238,7 +238,7 @@ describe('Add hard cases', () => {
     const tree = await render();
     await typeAmount(tree, '75');
     await press(tree, 'All');
-    await press(tree, 'New');
+    await press(tree, '+ New category');
     expect(mockCategoryForm.current).toMatchObject({ visible: true, initialKind: 'expense' });
     const created = await createCategory({ name: 'Pets', kind: 'expense' });
     await act(async () => {
@@ -256,7 +256,7 @@ describe('Add hard cases', () => {
     const tree = await render();
     await typeAmount(tree, '75');
     await press(tree, 'All');
-    await press(tree, 'New');
+    await press(tree, '+ New category');
     const created = await createCategory({ name: 'Books', kind: 'expense' });
     const read = jest.spyOn(mockDb, 'getAllAsync').mockRejectedValue(new Error('Unavailable'));
     await act(async () => {
@@ -275,7 +275,7 @@ describe('Add hard cases', () => {
     await typeAmount(tree, '75');
     await press(tree, 'Food');
     await press(tree, 'All');
-    await press(tree, 'New');
+    await press(tree, '+ New category');
     const created = await createCategory({ name: 'Bonus', kind: 'income' });
     await act(async () => {
       mockCategoryForm.current!.onSaved(created);

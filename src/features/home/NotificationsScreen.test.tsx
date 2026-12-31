@@ -169,17 +169,17 @@ it.each(['onDismiss', 'onSnooze'] as const)(
   }
 );
 
-it('puts the most urgent item in the top card, and groups the rest by urgency', async () => {
+it('counts each urgency under the figure, and starts the groups with Do first', async () => {
   mockData.loadNeedsYou.mockResolvedValue({
     shown: [item('a', { tone: 'urgent' }), item('b'), item('c'), item('d', { tone: 'info' })],
     dismissed: [],
   });
   const tree = await render();
   const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-  expect(shown).toEqual(expect.arrayContaining(['1 now', '2 soon', '1 later', 'Coming up', 'When you can']));
-  // The only urgent item is in the card, so no Do first group repeats it.
-  expect(shown).not.toContain('Do first');
-  expect(rows(tree).map((r) => !!r.props.featured)).toEqual([true, false, false, false]);
+  expect(shown).toEqual(
+    expect.arrayContaining(['1 now', '2 soon', '1 later', 'Do first', 'Coming up', 'When you can'])
+  );
+  expect(keys(tree)).toEqual(['a', 'b', 'c', 'd']);
 });
 
 it('totals the loan EMI and card bills, and counts instead when there is nothing to pay', async () => {
@@ -194,7 +194,7 @@ it('totals the loan EMI and card bills, and counts instead when there is nothing
     dismissed: [],
   });
   const paying = await texts();
-  expect(paying).toContain('To pay soon');
+  expect(paying).toContain('To pay soon, card bills included');
   expect(paying.some((t) => t.includes('24,650'))).toBe(true);
   mockData.loadNeedsYou.mockResolvedValue({ shown: [item('b'), item('d')], dismissed: [] });
   const counting = await texts();

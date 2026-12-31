@@ -5,6 +5,7 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { setDailySpendingGoal } from '@/db/settings';
@@ -42,6 +43,7 @@ export function DailyGoalSheet({
 }) {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount'>(error, setError);
   const [saving, setSaving] = useState(false);
   // The draft restarts from the saved goal each time the sheet opens, so a typo never lingers after closing unsaved.
   useEffect(() => {
@@ -65,14 +67,14 @@ export function DailyGoalSheet({
     }
   });
   const save = () => {
-    const minor = toMinor(parseFloat(input || '0'));
+    const minor = toMinor(Number(input || '0'));
     if (!Number.isFinite(minor) || minor <= 0) {
-      setError('Enter a valid daily amount');
+      problem.fail('amount', 'Enter a valid daily amount');
       return;
     }
     return run(minor);
   };
-  const typed = toMinor(parseFloat(input || '0'));
+  const typed = toMinor(Number(input || '0'));
   return (
     <ModalSheet
       visible={visible}
@@ -81,7 +83,7 @@ export function DailyGoalSheet({
       title="Daily goal"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             title={saving ? 'Saving…' : 'Save goal'}
             loading={saving}
@@ -90,7 +92,13 @@ export function DailyGoalSheet({
         </View>
       }
     >
-      <AmountField label="A day" value={input} onChangeText={setInput} placeholder="e.g. 2000" />
+      <AmountField
+        label="A day"
+        error={problem.at('amount')}
+        value={input}
+        onChangeText={setInput}
+        placeholder="e.g. 2000"
+      />
       <View style={styles.picks}>
         {(STRONG.has(currency) ? SMALL_PICKS : QUICK_PICKS).map((amount) => (
           <Chip
@@ -116,8 +124,8 @@ const styles = themedStyles(() =>
     picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
     hint: {
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 13,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
       marginTop: 10,
     },

@@ -12,8 +12,8 @@ import { dayMonthYear } from '@/lib/dateLabels';
 import type { SeriesPoint } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 
-const HEIGHT = 72;
-const PAD = 8;
+const HEIGHT = 104;
+const PAD = 6;
 
 /**
  * Worth against money put in, one point per value update. The gap between the lines is the gain. With
@@ -136,18 +136,19 @@ function Lines({
           <Polyline
             points={line((p) => p.putInMinor)}
             fill="none"
-            stroke={theme.colors.textMuted}
-            strokeWidth={1.6}
-            strokeDasharray="4 3"
+            stroke={theme.colors.textSecondary}
+            strokeWidth={1}
+            strokeDasharray="2 5"
           />
           <Polyline
             points={line((p) => p.valueMinor)}
             fill="none"
             stroke={color}
-            strokeWidth={2.6}
+            strokeWidth={1.8}
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
-          <Circle cx={x(last.date)} cy={y(last.valueMinor)} r={4} fill={color} />
+          <Circle cx={x(last.date)} cy={y(last.valueMinor)} r={4.5} fill={theme.colors.today} />
         </Svg>
       )}
       <View style={styles.axis}>
@@ -161,24 +162,28 @@ function Lines({
 const styles = themedStyles(() =>
   StyleSheet.create({
     // As tall as the chart and its dates.
-    emptyBox: { minHeight: HEIGHT + 18, justifyContent: 'center', paddingHorizontal: PAD },
+    emptyBox: { minHeight: HEIGHT + 20, justifyContent: 'center', paddingHorizontal: PAD },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     chart: { minHeight: HEIGHT },
-    axis: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: PAD, marginTop: 2 },
-    axisText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+    axisText: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
     legend: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 10,
       rowGap: 6,
-      paddingHorizontal: PAD,
-      marginTop: 6,
+      marginTop: 8,
     },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     controls: { marginStart: 'auto' },
     controlsStacked: { width: '100%' },
-    swatch: { width: 14, height: 3, borderRadius: 2 },
-    dashed: { backgroundColor: theme.colors.textMuted, opacity: 0.6 },
+    swatch: { width: 14, height: 2, borderRadius: 1 },
+    dashed: { height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: theme.colors.textSecondary },
   })
 );

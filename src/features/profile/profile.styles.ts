@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { FIELD_LABEL } from '@/constants/textStyles';
+import { FIGURE_SUB } from '@/constants/textStyles';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -22,48 +23,24 @@ export const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
     },
     skeletonText: { flex: 1, minWidth: 0, gap: 6 },
-    balancePlaceholder: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
-      borderRadius: theme.radius.xl,
-      padding: 14,
-      gap: 8,
-      backgroundColor: theme.colors.home.surface,
-    },
-    accountActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    layoutButton: {
-      backgroundColor: theme.colors.home.surface,
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    skeletonEdit: { height: 44 },
+    balancePlaceholder: { marginHorizontal: SCREEN.gutter, marginTop: 24, alignItems: 'center', gap: 12 },
+    accountActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    layoutButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     nameInput: {
       minHeight: 48,
       paddingVertical: 12,
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+      fontFamily: theme.font.body,
+      fontSize: 17,
       color: theme.colors.textPrimary,
     },
 
-    // ---- You: accounts, grouped by type ----
-    addLink: {
-      minHeight: 36,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingHorizontal: 10,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.primaryTint,
-    },
+    // ---- You: accounts ----
+    addLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8 },
     addLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    archivedWrap: { marginTop: 8, gap: 8 },
+    archivedWrap: { marginTop: 8 },
     archivedRow: {
       minHeight: 44,
       flexDirection: 'row',
@@ -71,7 +48,6 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      paddingHorizontal: 4,
     },
     archivedLabel: {
       flexShrink: 1,
@@ -79,17 +55,13 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textSecondary,
     },
-    archivedSub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    archivedSub: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
 
     // ---- Settings: rows ----
-    settingsCard: { overflow: 'hidden', ...theme.shadow.card },
-    // Opens in place under the row that opened it, inside the same card.
+    // Opens in place under the row that opened it, on the same page.
     accordionBody: {
-      paddingHorizontal: 14,
-      paddingTop: 8,
-      paddingBottom: 8,
-      backgroundColor: theme.colors.surfaceAlt,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      paddingVertical: 8,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
     pickerHint: {
@@ -100,58 +72,54 @@ export const styles = themedStyles(() =>
       marginBottom: 6,
     },
     pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 7 },
-    codeBubble: {
-      width: 44,
-      minHeight: 30,
-      borderRadius: theme.radius.md,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    codeText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.ink },
+    // Past the 44 code and its gap (10, tightened to 8.5).
+    pickerRule: { left: 52.5 },
+    codeBubble: { width: 44, justifyContent: 'center' },
+    codeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
 
     // ---- Settings: About footer ----
-    footer: { alignItems: 'center', paddingTop: 14, paddingBottom: 4 },
-    footerLine: {
+    footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      justifyContent: 'center',
-      columnGap: 7,
+      justifyContent: 'space-between',
+      columnGap: 12,
+      marginTop: 12,
       marginHorizontal: SCREEN.gutter,
     },
+    footerLine: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
     footerName: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
+      flexShrink: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      color: theme.colors.textSecondary,
     },
     footerLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
-    footerLinkText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
-    aboutCard: { padding: 12, gap: 8, marginTop: 8 },
-    aboutFacts: { gap: 8 },
-    aboutFactRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    footerLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    aboutFactRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingVertical: 8 },
+    aboutFactIcon: { width: 30, alignItems: 'center' },
     aboutFactText: {
       flex: 1,
       fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      lineHeight: 17,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.textPrimary,
     },
 
     // ---- account modals ----
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    // Above a group of choices; a text field has its own label.
+    fieldLabel: GROUP_LABEL,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
     // Choices in even cells: three to a row, or all of them in one.
     chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
-    chipThird: { flexBasis: '30%', flexGrow: 1 },
     // Five to a row: with no basis all ten currency codes shared one row, too narrow for three letters.
     chipFifth: { flexBasis: '17%', flexGrow: 1 },
+    // A sentence that is the sheet's own explanation, not a field's hint.
+    noteText: { ...FIGURE_SUB, textAlign: 'left', marginBottom: 14 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginBottom: 8,
       lineHeight: 17,
     },

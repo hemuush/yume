@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { View } from 'react-native';
+import { EmptyScene } from '@/components/EmptyScene';
 import { SolidFade } from '@/components/SolidFade';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -103,7 +104,7 @@ export function AddEntryFields({ model }: Props): ReactElement {
     // Each entry type fades its fields in, so switching Expense, Income, Transfer or Friend is not a hard cut.
     <SolidFade key={type} play={switched}>
       {type === 'friend' ? (
-        <View style={styles.fieldCard}>
+        <View>
           <FriendFields
             people={people}
             accounts={friendAccounts}
@@ -121,7 +122,8 @@ export function AddEntryFields({ model }: Props): ReactElement {
           {pickableAccounts.length === 0 && (
             // Nothing to record this against yet (previously only a "Pick an account" error on Save):
             // opens the same Add Account form Profile uses, right here.
-            <View style={[styles.fieldCard, styles.noAccountCard]}>
+            <View style={styles.noAccountCard}>
+              <EmptyScene scene="plan" />
               <Text style={styles.noAccountTitle}>
                 {accounts.length === 0 ? 'Add your first account' : 'Add a spendable account'}
               </Text>
@@ -139,7 +141,8 @@ export function AddEntryFields({ model }: Props): ReactElement {
           )}
 
           {needsSecondAccount && (
-            <View style={[styles.fieldCard, styles.noAccountCard]}>
+            <View style={styles.noAccountCard}>
+              <EmptyScene scene="plan" />
               <Text style={styles.noAccountTitle}>Add a second account</Text>
               <Text style={styles.noAccountText}>A transfer moves money between two of your accounts.</Text>
               <PrimaryButton

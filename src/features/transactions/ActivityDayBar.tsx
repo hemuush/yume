@@ -50,9 +50,7 @@ export function ActivityDayBar({
       accessibilityState={{ disabled: !on }}
       style={withPressed([styles.step, !on && styles.stepOff])}
     >
-      <View style={styles.stepDisc}>
-        <Feather name={icon} size={17} color={homeInk.link} />
-      </View>
+      <Feather name={icon} size={18} color={theme.colors.textSecondary} />
     </Pressable>
   );
   return (
@@ -111,7 +109,6 @@ export function ActivityShowAll({
       accessibilityLabel={`Show all entries for ${periodTitle}`}
     >
       <Text style={styles.linkText}>Show full {scope}</Text>
-      <Feather name="arrow-right" size={14} color={homeInk.link} />
     </Pressable>
   );
 }
@@ -120,7 +117,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     bar: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 4,
+      marginTop: 12,
       flexWrap: 'wrap',
       minHeight: 44,
       flexDirection: 'row',
@@ -136,21 +133,14 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
       maxWidth: '100%',
     },
-    steps: { flexDirection: 'row', alignItems: 'center' },
+    // The last arrow stands on the gutter; the rest of its 44 dp reaches into the margin.
+    steps: { flexDirection: 'row', alignItems: 'center', marginRight: -13 },
     step: {
       width: 44,
       height: 44,
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    stepDisc: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
     },
     stepOff: { opacity: theme.opacity.limit },
     label: { ...SECTION_TITLE },
@@ -168,8 +158,8 @@ const styles = themedStyles(() =>
       gap: 4,
       alignItems: 'center',
       justifyContent: 'flex-start',
-      paddingHorizontal: 4,
+      paddingRight: 4,
     },
-    linkText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
+    linkText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
   })
 );

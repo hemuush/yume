@@ -1,5 +1,9 @@
+import { Text } from '@/components/Text';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { ActivityWeekStrip, stripDaysOf } from './ActivityWeekStrip';
+import { StyleSheet } from 'react-native';
+import { AccentRule } from '@/components/AccentRule';
+import { theme } from '@/constants/theme';
+import { ActivityWeekStrip, stripDaysOf, weekAverageMinor } from './ActivityWeekStrip';
 import type { SpendBar } from './spendChart';
 
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
@@ -108,5 +112,55 @@ describe('ActivityWeekStrip', () => {
     const hidden = render({ hideAmounts: true });
     expect(days(hidden)[1].props.accessibilityLabel).toBe('Wed 9');
     act(() => hidden.unmount());
+  });
+
+  const amounts = (r: ReactTestRenderer) =>
+    r.root
+      .findAllByType(Text)
+      .map((t) => [t.props.children].flat().join(''))
+      .filter((t) => t.startsWith('₹'));
+
+  it('writes over each day what it cost, and nothing over an empty day or one to come', () => {
+    const r = render({ selected: null });
+    expect(amounts(r)).toEqual(['₹10', '₹30', '₹20']);
+    act(() => r.unmount());
+    const hidden = render({ hideAmounts: true });
+    expect(amounts(hidden)).toEqual([]);
+    act(() => hidden.unmount());
+  });
+
+  it('draws today’s column in the accent, and every column alike while amounts are hidden', () => {
+    const columns = (r: ReactTestRenderer) =>
+      r.root
+        .findAll((n) => typeof n.type === 'string')
+        .map((n) => StyleSheet.flatten(n.props.style) ?? {})
+        .filter((f) => f.width === 3);
+    const r = render({ selected: null });
+    expect(columns(r).map((c) => c.backgroundColor)).toEqual([
+      theme.colors.ink,
+      theme.colors.ink,
+      theme.colors.today,
+    ]);
+    expect(columns(r)[1].height).toBeGreaterThan(columns(r)[2].height as number);
+    act(() => r.unmount());
+    const hidden = render({ selected: null, hideAmounts: true });
+    expect(new Set(columns(hidden).map((c) => c.height)).size).toBe(1);
+    act(() => hidden.unmount());
+  });
+
+  it('puts the accent rule under the picked day only', () => {
+    const r = render({ selected: '2026-12-09' });
+    expect(r.root.findAllByType(AccentRule)).toHaveLength(1);
+    expect(days(r)[1].findAllByType(AccentRule)).toHaveLength(1);
+    act(() => r.unmount());
+    const none = render({ selected: null });
+    expect(none.root.findAllByType(AccentRule)).toHaveLength(0);
+    act(() => none.unmount());
+  });
+
+  it('averages the days that have happened, and nothing with one day or with amounts hidden', () => {
+    expect(weekAverageMinor(stripDaysOf(week), false)).toBe(1500);
+    expect(weekAverageMinor(stripDaysOf(week), true)).toBe(0);
+    expect(weekAverageMinor(stripDaysOf(week.slice(3)), false)).toBe(0);
   });
 });

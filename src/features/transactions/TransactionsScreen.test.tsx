@@ -336,9 +336,8 @@ describe('Activity period controls', () => {
     expect(weightOf('Month')).toBe(week);
   });
 
-  it('moves the selected fill when the other period scope is picked', async () => {
-    const { StyleSheet } = require('react-native');
-    const { theme } = require('@/constants/theme');
+  it('moves the mark when the other period scope is picked', async () => {
+    const { AccentRule } = require('@/components/AccentRule');
     mockComparison.fail = false;
     const tree = await render();
     const radio = (word: string) =>
@@ -348,12 +347,7 @@ describe('Activity period controls', () => {
           typeof n.props.onPress === 'function' &&
           n.findAllByType(Text).some((t) => t.props.children === word)
       );
-    const filled = () =>
-      ['Week', 'Month'].filter((word) => {
-        const raw = radio(word).props.style;
-        const style = StyleSheet.flatten(typeof raw === 'function' ? raw({ pressed: false }) : raw);
-        return style?.backgroundColor === theme.colors.pill;
-      });
+    const filled = () => ['Week', 'Month'].filter((word) => radio(word).findAllByType(AccentRule).length > 0);
     expect(filled()).toEqual(['Week']);
     await act(async () => radio('Month').props.onPress());
     await act(async () => {

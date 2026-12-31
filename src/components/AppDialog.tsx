@@ -44,7 +44,7 @@ function clearPending() {
 }
 
 /**
- * Yume's confirm/notice dialog replacing the system alert; same call as `Alert.alert(title, msg, buttons)`.
+ * Yume's confirm/notice sheet replacing the system alert; same call as `Alert.alert(title, msg, buttons)`.
  * Shown by the one `AppDialogHost` at the app root; one at a time, a newer dialog replaces an open one. Asked while
  * no host is mounted (the app is locked), it waits and shows once the host is back. When the app locks, an unread
  * notice comes back after the unlock and an unanswered question counts as cancelled.
@@ -116,10 +116,10 @@ export function AppDialogHost() {
     <ModalSheet
       visible
       onClose={() => (cancel ? press(cancel) : close())}
-      variant="center"
-      onCard
+      size="compact"
       scrollable
-      showClose={false}
+      title={dialog.title}
+      titleIcon={deletes && <Feather name="trash-2" size={18} color={theme.colors.expenseText} />}
       footer={
         <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
           {buttons.map((b, i) => (
@@ -141,49 +141,20 @@ export function AppDialogHost() {
         </View>
       }
     >
-      <View style={styles.head}>
-        {deletes && (
-          <View style={styles.icon}>
-            <Feather name="trash-2" size={18} color={theme.colors.expense} />
-          </View>
-        )}
-        <View style={styles.headText}>
-          <Text style={styles.title} accessibilityRole="header">
-            {dialog.title}
-          </Text>
-          {dialog.message ? <Text style={styles.message}>{dialog.message}</Text> : null}
-        </View>
-      </View>
+      {dialog.message ? <Text style={styles.message}>{dialog.message}</Text> : null}
     </ModalSheet>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The bin sits beside the title, so a delete dialog is no taller than any other.
-    head: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-    headText: { flex: 1, minWidth: 0 },
-    icon: {
-      width: 38,
-      height: 38,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.expenseTint,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 17,
-      color: theme.colors.textPrimary,
-    },
     message: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: theme.typeSize.row,
+      lineHeight: 22,
       color: theme.colors.textSecondary,
-      marginTop: 4,
     },
-    buttons: { flexDirection: 'row', gap: 8 },
+    buttons: { flexDirection: 'row', gap: 12 },
     buttonsStacked: { flexDirection: 'column-reverse' },
     button: { flex: 1 },
   })

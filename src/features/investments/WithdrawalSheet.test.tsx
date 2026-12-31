@@ -18,7 +18,10 @@ jest.mock('@/components/ModalSheet', () => ({
   },
 }));
 jest.mock('@/components/AmountField', () => ({
-  AmountField: (p: object) => require('react').createElement(require('react-native').View, p),
+  AmountField: (all: { error?: string | null }) => {
+    const render = (p: object) => require('react').createElement(require('react-native').View, p);
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('@/components/SheetTabs', () => ({
   SheetTabs: (p: object) =>

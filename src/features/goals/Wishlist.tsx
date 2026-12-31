@@ -5,27 +5,28 @@ import { useHasChanged } from '@/hooks/useHasChanged';
 import { useToday } from '@/hooks/useToday';
 import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Feather from '@expo/vector-icons/Feather';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { EmptyState } from '@/components/EmptyState';
-import { LimitMeter } from '@/components/LimitMeter';
+import { FigureBlock } from '@/features/shared/FigureBlock';
+import { ProgressRule } from '@/features/shared/ProgressRule';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE } from '@/constants/textStyles';
-import { groupedSurface, SCREEN } from '@/components/screenStyles';
+import { FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
+import { useFontScale } from '@/hooks/useFontScale';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { homeInk } from '@/theme/ink';
 import { WishSheet } from './WishSheet';
 
 type Filter = 'all' | 'ready' | 'purchased' | 'removed';
@@ -56,6 +57,7 @@ export function Wishlist({
   const [data, setData] = useState<WishData>();
   const today = useToday();
   const stacked = useStacked();
+  const fontScale = useFontScale();
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const filtered = useHasChanged(filter);
@@ -98,6 +100,8 @@ export function Wishlist({
         }}
       />
     );
+  // The label and Arrange share a line only while both fit across the narrowest phone.
+  const beside = !stacked && fontScale <= 1;
   const rows = filter === 'all' ? active : groups[filter];
   const close = () => {
     setSelected(null);
@@ -112,40 +116,39 @@ export function Wishlist({
         </View>
       )}
       {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
-        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
-          <View style={s.line}>
-            <Text style={s.caption}>Planned purchases</Text>
-            {canArrange ? (
-              <ScaleButton
-                style={s.sort}
-                accessibilityLabel="Arrange wishlist"
-                accessibilityRole="button"
-                onPress={() => setOrdering(true)}
-              >
-                <Feather name="sliders" size={15} color={homeInk.text} />
-                <Text style={s.caption}>Arrange</Text>
-              </ScaleButton>
-            ) : (
-              <Feather name="shopping-bag" size={20} color={homeInk.text} />
+        <View>
+          {canArrange && (
+            <ScaleButton
+              style={[s.sort, beside && s.sortBeside]}
+              accessibilityLabel="Arrange wishlist"
+              accessibilityRole="button"
+              onPress={() => setOrdering(true)}
+            >
+              <Text style={s.sortText}>Arrange</Text>
+            </ScaleButton>
+          )}
+          <FigureBlock
+            style={[s.hero, !beside && s.heroBelow]}
+            label="Planned purchases"
+            figure={money(total)}
+            sub={
+              <Text style={s.heroSub}>
+                {plural(active.length, 'wish', 'wishes')} · {money(saved)} set aside
+              </Text>
+            }
+          >
+            {data.underfunded.size > 0 && (
+              <Text style={s.short}>
+                {data.shortfall > 0
+                  ? 'Linked accounts short by ' + money(data.shortfall) + ' across all reservations'
+                  : 'Check unavailable accounts before spending'}
+              </Text>
             )}
-          </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={s.total}>
-            {money(total)}
-          </Text>
-          <Text style={s.caption}>
-            {plural(active.length, 'wish', 'wishes')} · {money(saved)} set aside
-          </Text>
-          {data.underfunded.size > 0 && (
-            <Text style={s.caption}>
-              {data.shortfall > 0
-                ? 'Linked accounts short by ' + money(data.shortfall) + ' across all reservations'
-                : 'Check unavailable accounts before spending'}
-            </Text>
-          )}
-          {saved > 0 && !data.underfunded.size && (
-            <LimitMeter tone="ok" animKey="wishlist-total" pct={(100 * saved) / total} />
-          )}
-        </LinearGradient>
+            {saved > 0 && !data.underfunded.size && (
+              <ProgressRule animKey="wishlist-total" pct={(100 * saved) / total} style={s.heroRule} />
+            )}
+          </FigureBlock>
+        </View>
       )}
       {data.hasItems && (
         <ChoiceRow<Filter>
@@ -190,6 +193,7 @@ export function Wishlist({
               <View style={s.list}>
                 {group.map((w, i) => {
                   const hasAccount = !!w.account && data.allocations.has(w.account);
+                  const short = data.underfunded.has(w.id);
                   const info = w.purchase
                     ? w.bought
                       ? dayMonthYear(w.bought)
@@ -216,39 +220,47 @@ export function Wishlist({
                       accessibilityLabel={['Open ' + w.name, money(w.actual ?? w.price), info]
                         .filter(Boolean)
                         .join(', ')}
-                      style={[s.row, i > 0 && s.divider]}
+                      style={s.wish}
                       onPress={() => setSelected(w)}
                     >
-                      <View style={s.badge}>
-                        <Feather
-                          name={
-                            w.purchase
-                              ? 'shopping-bag'
-                              : kind === 'ready'
-                                ? 'check'
-                                : w.account
-                                  ? 'lock'
-                                  : 'heart'
-                          }
-                          color={theme.colors.link}
-                          size={18}
-                        />
-                      </View>
-                      <View style={s.main}>
-                        <View style={s.line}>
-                          <Text numberOfLines={2} style={s.title}>
-                            {w.name}
-                          </Text>
-                          <Text style={s.value} numberOfLines={1} adjustsFontSizeToFit>
-                            {money(w.actual ?? w.price)}
-                          </Text>
+                      <View style={s.row}>
+                        <View style={s.badge}>
+                          <Feather
+                            name={
+                              w.purchase
+                                ? 'shopping-bag'
+                                : kind === 'ready'
+                                  ? 'check'
+                                  : w.account
+                                    ? 'lock'
+                                    : 'heart'
+                            }
+                            color={theme.colors.textPrimary}
+                            size={18}
+                          />
                         </View>
-                        {!!info && <Text style={s.detail}>{info}</Text>}
-                        {hasAccount && !data.underfunded.has(w.id) && (
-                          <LimitMeter tone="ok" animKey={'wish:' + w.id} pct={(100 * w.reserved) / w.price} />
-                        )}
+                        <View style={s.main}>
+                          <View style={s.line}>
+                            <Text numberOfLines={2} style={s.title}>
+                              {w.name}
+                            </Text>
+                            <Text style={s.value} numberOfLines={1} adjustsFontSizeToFit>
+                              {money(w.actual ?? w.price)}
+                            </Text>
+                          </View>
+                          {!!info && <Text style={[s.detail, short && s.detailShort]}>{info}</Text>}
+                        </View>
+                        <Feather name="chevron-right" size={15} color={theme.colors.textMuted} />
                       </View>
-                      <Feather name="chevron-right" size={15} color={theme.colors.textMuted} />
+                      {hasAccount && !short ? (
+                        <ProgressRule
+                          animKey={'wish:' + w.id}
+                          pct={(100 * w.reserved) / w.price}
+                          style={s.rule}
+                        />
+                      ) : (
+                        i < group.length - 1 && <View style={s.plainRule} />
+                      )}
                     </ScaleButton>
                   );
                 })}
@@ -276,43 +288,46 @@ export function Wishlist({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
     page: { marginHorizontal: SCREEN.gutter, gap: 12 },
-    loading: { margin: 20 },
-    stale: { gap: 8 },
-    staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
-    hero: {
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      gap: 6,
-      ...theme.shadow.card,
-    },
-    caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    total: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -0.8,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
-    section: { gap: 8, marginBottom: 16 },
-    heading: SECTION_TITLE,
-    list: { ...groupedSurface.frame, paddingHorizontal: SCREEN.rowInset },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 56 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    badge: {
-      height: 36,
-      width: 36,
-      borderRadius: theme.radius.xl,
-      alignItems: 'center',
+    // In the corner of the figure's block, drawn above the light: on its label's line, or over it with larger text.
+    sort: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      zIndex: 1,
+      minWidth: 48,
+      minHeight: 44,
+      alignItems: 'flex-end',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.selected,
     },
-    main: { flex: 1, gap: 5 },
+    sortBeside: { top: 6 },
+    sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    loading: { margin: SCREEN.gutter },
+    stale: {
+      gap: 8,
+      paddingLeft: 12,
+      borderLeftWidth: 3,
+      borderLeftColor: theme.colors.expenseText,
+    },
+    staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
+    hero: { marginHorizontal: 0 },
+    heroBelow: { paddingTop: 44 },
+    heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
+    heroRule: { marginTop: 24, marginBottom: 6, marginHorizontal: 24 },
+    short: { ...FIGURE_SUB, marginTop: 6, color: theme.colors.warnInk },
+    section: { gap: 6, marginBottom: 18 },
+    heading: SECTION_TITLE,
+    list: {},
+    wish: { minHeight: 54 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, paddingVertical: 10, minHeight: 52 },
+    rule: { marginLeft: ROW_TEXT },
+    plainRule: {
+      height: 1,
+      marginLeft: ROW_TEXT,
+      backgroundColor: theme.colors.borderSoft,
+    },
+    badge: { width: ROW_ICON, alignItems: 'center' },
+    main: { flex: 1, minWidth: 0 },
     line: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -320,13 +335,20 @@ const s = themedStyles(() =>
       gap: 8,
       flexWrap: 'wrap',
     },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary, flexShrink: 1 },
+    title: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+      flexShrink: 1,
+    },
     value: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    detail: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    detail: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    detailShort: { color: theme.colors.warnInk },
   })
 );

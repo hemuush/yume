@@ -34,9 +34,7 @@ function Stat({
       accessibilityLabel={`${value} ${label}`}
     >
       <View style={styles.top}>
-        <View style={styles.disc}>
-          <Feather name={icon} size={13} accessible={false} color={theme.colors.onFlat} />
-        </View>
+        {stacked && <Feather name={icon} size={16} accessible={false} color={theme.colors.textSecondary} />}
         <Text style={styles.value}>{value}</Text>
       </View>
       <View style={styles.destination}>
@@ -47,7 +45,10 @@ function Stat({
   );
 }
 
-/** One card with three shortcuts: an icon beside the count, its name under them, each opening its screen. */
+/**
+ * Three shortcuts side by side with a fine rule between: the count, its name under it, each opening its screen.
+ * `children` are further rows under them.
+ */
 export function LinkTiles({
   entries,
   loans,
@@ -55,6 +56,7 @@ export function LinkTiles({
   onEntries,
   onLoans,
   onFriends,
+  children,
 }: {
   entries: number;
   loans: number;
@@ -62,68 +64,58 @@ export function LinkTiles({
   onEntries: () => void;
   onLoans: () => void;
   onFriends: () => void;
+  children?: React.ReactNode;
 }) {
   const stacked = useStacked();
   return (
-    <View style={[styles.strip, stacked && styles.stripStacked]}>
-      <Stat
-        first
-        icon="list"
-        value={entries}
-        label={entries === 1 ? 'Entry' : 'Entries'}
-        stacked={stacked}
-        onPress={onEntries}
-      />
-      <Stat
-        icon="credit-card"
-        value={loans}
-        label={loans === 1 ? 'Active loan' : 'Active loans'}
-        stacked={stacked}
-        onPress={onLoans}
-      />
-      <Stat
-        icon="users"
-        value={friends}
-        label={friends === 1 ? 'Friend' : 'Friends'}
-        stacked={stacked}
-        onPress={onFriends}
-      />
+    <View style={styles.card}>
+      <View style={[styles.strip, stacked && styles.stripStacked]}>
+        <Stat
+          first
+          icon="list"
+          value={entries}
+          label={entries === 1 ? 'Entry' : 'Entries'}
+          stacked={stacked}
+          onPress={onEntries}
+        />
+        <Stat
+          icon="credit-card"
+          value={loans}
+          label={loans === 1 ? 'Active loan' : 'Active loans'}
+          stacked={stacked}
+          onPress={onLoans}
+        />
+        <Stat
+          icon="users"
+          value={friends}
+          label={friends === 1 ? 'Friend' : 'Friends'}
+          stacked={stacked}
+          onPress={onFriends}
+        />
+      </View>
+      {children}
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    strip: {
-      flexDirection: 'row',
-      marginHorizontal: SCREEN.gutter,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    stripStacked: { flexDirection: 'column' },
-    stat: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
-    dividerBefore: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.home.edge },
-    dividerAbove: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
-    statStacked: { flex: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    card: { marginHorizontal: SCREEN.gutter },
+    strip: { flexDirection: 'row', paddingBottom: 12 },
+    stripStacked: { flexDirection: 'column', paddingBottom: 0 },
+    stat: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
+    dividerBefore: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
+    dividerAbove: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
+    statStacked: { flex: 0, minHeight: 48, flexDirection: 'row', justifyContent: 'flex-start', gap: 10 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    disc: {
-      width: 24,
-      height: 24,
-      borderRadius: 9,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.primary,
-    },
     value: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
+      fontFamily: theme.font.body,
+      fontSize: 22,
+      lineHeight: 28,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
     destination: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
-    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
+    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

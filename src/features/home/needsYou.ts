@@ -33,6 +33,8 @@ export interface NeedsYouItem {
   loanId?: string;
   /** A budget to look at: which one. */
   budgetId?: string;
+  /** The button's words, where the action's usual one would mislead. */
+  verb?: string;
 }
 
 interface UnpaidEmi {
@@ -92,6 +94,7 @@ export interface NeedsYouInput {
     amountMinor: number;
     currency?: string;
     count: number;
+    handEntered?: boolean;
     firstDate: string;
     latestDate: string;
   }[];
@@ -152,6 +155,8 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
               ? 'Due today'
               : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
         amountMinor: due.reduce((sum, emi) => sum + emi.emiAmountMinor, 0),
+        // The amount is every late EMI; the button records one.
+        ...(due.length > 1 ? { verb: 'Pay oldest' } : {}),
       });
     }
     const days = next ? wholeDaysBetween(input.today, next.dueDate) : Infinity;
@@ -198,8 +203,9 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       key: `record-${entry.ruleId}-${entry.latestDate}`,
       tone: 'urgent',
       title: entry.title,
-      detail:
-        entry.count > 1
+      detail: entry.handEntered
+        ? 'You typed one already: record or skip'
+        : entry.count > 1
           ? `${entry.count} to record since ${dayMonth(entry.firstDate)}`
           : late === 0
             ? 'Due today'

@@ -1,3 +1,4 @@
+import { countedRange } from './countedRange';
 import { getDb } from './client';
 
 export interface AccountFlow {
@@ -18,8 +19,9 @@ export interface AccountFlow {
 export async function getAccountFlow(
   accountId: string,
   /** Without a start: everything up to `end`. */
-  range: { start?: string; end: string }
+  period: { start?: string; end: string }
 ): Promise<AccountFlow> {
+  const range = period.start == null ? period : countedRange({ start: period.start, end: period.end });
   const db = await getDb();
   // From the beginning, each sum reads the account's covering index (the plus keeps SQLite off the date one, which
   // would look up every row of the account); a short range finds its few rows by date.

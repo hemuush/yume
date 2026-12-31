@@ -31,13 +31,20 @@ interface GoalLetterRevealProps {
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    letterBox: {
-      backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: theme.radius.lg,
-      padding: 14,
-      gap: 8,
+    letterBox: { gap: 6, paddingVertical: 8 },
+    label: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 19,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
     },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    letterText: { fontFamily: theme.font.body, fontSize: 15, color: theme.colors.ink, lineHeight: 23 },
+    letterText: {
+      fontFamily: theme.font.body,
+      fontSize: 15,
+      lineHeight: 23,
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+    },
   })
 );

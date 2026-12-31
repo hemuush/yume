@@ -1,9 +1,9 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
 import { ChartTouch } from './ChartTouch';
 import { View, StyleSheet } from 'react-native';
-import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -44,13 +44,15 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
   }
   return rows;
 }
+/** The chart's width until it has been measured. */
 const W = 300;
-function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string) {
+const PAD = 6;
+function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string, width: number) {
   const now = running(series.current, range, today);
   const past = series.previous?.length ? running(series.previous, prior, today) : [];
   const values = [...now, ...past].map((r) => r.total);
   const peak = Math.max(1, ...values);
-  const x = (i: number) => 6 + (288 * i) / Math.max(1, Math.max(now.length, past.length) - 1);
+  const x = (i: number) => PAD + ((width - 2 * PAD) * i) / Math.max(1, Math.max(now.length, past.length) - 1);
   const y = (n: number) => 106 - (98 * n) / peak;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
   return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
@@ -69,17 +71,17 @@ export const RunningSpend = memo(function RunningSpend({
   today: string;
   onOpenDay?: (iso: string) => void;
 }) {
+  // Drawn at its real width, so nothing on it is stretched.
+  const [width, setWidth] = useState(W);
   const { daily, now, past, x, y, current, previous } = useMemo(
-    () => plot(series, range, prior, today),
-    [series, range, prior, today]
+    () => plot(series, range, prior, today, width),
+    [series, range, prior, today, width]
   );
   const [picked, pick] = useState<number | null>(null);
-  const width = useRef(W);
   const last = now.length - 1;
   const i = Math.min(last, picked ?? last);
   const row = now[i];
-  const move = (pos: number) =>
-    pick(Math.max(0, Math.min(last, Math.round(((pos * W) / width.current - 6) / (x(1) - 6)))));
+  const move = (pos: number) => pick(Math.max(0, Math.min(last, Math.round((pos - PAD) / (x(1) - PAD)))));
   // Set against the same day of the period before, where it has one.
   const then = past[i];
   const gap = then ? row.total - then.total : null;
@@ -93,7 +95,8 @@ export const RunningSpend = memo(function RunningSpend({
       <View style={[s.head, s.lead]}>
         <View style={{ flexShrink: 1 }}>
           <Text style={s.label}>Running total</Text>
-          <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+          {/* The figure at the top of the page is this total; a touched day has its own. */}
+          {picked !== null && <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>}
         </View>
         {canOpen ? (
           <ScaleButton
@@ -110,7 +113,7 @@ export const RunningSpend = memo(function RunningSpend({
           <Text style={s.label}>{row.label}</Text>
         )}
       </View>
-      {then && gap != null && (
+      {picked !== null && then && gap != null && (
         <Text style={[s.gap, gap > 0 ? s.gapMore : gap < 0 && s.gapLess]}>
           {gap === 0
             ? `Same as by ${then.label}`
@@ -120,9 +123,7 @@ export const RunningSpend = memo(function RunningSpend({
       <ChartTouch
         onPick={move}
         style={{ height: 114 }}
-        onLayout={(e) => {
-          width.current = e.nativeEvent.layout.width || W;
-        }}
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width || W)}
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel="Running spending total"
@@ -133,46 +134,33 @@ export const RunningSpend = memo(function RunningSpend({
         }
       >
         <View pointerEvents="none">
-          <Svg width="100%" height={114} viewBox="0 0 300 114" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="runningShade" x1="0" y1="0" x2="0" y2="100%">
-                <Stop offset="0" stopColor={color} stopOpacity={0.26} />
-                <Stop offset="1" stopColor={color} stopOpacity={0} />
-              </LinearGradient>
-            </Defs>
-            {[8, 41, 74, 106].map((h) => (
-              <Line key={h} x1={6} x2={294} y1={h} y2={h} stroke={theme.colors.home.edge} />
-            ))}
-            <Path
-              d={current + ' L' + x(last) + ' ' + y(0) + ' L6 ' + y(0) + ' Z'}
-              fill="url(#runningShade)"
-            />
+          <Svg width="100%" height={114} viewBox={`0 0 ${width} 114`} preserveAspectRatio="none">
+            <Line x1={0} x2={width} y1={106} y2={106} stroke={theme.colors.borderSoft} />
             {previous ? (
               <Path
                 d={previous}
                 stroke={theme.colors.textSecondary}
-                strokeDasharray="4 4"
-                strokeWidth={1.5}
+                strokeDasharray="2 5"
+                strokeWidth={1}
                 fill="none"
               />
             ) : null}
-            <Path d={current} stroke={color} strokeWidth={2.6} strokeLinejoin="round" fill="none" />
-            <Line x1={x(i)} x2={x(i)} y1={y(row.total)} y2={106} stroke={color} strokeDasharray="3 3" />
-            <Circle
-              cx={x(i)}
-              cy={y(row.total)}
-              r={Math.min(9, x(i), W - x(i))}
-              fill={color}
-              fillOpacity={0.18}
+            <Path
+              d={current}
+              stroke={theme.colors.ink}
+              strokeWidth={1.8}
+              strokeLinejoin="round"
+              fill="none"
             />
-            <Circle
-              cx={x(i)}
-              cy={y(row.total)}
-              r={4.5}
-              fill={color}
-              stroke={theme.colors.home.surface}
-              strokeWidth={2}
+            <Line
+              x1={x(i)}
+              x2={x(i)}
+              y1={y(row.total)}
+              y2={106}
+              stroke={theme.colors.today}
+              strokeDasharray="2 4"
             />
+            <Circle cx={x(i)} cy={y(row.total)} r={4.5} fill={theme.colors.today} />
           </Svg>
         </View>
       </ChartTouch>
@@ -203,35 +191,29 @@ const s = themedStyles(() =>
       marginVertical: 4,
     },
     lead: { minHeight: 44 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    label: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     amount: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.body,
       fontSize: 22,
+      lineHeight: 28,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
     gap: {
       alignSelf: 'flex-start',
       marginBottom: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: theme.radius.pill,
-      overflow: 'hidden',
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
-      backgroundColor: theme.colors.home.control,
     },
-    gapMore: { color: theme.colors.expenseText, backgroundColor: theme.colors.expenseTint },
-    gapLess: { color: theme.colors.incomeText, backgroundColor: theme.colors.incomeTint },
+    gapMore: { color: theme.colors.expenseText },
+    gapLess: { color: theme.colors.incomeText },
     date: {
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      paddingHorizontal: 10,
-      backgroundColor: theme.colors.home.control,
-      borderRadius: 14,
     },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })

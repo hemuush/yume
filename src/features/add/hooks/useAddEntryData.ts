@@ -159,6 +159,7 @@ export function useAddEntryData(input: Input) {
           refund: !!tx.isRefund,
           expr: loadedExpr,
           split: splitSignature(loadedParts),
+          partCount: loadedParts?.length ?? 0,
         });
       } else if (!editingId && !seededRef.current) {
         addDefaultsRef.current = defaults ?? {};

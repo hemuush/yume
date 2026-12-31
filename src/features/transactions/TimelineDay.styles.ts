@@ -1,82 +1,82 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { screenStyles as h } from '@/components/screenStyles';
+import { SECTION_TITLE } from '@/constants/textStyles';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Activity’s days are drawn from the same measures as Home’s Recent activity (RecentTransactionRow’s compact row): the same card, a 32 dp category disc in its own slot, name and “category · account” beneath,
- * amount alone at the right, a hairline between rows that starts under the name, and the day named inside the card in
- * small capitals. What is Activity’s own is below: groups, the drag lift, and the picked day’s tint.
+ * Activity's days: the day named in small spaced capitals with what it spent beside it, then one bare row per entry (a
+ * thin category icon in its own slot, name and "category · account" beneath, amount alone at the right) with a fine rule
+ * between rows that starts under the name. No card, fill or shadow; only a held line is lifted off the page.
  */
 
-/** The category disc, and the slot it sits in. */
-export const MARK = 32;
-/** The side padding of a row (and of the day’s heading, so the two line up). */
-const INSET = 12;
-/** Between the disc and the text. */
-const GAP = 8;
-/** A row’s least height: Home’s compact row. */
-export const ROW_H = 48;
+/** The category icon's slot. */
+export const MARK = 20;
+/** The icon itself. */
+export const GLYPH = 19;
+/** Between the icon and the text. */
+const GAP = 16;
+/** How far a row's pressed tint reaches past the text into the margin. */
+const BLEED = 8;
+/** A row's least height. */
+export const ROW_H = 52;
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    // A day is one cell of the list: its card, with the day named inside it.
-    day: { marginTop: 8 },
-    // Home’s list card (its Coming up and Recent activity). It does not clip (Home’s does): a held line is lifted out
-    // of the card with a shadow, and a clipped card would cut that off; the rows round their own pressed tint instead.
-    lane: {
-      marginHorizontal: 16,
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      overflow: 'visible',
-      ...theme.shadow.card,
+    day: { marginTop: 12 },
+    // Nothing is clipped, so a held line's shadow is whole.
+    lane: { marginHorizontal: SCREEN.gutter, overflow: 'visible' },
+    dayHead: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      columnGap: 10,
+      rowGap: 3,
+      paddingTop: 12,
+      paddingBottom: 4,
+      marginHorizontal: -BLEED,
+      paddingHorizontal: BLEED,
     },
-    dayHead: { ...h.dayHead, paddingHorizontal: INSET, alignItems: 'baseline', rowGap: 3 },
     dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-    // The chart’s picked day: its heading sits on a soft tint, so the list answers the tap.
-    headOn: {
-      borderTopLeftRadius: theme.radius.xl,
-      borderTopRightRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.selected,
-    },
-    dayLabel: { ...h.dayHeadText, color: theme.colors.home.secondaryText },
+    // The chart’s picked day or week: a short accent rule under its heading, taking no room, so the list answers the tap.
+    headRule: { position: 'absolute', left: BLEED, bottom: 0 },
+    dayLabel: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayTotal: {
       maxWidth: '100%',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
+      fontFamily: theme.font.body,
+      fontSize: 11,
       lineHeight: 16,
       fontVariant: ['tabular-nums'],
-      color: theme.colors.ink,
+      color: theme.colors.textSecondary,
     },
-    // Between two lines of the day: from under the name to the row’s end, as on Home.
+    // Between two lines of the day: from under the name to the row’s end.
     separator: {
-      marginLeft: INSET + MARK + GAP,
-      marginRight: INSET,
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: theme.colors.home.edge,
+      marginLeft: MARK + GAP,
+      height: 1,
+      backgroundColor: theme.colors.divider,
     },
     lead: { width: MARK, alignItems: 'center', justifyContent: 'center' },
     // While selecting, in the icon's slot; its height keeps the line as tall as with the icon.
     tick: {
-      width: 24,
-      height: 24,
-      marginVertical: (MARK - 24) / 2,
-      borderRadius: 12,
-      borderWidth: 1.5,
-      borderColor: theme.colors.home.secondaryText,
+      width: MARK,
+      height: MARK,
+      borderRadius: MARK / 2,
+      borderWidth: 1.4,
+      borderColor: theme.colors.textSecondary,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tickOn: { borderColor: theme.colors.action, backgroundColor: theme.colors.action },
+    tickOn: { borderColor: theme.colors.ink, backgroundColor: theme.colors.ink },
     line: {
       ...h.row,
       minHeight: ROW_H,
-      paddingVertical: 6,
-      paddingHorizontal: INSET,
-      gap: GAP,
-      // The pressed tint is a rounded tile, never a square corner over the card's curve.
+      paddingVertical: 9,
+      marginHorizontal: -BLEED,
+      paddingHorizontal: BLEED,
+      // Not `gap`, which themedStyles tightens: the text starts exactly where the separator does.
+      gap: undefined,
+      columnGap: GAP,
+      // The pressed tint is a rounded tile that reaches a little past the text.
       borderRadius: theme.radius.md,
     },
     // Large text: the amount wraps under the name.
@@ -86,12 +86,9 @@ export const styles = themedStyles(() =>
     stackMid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     stackChip: {
       minHeight: 20,
-      paddingHorizontal: 6,
-      borderRadius: 10,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
-      backgroundColor: theme.colors.home.control,
     },
     stackCount: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.textSecondary },
     entryHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
@@ -100,22 +97,24 @@ export const styles = themedStyles(() =>
     sub: {
       ...h.sub,
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 16,
+      fontSize: 11,
+      lineHeight: 15,
       marginTop: 1,
-      color: theme.colors.home.secondaryText,
+      color: theme.colors.textSecondary,
     },
     // Spending reads in ink with its minus; only money in is green. Never shrunk to fit: an amount that shrinks inside
     // a flex column was once drawn a few dp tall on a phone.
     amount: h.amount,
     income: h.income,
-    // An open group's entries: the same row, with a dot in the category's colour where the disc is, so their text
+    // An open group's entries: the same row, with a dot in the category's colour where the icon is, so their text
     // lines up with the group's own.
     subLine: {
       ...h.row,
-      gap: GAP,
+      gap: undefined,
+      columnGap: GAP,
       paddingVertical: 6,
-      paddingHorizontal: INSET,
+      marginHorizontal: -BLEED,
+      paddingHorizontal: BLEED,
       minHeight: 44,
       borderRadius: theme.radius.md,
     },

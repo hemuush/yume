@@ -8,8 +8,20 @@ import { Text } from 'react-native';
 jest.unmock('@/components/AppDialog');
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
-  ModalSheet: ({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) => (
+  ModalSheet: ({
+    title,
+    titleIcon,
+    children,
+    footer,
+  }: {
+    title: string;
+    titleIcon?: React.ReactNode;
+    children: React.ReactNode;
+    footer?: React.ReactNode;
+  }) => (
     <>
+      {titleIcon}
+      {require('react').createElement(require('react-native').Text, null, title)}
       {children}
       {footer}
     </>

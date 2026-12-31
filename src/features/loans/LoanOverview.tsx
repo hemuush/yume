@@ -99,7 +99,6 @@ export function LoanOverview({
         {endYear && (
           <>
             <SettingsRow
-              round
               icon="chart-line-variant"
               label="Balance forecast"
               sub={`To zero in ${endYear}`}
@@ -121,8 +120,8 @@ export function LoanOverview({
                   >
                     <Path
                       d={balanceLinePath(payoff.balances, LINE_WIDTH, LINE_HEIGHT - 4)}
-                      stroke={theme.colors.income}
-                      strokeWidth={2.5}
+                      stroke={theme.colors.ink}
+                      strokeWidth={1.8}
                       fill="none"
                       strokeLinecap="round"
                     />
@@ -137,7 +136,6 @@ export function LoanOverview({
           </>
         )}
         <SettingsRow
-          round
           divider={!!endYear}
           icon="bank"
           label={borrowed ? 'EMI account' : 'Receiving account'}
@@ -147,7 +145,6 @@ export function LoanOverview({
         />
         {borrowed && (
           <SettingsRow
-            round
             icon="home-outline"
             label={loan.assetLabel || 'What it paid for'}
             sub={

@@ -13,7 +13,6 @@ import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
 import { toLocalIsoDate } from '@/lib/date';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { dayMonthYear } from '@/lib/dateLabels';
-import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import type { Account, SavingsGoal } from '@/types';
@@ -35,7 +34,6 @@ export function GoalOverviewModal({
 }) {
   const [page, setPage] = useState<'overview' | 'edit' | 'contribute'>('overview');
   const { hideAmounts } = usePrivacy();
-  const { secondary } = useAccent();
   const moving = useRef(false);
   const plan = goalPlan(goal, toLocalIsoDate(new Date()));
   const { done, percent } = goalProgress(goal.currentAmountMinor, goal.targetAmountMinor);
@@ -77,8 +75,7 @@ export function GoalOverviewModal({
         }
       >
         <GoalHero
-          hue={done && !hideAmounts ? theme.colors.flatLime : secondary}
-          icon={done && !hideAmounts ? 'flag-checkered' : 'piggy-bank-outline'}
+          reached={done && !hideAmounts}
           name={goal.name}
           kicker={
             hideAmounts
@@ -165,8 +162,13 @@ const styles = themedStyles(() =>
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     edit: { flexGrow: 1, flexBasis: 100 },
     main: { flexGrow: 1.6, flexBasis: 160 },
-    note: { paddingHorizontal: 2, paddingVertical: 8, gap: 4, marginBottom: 6 },
+    note: { paddingVertical: 10, gap: 3, marginBottom: 6 },
     caption: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    account: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    account: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
   })
 );

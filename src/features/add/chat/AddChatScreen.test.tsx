@@ -832,6 +832,16 @@ it('hands completed category splits to the form', async () => {
   ]);
 });
 
+it('hands the form a plain entry when a split was started but has no second part yet', async () => {
+  const tree = await open();
+  await summaryOf1000(tree);
+  await press(tree, 'Split between categories');
+  await press(tree, 'Edit in form');
+  const { params } = jest.mocked(router.push).mock.calls[0][0] as { params: Record<string, string> };
+  expect(params).toMatchObject({ amount: '100000', categoryId: 'food' });
+  expect(params.chatId).toBeUndefined();
+});
+
 it('keeps the splits when "Edit in form" is tapped twice', async () => {
   const tree = await open();
   await summaryOf1000(tree);

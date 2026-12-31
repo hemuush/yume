@@ -13,7 +13,6 @@ import { styles as shared } from './loans.styles';
 import { groupScheduleByYear, currentScheduleYear } from './scheduleYears';
 import { isOverdueInstallment, isUnpaidInstallment, nextUnpaidInstallment } from './installmentStatus';
 import { toLocalIsoDate } from '@/lib/date';
-import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
@@ -23,7 +22,6 @@ import { SheetLink } from '@/components/SheetActions';
 const YEAR_BATCH = 5;
 
 function Marker({ status, isNext }: { status: LoanPayment['status']; isNext: boolean }) {
-  const { accent } = useAccent();
   if (status === 'paid' || status === 'prepaid') {
     return (
       <View style={[styles.marker, styles.markerPaid]}>
@@ -31,11 +29,7 @@ function Marker({ status, isNext }: { status: LoanPayment['status']; isNext: boo
       </View>
     );
   }
-  return (
-    <View
-      style={[styles.marker, isNext ? [styles.markerNext, { borderColor: accent }] : styles.markerFuture]}
-    />
-  );
+  return <View style={[styles.marker, isNext ? styles.markerNext : styles.markerFuture]} />;
 }
 
 /**
@@ -76,14 +70,7 @@ export function LoanSchedule({
     const isNext = p.id === nextId;
     const overdue = isOverdueInstallment(p, todayIso);
     return (
-      <View
-        key={p.id}
-        style={[
-          shared.scheduleRow,
-          styles.row,
-          isNext && [styles.rowNext, { backgroundColor: shade(accent, 95) }],
-        ]}
-      >
+      <View key={p.id} style={[shared.scheduleRow, styles.row]}>
         <Marker status={p.status} isNext={isNext} />
         <View style={styles.content}>
           <View style={[styles.payment, stacked && styles.paymentStacked]}>
@@ -208,15 +195,15 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       paddingVertical: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     year: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
-    yearSub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    yearSub: { flex: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     paidFold: {
       minHeight: 44,
       justifyContent: 'center',
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
     paidFoldText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
@@ -229,15 +216,11 @@ const styles = themedStyles(() =>
     descriptionStacked: { flex: 0 },
     amount: { alignItems: 'flex-end', flexShrink: 1 },
     amountStacked: { alignItems: 'flex-start' },
-    rowNext: {
-      borderRadius: theme.radius.md,
-      paddingHorizontal: 10,
-    },
     marker: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    markerPaid: { backgroundColor: theme.colors.incomeTint },
-    markerNext: { borderWidth: 2 },
+    markerPaid: {},
+    markerNext: { borderWidth: 2, borderColor: theme.colors.today },
     markerFuture: { borderWidth: 1.5, borderColor: theme.colors.borderSoft },
-    overdueTag: { color: theme.colors.expenseText, backgroundColor: theme.colors.expenseTint },
-    nextTag: { color: theme.colors.textPrimary, backgroundColor: theme.colors.surface },
+    overdueTag: { color: theme.colors.expenseText },
+    nextTag: { color: theme.colors.textPrimary },
   })
 );

@@ -61,6 +61,12 @@ it('keeps a deposit’s rate and maturity, and drops the maturity of any other k
   });
 });
 
+it('marks the amount that does not read: a limit over the cap is not the opening balance’s fault', () => {
+  const card = { type: 'credit_card' } as const;
+  expect(readAccountForm(form({ ...card, creditLimitMinor: NaN })).field).toBe('limit');
+  expect(readAccountForm(form({ ...card, openingBalanceMinor: NaN })).field).toBe('opening');
+});
+
 it('says the first thing that is wrong, naming the limit only on a card', () => {
   expect(readAccountForm(form({ name: '  ' })).error).toBe('Enter a name');
   expect(readAccountForm(form({ openingBalanceMinor: NaN })).error).toBe('Enter a valid opening balance');

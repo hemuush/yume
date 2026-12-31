@@ -25,7 +25,8 @@ import { usePressScale } from '@/hooks/usePressScale';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSwipeToClose } from '@/hooks/useSwipeToClose';
 import { AmountPadHostProvider, useAmountPadHost } from '@/components/AmountField';
-import { themedStyles, themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
+import { useHoldScheme } from '@/theme/useHoldScheme';
 
 // The footer bar and text link live in SheetActions; they are still exported from here.
 export { SheetFooter, SheetLink } from './SheetActions';
@@ -42,14 +43,14 @@ interface Props {
   visible: boolean;
   onClose: () => void;
   title?: string;
+  /** A small line icon before the title (a delete dialog's bin). */
+  titleIcon?: React.ReactNode;
   /** A quieter line under the title — a count, a date range, etc. */
   subtitle?: string;
   children: React.ReactNode;
   /** Bottom-anchored sheet or centred dialog, both with a stationary dimmed backdrop. */
   variant?: 'sheet' | 'center';
   size?: 'compact' | 'standard' | 'expanded';
-  /** A confirmation dialog, drawn as a card. Every other sheet has the page's own background. */
-  onCard?: boolean;
   dismissible?: boolean;
   /**
    * Take the swipe-down only from the header, not the whole sheet: for a sheet with its own tall vertical list inside
@@ -81,6 +82,8 @@ interface Props {
  * share the main screens' palette.
  */
 export function ModalSheet(props: Props) {
+  // Following the phone into dark mode redraws the screen, which would drop an open form.
+  useHoldScheme(props.visible);
   const flow = useContext(SheetFlowContext);
   return flow && (props.flowPage || props.backLabel) ? (
     <FlowPage {...props} />
@@ -181,7 +184,12 @@ function ModalCloseButton({
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
     <AnimatedPressable
-      style={[styles.closeBtn, animatedStyle, disabled && styles.disabled]}
+      style={[
+        styles.closeBtn,
+        back ? styles.closeBtnStart : styles.closeBtnEnd,
+        animatedStyle,
+        disabled && styles.disabled,
+      ]}
       disabled={disabled}
       accessibilityState={{ disabled }}
       onPress={onClose}
@@ -191,7 +199,7 @@ function ModalCloseButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Feather name={back ? 'arrow-left' : 'x'} size={17} color={theme.colors.textPrimary} />
+      <Feather name={back ? 'chevron-left' : 'x'} size={18} color={theme.colors.textPrimary} />
     </AnimatedPressable>
   );
 }
@@ -199,7 +207,7 @@ function ModalCloseButton({
 /**
  * How a sheet arrives: it rises a short way into place while the Modal's own fade brings in the backdrop, so it settles
  * instead of appearing. A plain transform on the surface (native driver): it moves nothing in the layout, which is what
- * the Reanimated entering animation that was here once got wrong (see the note by SHEET_SHADOW). With reduce motion on it
+ * the Reanimated entering animation that was here once got wrong (see the note by the styles). With reduce motion on it
  * is already in place.
  */
 function useRise(distance: number, drag?: Animated.Value) {
@@ -227,6 +235,7 @@ function ModalSheetBody({
   padOpenRef,
   onClose,
   title,
+  titleIcon,
   subtitle,
   children,
   variant = 'sheet',
@@ -234,7 +243,6 @@ function ModalSheetBody({
   showClose = true,
   footer,
   size = 'standard',
-  onCard = false,
   dismissible = true,
   swipeFromHeader = false,
   backLabel,
@@ -320,6 +328,7 @@ function ModalSheetBody({
     title || subtitle || showClose || backLabel ? (
       <View style={styles.header}>
         {backLabel && <ModalCloseButton onClose={onClose} disabled={!dismissible} label={backLabel} back />}
+        {titleIcon}
         <View style={styles.headerText}>
           {title ? (
             <Text accessibilityRole="header" style={styles.title}>
@@ -357,14 +366,7 @@ function ModalSheetBody({
           >
             <Animated.View
               testID="sheet-surface"
-              style={[
-                styles.dialog,
-                styles.dialogFramed,
-                dialogWidth,
-                { maxHeight },
-                onCard && styles.cardSurface,
-                rise,
-              ]}
+              style={[styles.dialog, styles.dialogFramed, dialogWidth, { maxHeight }, rise]}
             >
               <View style={styles.framedPad}>{header}</View>
               <KeyboardAwareScrollView
@@ -380,18 +382,14 @@ function ModalSheetBody({
               {footer !== undefined ? (
                 <View
                   onLayout={(event) => setBand('footer', event.nativeEvent.layout.height)}
-                  style={[
-                    styles.framedDialogFooter,
-                    onCard && styles.cardSurface,
-                    { paddingBottom: pad ? 10 : 16 },
-                  ]}
+                  style={[styles.framedDialogFooter, { paddingBottom: pad ? 10 : 16 }]}
                 >
                   {footer}
                 </View>
               ) : pad ? null : (
                 <View style={{ height: 12 }} />
               )}
-              {pad && <View style={[styles.dialogDock, onCard && styles.cardSurface]}>{pad}</View>}
+              {pad && <View style={styles.dialogDock}>{pad}</View>}
             </Animated.View>
           </SheetKeyboardFrame>
         </View>
@@ -478,7 +476,6 @@ function ModalSheetBody({
       onLayout={isSheet ? swipe.onLayout : undefined}
       style={[
         isSheet ? [styles.sheet, sheetWidth] : [styles.dialog, dialogWidth],
-        onCard && styles.cardSurface,
         { paddingBottom: isSheet ? 24 + insets.bottom : 20 },
         rise,
       ]}
@@ -519,6 +516,9 @@ function ModalSheetBody({
   );
 }
 
+/** The line round a sheet or dialog. */
+const EDGE = 1;
+
 /*
  * The sheet surface is a plain View on purpose. A Modal is its own Android window, and its content is laid out
  * once at one size and again when the window reports its real one; a Reanimated entering animation on the surface
@@ -526,14 +526,6 @@ function ModalSheetBody({
  * navigation bar above the bottom of the screen. The Modal's own fade brings backdrop and sheet in together.
  * src/__tests__/sheetSurface.test.ts keeps layout animations off it.
  */
-const SHEET_SHADOW = themedValue(() => ({
-  shadowColor: theme.colors.ink,
-  shadowOffset: { width: 0, height: -6 },
-  shadowOpacity: 0.08,
-  shadowRadius: 22,
-  elevation: 8,
-}));
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     flex: { flex: 1 },
@@ -556,8 +548,6 @@ const styles = themedStyles(() =>
       minHeight: 44,
     },
     headerText: { flex: 1, minWidth: 0 },
-    // A confirmation dialog: a card over the dimmed page, not a page of its own.
-    cardSurface: { backgroundColor: theme.colors.surface },
     title: {
       fontFamily: theme.font.bodyBold,
       fontSize: theme.typeSize.title,
@@ -573,66 +563,66 @@ const styles = themedStyles(() =>
     },
 
     // --- pinned-footer layouts ---
-    framedPad: { paddingHorizontal: 20, paddingTop: 12 },
+    framedPad: { paddingHorizontal: 24, paddingTop: 12 },
     // The small bar at the top of a sheet that says it can be dragged down.
     grabber: {
       position: 'absolute',
-      top: 8,
+      top: 10,
       alignSelf: 'center',
-      width: 36,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: theme.colors.borderSoft,
+      width: 32,
+      height: 3,
+      borderRadius: 1.5,
+      backgroundColor: theme.colors.inkOff,
     },
     framedBody: { flexGrow: 0, flexShrink: 1 },
     flowBody: { flexGrow: 1 },
     framedSheet: {
       backgroundColor: theme.colors.home.background,
+      // On the dark page the dimmed screen behind is nearly the sheet’s own colour: this line is what tells them apart.
+      borderTopWidth: EDGE,
+      borderTopColor: theme.colors.borderSoft,
       overflow: 'hidden',
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
       flexShrink: 1,
-      ...SHEET_SHADOW,
     },
-    framedSheetContent: { paddingHorizontal: 20, paddingBottom: 20 },
+    framedSheetContent: { paddingHorizontal: 24, paddingBottom: 20 },
     framedSheetFooter: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 24,
       paddingTop: 12,
       backgroundColor: theme.colors.home.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderTopWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    framedDialogContent: { paddingHorizontal: 20, paddingBottom: 8 },
-    sheetDock: { paddingHorizontal: 16, paddingTop: 2, backgroundColor: theme.colors.home.background },
-    dialogDock: { paddingHorizontal: 16, paddingBottom: 14, backgroundColor: theme.colors.home.background },
+    framedDialogContent: { paddingHorizontal: 24, paddingBottom: 8 },
+    sheetDock: { paddingHorizontal: 24, paddingTop: 2, backgroundColor: theme.colors.home.background },
+    dialogDock: { paddingHorizontal: 24, paddingBottom: 14, backgroundColor: theme.colors.home.background },
     inlineDock: { marginTop: 12 },
     framedDialogFooter: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 24,
       paddingTop: 12,
       backgroundColor: theme.colors.home.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.borderSoft,
     },
     disabled: { opacity: theme.opacity.disabled },
 
     sheet: {
       backgroundColor: theme.colors.home.background,
+      borderTopWidth: EDGE,
+      borderTopColor: theme.colors.borderSoft,
       overflow: 'hidden',
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
-      paddingHorizontal: 20,
+      paddingHorizontal: 24,
       paddingTop: 12,
-      ...SHEET_SHADOW,
     },
     dialog: {
       backgroundColor: theme.colors.home.background,
+      borderWidth: EDGE,
+      borderColor: theme.colors.borderSoft,
       borderRadius: theme.radius.xl2,
       padding: 20,
-      shadowColor: theme.colors.ink,
-      shadowOffset: { width: 0, height: 16 },
-      shadowOpacity: 0.2,
-      shadowRadius: 34,
-      elevation: 16,
     },
     dialogFramed: {
       paddingTop: 0,
@@ -641,11 +631,13 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       alignSelf: 'stretch',
     },
+    // The icon, not its touch area, ends on the sheet's gutter.
+    closeBtnStart: { marginStart: -11 },
+    closeBtnEnd: { marginEnd: -11 },
     closeBtn: {
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: theme.colors.home.control,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -1,15 +1,14 @@
 import { StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
-import { homeInk } from '@/theme/ink';
+import { FigureBlock } from '@/features/shared/FigureBlock';
 import { SCREEN } from '@/components/screenStyles';
 
 /**
- * Friends & Family’s first card: what the open balances come to, said in plain words on the sky wash, and under it
+ * What Friends & Family leads with: what the open balances come to, said in plain words, and under it
  * the two sides with how many people each covers.
  */
 export function PeopleNet({
@@ -41,21 +40,15 @@ export function PeopleNet({
   ];
   return (
     <View
-      style={styles.card}
       accessible
       accessibilityLabel={`${label}, ${figure}. Owed to you ${formatMoney(owedToYouMinor)} by ${count(owedCount)}. You owe ${formatMoney(youOweMinor)} to ${count(oweCount)}.`}
     >
-      <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.lead}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.figure} numberOfLines={stacked ? undefined : 1} adjustsFontSizeToFit={!stacked}>
-          {figure}
-        </Text>
-      </LinearGradient>
+      <FigureBlock label={label} figure={figure} />
       <View style={[styles.sides, stacked && styles.sidesStacked]}>
         {sides.map((side, i) => (
           <View
             key={side.label}
-            style={[styles.side, stacked && styles.sideStacked, i > 0 && !stacked && styles.sideLine]}
+            style={[styles.side, stacked ? styles.sideStacked : i > 0 && styles.sideNext]}
           >
             <Text style={styles.sideLabel}>{side.label}</Text>
             <Text
@@ -65,7 +58,7 @@ export function PeopleNet({
             >
               {formatMoney(side.minor)}
             </Text>
-            <Text style={styles.sideLabel}>{side.sub}</Text>
+            <Text style={styles.sideSub}>{side.sub}</Text>
           </View>
         ))}
       </View>
@@ -75,40 +68,27 @@ export function PeopleNet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      overflow: 'hidden',
-      ...theme.shadow.card,
-    },
-    lead: { paddingHorizontal: SCREEN.rowInset, paddingVertical: 14 },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -0.8,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
-    sides: {
-      flexDirection: 'row',
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
-    },
-    sidesStacked: { flexDirection: 'column' },
-    side: { flex: 1, minWidth: 0, paddingHorizontal: SCREEN.rowInset, paddingVertical: 10 },
+    sides: { flexDirection: 'row', marginHorizontal: SCREEN.gutter, marginTop: 12 },
+    sidesStacked: { flexDirection: 'column', gap: 8 },
+    side: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4 },
     sideStacked: { flex: 0 },
-    sideLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.home.edge },
-    sideLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    // A fine upright rule between the two sides.
+    sideNext: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
+    sideLabel: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
+      lineHeight: 15,
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+    },
     sideFigure: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 17,
-      lineHeight: 24,
+      lineHeight: 23,
       fontVariant: ['tabular-nums'],
     },
+    sideSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
   })
 );

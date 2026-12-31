@@ -1,20 +1,17 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { StyleSheet, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View } from 'react-native';
+import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { getCurrencySymbol } from '@/lib/money';
 import { spacedSum } from '@/lib/padMath';
 import { styles } from '@/features/add/add.styles';
-import { ADD_TYPES, EntryType, TYPE_WASH, typeWash } from '@/features/add/addEntry';
-import { softTint } from '@/components/softTint';
-import { useAccent } from '@/theme/AccentContext';
-import { useStacked } from '@/hooks/useStacked';
-import { YumeLogo } from '@/components/YumeLogo';
+import { ADD_TYPES, EntryType } from '@/features/add/addEntry';
+import { useFontScale } from '@/hooks/useFontScale';
 
 /**
- * The amount stays visible above the fields. The kicker and caret follow the entry type.
+ * The amount stays visible above the fields, the page's one large figure on its soft light. The kicker follows the type.
  */
 export function AmountCard({
   type,
@@ -37,20 +34,14 @@ export function AmountCard({
     onOpen: () => void;
     onToggle: () => void;
   };
-  /** "Money back" is on: the card turns the income green and says so. */
+  /** "Money back" is on: the kicker says so and the figure turns the income green. */
   refund?: boolean;
   /** What Save will record ("on Food · from HDFC · today"), under the amount. */
   summary?: string;
 }) {
   const { currency, expr, isSum, shownAmount, issue: amountIssue } = amount;
   const { visible: padVisible, linked: isLinked, onOpen: onOpenPad, onToggle: onTogglePad } = pad;
-  const { accent } = useAccent();
   const pending = type === null;
-  const wash = pending
-    ? { accent: theme.colors.textMuted }
-    : refund
-      ? TYPE_WASH.income
-      : typeWash(type, accent);
   const typeLabel = ADD_TYPES.find((option) => option.value === type)?.label;
   // Said as what happened, for the three the app can word that way.
   const sentence =
@@ -62,34 +53,15 @@ export function AmountCard({
           ? 'You moved'
           : null;
   const amountLabel = sentence ?? (typeLabel ? `${typeLabel} amount` : 'Amount');
-  const stacked = useStacked('early');
+  // Only large text lets the figure wrap: on a narrow phone it stays on one line in the middle and shrinks to fit.
+  const stacked = useFontScale() > 1.15;
   return (
-    <View
-      style={[
-        styles.heroCard,
-        // While the pad is up, the card's edge takes the entry type's colour at low strength.
-        padVisible && { borderColor: softTint(wash.accent, 0.35) },
-      ]}
-    >
-      <LinearGradient
-        pointerEvents="none"
-        style={StyleSheet.absoluteFill}
-        colors={
-          refund
-            ? [theme.colors.incomeTint, theme.colors.home.surface]
-            : [theme.colors.home.selected, theme.colors.primaryTint]
-        }
-        start={{ x: 0, y: 0 }}
-        end={{ x: 0.6, y: 1 }}
-      />
+    <View style={styles.hero}>
+      <SoftLight />
+      <Text style={styles.heroLabel}>{refund ? 'Money back' : amountLabel}</Text>
       <View style={[styles.amountHeader, stacked && styles.amountHeaderStacked]}>
-        {!stacked && (
-          <View style={styles.amountSide} importantForAccessibility="no-hide-descendants">
-            <YumeLogo size={32} />
-          </View>
-        )}
+        {!stacked && <View style={styles.amountSide} />}
         <View style={styles.amountMain}>
-          <Text style={styles.heroLabel}>{refund ? 'Money back' : amountLabel}</Text>
           <ScaleButton
             onPress={onOpenPad}
             disabled={isLinked || pending}
@@ -99,9 +71,10 @@ export function AmountCard({
             accessibilityHint={pending || padVisible ? undefined : 'Opens the number pad'}
           >
             <Text
-              style={[styles.amountText, expr === '' && styles.amountPlaceholder]}
+              style={[styles.amountText, refund && styles.income, expr === '' && styles.amountPlaceholder]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
+              minimumFontScale={0.5}
             >
               {pending ? '—' : getCurrencySymbol(currency)}
               {!pending && shownAmount}
@@ -116,18 +89,18 @@ export function AmountCard({
             accessibilityRole="button"
             accessibilityLabel={padVisible ? 'Hide pad' : 'Show number pad'}
           >
-            <Feather name={padVisible ? 'chevron-down' : 'grid'} size={17} color={theme.colors.textPrimary} />
+            <Feather
+              name={padVisible ? 'chevron-down' : 'grid'}
+              size={17}
+              color={theme.colors.textSecondary}
+            />
           </ScaleButton>
         ) : (
           !stacked && <View style={styles.amountSide} />
         )}
       </View>
       {isSum && <Text style={styles.expression}>{spacedSum(expr)}</Text>}
-      {!!summary && (
-        <View style={styles.summaryPill}>
-          <Text style={styles.summaryText}>{summary}</Text>
-        </View>
-      )}
+      {!!summary && <Text style={styles.summaryText}>{summary}</Text>}
       {amountIssue && (
         <Text style={[styles.hint, styles.amountError]} accessibilityLiveRegion="polite">
           {amountIssue}

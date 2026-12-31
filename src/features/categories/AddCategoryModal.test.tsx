@@ -17,7 +17,11 @@ jest.mock('@/components/ModalSheet', () => ({
   SheetLink: (p: object) => require('react').createElement(require('react-native').Pressable, p),
 }));
 function mockStub(testID: string) {
-  return (p: object) => require('react').createElement(require('react-native').View, { testID, ...p });
+  return (p: { error?: string | null }) =>
+    require('@/test-support/withFieldError').withFieldError(
+      p,
+      require('react').createElement(require('react-native').View, { testID, ...p })
+    );
 }
 jest.mock('@/components/FormInput', () => ({ FormInput: mockStub('name') }));
 jest.mock('@/components/SheetTabs', () => ({ SheetTabs: mockStub('kind') }));

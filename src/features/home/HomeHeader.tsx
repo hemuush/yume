@@ -194,7 +194,6 @@ export function HomeHeader({
             label={alertCount > 0 ? `Alerts, ${alertCount}` : 'Alerts'}
             count={alertCount}
             size={HEADER.actionSize}
-            glass
           />
         </ReanimatedAnimated.View>
 
@@ -217,9 +216,10 @@ export function HomeHeader({
 const styles = themedStyles(() =>
   StyleSheet.create({
     root: { zIndex: 10 },
-    fading: { paddingTop: 2 },
+    // Tucked up under the name, which stands in the middle of a 44 dp row, and in line with it past the logo.
+    fading: { marginTop: -10, paddingLeft: 33 },
     miniSlot: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
-    band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap, gap: 4, overflow: 'hidden' },
+    band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap, overflow: 'hidden' },
     row: {
       minHeight: HEADER.actionSize,
       flexDirection: 'row',
@@ -230,11 +230,10 @@ const styles = themedStyles(() =>
     greetRow: { flexDirection: 'row', alignItems: 'baseline' },
     greet: {
       flexShrink: 1,
-      fontFamily: theme.font.roundedBold,
-      fontSize: 24,
-      lineHeight: 30,
-      letterSpacing: -0.2,
-      color: theme.colors.ink,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
     },
   })
 );

@@ -4,8 +4,8 @@ import { KEEP_DAYS } from '@/db/deletedRetention';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
-const SIZE = 48;
-const STROKE = 3;
+const SIZE = 40;
+const STROKE = 1.6;
 const R = (SIZE - STROKE) / 2;
 const CIRC = 2 * Math.PI * R;
 /** In the last week the ring turns amber, as the list's "Leaving this week" heading does. */
@@ -17,7 +17,7 @@ const LAST_WEEK = 7;
  */
 export function DaysLeftRing({ daysLeft, children }: { daysLeft: number; children: React.ReactNode }) {
   const f = Math.max(0, Math.min(1, daysLeft / KEEP_DAYS));
-  const color = daysLeft <= LAST_WEEK ? theme.colors.warnInk : theme.colors.primary;
+  const color = daysLeft <= LAST_WEEK ? theme.colors.warnInk : theme.colors.textSecondary;
   return (
     <View style={styles.wrap}>
       <Svg

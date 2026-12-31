@@ -44,6 +44,11 @@ const LIGHT = {
   // The logo's dot: the Add button and the "free to spend" arc, the only warm accent.
   coral: brand.dot,
   onCoral: '#182236',
+  // The mark of today and of what is chosen: thin lines only (a tick, the rule under a tab). The logo's dot,
+  // deepened on paper so a 2 dp line still reads.
+  today: '#C14B39',
+  // The one soft light behind a screen's main figure.
+  glow: '#9EC5FC',
 
   income: '#15664A',
   incomeTint: '#E1F2E9',
@@ -72,8 +77,6 @@ const LIGHT = {
   idCoralDeep: '#FC7B5E',
   idGold: '#FBF0CE',
   idGoldDeep: '#E0AC3F',
-  // The colours a split bar gives its parts in turn (Investments' "Where it sits"), pale and distinct.
-  splitPalette: ['#9EC5FC', '#F0E1A8', '#8FE8C8', '#E2A6D8', '#F6BFD3', '#BEC8D4'],
 
   // A soft warm hairline for the calm card style, separating cards by a thin line and whitespace.
   // This is the default edge for cards, chips, inputs and sheets; `border` (ink) is the rare exception.
@@ -92,13 +95,12 @@ const LIGHT = {
     free: '#FC7B5E', // free to spend: the coral dot of the logo
     debt: '#BBA9F7',
   },
-  // The "still to pay" family: the chip and date tile, a paler row behind a bill due soon, and its text.
-  dueTint: '#E5E9F0',
+  // The "still to pay" family: a pale row behind a bill due soon, and its text.
   dueRow: '#F5EEDF',
   dueInk: '#79500C',
-  // The soft tray under the month card's figures (Today, pace) and its meter track.
+  // The soft tray under the month card's figures (Today, pace).
   tray: '#E9EBEF',
-  // The chosen pill of a segmented switch: raised above its tray, white on paper and a lighter slate on the dark.
+  // The chosen pill of a segmented switch, and the track of a meter.
   pill: '#F8F8FF',
   trayTrack: '#D6DCE5',
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
@@ -106,18 +108,12 @@ const LIGHT = {
   // Readable sky for links and the transfer icon: 5.6:1 on the card, 5:1 on the page.
   link: '#245797',
 
-  // Ink at very low opacity — a faint fill for inactive tracks, weekend
-  // cells, and other "barely there" surfaces on a cream ground.
-  inkWash: 'rgba(24,34,54,0.05)',
   // Ink at a little more opacity — a hairline on a translucent chip.
   inkHairline: 'rgba(24,34,54,0.1)',
   // A clearer ink line for rails and rings that must read on cream (a timeline rail, a dot's ring), ~1.9:1.
   inkLine: 'rgba(24,34,54,0.16)',
   // Ink for an "off" state or a faint chart line that still has to be seen (~1.9:1 on the card).
   inkOff: 'rgba(24,34,54,0.28)',
-  // White at partial opacity — a frosted chip or figure sitting on a
-  // pastel card, letting the card's colour show through.
-  glass: 'rgba(255,255,255,0.6)',
   // The dimmed backdrop behind every sheet and dialog: warm ink, light
   // enough that you still see where you were (calm sheets).
   scrim: 'rgba(24,34,54,0.3)',
@@ -164,6 +160,8 @@ const DARK: Palette = {
 
   coral: brand.dot,
   onCoral: '#0C1230',
+  today: '#FC7B5E',
+  glow: '#344B70',
 
   income: '#81D8B4',
   incomeTint: '#18372F',
@@ -186,7 +184,6 @@ const DARK: Palette = {
   idCoralDeep: '#FC7B5E',
   idGold: '#2E2A1A',
   idGoldDeep: '#E0AC3F',
-  splitPalette: ['#9EC5FC', '#F0E1A8', '#8FE8C8', '#E2A6D8', '#F6BFD3', '#BEC8D4'],
 
   borderSoft: '#323844',
   divider: '#2B303B',
@@ -200,7 +197,6 @@ const DARK: Palette = {
     free: '#FC7B5E',
     debt: '#BBA9F7',
   },
-  dueTint: '#3C3022',
   dueRow: '#302820',
   dueInk: '#F0C575',
   tray: '#20242D',
@@ -209,11 +205,9 @@ const DARK: Palette = {
   otherSlice: '#9AA7BA',
   link: '#9EC5FC',
 
-  inkWash: 'rgba(255,255,255,0.06)',
   inkHairline: 'rgba(255,255,255,0.12)',
   inkLine: 'rgba(255,255,255,0.18)',
   inkOff: 'rgba(255,255,255,0.3)',
-  glass: 'rgba(255,255,255,0.08)',
   scrim: 'rgba(0,0,0,0.55)',
 };
 

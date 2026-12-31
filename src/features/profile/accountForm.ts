@@ -31,7 +31,11 @@ export function readAccountForm(form: AccountForm) {
     !Number.isFinite(openingBalanceMinor) ||
     (creditLimitMinor !== null && !Number.isFinite(creditLimitMinor))
   )
-    return { error: `Enter a valid opening balance${card ? ' and credit limit' : ''}` };
+    return {
+      error: `Enter a valid opening balance${card ? ' and credit limit' : ''}`,
+      // The words name both amounts; the mark goes on the one that does not read.
+      field: Number.isFinite(openingBalanceMinor) ? ('limit' as const) : ('opening' as const),
+    };
   const days = card ? parseCycleDays(form.statementDay, form.dueDay) : { statementDay: null, dueDay: null };
   if ('error' in days) return { error: days.error };
   const minDue = card
@@ -57,4 +61,17 @@ export function readAccountForm(form: AccountForm) {
       investmentKind: form.tracked ? form.kind : null,
     },
   };
+}
+
+export type AccountField = 'name' | 'opening' | 'limit' | 'statement' | 'minDue' | 'minDueFloor' | 'rate';
+
+/** Which field one of the checks above is about. */
+export function accountField(message: string): AccountField | null {
+  if (message === 'Enter a name') return 'name';
+  if (message.startsWith('Enter a valid opening balance')) return 'opening';
+  if (/statement day|days of the month/.test(message)) return 'statement';
+  if (message.startsWith('Minimum due is')) return 'minDue';
+  if (message.startsWith('Enter the least')) return 'minDueFloor';
+  if (message.startsWith('The yearly rate')) return 'rate';
+  return null;
 }

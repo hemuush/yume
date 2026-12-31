@@ -4,6 +4,7 @@ import { GrowFill } from '@/components/GrowFill';
 import { Amount } from '@/components/Amount';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
+import { EYEBROW, FIGURE, FIGURE_LABEL } from '@/constants/textStyles';
 import { formatMoneyDisplay } from '@/lib/money';
 import { coveredPct } from './flowModel';
 import { roundedMinor } from '@/lib/round';
@@ -71,7 +72,7 @@ export function ReportHero({
   return (
     <View style={styles.card}>
       <View style={[styles.kpi, styles.lead]} accessible accessibilityLabel={spentSpoken}>
-        <Text style={styles.kpiLabel}>{`Spent${inProgress ? ' so far' : ''}`}</Text>
+        <Text style={styles.leadLabel}>{`Spent${inProgress ? ' so far' : ''}`}</Text>
         <CountUpAmount
           minor={roundedMinor(spentMinor)}
           style={styles.figure}
@@ -100,7 +101,7 @@ export function ReportHero({
                 <GrowFill
                   animKey={`spend:${animKey}:${i}`}
                   pct={(value / scale) * 100}
-                  style={[styles.fill, { backgroundColor: i ? homeInk.secondary : homeInk.link }]}
+                  style={[styles.fill, { backgroundColor: i ? homeInk.secondary : homeInk.text }]}
                 />
               </View>
             </View>
@@ -122,7 +123,7 @@ export function ReportHero({
             <GrowFill
               animKey={`coverage:${animKey}`}
               pct={coverage}
-              style={[styles.fill, { backgroundColor: kept < 0 ? homeInk.negative : homeInk.link }]}
+              style={[styles.fill, { backgroundColor: kept < 0 ? homeInk.negative : homeInk.text }]}
             />
           </View>
           <Text style={styles.kpiSub}>
@@ -204,29 +205,11 @@ const budgetSpoken = (b: BudgetCover) =>
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      overflow: 'hidden',
-      borderRadius: theme.radius.xl,
-      marginBottom: 8,
-      paddingHorizontal: 14,
-      paddingTop: 10,
-      paddingBottom: 4,
-      ...theme.shadow.card,
-    },
-    lead: { marginVertical: 10 },
+    card: { marginBottom: 8 },
+    lead: { alignItems: 'center', marginTop: 8, marginBottom: 16 },
     chart: { gap: 10, paddingBottom: 12 },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -1,
-      textAlign: 'left',
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
+    leadLabel: FIGURE_LABEL,
+    figure: { ...FIGURE },
     budget: { marginTop: 12, marginBottom: 4, gap: 6 },
     budgetHead: {
       flexDirection: 'row',
@@ -236,14 +219,14 @@ const styles = themedStyles(() =>
       gap: 4,
     },
     balance: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
     near: { color: theme.colors.warnInk },
-    track: { backgroundColor: homeInk.divider, height: 8, borderRadius: 4, overflow: 'hidden' },
-    fill: { height: 8, borderRadius: 4 },
+    track: { backgroundColor: homeInk.divider, height: 2, overflow: 'hidden' },
+    fill: { height: 2 },
     budgetText: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
@@ -256,14 +239,14 @@ const styles = themedStyles(() =>
       alignItems: 'flex-start',
       gap: 8,
       paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: homeInk.divider,
     },
     kpisStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
     kpi: { minWidth: 0, alignItems: 'flex-start' },
-    kpiLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    kpiLabel: { ...EYEBROW, letterSpacing: 1.6, color: homeInk.secondary },
     kpiValue: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 17,
       lineHeight: 24,
       color: homeInk.text,

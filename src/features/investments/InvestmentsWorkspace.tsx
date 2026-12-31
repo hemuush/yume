@@ -33,7 +33,7 @@ import { formatMaskableMoney } from '@/lib/money';
 import { investHref } from '@/lib/investRoutes';
 import { annualisedReturn, buildPortfolio, buildSeries, monthlySipTotal, sipsOf } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
-import { InvestmentsHeroSkeleton } from '@/components/PageSkeletons';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 
 /**
  * Investments as one page: what they are worth, the gain and the yearly rate, the trend, where the money sits,
@@ -56,16 +56,10 @@ export default function InvestmentsWorkspace() {
   const series = useMemo(() => buildSeries(portfolio, history, today), [portfolio, history, today]);
   // Each holding’s part of the total, for its row. None with one holding, or with amounts hidden (it would give them away).
   const shares = useMemo(() => {
-    const out = new Map<string, { fraction: number; color: string }>();
+    const out = new Map<string, number>();
     const { holdings, valueMinor } = portfolio;
     if (hideAmounts || holdings.length < 2 || valueMinor <= 0) return out;
-    const palette = theme.colors.splitPalette;
-    holdings.forEach((holding, i) =>
-      out.set(holding.id, {
-        fraction: Math.max(0, holding.valueMinor) / valueMinor,
-        color: palette[i % palette.length],
-      })
-    );
+    for (const holding of holdings) out.set(holding.id, Math.max(0, holding.valueMinor) / valueMinor);
     return out;
   }, [portfolio, hideAmounts]);
   const sips = useMemo(() => sipsOf(rules, accounts), [rules, accounts]);
@@ -140,7 +134,7 @@ export default function InvestmentsWorkspace() {
           {!loaded && !loadError ? (
             // The same placeholders every other screen shows while it loads, instead of an empty screen.
             <>
-              <InvestmentsHeroSkeleton />
+              <FigureSkeleton />
               <View style={styles.skeletonRows}>
                 <CardRowsSkeleton rows={3} subtitle />
               </View>
@@ -176,7 +170,7 @@ export default function InvestmentsWorkspace() {
                       />
                     </View>
 
-                    <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
+                    <Section title={`Holdings · ${portfolio.holdings.length}`}>
                       <ListCard>
                         {portfolio.holdings.map((holding, i) => (
                           <HoldingRow
@@ -194,7 +188,7 @@ export default function InvestmentsWorkspace() {
                   </>
                 )}
                 {portfolio.otherCurrency.length > 0 && (
-                  <Section compact title="Other currencies">
+                  <Section title="Other currencies">
                     <ListCard>
                       {portfolio.otherCurrency.map((holding, i) => (
                         <HoldingRow
@@ -226,7 +220,7 @@ export default function InvestmentsWorkspace() {
                 )}
 
                 {(hasLocalHoldings || sips.length > 0) && (
-                  <Section compact title={sipMonthly > 0 ? `SIPs · ${money(sipMonthly)} a month` : 'SIPs'}>
+                  <Section title={sipMonthly > 0 ? `SIPs · ${money(sipMonthly)} a month` : 'SIPs'}>
                     <ListCard>
                       {sips.map((sip, i) => (
                         <SipRow
@@ -240,7 +234,6 @@ export default function InvestmentsWorkspace() {
                       {hasLocalHoldings && (
                         <SettingsRow
                           icon="plus"
-                          round
                           label="Add a SIP"
                           sub={sips.length === 0 ? 'The same amount every month' : undefined}
                           onPress={() => choose('sip')}
@@ -272,7 +265,7 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 10,
+      marginTop: 18,
     },
     mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })

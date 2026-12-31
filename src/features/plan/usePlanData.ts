@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { listCardCycles } from '@/db/cardCycles';
 import { listAccounts, listCategories } from '@/db/ledger';
 import { getLoanProgress, listLoans, listPendingLoanPayments } from '@/db/loans';
+import { listLaterEntries } from '@/db/laterEntries';
 import { listRecurringRules } from '@/db/recurring';
 import { getDefaultCurrency } from '@/db/settings';
 import { keepFieldsIfEqual } from '@/lib/stableData';
@@ -19,7 +20,7 @@ export function usePlanData() {
     const call = ++request.current;
     const { today, until } = planWindow();
     if (hideAmounts) setPrivacyRead(false);
-    const [rules, loans, progress, categories, accounts, cardCycles, currency, loanPayments] =
+    const [rules, loans, progress, categories, accounts, cardCycles, currency, loanPayments, later] =
       await Promise.all([
         listRecurringRules(),
         listLoans(),
@@ -29,6 +30,7 @@ export function usePlanData() {
         listCardCycles(),
         getDefaultCurrency(),
         listPendingLoanPayments(until),
+        listLaterEntries(today),
       ]);
     if (call !== request.current) return;
     setPrivacyRead(true);
@@ -42,6 +44,7 @@ export function usePlanData() {
       cardCycles,
       currency,
       loanPayments,
+      later,
       today,
     });
     setData((prev) => keepFieldsIfEqual(prev, next));

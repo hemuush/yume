@@ -29,6 +29,7 @@ import { haptics } from '@/lib/haptics';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { styles } from './goals.styles';
 import { showAlert } from '@/components/AppDialog';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 
 /**
@@ -59,6 +60,7 @@ function GoalDetailForm({
   const { show: showUndo } = useUndoToast();
   const { hideAmounts } = usePrivacy();
   const { run, pending: saving, saved, error, setError } = useSheetMutation();
+  const problem = useFieldError<'name' | 'target'>(error, setError);
   const busy = saving || saved;
   const [manageReservation, setManageReservation] = useState(false);
   const [name, setName] = useState(goal.name);
@@ -97,11 +99,11 @@ function GoalDetailForm({
     run(async () => {
       setError(null);
       if (!name.trim()) {
-        throw new Error('Enter a name');
+        throw problem.fail('name', 'Enter a name');
       }
-      const targetAmountMinor = toMinor(parseFloat(target || '0'));
+      const targetAmountMinor = toMinor(Number(target || '0'));
       if (!Number.isFinite(targetAmountMinor) || targetAmountMinor <= 0) {
-        throw new Error('Enter a valid target amount');
+        throw problem.fail('target', 'Enter a valid target amount');
       }
       const targetDate = hasTargetDate ? targetDateValue : null;
       await updateSavingsGoal(goal.id, {
@@ -176,7 +178,7 @@ function GoalDetailForm({
         onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            <FormError message={error} />
+            <FormError message={problem.rest} />
             <PrimaryButton
               loading={saving}
               title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Save changes'}
@@ -201,6 +203,7 @@ function GoalDetailForm({
           )}
           <FormInput
             label="Goal name"
+            error={problem.at('name')}
             editable={!busy}
             value={name}
             onChangeText={setName}
@@ -210,6 +213,7 @@ function GoalDetailForm({
           <PrivateAmountField
             sensitive
             label="Target amount"
+            error={problem.at('target')}
             editable={!busy}
             value={target}
             onChangeText={setTarget}

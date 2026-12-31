@@ -2,6 +2,7 @@ import { Fragment, memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
+import { AccentRule } from '@/components/AccentRule';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -19,7 +20,7 @@ import { theme } from '@/constants/theme';
 import { buildDayLane, LaneLine, laneKey, unstacked, type ValueNote } from './transactions.helpers';
 import { sameElements } from '@/lib/stableData';
 import { useDayReorder } from './useDayReorder';
-import { MARK, styles } from './TimelineDay.styles';
+import { GLYPH, MARK, styles } from './TimelineDay.styles';
 import { investRole } from '@/lib/investment';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { DraggableLine } from './DraggableLine';
@@ -70,9 +71,9 @@ function Amount({
 }
 
 /**
- * One Activity day, drawn like Home's Recent activity: one card with the day named inside it ("TODAY", and what it
- * spent at the right, left out for one line) above its entries, transfers and value updates after them. 2+
- * same-category entries stack into an openable line; the screen holds open stacks (rows unmount).
+ * One Activity day: its name in spaced capitals with what it spent beside it (left out for one line), then its entries,
+ * transfers and value updates after them, ruled apart on the bare page. 2+ same-category entries stack into an openable
+ * line; the screen holds open stacks (rows unmount).
  */
 function TimelineDayView({
   date,
@@ -126,7 +127,7 @@ function TimelineDayView({
   /** Tapping a value update (opens the investments page). */
   onPressNote?: (note: ValueNote) => void;
   accountCurrency?: (id: string) => string;
-  /** The chart's picked day: its heading sits on a soft tint, so the list answers the tap. */
+  /** The chart's picked day: a short accent rule under its heading, so the list answers the tap. */
   selected?: boolean;
   /** Off the card's own heading: the day bar above the list already names the day and its total. */
   hideHeading?: boolean;
@@ -218,8 +219,7 @@ function TimelineDayView({
                   name={cat?.icon ?? 'tag'}
                   color={cat?.color ?? theme.colors.textMuted}
                   square={MARK}
-                  size={14}
-                  round
+                  size={GLYPH}
                 />
               )}
             </View>
@@ -279,8 +279,7 @@ function TimelineDayView({
                     name={cat?.icon ?? 'tag'}
                     color={cat?.color ?? theme.colors.textMuted}
                     square={MARK}
-                    size={14}
-                    round
+                    size={GLYPH}
                   />
                 </View>
                 <View style={[styles.mid, stacked && styles.wideMid]}>
@@ -397,7 +396,7 @@ function TimelineDayView({
         <View style={styles.lane}>
           {!hideHeading && (
             <View
-              style={[styles.dayHead, stacked && styles.dayHeadStacked, selected && styles.headOn]}
+              style={[styles.dayHead, stacked && styles.dayHeadStacked]}
               accessible
               accessibilityRole="header"
               accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
@@ -415,6 +414,7 @@ function TimelineDayView({
                       ))}
                 </Text>
               )}
+              {selected && <AccentRule style={styles.headRule} />}
             </View>
           )}
           {shown.map((line, i) => (

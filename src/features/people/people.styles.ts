@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -11,7 +12,6 @@ export const styles = themedStyles(() =>
     search: { marginHorizontal: SCREEN.gutter, marginBottom: 8 },
     emptyText: {
       fontFamily: theme.font.body,
-      marginHorizontal: SCREEN.gutter,
       color: theme.colors.textMuted,
       fontSize: 13,
     },
@@ -19,7 +19,6 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      paddingHorizontal: 14,
       paddingVertical: 10,
       minHeight: 54,
     },
@@ -30,22 +29,35 @@ export const styles = themedStyles(() =>
     personAmount: {
       flexShrink: 1,
       fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
-      letterSpacing: -0.2,
+      lineHeight: 20,
     },
-    listTitle: { ...SECTION_TITLE, marginHorizontal: SCREEN.gutter, marginTop: 12, marginBottom: 8 },
+    listTitle: {
+      ...SECTION_TITLE,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: SECTION_GAP.top,
+      marginBottom: SECTION_GAP.bottom,
+    },
     personBalance: { flexShrink: 1, alignItems: 'flex-end' },
     personBalanceStacked: { alignItems: 'flex-start' },
-    personSide: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
+    personSide: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
+    // Initials in a thin ring: no filled disc.
     tileAvatar: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.radius.xl,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      borderWidth: 1,
+      borderColor: theme.colors.textSecondary,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.textPrimary },
     tileName: {
       flexShrink: 1,
       minWidth: 0,
@@ -53,14 +65,18 @@ export const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    tileMeta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary, marginTop: 2 },
+    tileMeta: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
     settledHeader: {
       minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      paddingHorizontal: 14,
     },
     settledSummary: {
       flexShrink: 1,
@@ -68,7 +84,16 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    // The rule between two people starts under the name, past the ring.
+    personRule: {
+      position: 'absolute',
+      top: 0,
+      start: 34 + 12,
+      end: 0,
+      height: 1,
+      backgroundColor: theme.colors.divider,
+    },
+    rowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     // The detail sheet's linked-loan and history rows: a plain divided list
     // suits a modal's inner list better than more tiles.
     row: {
@@ -76,24 +101,20 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.borderSoft,
+      paddingVertical: 4,
+      minHeight: 52,
     },
     moreBtn: {
       width: 44,
       height: 44,
+      marginRight: -8,
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
     },
     rowLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    rowSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
-    rowValue: { fontVariant: ['tabular-nums'], fontFamily: theme.font.bodyBold, fontSize: 15 },
+    rowSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    rowValue: { fontVariant: ['tabular-nums'], fontFamily: theme.font.bodyMedium, fontSize: 15 },
     detailCopy: { flexGrow: 1, flexBasis: 120, minWidth: 0 },
     footerStack: { flexDirection: 'column', gap: 8 },
     footerStackButton: { flex: 0, width: '100%' },
@@ -102,28 +123,20 @@ export const styles = themedStyles(() =>
       marginTop: SECTION_GAP.top,
       marginBottom: SECTION_GAP.bottom,
     },
-    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    fieldLabel: GROUP_LABEL,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: theme.colors.textMuted,
+      color: theme.colors.textSecondary,
       marginBottom: 8,
       lineHeight: 17,
     },
-    errorText: { fontFamily: theme.font.body, color: theme.colors.expenseText, fontSize: 13 },
     // Between the name field and its Save button.
     nameError: { marginBottom: 8 },
-    loadError: { gap: 8, marginBottom: 12 },
-    historyIcon: {
-      width: 30,
-      height: 30,
-      borderRadius: 10,
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-    },
+    // A linked loan's thin icon; its words start where every icon row's do.
+    loanIcon: { width: 20, marginRight: 8, alignItems: 'center', flexShrink: 0 },
     // The "Settle ₹X" chip under the amount.
-    settleRow: { flexDirection: 'row', marginTop: -4, marginBottom: 12 },
+    settleRow: { flexDirection: 'row', marginBottom: 14 },
   })
 );

@@ -6,16 +6,19 @@ import { Text } from '@/components/Text';
 import { getAccountFlow, listTransactions, AccountFlow } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
+import { AccountFigure } from './AccountFigure';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetFlow } from '@/components/SheetFlow';
+import { ErrorNotice } from '@/components/ErrorBanner';
+import { Skeleton } from '@/components/Skeleton';
+import { SCREEN } from '@/components/screenStyles';
+import { HOME_MARK, homeRow } from './homeRow';
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { AccountShortfallNote } from '@/features/plan/ShortfallNotice';
 import { AccountReservations } from '@/features/goals/AccountReservations';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { DraftCard } from '@/components/DraftCard';
 import { SheetTabs } from '@/components/SheetTabs';
-import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
-import { useAccent } from '@/theme/AccentContext';
+import { accountTypeLabel } from '@/lib/account';
 import { correctionText } from '@/lib/correction';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -88,7 +91,6 @@ export function AccountSummarySheet({
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const investIds = useMemo(() => investmentIdsOf(historyAccounts), [historyAccounts]);
   const { hideAmounts } = usePrivacy();
-  const { accent } = useAccent();
   const tracked = !!account?.investment;
   const [tab, setTab] = useState<'value' | 'flow' | 'latest'>(tracked ? 'value' : 'flow');
   const [valueData, setValueData] = useState<{
@@ -116,6 +118,7 @@ export function AccountSummarySheet({
   const [cycleError, setCycleError] = useState(false);
   const loadSeq = useRef(0);
   const cycleSeq = useRef(0);
+  const [cycleAttempt, setCycleAttempt] = useState(0);
 
   const accountId = account?.id;
   const valueKey = account?.investment ? `${account.investment.valuedAt}|${account.currentBalanceMinor}` : '';
@@ -165,7 +168,7 @@ export function AccountSummarySheet({
         setCycleData(null);
         setCycleError(true);
       });
-  }, [account]);
+  }, [account, cycleAttempt]);
 
   // `accounts` only names the source account of the next SIP, so it is read without re-running the load.
   const accountName = useEffectEvent((id: string) => accounts.find((a) => a.id === id)?.name);
@@ -247,13 +250,12 @@ export function AccountSummarySheet({
           </View>
         }
       >
-        <DraftCard
-          hue={accountHue(account.type, accent)}
-          icon={accountIcon(account.type, account.investment)}
-          title={account.name}
-          kicker={typeLabel}
-          figure={money(account.currentBalanceMinor)}
+        <AccountFigure
+          name={account.name}
+          kind={typeLabel}
           per={inv ? 'value' : 'balance'}
+          figure={money(account.currentBalanceMinor)}
+          owed={account.currentBalanceMinor <= -50 && !masked}
           meta={
             inv
               ? inv.valuedAt
@@ -310,6 +312,7 @@ export function AccountSummarySheet({
             account={account}
             cycle={cycle}
             failed={cycleError}
+            onRetry={() => setCycleAttempt((n) => n + 1)}
             money={money}
             feesCategoryId={feesCategoryId}
             onPayBill={onPayBill}
@@ -336,7 +339,9 @@ export function AccountSummarySheet({
         )}
         {tab === 'latest' &&
           !loadError &&
-          (latest === null ? null : latest.length === 0 ? (
+          (latest === null ? (
+            <LatestSkeleton />
+          ) : latest.length === 0 ? (
             <Text style={styles.empty}>No entries yet.</Text>
           ) : (
             <View style={styles.latest}>
@@ -419,8 +424,25 @@ export function AccountSummarySheet({
 function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
   return (
     <View style={styles.failed}>
-      <Text style={styles.empty}>{text}</Text>
-      <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
+      <ErrorNotice title={text} onRetry={onRetry} titleRole="alert" />
+    </View>
+  );
+}
+
+/** The entries' rows while they are read. */
+function LatestSkeleton() {
+  return (
+    <View style={styles.latest}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[homeRow.row, styles.latestLoading]}>
+          <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
+          <View style={[homeRow.copy, styles.latestLines]}>
+            <Skeleton width={130} height={13} radius={4} />
+            <Skeleton width={80} height={10} radius={4} />
+          </View>
+          <Skeleton width={64} height={13} radius={4} />
+        </View>
+      ))}
     </View>
   );
 }
@@ -429,16 +451,11 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     footerBtn: { flexGrow: 1, flexBasis: 140 },
-    latest: {
-      marginTop: 8,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.surface,
-    },
+    latest: { marginTop: 4 },
+    latestLoading: { minHeight: SCREEN.rowMinHeight },
+    latestLines: { gap: 6 },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
-    failed: { alignItems: 'flex-start', gap: 8 },
+    failed: { marginTop: 12 },
     seeAll: {
       minHeight: 48,
       flexDirection: 'row',
@@ -448,6 +465,6 @@ const styles = themedStyles(() =>
       marginTop: 8,
       paddingVertical: 8,
     },
-    seeAllText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    seeAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

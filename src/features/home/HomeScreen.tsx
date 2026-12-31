@@ -26,12 +26,7 @@ import { HomeHeader } from './HomeHeader';
 import { ThisMonthHero } from './ThisMonthHero';
 import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
-import {
-  ThisMonthHeroSkeleton,
-  AccountTilesSkeleton,
-  CardRowsSkeleton,
-  HomeSectionSkeleton,
-} from './HomeSkeleton';
+import { ThisMonthHeroSkeleton, HomeRowsSkeleton, HomeSectionSkeleton } from './HomeSkeleton';
 import { MonthPill } from './MonthPill';
 import { HomeAccounts } from './HomeAccounts';
 import { HomeComingUp } from './HomeComingUp';
@@ -98,6 +93,7 @@ export default function DashboardScreen() {
     summary,
     carryInMinor,
     olderMoney,
+    later,
     loanProgress,
     cardBills,
     currency,
@@ -156,7 +152,7 @@ export default function DashboardScreen() {
   });
   const stackedHeader = useStacked();
   const [measuredHeaderHeight, setHeaderHeight] = useState(0);
-  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 136 : 92);
+  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 82 : 66);
 
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
@@ -230,13 +226,21 @@ export default function DashboardScreen() {
     [recent, accountsById, currency, hideAmounts, categoriesById]
   );
   const dispExpense = roundedMinor(summary?.expenseMinor ?? 0);
+  // Refunds bigger than the period's spending: the spending reads zero, and the rest is money back to spend.
+  const refundOver = roundedMinor(summary?.excessRefundMinor ?? 0);
   // Where this month is heading — the current month only, and only once
   // there's enough of it to go on (monthPace returns null before the 5th).
   const todayIso = toLocalIsoDate(new Date());
   const isThisMonth = loadedCursor.granularity === 'month' && loadedCursor.offset === 0;
   const paceMinor =
     paceInputs && summary && isThisMonth
-      ? monthPace({ spentMinor: summary.expenseMinor, ...paceInputs, today: todayIso })
+      ? monthPace({
+          spentMinor: summary.expenseMinor,
+          ...paceInputs,
+          // Entered for later this month: still to come, like a bill.
+          dueRestOfMonthMinor: paceInputs.dueRestOfMonthMinor + later.spentMinor,
+          today: todayIso,
+        })
       : null;
   const monthEndLabel = (() => {
     const [y, m] = todayIso.split('-').map(Number);
@@ -250,14 +254,16 @@ export default function DashboardScreen() {
   const olderUsed = roundedMinor(olderMoney.usedMinor);
   // This month, what goals keep in these accounts and the SIPs still to come are not free either.
   const goalsKept = isThisMonth ? roundedMinor(setAside.goalsMinor) : 0;
-  const comingSavings = isThisMonth ? roundedMinor(setAside.comingMinor) : 0;
+  const comingSavings = isThisMonth ? roundedMinor(setAside.comingMinor + later.savedMinor) : 0;
+  // Bills and EMIs, and spending already entered for later this month.
+  const stillToCome = roundedMinor(stillToPayMinor) + (isThisMonth ? roundedMinor(later.spentMinor) : 0);
   const afterSetAside = takeSetAside(
-    carryIn + dispIncome - dispExpense - savingsInPeriod + olderUsed,
+    carryIn + dispIncome - dispExpense + refundOver - savingsInPeriod + olderUsed,
     goalsKept + comingSavings,
     roundedMinor(olderMoney.leftMinor),
     isThisMonth
       ? {
-          dueMinor: roundedMinor(stillToPayMinor),
+          dueMinor: stillToCome,
           savedMinor: savingsInPeriod,
           olderUsedMinor: olderUsed,
         }
@@ -307,6 +313,10 @@ export default function DashboardScreen() {
         const c = cat(id);
         const parentId = c?.parentId;
         return c && categorySentence(c.name, parentId ? cat(parentId)?.name : undefined);
+      },
+      categoryIcon: (id) => {
+        const c = cat(id);
+        return c && { name: c.icon, color: c.color };
       },
     });
   }, [
@@ -376,13 +386,15 @@ export default function DashboardScreen() {
                 onSeeInsights={openSpendingReports}
                 incomeMinor={dispIncome}
                 spentMinor={dispExpense}
+                refundOverMinor={refundOver}
                 savingsMinor={savingsInPeriod}
                 surplusMinor={surplusInPeriod}
                 carryMinor={carryIn}
                 olderMinor={olderUsed + afterSetAside.olderMinor}
                 goalsMinor={goalsKept}
                 comingMinor={comingSavings}
-                dueMinor={isThisMonth ? roundedMinor(stillToPayMinor) : null}
+                dueMinor={isThisMonth ? stillToCome : null}
+                laterInMinor={isThisMonth ? roundedMinor(later.incomeMinor) : 0}
                 // Today is always about today — only alongside the current period.
                 today={todayGoal}
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
@@ -404,12 +416,12 @@ export default function DashboardScreen() {
           <>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-                <CardRowsSkeleton rows={1} subtitle />
+                <HomeRowsSkeleton rows={1} />
               </HomeSectionSkeleton>
             </View>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
-                <AccountTilesSkeleton />
+                <HomeRowsSkeleton />
               </HomeSectionSkeleton>
             </View>
             <View style={styles.shortcuts}>
@@ -422,7 +434,7 @@ export default function DashboardScreen() {
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
           <View style={styles.group}>
             <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-              <CardRowsSkeleton rows={1} subtitle />
+              <HomeRowsSkeleton rows={1} />
             </HomeSectionSkeleton>
           </View>
         )}

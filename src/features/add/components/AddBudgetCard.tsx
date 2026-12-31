@@ -126,18 +126,10 @@ export function AddBudgetCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginTop: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 11,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
+    card: { marginTop: 14 },
     body: { gap: 7 },
     row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
-    title: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    title: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     left: {
       fontFamily: theme.font.bodyBold,
       fontSize: 13,
@@ -146,14 +138,14 @@ const styles = themedStyles(() =>
     },
     over: { color: theme.colors.expenseText },
     track: {
-      height: 9,
-      borderRadius: 5,
+      height: 2,
+      borderRadius: 1,
       overflow: 'hidden',
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.borderSoft,
     },
-    spent: { position: 'absolute', top: 0, height: 9, backgroundColor: theme.colors.primary },
-    added: { position: 'absolute', top: 0, height: 9, backgroundColor: theme.colors.coral },
-    note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.home.secondaryText },
+    spent: { position: 'absolute', top: 0, height: 2, backgroundColor: theme.colors.ink },
+    added: { position: 'absolute', top: 0, height: 2, backgroundColor: theme.colors.today },
+    note: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     entry: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     back: { color: theme.colors.incomeText },
   })

@@ -1,4 +1,3 @@
-import { getScheme } from '@/theme/scheme';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW, SECTION_GAP } from '@/constants/textStyles';
@@ -11,90 +10,51 @@ import { themedStyles } from '@/theme/themedStyles';
 export const SCREEN = {
   /** Space above each section heading (and between a hero card and the block under it). */
   sectionGap: SECTION_GAP.top,
-  gutter: 16,
-  /** The side padding a row or a card's content has inside its section. */
-  rowInset: 14,
+  gutter: 24,
+  /** The side padding a row has inside its section: none, rows start on the gutter like their heading. */
+  rowInset: 0,
   rowMinHeight: 52,
-  iconTile: 34,
-  /** The slot every list row's leading mark sits in, so titles start at the same place on every row. */
-  lead: 44,
-  /** A mark inside that slot (date tile, category disc, ring). */
+  /** The room a date takes at the start of its row. */
   mark: 40,
-  iconGlyph: 16,
 } as const;
 
 /**
- * The quiet look's card: no fill, no rounded box, just a hairline above and below. Spread it into a style that used
- * to be a card (inside a `themedStyles` factory), and give the content the 16dp gutter by its padding and margin.
+ * A group set off on the page: no fill, no rounded box, just a 1 dp rule above and below. Spread it into a style
+ * (inside a `themedStyles` factory) and give the content the screen gutter by its padding and margin.
  */
 export const flatSection = () =>
   ({
     backgroundColor: 'transparent',
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: theme.colors.borderSoft,
   }) as const;
 
-/** A very soft lift under a card in light mode; dark mode keeps its flat surfaces. */
-export const softShadow = () =>
-  getScheme() === 'light'
-    ? {
-        shadowColor: '#000',
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 1,
-      }
-    : {};
-
-export const groupedSurface = themedStyles(() =>
-  StyleSheet.create({
-    frame: {
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      ...softShadow(),
-    },
-  })
-);
-
 export const screenStyles = themedStyles(() =>
   StyleSheet.create({
-    // The quiet look has no card boxes: a section is rows between two hairlines, on the paper itself. The content
-    // keeps the rows' own 14dp inset, so a 2dp margin puts it on the 16dp gutter the headings use.
-    card: {
-      marginHorizontal: SCREEN.gutter - SCREEN.rowInset,
-      backgroundColor: 'transparent',
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
+    // No card boxes: a section is its rows on the page, on the same gutter as its heading.
+    card: { marginHorizontal: SCREEN.gutter - SCREEN.rowInset },
     // A section inside a sheet, which already has its own side padding.
-    cardInSheet: {
-      marginHorizontal: 0,
-      marginBottom: 12,
-      backgroundColor: 'transparent',
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
+    cardInSheet: { marginHorizontal: 0, marginBottom: 12 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
       paddingVertical: 8,
-      paddingHorizontal: 14,
+      paddingHorizontal: SCREEN.rowInset,
       minHeight: SCREEN.rowMinHeight,
     },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    // Same compact footprint as CategoryIcon; same radius ratio (0.32×).
-    iconTile: {
-      width: SCREEN.iconTile,
-      height: SCREEN.iconTile,
-      borderRadius: SCREEN.iconTile * 0.32,
-      alignItems: 'center',
-      justifyContent: 'center',
+    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
+    // The rule between two rows of one list: it starts where the words do, past the 30 icon and the gap (8, drawn as 7:
+    // `themedStyles` tightens it). Drawn as the
+    // row's own child; `divider` is the full-width rule.
+    rowRule: {
+      position: 'absolute',
+      top: 0,
+      left: 37,
+      right: 0,
+      height: 1,
+      backgroundColor: theme.colors.borderSoft,
     },
     mid: { flex: 1, minWidth: 0 },
     title: {
@@ -127,7 +87,7 @@ export const screenStyles = themedStyles(() =>
       flexWrap: 'wrap',
       justifyContent: 'space-between',
       columnGap: 8,
-      paddingHorizontal: 14,
+      paddingHorizontal: SCREEN.rowInset,
       paddingTop: 10,
       paddingBottom: 2,
     },

@@ -1,13 +1,17 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { chartColor } from '@/lib/categoryTone';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { Category } from '@/types';
 import { DraftPart, partAmounts, splitProblem, splitProblemText } from './splitDraft';
 import { themedStyles } from '@/theme/themedStyles';
+
+/** A category's chart colour, deep enough for a thin line; a part with no category yet is a quiet grey. */
+const toneOf = (colour?: string) => (colour ? chartColor(colour) : theme.colors.borderSoft);
 
 /**
  * How a payment divides, as one bar: a segment per part, as wide as its share, in its category's colour.
@@ -29,8 +33,9 @@ function SplitMeter({
             key={p.key}
             style={{
               flex: amounts[i],
-              backgroundColor:
-                categories.find((c) => c.id === p.categoryId)?.color ?? theme.colors.inkHairline,
+              minWidth: 4,
+              borderRadius: 2,
+              backgroundColor: toneOf(categories.find((c) => c.id === p.categoryId)?.color),
             }}
           />
         ) : null
@@ -88,7 +93,7 @@ export function SplitCard({
             const cat = categories.find((c) => c.id === p.categoryId);
             return (
               <View key={p.key} style={styles.line}>
-                <View style={[styles.dot, { backgroundColor: cat?.color ?? theme.colors.inkHairline }]} />
+                <View style={[styles.dot, { backgroundColor: toneOf(cat?.color) }]} />
                 <Text style={styles.name} numberOfLines={2}>
                   {labelOf(p.categoryId) ?? 'No category yet'}
                 </Text>
@@ -123,40 +128,21 @@ const styles = themedStyles(() =>
     meter: {
       flexDirection: 'row',
       gap: 2,
-      height: 8,
-      borderRadius: 4,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.surfaceAlt,
+      height: 4,
     },
     wrap: { marginBottom: 16 },
-    card: {
-      padding: 12,
-      gap: 12,
-      borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
+    card: { gap: 12 },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    eyebrow: EYEBROW,
-    edit: {
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-    },
-    editText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
+    eyebrow: SECTION_TITLE,
+    edit: { minHeight: 44, justifyContent: 'center' },
+    editText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     lines: { gap: 8 },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    dot: { width: 10, height: 10, borderRadius: 3 },
-    name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
@@ -168,6 +154,6 @@ const styles = themedStyles(() =>
       marginTop: 12,
       paddingVertical: 4,
     },
-    removeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textMuted },
+    removeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

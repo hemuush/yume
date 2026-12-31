@@ -19,7 +19,7 @@ jest.mock('@/components/ModalSheet', () => ({
   ModalSheet: ({ children, footer }: { children: unknown; footer?: unknown }) =>
     require('react').createElement(require('react').Fragment, null, children, footer),
 }));
-jest.mock('@/components/DraftCard', () => ({ DraftCard: () => null }));
+jest.mock('@/features/shared/DraftFigure', () => ({ DraftFigure: () => null }));
 jest.mock('@/components/DateField', () => ({
   DateField: (p: { value: string }) =>
     require('react').createElement(require('react-native').View, { testID: 'paid-on', value: p.value }),
@@ -30,7 +30,7 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 
 import { PayInstallmentSheet } from './PayInstallmentSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { DateField } from '@/components/DateField';
 import { AmountField } from '@/components/AmountField';
 import { Chip } from '@/components/Chip';
@@ -264,9 +264,9 @@ describe('pay installment sheet', () => {
         />
       );
     });
-    expect(tree.root.findByType(DraftCard).props.title).toBe('Into Main');
+    expect(tree.root.findByType(DraftFigure).props.title).toBe('Into Main');
     expect(tree.root.findByType(PrimaryButton).props.title).toBe('Record receipt');
-    expect(tree.root.findByType(DraftCard).props.meta).toBe('Main after receiving: ₹6,000');
+    expect(tree.root.findByType(DraftFigure).props.meta).toBe('Main after receiving: ₹6,000');
     await press(tree);
     expect(mockShowUndo).toHaveBeenCalledWith('Recorded EMI #3 received', expect.any(Function));
     act(() => tree.unmount());
@@ -278,11 +278,11 @@ describe('the due date in the pay sheet', () => {
     const year = new Date().getFullYear();
     const next = await render(`${year + 1}-03-03`);
     // The date is glued with non-breaking spaces, so it wraps as a whole.
-    expect(next.tree.root.findByType(DraftCard).props.kicker).toContain(String(year + 1));
+    expect(next.tree.root.findByType(DraftFigure).props.kicker).toContain(String(year + 1));
     act(() => next.tree.unmount());
     const now = await render(todayIso);
-    expect(now.tree.root.findByType(DraftCard).props.kicker).not.toContain(String(year));
-    expect(now.tree.root.findByType(DraftCard).props.kicker).toMatch(/^EMI #3 · due\u00A0/);
+    expect(now.tree.root.findByType(DraftFigure).props.kicker).not.toContain(String(year));
+    expect(now.tree.root.findByType(DraftFigure).props.kicker).toMatch(/^EMI #3 · due\u00A0/);
     act(() => now.tree.unmount());
   });
 });
@@ -323,10 +323,10 @@ describe('another account and a late fee', () => {
 
   it('counts the fee in what is left, refuses a bad one, and records none when it is left blank', async () => {
     const tree = await open(todayIso);
-    expect(tree.root.findByType(DraftCard).props.meta).toBe('Main after paying: ₹5,000');
+    expect(tree.root.findByType(DraftFigure).props.meta).toBe('Main after paying: ₹5,000');
     act(() => feeLink(tree)[0].props.onPress());
     act(() => tree.root.findByType(AmountField).props.onChangeText('500'));
-    expect(tree.root.findByType(DraftCard).props.meta).toBe('Main after paying: ₹4,500');
+    expect(tree.root.findByType(DraftFigure).props.meta).toBe('Main after paying: ₹4,500');
     act(() => tree.root.findByType(AmountField).props.onChangeText('0'));
     await press(tree);
     expect(mockPay).not.toHaveBeenCalled();
@@ -344,6 +344,6 @@ describe('another account and a late fee', () => {
     expect(note()).toBe(true);
     act(() => tree.root.findAllByType(Chip)[1].props.onPress());
     expect(note()).toBe(false);
-    expect(tree.root.findByType(DraftCard).props).toMatchObject({ title: 'From Cash', meta: undefined });
+    expect(tree.root.findByType(DraftFigure).props).toMatchObject({ title: 'From Cash', meta: undefined });
   });
 });

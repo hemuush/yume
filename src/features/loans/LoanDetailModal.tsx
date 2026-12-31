@@ -1,9 +1,6 @@
-import type { McIconName } from '@/components/iconName';
-import { loanIcon } from './loanIdentity';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { useFocusEffect } from 'expo-router';
@@ -29,10 +26,11 @@ import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { Loan, LoanPayment, Account, Category } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import { ActionList, ActionSheetItem } from '@/components/ActionSheet';
-import { theme, modalFooterStyles as f } from '@/constants/theme';
+import { modalFooterStyles as f } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './loans.styles';
 import { AssetModal } from './AssetModal';
@@ -68,7 +66,6 @@ type LoanDetailProps = {
   /** May be async: the sheet waits for it before it finishes. */
   onChanged: () => void | Promise<void>;
   startWithPay?: boolean;
-  hue?: string;
 };
 
 /** A different loan owns a fresh sheet session, including its pending requests and child forms. */
@@ -80,7 +77,7 @@ export function LoanDetailModal(props: LoanDetailProps) {
   );
 }
 
-function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue }: LoanDetailProps) {
+function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false }: LoanDetailProps) {
   const { show: showUndo } = useUndoToast();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -464,17 +461,15 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
         ) : (
           <>
             {loadError && (
-              <View style={styles.loadError}>
-                <Text style={styles.errorText}>Couldn’t load the latest details: {loadError}</Text>
-                <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-              </View>
+              <ErrorBanner
+                placement="flush"
+                title="Couldn’t load the latest details"
+                detail={loadError}
+                onRetry={() => void load()}
+              />
             )}
 
             <LoanHero
-              hue={
-                hue ?? (liveLoan.direction === 'borrowed' ? theme.colors.idCoralDeep : theme.colors.secondary)
-              }
-              icon={loanIcon(liveLoan) as McIconName}
               title={liveLoan.counterparty}
               kicker={`${(liveLoan.interestRateAnnualBp / 100).toFixed(2)}% · ${
                 liveLoan.rateType === 'floating' ? 'floating' : 'fixed'

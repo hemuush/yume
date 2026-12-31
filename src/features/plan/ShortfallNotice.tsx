@@ -1,3 +1,5 @@
+import { SCREEN, flatSection } from '@/components/screenStyles';
+import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
@@ -44,7 +46,7 @@ export function ShortfallNotice({ gaps, today }: { gaps: AccountShortfall[]; tod
         accessibilityRole="button"
         onPress={() => setOpen(true)}
       >
-        <Feather name="alert-circle" size={16} color={theme.colors.expenseText} />
+        <Feather name="alert-circle" size={ROW_ICON} color={theme.colors.expenseText} />
         <Text style={s.label}>{title}</Text>
         <Feather name="chevron-right" size={16} color={theme.colors.expenseText} />
       </ScaleButton>
@@ -103,15 +105,14 @@ export function AccountShortfallNote({ gap, onClose }: { gap: AccountShortfall; 
 const s = themedStyles(() =>
   StyleSheet.create({
     notice: {
-      marginHorizontal: 16,
-      minHeight: 44,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 12,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: ROW_GAP,
       paddingVertical: 8,
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
+      ...flatSection(),
     },
     label: { flex: 1, fontFamily: theme.font.bodyBold, color: theme.colors.expenseText, fontSize: 13 },
     heading: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText, fontSize: 15 },

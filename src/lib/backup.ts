@@ -202,6 +202,11 @@ function isValidSnapshotShape(snapshot: unknown): snapshot is BackupSnapshot {
 }
 
 function validateRows(snapshot: BackupSnapshot) {
+  // A recorded EMI's entry is the instalment (see DERIVED_MINOR), so it can pass one typed amount's cap too.
+  const paidEmis = new Set<unknown>();
+  if (Array.isArray(snapshot.tables.loan_payments))
+    for (const row of snapshot.tables.loan_payments)
+      if (row?.transaction_id) paidEmis.add(row.transaction_id);
   // Every table's rows must be an array of plain objects before anything is deleted, so a malformed file is
   // rejected with current data untouched rather than failing halfway through the inserts.
   for (const table of TABLES) {
@@ -244,7 +249,9 @@ function validateRows(snapshot: BackupSnapshot) {
           value != null &&
           (!Number.isSafeInteger(value) ||
             // Totals and worked-out amounts may pass one entry's cap; every other amount is capped as in the app.
-            (!isDerivedAmount(table, key) && Math.abs(value as number) > MAX_AMOUNT_MINOR))
+            (!isDerivedAmount(table, key) &&
+              !(table === 'transactions' && paidEmis.has(r.id)) &&
+              Math.abs(value as number) > MAX_AMOUNT_MINOR))
       )
     );
     const badNumber = rows.some((r) =>

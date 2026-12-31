@@ -415,8 +415,8 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
           await Promise.all([listAccounts(true), countTransactions(), listLoans(), listPeople()]);
         },
         // Accounts, categories, loans, rules and this month's summary are each read once between them all. What is
-        // set aside (goals, SIPs still to come) is two reads of its own.
-        43,
+        // set aside (goals, SIPs still to come) is two reads of its own, and entries dated later, for low balances, one.
+        44,
         2000,
       ],
       [

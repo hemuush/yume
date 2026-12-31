@@ -32,9 +32,9 @@ import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
 import { NeedsYouRow } from '@/features/home/NeedsYouRow';
-import { NEEDS_TONE } from '@/features/home/needsTone';
 import { HeaderIconButton } from '@/components/AppHeader';
-import { ListCard, SummaryCard, summaryFigureBig, summaryNote } from '@/components/SummaryCard';
+import { FigureBlock } from '@/features/shared/FigureBlock';
+import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { NeedsYouItem, NeedsYouTone } from '@/features/home/needsYou';
@@ -57,14 +57,20 @@ const GROUP_TITLE: Record<NeedsYouTone, string> = {
   warn: 'Coming up',
   info: 'When you can',
 };
-/** The top card's chips: how many are wanted at each urgency. */
+/** The chips under the figure: how many are wanted at each urgency. */
 const CHIP_WORD: Record<NeedsYouTone, string> = { urgent: 'now', warn: 'soon', info: 'later' };
+/** Read while drawing, so they follow the colour mode. */
+const CHIP_COLOR: Record<NeedsYouTone, () => string> = {
+  urgent: () => theme.colors.expenseText,
+  warn: () => theme.colors.warnInk,
+  info: () => theme.colors.textSecondary,
+};
 
 /**
- * The bell's screen: the full list of what needs you, whose count is the number on Home's bell. The top card
- * gives what is to be paid soon (loan EMI and card bills; a count when there is nothing to pay), chips by urgency
- * and the most urgent item; the rest follow in groups. Dismiss hides an item until its situation changes
- * (undoable, restorable). Suu's check-in is a speech bubble from Suu, not an alert.
+ * The bell's screen: the full list of what needs you, whose count is the number on Home's bell. The figure
+ * is what is to be paid soon (loan EMI and card bills; a count when there is nothing to pay), with a chip for each
+ * urgency; the items follow in groups, most urgent first. Dismiss hides an item until its situation changes
+ * (undoable, restorable). Suu's check-in is a line from Suu, not an alert.
  */
 export default function NeedsYouScreen() {
   const insets = useSafeAreaInsets();
@@ -219,20 +225,17 @@ export default function NeedsYouScreen() {
     });
   });
 
-  // The most pressing item sits in the top card when it is urgent; the groups below hold the rest.
-  const first = shown?.find((i) => i.tone === 'urgent');
   // Only what is in the default currency can be added up; a card in another one keeps its own row.
   const toPay = (shown ?? [])
     .filter((i) => i.action === 'loans' || i.action === 'payCard')
     .filter((i) => !i.currency || i.currency === getCachedCurrency())
     .reduce((sum, i) => sum + (i.amountMinor ?? 0), 0);
 
-  const row = (item: NeedsYouItem, divider: boolean, featured?: boolean) => (
+  const row = (item: NeedsYouItem, divider: boolean) => (
     <NeedsYouRow
       key={item.key}
       item={item}
       divider={divider}
-      featured={featured}
       onPress={() => open(item)}
       onSnooze={() => void snooze(item)}
       onDismiss={() => void dismiss(item)}
@@ -259,7 +262,6 @@ export default function NeedsYouScreen() {
           <HeaderIconButton
             icon="settings"
             label="Notification settings"
-            glass
             onPress={() => pushOnce('/notification-settings')}
           />
         }
@@ -312,33 +314,32 @@ export default function NeedsYouScreen() {
             )
           ) : (
             <>
-              <SummaryCard wash style={styles.top}>
-                <View>
-                  <Text style={summaryNote}>{toPay > 0 ? 'To pay soon' : 'Needs you'}</Text>
-                  <Text style={summaryFigureBig}>
-                    {toPay > 0 ? formatMoney(toPay) : String(shown.length)}
-                  </Text>
-                  {toPay === 0 && (
-                    <Text style={summaryNote}>
-                      {shown.length === 1 ? 'thing needs you' : 'things need you'}
-                    </Text>
-                  )}
-                </View>
+              <FigureBlock
+                label={
+                  toPay > 0
+                    ? shown.some((i) => i.action === 'payCard')
+                      ? 'To pay soon, card bills included'
+                      : 'To pay soon'
+                    : 'Needs you'
+                }
+                figure={toPay > 0 ? formatMoney(toPay) : String(shown.length)}
+                sub={toPay > 0 ? undefined : shown.length === 1 ? 'thing needs you' : 'things need you'}
+              >
                 <View style={styles.chips}>
                   {TONES.map((t) => {
                     const count = shown.filter((i) => i.tone === t).length;
                     return count > 0 ? (
-                      <View key={t} style={styles.chip}>
-                        <View style={[styles.chipDot, { backgroundColor: NEEDS_TONE[t].color }]} />
-                        <Text style={styles.chipText}>{`${count} ${CHIP_WORD[t]}`}</Text>
+                      <View key={t} style={[styles.chip, { borderColor: CHIP_COLOR[t]() }]}>
+                        <Text
+                          style={[styles.chipText, { color: CHIP_COLOR[t]() }]}
+                        >{`${count} ${CHIP_WORD[t]}`}</Text>
                       </View>
                     ) : null;
                   })}
                 </View>
-                {first && row(first, false, true)}
-              </SummaryCard>
+              </FigureBlock>
               {TONES.map((t) => {
-                const group = shown.filter((i) => i.tone === t && i !== first);
+                const group = shown.filter((i) => i.tone === t);
                 return group.length > 0 ? (
                   <Section key={t} compact title={GROUP_TITLE[t]} badge={group.length}>
                     <ListCard>{group.map((item, i) => row(item, i > 0))}</ListCard>
@@ -381,7 +382,7 @@ export default function NeedsYouScreen() {
               </ScaleButton>
               <Collapsible open={showDismissed} warm={warm} estimate={dismissed.length * 64}>
                 {() => (
-                  <ListCard style={styles.dismissedList}>
+                  <ListCard>
                     {dismissed.map((item, i) => (
                       <NeedsYouRow
                         key={item.key}
@@ -408,20 +409,16 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    top: { paddingVertical: 14, gap: 8 },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 },
     chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
+      minHeight: 32,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
     },
-    chipDot: { width: 7, height: 7, borderRadius: 4 },
-    chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
-    // Suu, then its lines in a bubble whose corner points back at it.
+    chipText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18 },
+    // Suu, then its lines.
     suu: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -430,17 +427,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
     },
     suuFace: { width: 38, height: 38 },
-    suuLines: {
-      flex: 1,
-      gap: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      borderTopLeftRadius: 4,
-    },
+    suuLines: { flex: 1, gap: 8, paddingTop: 4 },
     suuText: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -448,22 +435,16 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     dismissedToggle: {
-      minHeight: 44,
+      minHeight: 48,
       justifyContent: 'center',
       alignSelf: 'center',
       marginTop: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 6,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      paddingHorizontal: 16,
     },
     dismissedToggleText: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       fontSize: 13,
       color: theme.colors.link,
     },
-    dismissedList: { borderColor: theme.colors.home.edge, borderWidth: StyleSheet.hairlineWidth },
   })
 );

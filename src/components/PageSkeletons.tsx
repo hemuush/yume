@@ -1,30 +1,47 @@
 import { View, StyleSheet } from 'react-native';
 import { Skeleton } from './Skeleton';
+import { FigureSkeleton } from './FigureSkeleton';
 import { CardRowsSkeleton } from './ListSkeleton';
 import { SCREEN } from './screenStyles';
-import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Loading placeholders in the shape of each page's own layout, so nothing moves about when the data lands.
 
-/** Friends & family: the plain-words total over its two sides, then the open list. */
+/** Equal columns of a small label over its value, under a page's figure. */
+function FactsSkeleton({ count }: { count: number }) {
+  return (
+    <View style={styles.facts}>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={styles.fact}>
+          <Skeleton width={60} height={9} radius={4} />
+          <Skeleton width={76} height={14} radius={5} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Friends & family: the main figure over its two sides, then the open list. */
 export function PeopleSkeleton() {
   return (
     <View>
-      <View style={[styles.card, styles.noTopGap]}>
-        <View style={styles.pad}>
-          <Skeleton width={140} height={13} radius={4} />
-          <Skeleton width={150} height={30} radius={6} />
-        </View>
-        <View style={styles.sides}>
-          {[0, 1].map((i) => (
-            <View key={i} style={styles.side}>
-              <Skeleton width={80} height={11} radius={4} />
-              <Skeleton width={90} height={18} radius={5} />
-              <Skeleton width={70} height={11} radius={4} />
-            </View>
-          ))}
-        </View>
+      <FigureSkeleton />
+      <FactsSkeleton count={2} />
+      <View style={styles.list}>
+        <CardRowsSkeleton rows={3} subtitle />
+      </View>
+    </View>
+  );
+}
+
+/** Backup: when it last ran, its two facts and button, then the restore points. */
+export function BackupSkeleton() {
+  return (
+    <View>
+      <FigureSkeleton />
+      <FactsSkeleton count={2} />
+      <View style={styles.button}>
+        <Skeleton width={260} height={48} radius={24} style={styles.wide} />
       </View>
       <View style={styles.list}>
         <CardRowsSkeleton rows={3} subtitle />
@@ -33,140 +50,42 @@ export function PeopleSkeleton() {
   );
 }
 
-/** Loans' top card: the repaid ring beside the figures. */
-export function LoansHeroSkeleton() {
-  return (
-    <View style={styles.ringRow}>
-      <Skeleton width={100} height={100} circle />
-      <View style={styles.copy}>
-        <Skeleton width={70} height={12} radius={4} />
-        <Skeleton width={140} height={30} radius={6} />
-        <Skeleton width={110} height={11} radius={4} />
-        <Skeleton width={160} height={28} radius={6} />
-      </View>
-    </View>
-  );
-}
-
-/** Backup's status card (shield, title, line, button), then the schedule card. */
-export function BackupSkeleton() {
-  return (
-    <View>
-      <View style={[styles.card, styles.centred]}>
-        <Skeleton width={64} height={64} circle />
-        <Skeleton width={160} height={20} radius={5} />
-        <Skeleton width={220} height={13} radius={4} />
-        <Skeleton width={240} height={48} radius={999} />
-      </View>
-      <View style={[styles.card, styles.pad, styles.list]}>
-        <Skeleton width={240} height={44} radius={12} />
-        <Skeleton width={220} height={12} radius={4} />
-      </View>
-    </View>
-  );
-}
-
-/** Categories: cards two across. */
+/** Categories: the list. */
 export function CategoriesSkeleton() {
-  return (
-    <View style={styles.grid}>
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <View key={i} style={styles.tile}>
-          <Skeleton width={36} height={36} radius={12} />
-          <Skeleton width={90} height={13} radius={4} />
-          <Skeleton width={60} height={11} radius={4} />
-        </View>
-      ))}
-    </View>
-  );
+  return <CardRowsSkeleton rows={6} subtitle />;
 }
 
-/** Investments' top card: what it is worth, the gain line, then the trend. */
-export function InvestmentsHeroSkeleton() {
-  return (
-    <View style={styles.card}>
-      <View style={styles.pad}>
-        <Skeleton width={90} height={13} radius={4} />
-        <Skeleton width={160} height={30} radius={6} />
-        <Skeleton width={220} height={13} radius={4} />
-      </View>
-      <View style={styles.pad}>
-        <Skeleton width={260} height={72} radius={8} />
-        <Skeleton width={200} height={32} radius={999} />
-      </View>
-    </View>
-  );
-}
-
-/** Alerts' top card: the figure, the urgency chips and the item to do first. */
+/** Alerts: the figure to pay soon over its three counts. */
 export function AlertsHeroSkeleton() {
   return (
-    <View style={[styles.card, styles.pad]}>
-      <Skeleton width={90} height={12} radius={4} />
-      <Skeleton width={130} height={30} radius={6} />
+    <View>
+      <FigureSkeleton />
       <View style={styles.chips}>
-        <Skeleton width={60} height={24} radius={999} />
-        <Skeleton width={60} height={24} radius={999} />
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} width={72} height={32} radius={16} />
+        ))}
       </View>
-      <Skeleton width={260} height={64} radius={theme.radius.xl} />
     </View>
   );
 }
 
-/** A category's page: its mark and figure, then the small facts. */
+/** A category's page: its month's figure, then the small facts. */
 export function CategoryHeroSkeleton() {
   return (
-    <View style={[styles.card, styles.pad]}>
-      <View style={styles.lead}>
-        <Skeleton width={48} height={48} circle />
-        <View style={styles.leadCopy}>
-          <Skeleton width={110} height={13} radius={4} />
-          <Skeleton width={130} height={30} radius={6} />
-        </View>
-      </View>
-      <Skeleton width={260} height={34} radius={6} />
+    <View>
+      <FigureSkeleton />
+      <FactsSkeleton count={3} />
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      overflow: 'hidden',
-    },
-    // Friends & family's page already leaves the gap above its first card.
-    noTopGap: { marginTop: 0 },
-    pad: { padding: 14, gap: 8 },
-    centred: { padding: 14, gap: 10, alignItems: 'center' },
-    sides: { flexDirection: 'row' },
-    side: { flex: 1, paddingHorizontal: 16, paddingVertical: 10, gap: 6 },
-    list: { marginTop: 12 },
-    ringRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-    copy: { flex: 1, gap: 6 },
-    grid: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginHorizontal: SCREEN.gutter,
-    },
-    tile: {
-      flexGrow: 1,
-      flexBasis: '45%',
-      padding: 12,
-      gap: 8,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-    },
-    chips: { flexDirection: 'row', gap: 6 },
-    lead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    leadCopy: { gap: 6 },
+    facts: { flexDirection: 'row', marginHorizontal: SCREEN.gutter },
+    fact: { flex: 1, alignItems: 'center', gap: 8 },
+    chips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+    button: { marginHorizontal: SCREEN.gutter, marginTop: 20 },
+    wide: { width: '100%' },
+    list: { marginTop: 16 },
   })
 );

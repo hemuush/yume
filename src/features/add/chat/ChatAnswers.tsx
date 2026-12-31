@@ -6,9 +6,9 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { typeWash } from '@/features/add/addEntry';
 import { AccountPickList } from '@/features/add/components/AccountPickList';
 import { useSlow } from '@/features/add/hooks/useSlow';
 import { useFontScale } from '@/hooks/useFontScale';
@@ -19,7 +19,6 @@ import { dayMonth, dayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatMaskableMoney, formatMoneyExact } from '@/lib/money';
 import { hasOperator, spacedSum } from '@/lib/padMath';
 import { withPressed } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { destinationAccounts, usableAccounts, usableCategories, type ChatEntry } from './chatEntry';
 import { s } from './chatStyles';
@@ -100,24 +99,22 @@ function LoadingStep({ chat, busy }: { chat: Chat; busy: boolean }) {
 }
 
 function TypeStep({ chat }: { chat: Chat }) {
-  const { accent } = useAccent();
   // Side by side, enlarged names would break in the middle of a word.
   const stacked = useFontScale() > theme.accessibility.reflowFontScale;
   return (
     <View style={s.typeGrid}>
       {TYPES.map((t) => {
-        const wash = typeWash(t.value, accent);
         return (
           <Pressable
             key={t.value}
             accessibilityRole="button"
             accessibilityLabel={`Add ${t.label}`}
             onPress={() => void chat.start(t.value)}
-            style={withPressed([s.typeCard, stacked && s.fullWidth, { backgroundColor: wash.bg }])}
+            style={withPressed([s.typeCard, stacked && s.fullWidth])}
           >
             <View style={s.typeTitle}>
-              <Feather name={t.icon} size={18} color={wash.accent} />
-              <Text style={[s.typeLabel, { color: wash.accent }]}>{t.label}</Text>
+              <Feather name={t.icon} size={18} color={theme.colors.ink} />
+              <Text style={s.typeLabel}>{t.label}</Text>
             </View>
             <Text style={s.typeHint}>{t.hint}</Text>
           </Pressable>
@@ -140,7 +137,7 @@ function UsualStep({ chat }: StepProps) {
     });
   return (
     <View style={s.pickCard}>
-      {chat.usual.map((u) => (
+      {chat.usual.map((u, i) => (
         <Pressable
           key={`${u.categoryId}:${u.amountMinor}:${u.accountId}`}
           accessibilityRole="button"
@@ -155,7 +152,8 @@ function UsualStep({ chat }: StepProps) {
           onPress={() => chat.pickUsual(u)}
           style={withPressed(s.usualRow)}
         >
-          <CategoryIcon name={u.categoryIcon} color={u.categoryColor} />
+          {i > 0 && <View style={s.usualRule} />}
+          <CategoryIcon name={u.categoryIcon} color={u.categoryColor} square={20} size={19} />
           <View style={s.usualMid}>
             <Text style={s.usualName} numberOfLines={stacked ? undefined : 1}>
               {u.parentName ? `${u.parentName} › ${u.categoryName}` : u.categoryName}
@@ -223,6 +221,7 @@ function AmountStep({ chat, entry, keyboardOpen }: StepProps & { keyboardOpen: b
   return (
     <View style={s.pickCard}>
       <View style={s.display} accessibilityLiveRegion="polite">
+        <SoftLight size={300} />
         <Text numberOfLines={1} adjustsFontSizeToFit style={s.displayAmount}>
           {formatMoneyExact(chat.padMinor ?? 0, currency)}
         </Text>
@@ -237,7 +236,6 @@ function AmountStep({ chat, entry, keyboardOpen }: StepProps & { keyboardOpen: b
         >
           {chat.amountChips.map((minor) => (
             <Chip
-              ledgerStyle
               key={minor}
               label={formatMoneyExact(minor, currency)}
               active={chat.padMinor === minor}
@@ -265,7 +263,6 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
       ? destinationAccounts(chat.lookups, entry.accountId)
       : usableAccounts(chat.lookups, entry.type);
   return (
-    // No card around these: each account is a card of its own.
     <View style={s.pickPlain}>
       {entry.type === 'friend' && (
         <Pressable
@@ -274,7 +271,7 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
           onPress={() => chat.answer('account', '')}
           style={withPressed(s.noneRow)}
         >
-          <Feather name="slash" size={16} color={theme.colors.textSecondary} />
+          <Feather name="slash" size={18} color={theme.colors.textSecondary} style={s.noneIcon} />
           <Text style={s.noneText}>Not tied to an account</Text>
         </Pressable>
       )}
@@ -287,7 +284,7 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
         accessibilityRole="button"
         accessibilityLabel="Add an account"
         onPress={onAdd}
-        style={withPressed(s.noneRow)}
+        style={withPressed(s.addRow)}
       >
         <Feather name="plus" size={16} color={theme.colors.link} />
         <Text style={s.footText}>Add an account</Text>
@@ -304,7 +301,6 @@ function PersonStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) {
         <View style={s.chips}>
           {people.map((p) => (
             <Chip
-              ledgerStyle
               key={p.id}
               label={p.name}
               active={entry.personId === p.id}
@@ -317,7 +313,7 @@ function PersonStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) {
         accessibilityRole="button"
         accessibilityLabel="Add a person"
         onPress={onAdd}
-        style={withPressed(s.noneRow)}
+        style={withPressed(s.addRow)}
       >
         <Feather name="plus" size={16} color={theme.colors.link} />
         <Text style={s.footText}>{people.length > 0 ? 'Add a person' : 'Add your first person'}</Text>
@@ -344,8 +340,8 @@ function DirectionStep({ chat, entry }: StepProps) {
           onPress={() => chat.answer('direction', d.value)}
           style={withPressed([s.bigCard, entry.friendSign === d.value && s.bigCardOn])}
         >
-          <Text style={s.bigLabel}>{d.label}</Text>
-          <Text style={s.typeHint}>{d.hint}</Text>
+          <Text style={[s.bigLabel, entry.friendSign === d.value && s.onInk]}>{d.label}</Text>
+          <Text style={[s.typeHint, entry.friendSign === d.value && s.onInk]}>{d.hint}</Text>
         </Pressable>
       ))}
     </View>
@@ -368,8 +364,8 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         onPress={() => chat.answer('date', today)}
         style={withPressed([card, entry.date === today && s.bigCardOn])}
       >
-        <Text style={s.bigLabel}>Today</Text>
-        <Text style={s.typeHint}>{dayMonth(today)}</Text>
+        <Text style={[s.bigLabel, entry.date === today && s.onInk]}>Today</Text>
+        <Text style={[s.typeHint, entry.date === today && s.onInk]}>{dayMonth(today)}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -378,8 +374,8 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         onPress={() => chat.answer('date', yesterday)}
         style={withPressed([card, entry.date === yesterday && s.bigCardOn])}
       >
-        <Text style={s.bigLabel}>Yesterday</Text>
-        <Text style={s.typeHint}>{dayMonth(yesterday)}</Text>
+        <Text style={[s.bigLabel, entry.date === yesterday && s.onInk]}>Yesterday</Text>
+        <Text style={[s.typeHint, entry.date === yesterday && s.onInk]}>{dayMonth(yesterday)}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -388,8 +384,14 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         onPress={onPickDate}
         style={withPressed([card, otherDay && s.bigCardOn])}
       >
-        <Feather name="calendar" size={18} color={theme.colors.textPrimary} />
-        <Text style={s.bigLabel}>{otherDay ? dayMonthMaybeYear(entry.date) : 'Pick a date'}</Text>
+        <Feather
+          name="calendar"
+          size={18}
+          color={otherDay ? theme.colors.background : theme.colors.textPrimary}
+        />
+        <Text style={[s.bigLabel, otherDay && s.onInk]}>
+          {otherDay ? dayMonthMaybeYear(entry.date) : 'Pick a date'}
+        </Text>
       </Pressable>
     </View>
   );
@@ -415,7 +417,7 @@ function SplitMoreStep({ chat }: { chat: Chat }) {
         onPress={chat.finishSplit}
         style={withPressed([s.bigCard, s.bigCardOn])}
       >
-        <Text style={s.bigLabel}>Done</Text>
+        <Text style={[s.bigLabel, s.onInk]}>Done</Text>
       </Pressable>
     </View>
   );

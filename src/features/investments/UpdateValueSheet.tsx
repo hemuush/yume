@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { AmountField } from '@/components/AmountField';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
@@ -11,15 +11,13 @@ import { DateField } from '@/components/DateField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useUndoToast } from '@/components/UndoToast';
 import { showAlert } from '@/components/AppDialog';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { accountHue, accountIcon } from '@/lib/account';
 import { formatMaskableMoney, inputMinor, toMinor } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
-import { shade } from '@/lib/color';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
 import { gainLabel, estimatedValue } from '@/lib/investment';
@@ -51,7 +49,6 @@ export function UpdateValueSheet({
   /** After a delete, once the undo toast is up — the caller closes whatever sits behind this sheet. */
   onDeleted: () => void;
 }) {
-  const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const { guarded, reveal } = useUnlockToReveal();
   const { show: showUndo } = useUndoToast();
@@ -66,6 +63,7 @@ export function UpdateValueSheet({
   const [price, setPrice] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'value'>(error, setError);
 
   // The form starts fresh at each opening (or for another valuation); `today` only matters at open.
   const resetForm = useEffectEvent(() => {
@@ -93,8 +91,8 @@ export function UpdateValueSheet({
   const priced = inv.kind !== 'fixed_deposit' && inv.kind !== 'ppf_epf';
   // Only the latest value changes the units on the account (see db/valuations).
   const pastValue = !!inv.valuedAt && date < inv.valuedAt;
-  const unitsNum = parseFloat(units);
-  const priceNum = parseFloat(price);
+  const unitsNum = Number(units);
+  const priceNum = Number(price);
   const byPrice =
     priced && unitsNum > 0 && priceNum > 0 && Number.isFinite(unitsNum * priceNum)
       ? Math.round(unitsNum * priceNum * 100)
@@ -122,9 +120,10 @@ export function UpdateValueSheet({
     runAction(async () => {
       setError(null);
       // Units and a price with no value typed: what they come to is the value.
-      const valueMinor = !value.trim() && byPrice != null ? byPrice : toMinor(parseFloat(value || ''));
+      const valueMinor =
+        !value.trim() && byPrice != null ? byPrice : toMinor(value.trim() ? Number(value) : NaN);
       if (!Number.isFinite(valueMinor) || valueMinor < 0) {
-        setError('Enter what it is worth');
+        problem.fail('value', 'Enter what it is worth');
         return;
       }
       setSaving(true);
@@ -181,7 +180,7 @@ export function UpdateValueSheet({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <SheetFooter
             onDelete={valuation ? remove : undefined}
             deleteLabel="Delete this value"
@@ -198,9 +197,7 @@ export function UpdateValueSheet({
         </View>
       }
     >
-      <DraftCard
-        hue={accountHue(account.type, accent)}
-        icon={accountIcon(account.type, inv)}
+      <DraftFigure
         title={account.name}
         kicker="Investment"
         figure={money(account.currentBalanceMinor)}
@@ -213,6 +210,7 @@ export function UpdateValueSheet({
         label={
           date === today ? 'What is it worth today?' : `What was it worth on ${dayMonthMaybeYear(date)}?`
         }
+        error={problem.at('value')}
         value={value}
         onChangeText={setValue}
         placeholder="e.g. 44560"
@@ -225,11 +223,7 @@ export function UpdateValueSheet({
               if (!guarded || (await reveal())) setValue(String(estimate / 100));
             }}
             hitSlop={8}
-            style={({ pressed }) => [
-              styles.estimateChip,
-              { backgroundColor: shade(accent, 95) },
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.estimateChip, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel={`Use the estimate ${money(estimate)}`}
           >
@@ -272,11 +266,7 @@ export function UpdateValueSheet({
             <Pressable
               onPress={() => setValue(String(byPrice / 100))}
               hitSlop={8}
-              style={({ pressed }) => [
-                styles.estimateChip,
-                { backgroundColor: shade(accent, 95) },
-                pressed && styles.pressed,
-              ]}
+              style={({ pressed }) => [styles.estimateChip, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel={`Use units times price, ${money(byPrice)}`}
             >
@@ -311,11 +301,14 @@ const styles = themedStyles(() =>
     estimateChip: {
       alignSelf: 'flex-start',
       borderRadius: theme.radius.pill,
-      paddingHorizontal: 12,
-      paddingVertical: 6,
+      minHeight: 40,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
     pressed: { opacity: theme.opacity.pressed },
-    estimateText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
+    estimateText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     estimateHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -326,13 +319,7 @@ const styles = themedStyles(() =>
     // Side by side, wrapping to separate rows at large text.
     unitsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
     unitsHalf: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
-    strip: {
-      backgroundColor: theme.colors.inkWash,
-      borderRadius: theme.radius.lg,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      marginTop: 4,
-    },
+    strip: { paddingVertical: 10, marginTop: 4 },
     stripText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })
 );

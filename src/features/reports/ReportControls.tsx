@@ -74,8 +74,8 @@ export function ComparisonNote({
         hitSlop={{ top: 4, bottom: 4 }}
         style={s.comparison}
       >
+        <Feather name="info" size={14} color={theme.colors.textSecondary} />
         <Text style={s.note}>{label}</Text>
-        <Feather name="info" size={14} color={theme.colors.textMuted} />
       </ScaleButton>
       <ModalSheet visible={open} onClose={() => setOpen(false)} title="About comparisons">
         <Text style={s.explanation}>
@@ -99,18 +99,25 @@ const s = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.tray,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    groupText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
-    comparison: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    groupText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    comparison: {
+      minHeight: 36,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
     note: {
-      flex: 1,
+      flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textMuted,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.textSecondary,
     },
     explanation: {
       fontFamily: theme.font.body,

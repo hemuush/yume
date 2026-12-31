@@ -1,4 +1,5 @@
 import { fixedShade, hexToRgba } from '@/lib/color';
+import { BRAND } from '@/theme/brand';
 
 /**
  * Colour/font tokens for widgets: a subset of `@/constants/theme` copied, not imported, so nothing can start
@@ -54,14 +55,21 @@ export function asWidgetColor(hex: string): `#${string}` {
   return hex as `#${string}`;
 }
 
+/**
+ * A category's colour can come from a hand-edited backup as "teal" or "". Worked into a shade that is `#NaN…`, which the
+ * phone's colour reader refuses, taking the widget down with it: such a colour is drawn as the logo's sky instead.
+ */
+const readable = (hex: string) =>
+  /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex) ? hex : BRAND.primary;
+
 /** A pale tint of a colour (widgets are light in both colour modes), for a tile or icon circle — the shade Home's account cards use. */
 export function widgetTint(hex: string, lightness = 92): `#${string}` {
-  return asWidgetColor(fixedShade(hex, lightness));
+  return asWidgetColor(fixedShade(readable(hex), lightness));
 }
 
 /** A colour at partial opacity, the way Home's CategoryIcon tints its circle. */
 export function widgetAlpha(hex: string, alpha: number): `rgba(${number}, ${number}, ${number}, ${number})` {
-  return hexToRgba(hex, alpha) as `rgba(${number}, ${number}, ${number}, ${number})`;
+  return hexToRgba(readable(hex), alpha) as `rgba(${number}, ${number}, ${number}, ${number})`;
 }
 
 /** Same deep theme ink used by the app's buttons; safe in headless rendering. */

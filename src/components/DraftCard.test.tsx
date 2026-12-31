@@ -20,7 +20,7 @@ function render(props: Partial<React.ComponentProps<typeof DraftCard>>) {
 describe('DraftCard', () => {
   it('shows the figure and what it is per', () => {
     const tree = render({ figure: '₹347', per: 'balance', meta: 'Opened with ₹100' });
-    expect(texts(tree)).toEqual(['Cash', 'Cash', '₹347', 'balance', 'Opened with ₹100']);
+    expect(texts(tree)).toEqual(['Cash', '₹347', 'balance', '·', 'Cash', 'Opened with ₹100']);
     act(() => tree.unmount());
   });
 
@@ -30,7 +30,7 @@ describe('DraftCard', () => {
     act(() => tree.unmount());
   });
 
-  it('has no figure column at all without `per`, and no meta line without meta', () => {
+  it('has no figure at all without `per`, and no meta line without meta', () => {
     const tree = render({});
     expect(texts(tree)).toEqual(['Cash', 'Cash']);
     act(() => tree.unmount());

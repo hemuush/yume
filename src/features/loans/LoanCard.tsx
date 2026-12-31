@@ -3,10 +3,12 @@ import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import type { McIconName } from '@/components/iconName';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
+import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
-import { loanGlyph, loanIcon, loanTint } from './loanIdentity';
+import { loanGlyph, loanIcon } from './loanIdentity';
 
 /** One paid-off loan in the Closed list: its icon, name and "Paid off". Open loans are drawn by LoanTile. */
 export function LoanCard({
@@ -22,7 +24,8 @@ export function LoanCard({
   divider?: boolean;
 }) {
   return (
-    <View style={[styles.card, divider && styles.divider]}>
+    <View style={styles.card}>
+      {divider && <View style={[h.rowRule, styles.rule]} />}
       <ScaleButton
         onPress={onPress}
         accessibilityRole="button"
@@ -30,9 +33,12 @@ export function LoanCard({
         accessibilityHint="Opens loan details"
         style={styles.details}
       >
-        <View style={[styles.icon, { backgroundColor: loanTint(hue) }]}>
-          <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={16} color={loanGlyph(hue)} />
-        </View>
+        <MaterialCommunityIcons
+          accessible={false}
+          name={loanIcon(loan) as McIconName}
+          size={ROW_ICON}
+          color={loanGlyph(hue)}
+        />
         <View style={styles.copy}>
           <Text style={styles.name}>{loan.counterparty}</Text>
           <Text style={styles.sub}>Paid off</Text>
@@ -44,18 +50,17 @@ export function LoanCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { paddingHorizontal: 12, paddingTop: 6, paddingBottom: 4 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    details: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    icon: {
-      width: 34,
-      height: 34,
-      borderRadius: theme.radius.lg,
-      alignItems: 'center',
-      justifyContent: 'center',
+    card: { paddingVertical: 4 },
+    // Past the icon and its gap (16, tightened to 13.5).
+    rule: { left: ROW_ICON + 13.5 },
+    details: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: ROW_GAP },
+    copy: { flex: 1, minWidth: 0 },
+    name: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
     },
-    copy: { flex: 1, flexBasis: 110, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
+    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
   })
 );

@@ -13,13 +13,16 @@ jest.mock('@/components/ModalSheet', () => ({
     </>
   ),
 }));
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (props: any) =>
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (props: any) =>
     require('react').createElement(require('react-native').View, { testID: 'balance', ...props }),
 }));
 jest.mock('@/components/AmountField', () => ({
-  AmountField: (props: any) =>
-    require('react').createElement(require('react-native').View, { testID: 'amount', ...props }),
+  AmountField: (all: { error?: string | null }) => {
+    const render = (props: any) =>
+      require('react').createElement(require('react-native').View, { testID: 'amount', ...props });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
@@ -267,14 +270,15 @@ describe('recording money with an account', () => {
   });
 });
 
-it('says what is wrong beside the buttons, where it is in view, not at the end of the form', async () => {
+it('says what is wrong under the amount it is about, and only there', async () => {
   const tree = await render();
   await act(async () => {
     await button(tree, 'They repaid').props.onPress();
   });
-  const said = (n: ReactTestInstance) => n.findAll((c) => c.props.children === 'Enter a valid amount').length;
-  expect(said(tree.root)).toBeGreaterThan(0);
-  expect(said(tree.root.findAll((n) => n.props.balanceMinor !== undefined)[0])).toBe(0);
+  const said = (n: ReactTestInstance) =>
+    n.findAll((c) => typeof c.type === 'string' && c.props.children === 'Enter a valid amount').length;
+  expect(said(tree.root)).toBe(1);
+  expect(said(tree.root.findAll((n) => n.props.balanceMinor !== undefined)[0])).toBe(1);
 });
 
 it('shows only the pressed button as saving', async () => {

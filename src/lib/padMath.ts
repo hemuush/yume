@@ -103,8 +103,9 @@ export function exprFromMinor(minor: number): string {
 }
 
 /**
- * A pasted "1,500" or "1,00,000" without its grouping commas and spaces: `parseFloat` stops at a comma and would read
- * 1. Only real grouping (the last group has three digits) is changed, so a decimal comma is left as typed.
+ * A pasted "1,500" or "1,00,000" without its grouping commas and spaces, so it reads as
+ * a number. Only real grouping (the last group has three digits) is changed: a decimal comma stays, and the form's
+ * `Number` refuses it rather than reading "12,50" as 12.
  */
 export function ungroupAmount(text: string): string {
   const bare = text.replace(/\s/g, '');

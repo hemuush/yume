@@ -4,8 +4,8 @@ import { MAX_FONT_SCALE } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** The garden card's height at normal text size: also the height its hills are drawn for. */
-export const SCENE_HEIGHT = 296;
+/** The garden's height at normal text size. */
+const SCENE_HEIGHT = 296;
 /** How much taller the card gets at double text size, so Suu's note never meets the plants. */
 const LARGE_TEXT_ROOM = 160;
 
@@ -22,10 +22,6 @@ export const gardenFrame = themedStyles(() =>
     card: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      borderRadius: theme.radius.xl2,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
     },
   })
 );

@@ -37,6 +37,7 @@ export default function BackupScreen() {
     status,
     offPhoneCopyAt,
     files,
+    latestFile,
     hasFolder,
     folderError,
     frequency,
@@ -61,7 +62,6 @@ export default function BackupScreen() {
     forgetFolder,
     restoreFile,
   } = useBackup();
-  const latestFile = files.find((file) => file.summary);
   const shownFiles = showAll ? files.length : Math.min(files.length, COLLAPSED_FILES);
   const fileRow = (file: LocalBackupFile, i: number) => (
     <BackupRow
@@ -226,14 +226,14 @@ export default function BackupScreen() {
         </Text>
         <ListCard>
           <FileRow
-            icon="download"
+            icon="share"
             label="Save backup file"
             sub={busy === 'export-json' ? 'Saving…' : 'To restore or move phones'}
             onPress={busy ? undefined : exportJsonLocally}
             dimmed={!!busy && busy !== 'export-json'}
           />
           <FileRow
-            icon="upload"
+            icon="folder"
             divider
             label="Restore from file"
             sub={busy === 'restore-file' ? 'Opening…' : 'Pick a Yume backup'}

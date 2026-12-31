@@ -13,7 +13,9 @@ import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { Skeleton } from '@/components/Skeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { ListCard } from '@/components/SummaryCard';
+import { SettingsRow } from '@/components/SettingsRow';
 import { Section } from '@/components/Section';
 import { styles } from './profile.styles';
 import { trackedSumLines, groupAccountsByType } from './trackedSum';
@@ -30,6 +32,7 @@ import { withPressedTint } from '@/lib/pressed';
 const goEntries = () => router.navigate('/transactions');
 const goLoans = () => pushOnce('/loans');
 const goFriends = () => pushOnce('/people');
+const goFamilySheet = () => pushOnce('/family-sheet');
 
 /**
  * Account balances and management, followed by the tracked balance and shortcuts.
@@ -127,14 +130,15 @@ export function YouSection({
     // Not a full-screen gate: the shell's header, identity and tabs are already visible; this only fills
     // this section's own space while it loads.
     return (
-      <View
-        style={styles.balancePlaceholder}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      >
-        <Skeleton width={114} height={13} radius={5} />
-        <Skeleton width={152} height={30} radius={8} />
-        <Skeleton width={100} height={12} radius={5} />
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={styles.balancePlaceholder}>
+          <Skeleton width={120} height={10} radius={5} />
+          <Skeleton width={200} height={36} radius={10} />
+          <Skeleton width={100} height={10} radius={5} />
+        </View>
+        <View style={{ marginTop: 24 }}>
+          <CardRowsSkeleton rows={4} subtitle />
+        </View>
       </View>
     );
   }
@@ -224,9 +228,9 @@ export function YouSection({
         <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.openAccount} />
       </Section>
 
-      {accounts.length === 0 && showTracked && <ListCard style={styles.settingsCard}>{trackedCard}</ListCard>}
+      {accounts.length === 0 && showTracked && <ListCard>{trackedCard}</ListCard>}
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: 16 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}
@@ -234,7 +238,17 @@ export function YouSection({
           onEntries={goEntries}
           onLoans={goLoans}
           onFriends={goFriends}
-        />
+        >
+          <SettingsRow
+            compact
+            divider
+            icon="file-account-outline"
+            tone="sky"
+            label="Family sheet"
+            sub="One page for your family"
+            onPress={goFamilySheet}
+          />
+        </LinkTiles>
       </View>
 
       <YouSheets sheets={sheets} reload={load} />

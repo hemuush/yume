@@ -2,6 +2,7 @@ import { useLayoutEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import Svg, { Circle, Ellipse, Rect, G } from 'react-native-svg';
 import { theme } from '@/constants/theme';
+import { chartColor } from '@/lib/categoryTone';
 import { onSettingsRestored } from '@/lib/dataEvents';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -97,7 +98,7 @@ function PlantSvg({ pos, size }: { pos: number; size: number }) {
                   cy={stemTopY - 7}
                   rx={4}
                   ry={7}
-                  fill={theme.colors.idCoral}
+                  fill={theme.colors.today}
                   transform={`rotate(${angle} 22 ${stemTopY})`}
                 />
               ))}
@@ -109,7 +110,7 @@ function PlantSvg({ pos, size }: { pos: number; size: number }) {
             cy={stemTopY + stemH * 0.42}
             rx={7 * leafScale}
             ry={11 * leafScale}
-            fill={theme.colors.flatLime}
+            fill={chartColor(theme.colors.flatLime)}
             transform={`rotate(-32 ${22 - 8 * leafScale} ${stemTopY + stemH * 0.42})`}
           />
           <Ellipse
@@ -117,7 +118,7 @@ function PlantSvg({ pos, size }: { pos: number; size: number }) {
             cy={stemTopY + stemH * 0.42}
             rx={7 * leafScale}
             ry={11 * leafScale}
-            fill={theme.colors.secondary}
+            fill={theme.colors.slice.saved}
             transform={`rotate(32 ${22 + 8 * leafScale} ${stemTopY + stemH * 0.42})`}
           />
         </G>

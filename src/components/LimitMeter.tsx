@@ -3,13 +3,13 @@ import { theme } from '@/constants/theme';
 import { GrowFill } from './GrowFill';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
-/** The pace dot's size; it sits centred on the bar whatever the bar's height. */
-const MARKER = 11;
+/** How tall the pace mark is; it stands centred on the line whatever the line's height. */
+const MARKER = 10;
 
 export type LimitMeterTone = 'ok' | 'near' | 'over';
 
 // One ink for every bar, red only once the limit is passed: how close it is shows in the words beside it, and the pace
-// dot shows where an even pace would be today.
+// mark shows where an even pace would be today.
 const TONE_FILL = themedValue<Record<LimitMeterTone, string>>(() => ({
   ok: theme.colors.ink,
   near: theme.colors.ink,
@@ -25,8 +25,8 @@ export function LimitMeter({
   tone,
   marker,
   animKey,
-  trackColor = theme.colors.surfaceAlt,
-  height = 6,
+  trackColor = theme.colors.borderSoft,
+  height = 2,
 }: {
   pct: number;
   tone: LimitMeterTone;
@@ -36,7 +36,7 @@ export function LimitMeter({
    * Without it the fill is drawn plain.
    */
   animKey?: string;
-  /** The empty part of the bar; a lighter tone where the bar sits on a tinted card. */
+  /** The empty part of the bar; Home's bar takes the divider colour. */
   trackColor?: string;
   height?: number;
 }) {
@@ -49,7 +49,7 @@ export function LimitMeter({
       ) : (
         <View style={[fillStyle, { width: `${clamped}%` }]} />
       )}
-      {/* Where the fill would be today if the limit were spent evenly (budget pace): the coral dot. */}
+      {/* Where the fill would be today if the limit were spent evenly (budget pace): the today mark. */}
       {marker != null && (
         <View
           style={[
@@ -64,19 +64,18 @@ export function LimitMeter({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // A soft filled track with a rounded fill — no outline, which on a cream
-    // card read as an empty box with a square-ended bar inside it.
+    // A fine rule with the used part drawn over it.
     track: {
       borderRadius: theme.radius.pill,
     },
     fill: { height: '100%', borderRadius: theme.radius.pill, overflow: 'hidden' },
     marker: {
       position: 'absolute',
-      width: MARKER,
+      width: 2,
       height: MARKER,
-      marginLeft: -MARKER / 2,
-      borderRadius: MARKER / 2,
-      backgroundColor: theme.colors.coral,
+      marginLeft: -1,
+      borderRadius: 1,
+      backgroundColor: theme.colors.today,
     },
   })
 );

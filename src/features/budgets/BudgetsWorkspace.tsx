@@ -1,5 +1,4 @@
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -11,17 +10,17 @@ import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyExact } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
-import { EmptyState } from '@/components/EmptyState';
-import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
+import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { BudgetGrid } from '@/features/budgets/BudgetGrid';
+import { BudgetsEmpty } from '@/features/budgets/BudgetsEmpty';
 import { BudgetsHero } from '@/features/budgets/BudgetsHero';
 import { BudgetsSheets } from '@/features/budgets/BudgetsSheets';
 import { LapsedBudgetsCard } from '@/features/budgets/LapsedBudgetsCard';
 import { budgetsOverview } from '@/features/budgets/budgetsOverview';
-import { nonOverlappingBudgets } from '@/lib/budgetScope';
 import { createBudgetsSheets } from '@/features/budgets/budgetsSheetsStore';
 import { styles } from '@/features/budgets/budgets.styles';
 import { useBudgetActions } from '@/features/budgets/useBudgetActions';
@@ -33,7 +32,6 @@ import { showAlert } from '@/components/AppDialog';
 // The hero and the lapsed card compare their props by identity, so a reload that changed neither leaves them be.
 const Hero = memo(BudgetsHero);
 const Lapsed = memo(LapsedBudgetsCard);
-const NO_BUDGETS_STYLE = { marginTop: theme.layout.screenTopGap };
 
 export default function BudgetsWorkspace() {
   const insets = useSafeAreaInsets();
@@ -89,17 +87,6 @@ export default function BudgetsWorkspace() {
   }, [loaded, loadError, budgetId, add, addCategoryId, budgets, sheets]);
 
   const hero = useMemo(() => budgetsOverview(budgets, today), [budgets, today]);
-  // The hero bar: each budget's spending in its own colour, never counting a parent and its subcategory twice.
-  const segments = useMemo(
-    () =>
-      nonOverlappingBudgets(budgets).map((b) => ({
-        id: b.budget.id,
-        name: b.categoryName,
-        spentMinor: b.spentMinor,
-        color: b.categoryColor,
-      })),
-    [budgets]
-  );
   const openBudget = useCallback(
     (id: string) => {
       if (!isBusy()) sheets.openDetail(id);
@@ -123,7 +110,7 @@ export default function BudgetsWorkspace() {
         <HomeWallpaper />
         <SkyHeader title="Budgets" showBack wallpaper />
         <View style={{ paddingTop: 8 }}>
-          <SummarySkeleton />
+          <FigureSkeleton />
           <View style={{ marginTop: 16 }}>
             <CardRowsSkeleton rows={4} meter />
           </View>
@@ -138,8 +125,6 @@ export default function BudgetsWorkspace() {
         <ScreenLoadError title="your budgets" message={loadError} onRetry={() => void load()} embedded />
       )}
 
-      {budgets.length > 0 && <Hero figures={hero} segments={segments} />}
-
       {lapsed.length > 0 && (
         <Lapsed
           items={lapsed}
@@ -147,18 +132,19 @@ export default function BudgetsWorkspace() {
           continuingAll={continuingAll}
           onContinue={onContinue}
           onContinueAll={onContinueAll}
-          style={budgets.length === 0 ? NO_BUDGETS_STYLE : undefined}
         />
       )}
 
+      {budgets.length > 0 && <Hero figures={hero} />}
+
       {budgets.length === 0 && lapsed.length === 0 ? (
-        <EmptyState
-          scene="plan"
-          title="No budgets yet"
-          subtitle="Set a monthly limit for a category to see what’s left."
-        >
-          <PrimaryButton title="Add a budget" onPress={openForm} />
-        </EmptyState>
+        <BudgetsEmpty
+          periodMonth={periodMonth}
+          hideAmounts={hideAmounts}
+          continuingId={continuingId}
+          onStart={onContinue}
+          onAdd={openForm}
+        />
       ) : (
         budgets.length > 0 && <BudgetGrid budgets={budgets} onOpen={openBudget} onMore={openManage} />
       )}
@@ -185,9 +171,9 @@ export default function BudgetsWorkspace() {
         summary={
           budgets.length > 0 ? (
             <HeaderSummary
-              figure={formatMoney(hero.spentMinor > hero.limitMinor ? hero.overMinor : hero.leftMinor)}
+              figure={formatMoneyExact(hero.spentMinor > hero.limitMinor ? hero.overMinor : hero.leftMinor)}
               rest={hero.spentMinor > hero.limitMinor ? 'over this month' : 'left this month'}
-              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : theme.colors.slice.saved}
+              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : theme.colors.ink}
             />
           ) : undefined
         }

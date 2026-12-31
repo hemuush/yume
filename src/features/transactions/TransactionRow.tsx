@@ -68,13 +68,14 @@ export function TransactionRow({
     .join(', ');
   return (
     <AnimatedRowPressable
-      style={[h.row, stacked && local.stacked, divider && h.divider, animatedStyle]}
+      style={[h.row, stacked && local.stacked, animatedStyle]}
       accessibilityRole="button"
       accessibilityLabel={spoken}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
     >
+      {divider && <View style={[h.rowRule, local.rule]} />}
       {contextCategoryId ? (
         <View
           style={local.dateBadge}
@@ -121,14 +122,14 @@ export function TransactionRow({
 
 const local = themedStyles(() =>
   StyleSheet.create({
+    // Past the 40 date and its gap.
+    rule: { left: 47 },
     stacked: { flexWrap: 'wrap', rowGap: 6 },
     wideMid: { flexGrow: 1, flexBasis: '65%' },
     dateBadge: {
       minWidth: 40,
       minHeight: 44,
       padding: 4,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.surfaceAlt,
       alignItems: 'center',
       justifyContent: 'center',
     },

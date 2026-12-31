@@ -3,7 +3,7 @@ import { Text } from './Text';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** A non-interactive status; words carry the meaning as well as colour. */
+/** A non-interactive status in plain words; words carry the meaning as well as colour. */
 export function StatusBadge({
   label,
   tone = 'neutral',
@@ -15,20 +15,12 @@ export function StatusBadge({
     tone === 'warning'
       ? theme.colors.expenseText
       : tone === 'due'
-        ? theme.colors.dueInk
+        ? theme.colors.warnInk
         : tone === 'complete'
           ? theme.colors.incomeText
           : theme.colors.textSecondary;
-  const backgroundColor =
-    tone === 'warning'
-      ? theme.colors.expenseTint
-      : tone === 'due'
-        ? theme.colors.dueTint
-        : tone === 'complete'
-          ? theme.colors.incomeTint
-          : theme.colors.surfaceAlt;
   return (
-    <View style={[styles.badge, { backgroundColor }]}>
+    <View style={styles.badge}>
       <Text style={[styles.label, { color: colour }]}>{label}</Text>
     </View>
   );
@@ -38,10 +30,7 @@ const styles = themedStyles(() =>
     badge: {
       alignSelf: 'flex-start',
       maxWidth: '100%',
-      borderRadius: theme.radius.pill,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
     },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 12, lineHeight: 16 },
+    label: { fontFamily: theme.font.bodyMedium, fontSize: 11, lineHeight: 16 },
   })
 );

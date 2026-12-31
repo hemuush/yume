@@ -69,12 +69,12 @@ it('does the same on the category page', () => {
   act(() => r.unmount());
 });
 
-it('heads an account’s breakdown once, with the account’s icon', () => {
+it('heads an account’s breakdown once, with the account’s icon on its row', () => {
   const r = render(list({ splitCaption: 'Top categories' }));
   expect(texts(r).filter((t) => t === 'Top categories')).toHaveLength(1);
   expect(texts(r)).not.toContain('By subcategory');
   const icons = r.root.findAllByType(CategoryIcon).map((n) => n.props.name);
-  expect(icons).toEqual(['wallet-outline', 'wallet-outline']);
+  expect(icons).toEqual(['wallet-outline']);
   act(() => r.unmount());
 });
 
@@ -133,14 +133,15 @@ it('draws a group with no colour of its own in visible steps of the category’s
     .filter(Boolean);
   expect(fills).toContain('#245797');
   const steps = fills.filter((c) => String(c).startsWith('rgba('));
-  expect(steps).toHaveLength(2);
+  // Its dot: the rule under the row is ink.
+  expect(steps).toHaveLength(1);
   expect(steps[0]).toMatch(/^rgba\(\d+, \d+, \d+, 0\.7\)$/);
-  // Darkened like every other mark on the white card, not the pale yellow itself.
+  // Darkened like every other mark on the pale page, not the pale yellow itself.
   expect(steps[0]).not.toContain('255, 221, 68');
   act(() => page.unmount());
 });
 
-it('gives the same share in the ring as in its row', () => {
+it('gives each row its share of the whole', () => {
   const size = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
@@ -152,7 +153,7 @@ it('gives the same share in the ring as in its row', () => {
       split: null,
     })
   );
-  expect(texts(r).filter((t) => t === '54%')).toHaveLength(2);
+  expect(texts(r).filter((t) => t === '54%' || t === '46%')).toEqual(['54%', '46%']);
   act(() => r.unmount());
   size.mockRestore();
 });

@@ -40,6 +40,7 @@ const HistoryRow = memo(function HistoryRow({
   label,
   amountMinor,
   saving,
+  divider,
   onMenu,
 }: {
   entry: PersonLedgerEntry;
@@ -47,12 +48,14 @@ const HistoryRow = memo(function HistoryRow({
   /** The amount as shown (rounded so the list adds up to the balance), unsigned. */
   amountMinor: number;
   saving: boolean;
+  /** Every row after the first has a line above it. */
+  divider: boolean;
   onMenu: (entry: PersonLedgerEntry) => void;
 }) {
   const amount = `${entry.amountMinor >= 0 ? '+' : '−'}${formatMoney(Math.abs(amountMinor), entry.currency)}`;
   return (
     <Pressable
-      style={withPressed(styles.row)}
+      style={withPressed([styles.row, divider && styles.rowDivider])}
       onPress={() => onMenu(entry)}
       onLongPress={() => onMenu(entry)}
       accessibilityRole="button"
@@ -60,18 +63,6 @@ const HistoryRow = memo(function HistoryRow({
       accessibilityHint="Opens entry actions"
       disabled={saving}
     >
-      <View
-        style={[
-          styles.historyIcon,
-          { backgroundColor: entry.amountMinor >= 0 ? theme.colors.incomeTint : theme.colors.expenseTint },
-        ]}
-      >
-        <Feather
-          name={entry.amountMinor >= 0 ? 'arrow-up' : 'arrow-down'}
-          size={13}
-          color={entry.amountMinor >= 0 ? theme.colors.income : theme.colors.expense}
-        />
-      </View>
       <View style={styles.detailCopy}>
         <Text style={styles.rowLabel}>{label}</Text>
         <Text style={styles.rowSub}>{dayMonthYear(entry.date)}</Text>
@@ -95,7 +86,7 @@ const HistoryRow = memo(function HistoryRow({
         accessibilityRole="button"
         accessibilityLabel={`More for the ${dayMonthYear(entry.date)} entry`}
       >
-        <Feather name="more-horizontal" size={15} color={theme.colors.textSecondary} />
+        <Feather name="more-horizontal" size={18} color={theme.colors.textSecondary} />
       </Pressable>
     </Pressable>
   );
@@ -148,6 +139,7 @@ export const PersonHistory = memo(function PersonHistory({
               entry={entry}
               amountMinor={amounts[i]}
               saving={saving}
+              divider={i > 0}
               onMenu={setMenuEntry}
             />
           ))

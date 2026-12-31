@@ -1,6 +1,6 @@
 import { recordGoalActivity } from './goalHistory';
 import { getDb, AppDb } from './client';
-import { ledgerFlowSql, valuationAdjSql } from './valuationSql';
+import { flowToTodaySql, valuationAdjSql } from './valuationSql';
 
 export interface GoalReservationSummary {
   follower?: { id: string; name: string; targetMinor: number };
@@ -62,7 +62,7 @@ export async function reservationSummaryOn(db: AppDb, accountId: string): Promis
     followerName: string;
     followerTarget: number;
   }>(
-    `SELECT a.opening_balance_minor + ${ledgerFlowSql('a')} + ${valuationAdjSql('a')} AS balance, g.id followerId, g.name followerName, g.target_amount_minor followerTarget
+    `SELECT a.opening_balance_minor + ${flowToTodaySql('a')} + ${valuationAdjSql('a')} AS balance, g.id followerId, g.name followerName, g.target_amount_minor followerTarget
      FROM accounts a LEFT JOIN savings_goals g ON g.id=${followerIdSql} WHERE a.id = ?`,
     [accountId]
   );

@@ -23,7 +23,6 @@ export function ActivitySearchBar({
   return (
     <View style={styles.searchBarRow}>
       <View style={styles.searchBar}>
-        <Feather name="search" size={16} color={theme.colors.textMuted} />
         <TextInput
           ref={inputRef}
           value={query}
@@ -38,7 +37,14 @@ export function ActivitySearchBar({
           onSubmitEditing={onSubmit}
           accessibilityLabel="Search entries"
         />
-        {query.length > 0 && <HeaderIconButton icon="x" size={44} label="Clear search" onPress={onClear} />}
+        {/* Both marks end on the gutter, so the first letter swaps one for the other in place. */}
+        {query.length > 0 ? (
+          <View style={styles.searchClearButton}>
+            <HeaderIconButton icon="x" size={44} label="Clear search" onPress={onClear} />
+          </View>
+        ) : (
+          <Feather name="search" size={17} color={theme.colors.textMuted} />
+        )}
       </View>
     </View>
   );

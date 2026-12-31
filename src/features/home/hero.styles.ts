@@ -1,40 +1,21 @@
 import { StyleSheet } from 'react-native';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { flatSection, SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: 16, paddingBottom: 0 },
-    // The month is the first thing on Home: its ring, figures and controls share one card.
-    surface: {
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
-      ...theme.shadow.card,
-    },
+    card: { marginHorizontal: SCREEN.gutter },
+    // The soft light stays still behind the ring while the month's own figures slide.
+    light: { position: 'absolute', top: 38, left: 0, right: 0 },
     dialFigure: { alignItems: 'stretch', gap: 4 },
     dialTop: { alignItems: 'center', justifyContent: 'center' },
-    dialInline: { flexDirection: 'row', gap: 8 },
     dialTopStacked: { flexDirection: 'column', alignItems: 'stretch' },
-    balanceValue: { flexGrow: 1, alignItems: 'stretch', gap: 2 },
+    balanceValue: { flexGrow: 1, alignItems: 'stretch' },
     dialBalance: { flexGrow: 0 },
-    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, textAlign: 'center' },
-    dialAmount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 33,
-      letterSpacing: -0.8,
-      textAlign: 'center',
-    },
-    dialCaption: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 15,
-      textAlign: 'center',
-      color: summaryInk.secondary,
-    },
+    dialCaption: FIGURE_SUB,
     step: {
       width: 44,
       height: 44,
@@ -43,48 +24,17 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     stepOff: { opacity: theme.opacity.disabled },
-    balanceLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: summaryInk.secondary },
-    breakdown: {
-      alignSelf: 'center',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: 48,
-      gap: 4,
-      paddingHorizontal: 12,
-    },
+    balanceLabel: FIGURE_LABEL,
     linkRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'center',
+      justifyContent: 'space-between',
       alignItems: 'center',
-      marginTop: 8,
-      backgroundColor: theme.colors.home.background,
-      borderRadius: theme.radius.lg,
+      columnGap: 12,
     },
-    breakdownText: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: summaryInk.secondary,
-    },
-    activeDay: { backgroundColor: theme.colors.primaryTint, borderRadius: theme.radius.lg },
-    linkChip: {
-      minHeight: 44,
-      flexGrow: 1,
-      justifyContent: 'center',
-      maxWidth: '100%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      paddingHorizontal: 4,
-    },
-    linkChipText: {
-      flexShrink: 1,
-      textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: summaryInk.link,
-    },
+    link: { minHeight: 44, minWidth: 44, maxWidth: '100%', justifyContent: 'center' },
+    linkText: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: summaryInk.link },
+    linkTextOn: { fontFamily: theme.font.bodyBold, color: summaryInk.text },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -98,17 +48,17 @@ export const styles = themedStyles(() =>
       display: 'none',
     },
     weekTitle: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-      marginBottom: 8,
+      ...FIGURE_LABEL,
+      marginTop: 4,
+      marginBottom: 4,
     },
     bar: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 8,
       minHeight: 44,
+      // The arrows' own marks, not their 44 dp targets, line up with the page's edge.
+      marginHorizontal: -8,
     },
     body: { gap: 2 },
     figure: {
@@ -117,35 +67,16 @@ export const styles = themedStyles(() =>
       paddingBottom: 4,
     },
 
-    headValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 36,
-      fontVariant: ['tabular-nums'],
-      lineHeight: 42,
-      letterSpacing: -0.8,
-      color: summaryInk.text,
-    },
+    headValue: { ...FIGURE, color: summaryInk.text },
     headValueNeg: { color: summaryInk.negative },
-    figureCaption: {
-      paddingTop: 8,
-      paddingHorizontal: 12,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: summaryInk.secondary,
-    },
-    headCaption: {
-      flexShrink: 1,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.home.secondaryText,
-    },
+    figureCaption: FIGURE_SUB,
+    headCaption: { ...FIGURE_SUB, flexShrink: 1, paddingVertical: 4 },
 
-    figureTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    figureTop: { alignItems: 'center', paddingVertical: 20 },
     figureTopStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     figureValue: { flexShrink: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
     howLink: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 },
-    howLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
+    howLinkText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.link },
 
     insightsLink: {
       minHeight: 44,
@@ -154,17 +85,10 @@ export const styles = themedStyles(() =>
       justifyContent: 'flex-end',
       gap: 4,
     },
-    insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
+    insightsText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.link },
 
-    workingLast: { marginBottom: 2 },
-    working: {
-      marginTop: 6,
-      marginBottom: 12,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.control,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-    },
+    // The sum is rows on the page between two fine rules.
+    working: { ...flatSection(), marginTop: 2, marginBottom: 10, paddingVertical: 6 },
     workingRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -174,7 +98,7 @@ export const styles = themedStyles(() =>
       paddingVertical: 5,
     },
     workingTotal: {
-      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
       marginTop: 3,
       paddingTop: 8,

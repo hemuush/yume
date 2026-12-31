@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { View, Pressable, Animated, StyleSheet } from 'react-native';
+import { View, Pressable, Animated, I18nManager, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
@@ -10,14 +10,11 @@ interface Props {
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
-  /** A smaller switch for a row of a list. */
-  small?: boolean;
   /** What the switch turns on: a screen reader reads a switch without it as only "off". */
   accessibilityLabel: string;
 }
 
-export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLabel }: Props) {
-  const ink = theme.colors.action;
+export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: Props) {
   const [anim] = useState(() => new Animated.Value(value ? 1 : 0));
   const previous = useRef(value);
   const reduce = useReduceMotion();
@@ -42,8 +39,7 @@ export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLa
     return () => slide.stop();
   }, [value, anim, reduce]);
 
-  // Symmetric insets keep the thumb centred in either size and at both ends of the track.
-  const knobX = anim.interpolate({ inputRange: [0, 1], outputRange: small ? [0, 16] : [0, 20] });
+  const knobX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, I18nManager.isRTL ? -12 : 12] });
 
   return (
     <Pressable
@@ -53,8 +49,8 @@ export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLa
         onChange(!value);
       }}
       disabled={disabled}
-      // The track is 22-26dp tall; the slop lifts the touch target to 48dp without changing how it looks.
-      hitSlop={{ top: small ? 13 : 11, bottom: small ? 13 : 11, left: 8, right: 8 }}
+      // The track is 20dp tall; the slop lifts the touch target to 48dp without changing how it looks.
+      hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value, disabled: !!disabled }}
@@ -63,23 +59,12 @@ export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLa
           the switch always shows its true state even if the slide animation
           was skipped (e.g. this screen re-rendered after being off-screen).
           `anim` only slides the knob. */}
-      <View
-        style={[
-          styles.track,
-          small && styles.trackSmall,
-          {
-            backgroundColor: value ? ink : theme.colors.trayTrack,
-            borderColor: value ? ink : theme.colors.borderSoft,
-          },
-          disabled && styles.disabled,
-        ]}
-      >
+      <View style={[styles.track, value && styles.trackOn, disabled && styles.disabled]}>
         <Animated.View
           style={[
             styles.knob,
-            small && styles.knobSmall,
             {
-              backgroundColor: value ? theme.colors.surface : theme.colors.textMuted,
+              backgroundColor: value ? theme.colors.background : theme.colors.textSecondary,
               transform: [{ translateX: knobX }],
             },
           ]}
@@ -91,23 +76,17 @@ export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLa
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // An outline while off, filled while on.
     track: {
-      width: 46,
-      height: 26,
-      borderRadius: 13,
-      borderWidth: StyleSheet.hairlineWidth,
+      width: 32,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 1.2,
+      borderColor: theme.colors.textSecondary,
       justifyContent: 'center',
     },
-    trackSmall: { width: 38, height: 22, borderRadius: 11 },
-    knobSmall: { width: 16, height: 16, borderRadius: 8, top: 3, left: 3 },
-    knob: {
-      position: 'absolute',
-      top: 4,
-      left: 4,
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-    },
+    trackOn: { backgroundColor: theme.colors.today, borderColor: theme.colors.today },
+    knob: { position: 'absolute', left: 2.8, width: 12, height: 12, borderRadius: 6 },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

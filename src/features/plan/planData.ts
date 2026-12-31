@@ -1,4 +1,5 @@
 import { accountShortfalls, type AccountShortfall } from './accountShortfalls';
+import type { LaterEntry } from '@/db/laterEntries';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { investRole, investRuleTitle, investmentIdsOf } from '@/lib/investment';
@@ -37,6 +38,8 @@ export interface PlanInput {
   cardCycles: Awaited<ReturnType<typeof listCardCycles>>;
   currency: string;
   loanPayments: Awaited<ReturnType<typeof listPendingLoanPayments>>;
+  /** Entries recorded for a later day, which the balances don't hold yet. */
+  later?: LaterEntry[];
   /** Today's date (ISO). */
   today: string;
 }
@@ -93,6 +96,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     amountMinor: r.amountMinor,
     label: ruleLabel(r),
     ...(r.postingMode === 'confirm' ? { confirm: true } : {}),
+    ...(r.handEntered ? { handEntered: true } : {}),
     ...(r.type === 'transfer' ? { transfer: transferOf(r) } : {}),
   });
   // Any of these can be opened (an alert leads to one in another currency too); only the default currency's are added up.

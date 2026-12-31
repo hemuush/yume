@@ -20,10 +20,7 @@ export interface BalanceCorrection {
   amountMinor: number;
 }
 
-/**
- * What entries dated after `today` do to an account. Its balance counts them already, but the bank does not yet, so a
- * correction must not: it would still be there when their day comes.
- */
+/** What entries dated after `today` will do to an account. Its balance leaves them out until their day. */
 const laterEntriesSql = `(${ledgerFlowSql('a')} - ${ledgerFlowSql('a', '?')})`;
 
 export async function getLaterEntriesMinor(
@@ -52,7 +49,7 @@ export async function setActualBalance(
   await db.withTransactionAsync(async (tx) => {
     // The balance is read where the correction is written: an entry saved in between can't end up counted twice.
     const account = await tx.getFirstAsync<{ balance: number; tracked: number }>(
-      `SELECT a.opening_balance_minor + ${ledgerFlowSql('a')} - ${laterEntriesSql} AS balance, a.tracked AS tracked
+      `SELECT a.opening_balance_minor + ${ledgerFlowSql('a', '?')} AS balance, a.tracked AS tracked
        FROM accounts a WHERE a.id = ?`,
       [today, today, today, accountId]
     );

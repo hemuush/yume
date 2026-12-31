@@ -75,17 +75,19 @@ describe('CategoryIcon tile', () => {
   const tileStyle = (t: ReactTestRenderer) =>
     StyleSheet.flatten(t.root.findAll((n) => typeof n.type === 'string')[0].props.style);
 
-  it('is a wash of the category colour with a deep glyph of the same hue', () => {
+  it('draws the glyph in a deep shade of the category colour, with no tile behind it', () => {
     const tree = render(<CategoryIcon name="home" color="#FF9E7D" square={40} size={18} />);
     const tone = categoryTone('#FF9E7D')!;
-    expect(tileStyle(tree).backgroundColor).toBe(tone.fill);
+    expect(tileStyle(tree).backgroundColor).toBeUndefined();
     expect(tree.root.findByType(MaterialCommunityIcons).props.color).toBe(tone.glyph);
   });
 
-  it('gives two categories two different tiles', () => {
+  it('gives two categories two different glyph colours', () => {
     const a = render(<CategoryIcon name="home" color="#FF9E7D" />);
     const b = render(<CategoryIcon name="home" color="#8FCBFF" />);
-    expect(tileStyle(a).backgroundColor).not.toBe(tileStyle(b).backgroundColor);
+    expect(a.root.findByType(MaterialCommunityIcons).props.color).not.toBe(
+      b.root.findByType(MaterialCommunityIcons).props.color
+    );
   });
 
   it('stays the quiet neutral tile when the colour is not a hex value', () => {

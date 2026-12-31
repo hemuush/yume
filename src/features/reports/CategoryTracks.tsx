@@ -1,6 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
@@ -20,13 +19,11 @@ const TRACKS_SHOWN = 3;
 function TrackRow({
   row: r,
   cat,
-  first,
   inProgress,
   onOpen,
 }: {
   row: CategoryAgainstUsual;
   cat: Category | undefined;
-  first: boolean;
   inProgress: boolean;
   onOpen: (categoryId: string) => void;
 }) {
@@ -38,28 +35,21 @@ function TrackRow({
   return (
     <Pressable
       onPress={() => onOpen(r.categoryId)}
-      style={withPressedTint(accent, [styles.trackRow, first && { borderTopWidth: 0 }])}
+      style={withPressedTint(accent, styles.trackRow)}
       accessibilityRole="button"
       accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${r.pct}% of your usual ${usual}. Open`}
     >
-      <CategoryIcon
-        size={15}
-        square={32}
-        round
-        name={cat?.icon ?? 'shape-outline'}
-        color={cat?.color ?? r.color}
-      />
+      <CategoryIcon size={19} square={30} name={cat?.icon ?? 'shape-outline'} color={cat?.color ?? r.color} />
       <View style={styles.trackMid}>
         <View style={styles.trackTop}>
           <Text style={styles.trackName} numberOfLines={2}>
             {r.name}
           </Text>
-          <Text
-            style={[styles.trackPct, r.pct > 105 && styles.trackPctOver, r.pct < 95 && styles.trackPctUnder]}
-          >
+          <Text style={[styles.trackPct, r.pct > 105 && styles.trackPctOver]}>
             {gap === 0 ? 'As usual' : `${formatMoney(Math.abs(gap))} ${gap > 0 ? 'over' : 'under'}`}
           </Text>
         </View>
+        <Text style={styles.trackSub}>{`${now}${inProgress ? ' so far' : ''} · usual\u00A0${usual}`}</Text>
         {/* The bar is this month; the mark on it is the usual one. */}
         <View style={styles.trackBar}>
           <View style={styles.trackRail}>
@@ -68,14 +58,13 @@ function TrackRow({
                 styles.trackFill,
                 {
                   width: `${(r.nowMinor / scale) * 100}%`,
-                  backgroundColor: chartColor(cat?.color ?? r.color),
+                  backgroundColor: r.pct > 105 ? theme.colors.warnInk : theme.colors.ink,
                 },
               ]}
             />
           </View>
           <View style={[styles.trackMark, { left: `${(r.usualMinor / scale) * 100}%` }]} />
         </View>
-        <Text style={styles.trackSub}>{`${now}${inProgress ? ' so far' : ''} · usual\u00A0${usual}`}</Text>
       </View>
     </Pressable>
   );
@@ -112,13 +101,12 @@ export function CategoryTracks({
         </Text>
         <Text style={styles.storyPos}>Last {months} months</Text>
       </View>
-      <View style={styles.tracksCard}>
-        {shown.map((r, i) => (
+      <View>
+        {shown.map((r) => (
           <TrackRow
             key={r.categoryId}
             row={r}
             cat={catById.get(r.categoryId)}
-            first={i === 0}
             inProgress={inProgress}
             onOpen={onOpen}
           />

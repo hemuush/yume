@@ -9,8 +9,6 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { getGoalReservationSummary, type GoalReservationSummary } from '@/db/goalReservations';
 import { styles } from './goals.styles';
 import { withPressed } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
-import { selectedFill } from '@/theme/interactionColors';
 
 /**
  * Where a goal's money sits: following an account's balance, or added by hand. Shared by new-goal and detail.
@@ -174,21 +172,18 @@ function FollowOption({
   sub: string;
   onPress: () => void;
 }) {
-  const { accent } = useAccent();
   return (
     <Pressable
-      style={withPressed([
-        styles.followOpt,
-        first && styles.followOptFirst,
-        on && { backgroundColor: selectedFill(accent) },
-      ])}
+      style={withPressed([styles.followOpt, first && styles.followOptFirst])}
       onPress={onPress}
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
       accessibilityLabel={title}
       accessibilityHint={sub}
     >
-      <View style={[styles.followDot, on && styles.followDotOn]} />
+      <View style={[styles.followDot, on && styles.followDotOn]}>
+        {on && <View style={styles.followDotFill} />}
+      </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.followTitle}>{title}</Text>
         {on && <Text style={styles.followSub}>{sub}</Text>}

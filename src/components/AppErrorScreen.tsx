@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { PrimaryButton } from './PrimaryButton';
@@ -34,14 +34,16 @@ export function AppErrorScreen({
         },
       ]}
     >
-      <Text style={styles.title} accessibilityRole="header" accessibilityLiveRegion="assertive">
-        {title}
-      </Text>
-      <Text style={styles.body}>
-        {entriesSafe && 'Your entries are safe on this phone. '}
-        Tap Retry, and if it keeps happening, close Yume and reopen it.
-      </Text>
-      <Text style={styles.detail}>{detail}</Text>
+      <View style={styles.middle}>
+        <Text style={styles.title} accessibilityRole="header" accessibilityLiveRegion="assertive">
+          {title}
+        </Text>
+        <Text style={styles.body}>
+          {entriesSafe && 'Your entries are safe on this phone. '}
+          Tap Retry, and if it keeps happening, close Yume and reopen it.
+        </Text>
+        <Text style={styles.detail}>{detail}</Text>
+      </View>
       <PrimaryButton title="Retry" onPress={onRetry} style={styles.retry} />
     </ScrollView>
   );
@@ -52,26 +54,32 @@ const styles = themedStyles(() =>
     page: { flex: 1, backgroundColor: theme.colors.background },
     container: {
       flexGrow: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
       paddingHorizontal: theme.space.xxl,
     },
-    retry: { marginTop: 20, minWidth: 160 },
+    middle: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 24 },
+    retry: { width: '100%', maxWidth: 420, alignSelf: 'center' },
     title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 17,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 22,
+      lineHeight: 28,
       color: theme.colors.textPrimary,
       textAlign: 'center',
       marginBottom: 8,
     },
     body: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: theme.typeSize.row,
+      lineHeight: 22,
       color: theme.colors.textSecondary,
       textAlign: 'center',
       marginBottom: 14,
     },
-    detail: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, textAlign: 'center' },
+    detail: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+    },
   })
 );

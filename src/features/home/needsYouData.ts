@@ -40,7 +40,7 @@ async function listToRecord(
   hideSensitive: boolean
 ): Promise<NonNullable<NeedsYouInput['toRecord']>> {
   const due = (await listRecurringRules()).filter(
-    (r) => r.active && r.postingMode === 'confirm' && r.nextRunDate <= today
+    (r) => r.active && (r.postingMode === 'confirm' || r.handEntered) && r.nextRunDate <= today
   );
   if (due.length === 0) return [];
   const [accounts, categories] = await Promise.all([listAccounts(true), listCategories(true)]);
@@ -71,6 +71,7 @@ async function listToRecord(
           amountMinor: (r.nextAmountMinor ?? r.amountMinor) + r.amountMinor * (runs.length - 1),
           currency: accountsById.get(r.accountId)?.currency,
           count: runs.length,
+          ...(r.handEntered ? { handEntered: true } : {}),
           firstDate: runs[0],
           latestDate: runs[runs.length - 1],
         },

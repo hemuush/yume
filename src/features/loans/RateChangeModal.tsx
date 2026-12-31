@@ -13,6 +13,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -63,6 +64,7 @@ export function RateChangeModal({
   const [effectiveDate, setEffectiveDate] = useState(() => toLocalIsoDate(new Date()));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'rate'>(error, setError);
 
   const missing = pastDueBefore(unpaid, effectiveDate, toLocalIsoDate(new Date()));
   const record =
@@ -77,7 +79,7 @@ export function RateChangeModal({
           ? { title: 'Add an account', onPress: onAddAccount }
           : null;
   const firstChanged = unpaid.find((p) => p.dueDate >= effectiveDate);
-  const rateBp = Math.round(parseFloat(newRate || '0') * 100);
+  const rateBp = Math.round(Number(newRate || '0') * 100);
   const previewNewEmi =
     mode === 'keepTenure' &&
     newRate.trim() && // a blank rate is not 0%
@@ -96,16 +98,16 @@ export function RateChangeModal({
         return;
       }
       if (!newRate.trim() || !Number.isFinite(rateBp) || rateBp < 0) {
-        setError('Enter a valid interest rate');
+        problem.fail('rate', 'Enter a valid interest rate');
         return;
       }
       const tooHigh = rateProblem(rateBp);
       if (tooHigh) {
-        setError(tooHigh);
+        problem.fail('rate', tooHigh);
         return;
       }
       if (rateBp === loan.interestRateAnnualBp) {
-        setError('That is the rate it has now');
+        problem.fail('rate', 'That is the rate it has now');
         return;
       }
       setSaving(true);
@@ -129,7 +131,7 @@ export function RateChangeModal({
       title="Update interest rate"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Update rate'}
@@ -139,9 +141,10 @@ export function RateChangeModal({
         </View>
       }
     >
-      <Text style={styles.cardSub}>Current rate: {(loan.interestRateAnnualBp / 100).toFixed(2)}%</Text>
+      <Text style={styles.lead}>Current rate: {(loan.interestRateAnnualBp / 100).toFixed(2)}%</Text>
       <AmountField
         label="New rate (% a year)"
+        error={problem.at('rate')}
         value={newRate}
         onChangeText={setNewRate}
         placeholder="e.g. 9.75"
@@ -158,30 +161,29 @@ export function RateChangeModal({
         maxDate={toLocalIsoDate(new Date())}
         pastFacing
       />
-      {missing.length > 0 ? (
+      {missing.length > 0 && (
         <View style={styles.loadError}>
           <Text style={styles.errorText}>{recordFirstMessage(missing, 'A new rate')}</Text>
           {record && (
             <PrimaryButton title={record.title} compact variant="secondary" onPress={record.onPress} />
           )}
         </View>
-      ) : (
-        firstChanged && (
-          <Text style={styles.hintText}>
-            The new rate starts with the EMI due {dayMonthMaybeYear(firstChanged.dueDate)}. EMIs already
-            recorded stay as they are.
-          </Text>
-        )
       )}
       <SheetTabs options={RATE_CHANGE_MODES} value={mode} onChange={setMode} />
       {mode === 'keepEmi' ? (
-        <Text style={styles.hintText}>
+        <Text style={styles.lead}>
           EMI stays {formatMoney(loan.emiAmountMinor)}. The loan ends sooner or later instead.
         </Text>
       ) : (
-        <Text style={styles.hintText}>
+        <Text style={styles.lead}>
           {plural(remainingMonths, 'EMI')} left, as now.
           {previewNewEmi != null ? ` New EMI would be ${formatMoney(previewNewEmi)}.` : ''}
+        </Text>
+      )}
+      {missing.length === 0 && firstChanged && (
+        <Text style={styles.hintText}>
+          The new rate starts with the EMI due {dayMonthMaybeYear(firstChanged.dueDate)}. EMIs already
+          recorded stay as they are.
         </Text>
       )}
     </ModalSheet>

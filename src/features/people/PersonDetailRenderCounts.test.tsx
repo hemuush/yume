@@ -18,17 +18,17 @@ jest.mock('@/components/ModalSheet', () => ({
   ),
 }));
 const mockDrawn = { card: 0, rows: 0 };
-jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (props: any) => {
+jest.mock('@/features/shared/DraftFigure', () => ({
+  DraftFigure: (props: any) => {
     mockDrawn.card++;
     return require('react').createElement(require('react-native').View, props);
   },
 }));
-// Every history entry draws two icons (its arrow and its ⋯ button) each time it is drawn; nothing else on the sheet uses one.
+// Every history entry draws one icon (its ⋯ button) each time it is drawn; nothing else on the sheet uses one.
 jest.mock('@expo/vector-icons/Feather', () => ({
   __esModule: true,
   default: () => {
-    mockDrawn.rows += 0.5;
+    mockDrawn.rows += 1;
     return null;
   },
 }));

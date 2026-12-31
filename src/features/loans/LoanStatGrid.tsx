@@ -13,7 +13,7 @@ interface LoanStat {
   late?: boolean;
 }
 
-/** Headline facts in one card, side by side; they stack on narrow screens or with larger text. */
+/** Headline facts in columns parted by rules, side by side; they stack on narrow screens or with larger text. */
 export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
   const stacked = useStacked();
   return (
@@ -40,21 +40,21 @@ export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      flexDirection: 'row',
-      borderRadius: theme.radius.xl,
-      marginBottom: 8,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      overflow: 'hidden',
-    },
+    card: { flexDirection: 'row', marginBottom: 10 },
     cardStacked: { flexDirection: 'column' },
-    cell: { flex: 1, minWidth: 0, paddingHorizontal: 12, paddingVertical: 10 },
-    cellStacked: { flex: 0 },
-    dividerLeft: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.divider },
-    dividerTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    cell: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8 },
+    cellStacked: { flex: 0, alignItems: 'flex-start', paddingHorizontal: 0 },
+    dividerLeft: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
+    dividerTop: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    label: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
+      lineHeight: 15,
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+    },
     value: {
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],
@@ -63,6 +63,12 @@ const styles = themedStyles(() =>
       marginTop: 2,
     },
     late: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary, marginTop: 1 },
+    sub: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
+    },
   })
 );

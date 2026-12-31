@@ -1,7 +1,7 @@
-/** Tick lengths in the dial's 290-unit space: a day with nothing spent still shows, and the biggest day is the longest. */
-const MIN_LENGTH = 9;
-const MAX_LENGTH = 35;
-const FUTURE_LENGTH = 6;
+/** Tick lengths in the dial's 330-unit space: a day with nothing spent still shows, and the biggest day is the longest. */
+const MIN_LENGTH = 6;
+const MAX_LENGTH = 22;
+const FUTURE_LENGTH = 4;
 
 interface DialTick {
   day: number;
@@ -16,7 +16,8 @@ export function daysInMonthOf(iso: string): number {
 
 /**
  * One tick per day of the month `today` is in. Days up to and including today are sized by that day's spending against
- * the month's biggest day (so one large purchase does not flatten the rest into nothing); later days are short stubs.
+ * the month's biggest day, by its square root, so one large purchase does not flatten the rest into nothing; later days
+ * are short stubs.
  */
 export function dialTicks(daily: { date: string; totalMinor: number }[], today: string): DialTick[] {
   const month = today.slice(0, 7);
@@ -35,7 +36,7 @@ export function dialTicks(daily: { date: string; totalMinor: number }[], today: 
     return {
       day,
       state: day === todayDay ? 'today' : 'past',
-      length: MIN_LENGTH + share * (MAX_LENGTH - MIN_LENGTH),
+      length: MIN_LENGTH + Math.sqrt(share) * (MAX_LENGTH - MIN_LENGTH),
     };
   });
 }

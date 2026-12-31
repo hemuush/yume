@@ -1,4 +1,4 @@
-import { monthPace, budgetPace, PACE_MIN_DAY } from './pace';
+import { monthPace, budgetPace, forecastMinor, PACE_MIN_DAY } from './pace';
 
 describe('monthPace', () => {
   it('carries everyday spending per day over the days left, and adds what is still due', () => {
@@ -61,5 +61,11 @@ describe('budgetPace', () => {
   it('treats exactly the limit as still within it', () => {
     expect(budgetPace(1, '2026-09-30').state).toBe('onTrack');
     expect(budgetPace(Infinity, '2026-09-30').state).toBe('over'); // a zero limit with spending
+  });
+});
+
+describe('forecastMinor with nothing more to come', () => {
+  it('is what is spent, not rounded up', () => {
+    expect(forecastMinor(10_914_000, 10_914_000)).toBe(10_914_000);
   });
 });

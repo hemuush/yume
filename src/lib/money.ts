@@ -21,7 +21,7 @@ export function toWholeMinor(major: number): number {
 
 /** What's typed in an amount field, in minor units — 0 while it's empty or not a number yet (a live preview). */
 export function inputMinor(text: string): number {
-  const minor = toMinor(parseFloat(text || '0'));
+  const minor = toMinor(Number(text || '0'));
   return Number.isFinite(minor) && minor > 0 ? minor : 0;
 }
 

@@ -28,7 +28,7 @@ jest.mock('@/components/ModalSheet', () => ({
 function mockStub(testID: string) {
   return (p: object) => require('react').createElement(require('react-native').View, { testID, ...p });
 }
-jest.mock('@/components/DraftCard', () => ({ DraftCard: mockStub('card') }));
+jest.mock('./AccountFigure', () => ({ AccountFigure: mockStub('card') }));
 jest.mock('@/components/SheetTabs', () => ({ SheetTabs: mockStub('tabs') }));
 jest.mock('./RecentTransactionRow', () => ({ RecentTransactionRow: mockStub('row') }));
 jest.mock('@/features/transactions/TransactionDetailModal', () => ({
@@ -437,6 +437,13 @@ describe('AccountSummarySheet — credit card bill', () => {
     ).toBe(false);
   });
 
+  it('says there is nothing to pay when the statement had nothing on it', async () => {
+    mockCycle.mockResolvedValue(cycle({ statementMinor: 0, paidSinceMinor: 0, leftToPayMinor: 0 }));
+    const tree = await render({ account: card, accounts: [card] });
+    expect(texts(tree)).toContain('Nothing to pay');
+    expect(texts(tree)).not.toContain('Paid in full');
+  });
+
   it('says a bill is late once it is past due', async () => {
     mockCycle.mockResolvedValue(cycle({ daysUntilDue: -3 }));
     const tree = await render({ account: card, accounts: [card] });
@@ -464,7 +471,18 @@ describe('AccountSummarySheet — credit card bill', () => {
     mockCycle.mockRejectedValue(new Error('disk'));
     const tree = await render({ account: card, accounts: [card] });
     expect(texts(tree)).toContain('Couldn’t load this card’s bill.');
+    expect(tree.root.findAll((n) => n.props.accessibilityRole === 'alert').length).toBeGreaterThan(0);
     expect(texts(tree)).toContain('Money in and out');
+  });
+
+  it('reads the bill again on Retry', async () => {
+    mockCycle.mockRejectedValueOnce(new Error('disk')).mockResolvedValue(cycle());
+    const tree = await render({ account: card, accounts: [card] });
+    const reads = mockCycle.mock.calls.length;
+    await act(async () => button(tree, 'Retry')!.props.onPress());
+    expect(mockCycle.mock.calls.length).toBe(reads + 1);
+    expect(texts(tree)).not.toContain('Couldn’t load this card’s bill.');
+    expect(texts(tree)).toContain('Bill');
   });
 });
 
@@ -522,7 +540,7 @@ describe('AccountSummarySheet — tracked account', () => {
       },
     ]);
     const tree = await render({ account: tracked, accounts: [tracked] });
-    expect(byId(tree, 'card').props.kicker).toBe('Investment');
+    expect(byId(tree, 'card').props.kind).toBe('Investment');
     expect(has(tree, 'panel')).toBe(true);
     expect(byId(tree, 'panel').props.valuations).toEqual([{ id: 'v1' }]);
     expect(byId(tree, 'panel').props.nextSip).toEqual({

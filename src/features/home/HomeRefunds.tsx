@@ -6,17 +6,18 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { ExpectedRefund } from '@/db/refundTracking';
 import { haptics } from '@/lib/haptics';
+import { useStacked } from '@/hooks/useStacked';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { toLocalIsoDate } from '@/lib/date';
 import { withPressed } from '@/lib/pressed';
-import { SCREEN } from '@/components/screenStyles';
+import { HOME_MARK, homeRow } from './homeRow';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** One refund's row, the same height as a bill's. */
-const ROW_HEIGHT = 56;
+const ROW_HEIGHT = 52;
 
 /**
  * The pending refunds under Home's Upcoming: one refund is its own row, several read as one total that opens into the
@@ -36,6 +37,7 @@ export function HomeRefunds({
   onRetry?: () => void;
 }) {
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const [expanded, setExpanded] = useState(false);
   const [warm, setWarm] = useState(false);
   const today = toLocalIsoDate(new Date());
@@ -58,9 +60,20 @@ export function HomeRefunds({
   };
   if (failed)
     return (
-      <View style={styles.body}>
-        <Text style={styles.title}>Couldn’t load refunds</Text>
-        <PrimaryButton title="Retry refunds" variant="secondary" compact onPress={() => onRetry?.()} />
+      // As ErrorNotice draws a failure, with this button's own words: Home can show another Retry above it.
+      <View style={[styles.failed, stacked && styles.failedStacked]}>
+        <View style={styles.failedBar} />
+        <Text accessibilityRole="alert" style={[styles.failedTitle, stacked && styles.failedTitleStacked]}>
+          Couldn’t load refunds
+        </Text>
+        <PrimaryButton
+          title="Retry refunds"
+          variant="secondary"
+          compact
+          textColor={theme.colors.link}
+          onPress={() => onRetry?.()}
+          style={styles.retry}
+        />
       </View>
     );
   // Amounts in a sensitive category stay out of the total while amounts are hidden, and a masked figure stands in
@@ -89,7 +102,7 @@ export function HomeRefunds({
           style={withPressed(styles.row)}
         >
           <View style={styles.icon}>
-            <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
+            <Feather name="corner-down-left" size={19} color={theme.colors.ink} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.title}>{`${total} refunds pending`}</Text>
@@ -145,7 +158,7 @@ export function HomeRefunds({
       style={withPressed(styles.row)}
     >
       <View style={styles.icon}>
-        <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
+        <Feather name="corner-down-left" size={19} color={theme.colors.ink} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{`${amount} refund pending`}</Text>
@@ -162,39 +175,42 @@ export function HomeRefunds({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    body: { padding: 14, gap: 4 },
-    // Inside Home's Upcoming card: the mark and text line up with the bills above.
-    row: {
+    failed: {
       flexDirection: 'row',
-      flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 12,
-      paddingVertical: 8,
-      paddingHorizontal: SCREEN.rowInset,
-      minHeight: ROW_HEIGHT,
+      columnGap: 12,
+      rowGap: 10,
+      minHeight: 48,
+      marginVertical: 8,
+      paddingLeft: 14,
+      paddingVertical: 6,
     },
-    // As wide as a bill's mark, so the refund's text starts where the bill names do.
-    icon: {
-      width: SCREEN.mark,
-      height: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
+    failedStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+    failedBar: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      bottom: 0,
+      width: 3,
+      borderRadius: 2,
+      backgroundColor: theme.colors.expenseText,
     },
-    copy: { flex: 1, minWidth: 100, gap: 2 },
-    title: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: theme.typeSize.row,
-      lineHeight: 20,
-      color: theme.colors.textPrimary,
-    },
-    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textSecondary },
-    overdue: { color: theme.colors.expenseText },
-    amount: {
+    failedTitle: {
+      flex: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: theme.typeSize.row,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-      flexShrink: 1,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.colors.expenseText,
     },
+    failedTitleStacked: { flex: 0, width: '100%' },
+    retry: { minHeight: 36 },
+    // The mark and text line up with the bills above.
+    row: { ...homeRow.row, flexWrap: 'wrap', minHeight: ROW_HEIGHT },
+    icon: { width: HOME_MARK, alignItems: 'center', justifyContent: 'center' },
+    copy: { flex: 1, minWidth: 100 },
+    title: homeRow.title,
+    hint: homeRow.sub,
+    overdue: homeRow.bad,
+    amount: { ...homeRow.amount, flexShrink: 1 },
   })
 );

@@ -15,8 +15,6 @@ import { timing } from '@/lib/animation';
 import { Collapsible } from '@/components/Collapsible';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { DURATIONS } from '@/lib/motionTimings';
-import { useAccent } from '@/theme/AccentContext';
-import { hexToRgba } from '@/lib/color';
 import { withPressed } from '@/lib/pressed';
 import { weekdayDayMonth, shortMonth, longWeekdayDayMonth, longMonth } from '@/lib/dateLabels';
 import { defaultBar, monthBars, weekBars, SpendBar } from './spendBarData';
@@ -30,22 +28,24 @@ type Range = 'week' | 'month';
 /** The tallest a capsule's fill gets, and the least a day with any spending shows. */
 const TRACK_H = 60;
 const FILL_MIN = 14;
+/** How wide a column's line is, inside its 28 dp slot. */
+const LINE = 3;
 /** How thick the daily goal's dashed tick is. */
 const GOAL_TICK = 1.5;
 /** Seven names share the card's width: larger, "Today" would break in the middle. */
 const LABEL_FONT_SCALE = 1.15;
-/** The picked capsule stands a little taller than the rest. */
+/** The picked column stands a little taller than the rest. */
 const LIFT = 1.08;
 /** A day this many times the daily goal is a one-off, not a slip: said calmly. */
 const BIG_DAY_FACTOR = 4;
 
-/** A capsule's fill height: the square root keeps small days visible beside a very large one. */
+/** A column's height: the square root keeps small days visible beside a very large one. */
 function fillHeight(minor: number, maxMinor: number): number {
   if (minor <= 0 || maxMinor <= 0) return 0;
   return FILL_MIN + Math.sqrt(minor / maxMinor) * (TRACK_H - FILL_MIN);
 }
 
-function Capsule({
+function Column({
   bar,
   maxMinor,
   goalMinor,
@@ -61,9 +61,8 @@ function Capsule({
   onSelect: () => void;
 }) {
   const reduce = useReduceMotion();
-  const { accent } = useAccent();
   const target = fillHeight(bar.totalMinor, maxMinor);
-  // A capsule shows at its height at once; a new value (another day's spending) just glides there.
+  // A column shows at its height at once; a new value (another day's spending) just glides there.
   const height = useSharedValue(target);
   const lift = useSharedValue(selected ? LIFT : 1);
   useEffect(() => {
@@ -91,22 +90,17 @@ function Capsule({
       accessibilityState={{ selected }}
       accessibilityLabel={`${dateLabel}, ${formatMoneyDisplay(bar.totalMinor)}`}
     >
-      <Animated.View
-        style={[
-          styles.track,
-          { backgroundColor: hexToRgba(accent, 0.2) },
-          selected && styles.trackOn,
-          liftStyle,
-        ]}
-      >
+      <Animated.View style={[styles.track, liftStyle]}>
         <Animated.View style={[styles.fill, { transformOrigin: 'bottom' }, fillStyle]}>
           <View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: selected ? theme.colors.link : hexToRgba(accent, 0.6) },
+              { backgroundColor: selected ? theme.colors.today : theme.colors.ink },
             ]}
           />
         </Animated.View>
+        {/* The foot every column stands on: a day with no spending is this alone. */}
+        <View pointerEvents="none" style={styles.foot} />
         {goalH != null && <View pointerEvents="none" style={[styles.goalTick, { bottom: goalH }]} />}
       </Animated.View>
       <Text
@@ -139,8 +133,8 @@ function dayChip(spent: number, goal: number | null): { text: string; tone: 'ok'
 }
 
 /**
- * Home's spending week (or, in a past month, its weeks) as soft capsules in the theme's two colours: each
- * with its amount, empty days still visible as empty capsules, and a tick on every capsule at the daily goal.
+ * Home's spending week (or, in a past month, its weeks) as fine ink columns, the picked one in the
+ * colour of today: an empty day keeps its foot, and a dashed tick on every column marks the daily goal.
  * The row above reads the picked day (it starts on today) against the goal; tapping it, when there is a goal,
  * opens how the allowance works.
  */
@@ -202,19 +196,15 @@ export function SpendBars({
         <Text style={styles.dayAmount}>{formatMoneyDisplay(selectedSpent)}</Text>
       </View>
       {chip && (
-        <View
-          style={[styles.chip, chip.tone === 'ok' && styles.chipOk, chip.tone === 'warn' && styles.chipWarn]}
+        <Text
+          style={[
+            styles.chipText,
+            chip.tone === 'ok' && { color: theme.colors.incomeText },
+            chip.tone === 'warn' && { color: theme.colors.warnInk },
+          ]}
         >
-          <Text
-            style={[
-              styles.chipText,
-              chip.tone === 'ok' && { color: theme.colors.incomeText },
-              chip.tone === 'warn' && { color: theme.colors.warnInk },
-            ]}
-          >
-            {chip.text}
-          </Text>
-        </View>
+          {chip.text}
+        </Text>
       )}
     </View>
   );
@@ -261,8 +251,8 @@ export function SpendBars({
           <LimitMeter
             pct={(selectedSpent / goal) * 100}
             tone={selectedSpent > goal ? 'near' : 'ok'}
-            trackColor={theme.colors.trayTrack}
-            height={6}
+            trackColor={theme.colors.divider}
+            height={2}
           />
         </View>
       )}
@@ -270,7 +260,7 @@ export function SpendBars({
         style={[styles.bars, { height: 90 + 28 * (Math.min(LABEL_FONT_SCALE, Math.max(1, fontScale)) - 1) }]}
       >
         {bars.map((b, i) => (
-          <Capsule
+          <Column
             key={`${range}:${b.key}`}
             bar={b}
             selected={b.key === selectedKey}
@@ -332,16 +322,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    chip: {
-      minHeight: 28,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.tray,
-    },
-    chipOk: { backgroundColor: theme.colors.incomeTint },
-    chipWarn: { backgroundColor: theme.colors.dueTint },
-    chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
+    chipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     note: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -355,14 +336,11 @@ const styles = themedStyles(() =>
       width: '100%',
       maxWidth: 28,
       height: TRACK_H + 3,
-      borderRadius: 14,
-      overflow: 'hidden',
+      alignItems: 'center',
       justifyContent: 'flex-end',
-      borderWidth: 1.5,
-      borderColor: 'transparent',
     },
-    trackOn: { borderColor: theme.colors.inkLine },
-    fill: { height: TRACK_H, width: '100%', borderRadius: 12, overflow: 'hidden' },
+    fill: { height: TRACK_H, width: LINE, borderRadius: LINE / 2, overflow: 'hidden' },
+    foot: { position: 'absolute', bottom: 0, width: 12, height: 1, backgroundColor: theme.colors.inkOff },
     goalTick: {
       position: 'absolute',
       left: 0,

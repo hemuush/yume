@@ -46,7 +46,7 @@ export function SetBalanceSheet({
   const [text, setText] = useState('');
   const [past, setPast] = useState<BalanceCorrection[]>([]);
   const [pastFailed, setPastFailed] = useState(false);
-  /** What entries dated later do to the balance Yume shows; the bank doesn't have them yet. */
+  /** What entries dated later will do to the balance; neither Yume's nor the bank's holds them yet. */
   const [laterMinor, setLaterMinor] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,8 +69,8 @@ export function SetBalanceSheet({
     card && minor <= 0 ? `${money(minor)} owed` : `${minor < 0 ? '−' : ''}${money(minor)}`;
   // A card's field is what is owed on it, as in the account form.
   const actualMinor = text.trim() ? openingToMinor(account.type, text) : null;
-  const todayMinor = account.currentBalanceMinor - laterMinor;
-  const difference = actualMinor != null && Number.isFinite(actualMinor) ? actualMinor - todayMinor : null;
+  const difference =
+    actualMinor != null && Number.isFinite(actualMinor) ? actualMinor - account.currentBalanceMinor : null;
 
   const run = useSaveOnce(async (action: () => Promise<void>) => {
     setError(null);
@@ -106,10 +106,10 @@ export function SetBalanceSheet({
         </View>
       }
     >
-      <Text style={styles.hintText}>
-        {account.name} is {said(todayMinor)} in Yume{laterMinor !== 0 ? ' today' : ''}.
+      <Text style={styles.noteText}>
+        {account.name} is {said(account.currentBalanceMinor)} in Yume{laterMinor !== 0 ? ' today' : ''}.
         {laterMinor !== 0 &&
-          ` Entries dated later (${laterMinor < 0 ? '−' : '+'}${money(laterMinor)}) come on top of what you type.`}
+          ` Entries dated later (${laterMinor < 0 ? '−' : '+'}${money(laterMinor)}) count from their day.`}
       </Text>
       <AmountField
         label={card ? 'Owed on it now, as per the bank' : 'What it really has now'}
@@ -117,7 +117,7 @@ export function SetBalanceSheet({
         onChangeText={setText}
         placeholder="0"
       />
-      <Text style={styles.hintText}>
+      <Text style={styles.noteText}>
         {difference
           ? `${money(difference)} ${
               card ? (difference < 0 ? 'more owed' : 'less owed') : difference < 0 ? 'less' : 'more'
@@ -137,14 +137,14 @@ export function SetBalanceSheet({
         />
       ))}
       {past.length > LISTED && (
-        <Text style={styles.hintText}>
+        <Text style={styles.noteText}>
           The {plural(past.length - LISTED, 'correction')} before{' '}
           {past.length - LISTED === 1 ? 'that' : 'those'} still{' '}
           {past.length - LISTED === 1 ? 'counts' : 'count'}.
         </Text>
       )}
       {pastFailed && (
-        <Text style={styles.hintText}>Couldn’t load earlier corrections. They still count.</Text>
+        <Text style={styles.noteText}>Couldn’t load earlier corrections. They still count.</Text>
       )}
     </ModalSheet>
   );

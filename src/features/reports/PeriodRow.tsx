@@ -16,7 +16,7 @@ import { useSwipeStep } from '@/hooks/useSwipeStep';
 import { haptics } from '@/lib/haptics';
 import { styles } from './reports.styles';
 import { RangeSheet } from './RangeSheet';
-import { SheetTabs } from '@/components/SheetTabs';
+import { Chip } from '@/components/Chip';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
@@ -72,7 +72,7 @@ export function PeriodRow({
           accessibilityRole="button"
           accessibilityLabel="Previous period"
         >
-          <Feather name="chevron-left" size={18} color={theme.colors.ink} />
+          <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
         </Pressable>
         <Text numberOfLines={stacked ? undefined : 2} style={styles.periodLabel}>
           {windowLabel(cursor)}
@@ -86,7 +86,7 @@ export function PeriodRow({
           accessibilityLabel="Next period"
           accessibilityState={{ disabled: !fwd }}
         >
-          <Feather name="chevron-right" size={18} color={theme.colors.ink} />
+          <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
       {/* Month / Year / Custom, folded into one button: the choice is made rarely, the period stepped often. */}
@@ -127,7 +127,7 @@ export function PeriodRow({
 }
 
 /**
- * Reports' period type as one raised-pill tray (Month | Year | Custom). Custom opens the range sheet; Month and Year
+ * Reports' period type as three chips (Month, Year, Custom). Custom opens the range sheet; Month and Year
  * return to the current month or year.
  */
 export function GranularityTray({
@@ -141,20 +141,22 @@ export function GranularityTray({
   const value = cursor.granularity;
   return (
     <>
-      <SheetTabs
-        options={[
-          { label: 'Month', value: 'month' },
-          { label: 'Year', value: 'year' },
-          { label: 'Custom', value: 'custom' },
-        ]}
-        value={value}
-        onChange={(g) => {
-          if (g === 'custom') setRangeOpen(true);
-          else onChange({ granularity: g, offset: 0 });
-        }}
-        // On a custom range already: tapping Custom again picks other dates.
-        onReselect={(g) => g === 'custom' && setRangeOpen(true)}
-      />
+      <View style={styles.tray}>
+        {GRANULARITIES.map(({ key, label }) => (
+          <Chip
+            key={key}
+            label={label}
+            active={value === key}
+            onPress={() => {
+              // On a custom range already, tapping Custom again picks other dates.
+              if (key !== 'custom' && key === value) return;
+              haptics.tap();
+              if (key === 'custom') setRangeOpen(true);
+              else onChange({ granularity: key, offset: 0 });
+            }}
+          />
+        ))}
+      </View>
       <RangeSheet
         visible={rangeOpen}
         initial={windowRange(cursor)}
@@ -199,7 +201,7 @@ export function PeriodStepper({
         accessibilityRole="button"
         accessibilityLabel="Previous period"
       >
-        <Feather name="chevron-left" size={18} color={theme.colors.ink} />
+        <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -219,7 +221,11 @@ export function PeriodStepper({
         >
           {cursor.granularity === 'custom' ? windowLabel(cursor) : periodShortLabel(cursor)}
         </Text>
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} color={theme.colors.link} size={14} />
+        <Feather
+          name={expanded ? 'chevron-up' : 'chevron-down'}
+          color={theme.colors.textSecondary}
+          size={14}
+        />
       </Pressable>
       <Pressable
         onPress={() => change(stepWindow(cursor, 1))}
@@ -230,7 +236,7 @@ export function PeriodStepper({
         accessibilityLabel="Next period"
         accessibilityState={{ disabled: !fwd }}
       >
-        <Feather name="chevron-right" size={18} color={theme.colors.ink} />
+        <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
       </Pressable>
     </View>
   );

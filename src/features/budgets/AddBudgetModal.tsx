@@ -8,18 +8,19 @@ import { createBudget, updateBudget, BudgetProgress } from '@/db/budgets';
 import { toMinor, formatMoney, inputMinor } from '@/lib/money';
 import { Category } from '@/types';
 import { ModalSheet } from '@/components/ModalSheet';
-import { DraftCard } from '@/components/DraftCard';
+import { DraftFigure } from '@/features/shared/DraftFigure';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { longMonthYear } from '@/lib/dateLabels';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { topLevelOnly } from '@/lib/categoryTree';
 import { styles } from './budgets.styles';
 import { categorySentence } from '@/lib/categoryLabel';
-import { useAccent } from '@/theme/AccentContext';
 
 /**
  * The category a new budget starts on: the first top-level one without a budget yet, else any without one,
@@ -63,7 +64,6 @@ function BudgetForm({
   onSaved,
   backLabel,
 }: AddBudgetProps) {
-  const { accent } = useAccent();
   const [categoryId, setCategoryId] = useState<string | null>(
     () =>
       editing?.budget.categoryId ??
@@ -72,7 +72,8 @@ function BudgetForm({
   );
   const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));
   const [rollover, setRollover] = useState(editing?.budget.rollover ?? false);
-  const { run, pending: saving, saved, error } = useSheetMutation();
+  const { run, pending: saving, saved, error, setError } = useSheetMutation();
+  const problem = useFieldError<'limit' | 'category'>(error, setError);
   const entered = JSON.stringify([categoryId, limit, rollover]);
   const [openedWith] = useState(entered);
   const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, onClose);
@@ -80,15 +81,15 @@ function BudgetForm({
   const submit = () =>
     run(async () => {
       // Whole units by design: the field takes digits only, so the limit is never fractional.
-      const limitAmountMinor = toMinor(parseFloat(limit || '0'));
+      const limitAmountMinor = toMinor(Number(limit || '0'));
       if (!Number.isFinite(limitAmountMinor) || limitAmountMinor <= 0) {
-        throw new Error('Enter a valid monthly limit');
+        throw problem.fail('limit', 'Enter a valid monthly limit');
       }
       if (!editing && !categoryId) {
-        throw new Error('Pick a category');
+        throw problem.fail('category', 'Pick a category');
       }
       if (!editing && !categories.some((c) => c.id === categoryId && !c.archived && c.kind === 'expense'))
-        throw new Error('Pick an available expense category');
+        throw problem.fail('category', 'Pick an available expense category');
       if (editing) {
         await updateBudget(editing.budget.id, { limitAmountMinor, rollover });
       } else {
@@ -110,7 +111,7 @@ function BudgetForm({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Budget saved' : editing ? 'Save changes' : 'Create budget'}
@@ -125,9 +126,7 @@ function BudgetForm({
         accessibilityElementsHidden={saving || saved}
         importantForAccessibility={saving || saved ? 'no-hide-descendants' : 'auto'}
       >
-        <DraftCard
-          hue={cat?.color ?? editing?.categoryColor ?? accent}
-          icon={cat?.icon ?? editing?.categoryIcon ?? 'wallet-outline'}
+        <DraftFigure
           kicker={rollover ? 'Monthly · rolls over' : 'Monthly'}
           figure={inputMinor(limit) > 0 ? formatMoney(inputMinor(limit)) : undefined}
           per="a month"
@@ -151,9 +150,11 @@ function BudgetForm({
               )}
             </View>
           ))}
+        <FieldError message={problem.at('category')} />
 
         <AmountField
           label="Monthly limit"
+          error={problem.at('limit')}
           editable={!saving && !saved}
           value={limit}
           onChangeText={setLimit}
@@ -163,7 +164,7 @@ function BudgetForm({
 
         <View style={styles.toggleRow}>
           <View style={styles.rolloverCopy}>
-            <Text style={styles.fieldLabel}>Roll over unspent</Text>
+            <Text style={styles.rolloverTitle}>Roll over unspent</Text>
             <Text style={styles.modalHint}>Adds what’s left to next month’s limit.</Text>
           </View>
           <ToggleSwitch value={rollover} onChange={setRollover} accessibilityLabel="Roll over unspent" />

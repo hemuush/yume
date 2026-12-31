@@ -900,6 +900,8 @@ describe('Add screen', () => {
     await press(tree, 'Add more');
     expect(texts(tree)).toContain('₹80 · Food is already on your list below. Tap again to add it anyway.');
     expect(texts(tree)).toContain('1 ready to save');
+    // The list stands above the fields of the next entry, as drawn.
+    expect(texts(tree).indexOf('1 ready to save')).toBeLessThan(texts(tree).indexOf('Food'));
   });
 
   it('uses the account the category was last used with, until you pick one yourself', async () => {
@@ -1187,6 +1189,41 @@ describe('Add screen — leaving with an unsaved entry', () => {
       await settle();
     });
     expect(mockGuard.prevent).toBe(true);
+    act(() => tree.unmount());
+  });
+
+  it('says how many saved parts a delete takes, not the parts added since', async () => {
+    mockParams.current = { id: 't1' };
+    jest.mocked(getTransactionById).mockResolvedValueOnce({
+      id: 't1',
+      type: 'expense',
+      amountMinor: 10000,
+      accountId: 'bank',
+      toAccountId: null,
+      categoryId: 'food',
+      note: '',
+      date: '2026-09-20',
+      splitId: 's1',
+    } as never);
+    jest.mocked(getSplitParts).mockResolvedValueOnce([
+      { id: 't1', categoryId: 'food', amountMinor: 10000 },
+      { id: 't2', categoryId: 'travel', amountMinor: 10000 },
+    ] as never);
+    const tree = await render();
+    finishSplitSession([
+      { key: 'a', categoryId: 'food', amountText: '' },
+      { key: 'b', categoryId: 'travel', amountText: '50' },
+      { key: 'c', categoryId: 'rent', amountText: '30' },
+    ]);
+    mockParams.current = { id: 't1', note: 'focus' };
+    await act(async () => {
+      tree.update(<AddTransactionScreen />);
+      await settle();
+    });
+    act(() => mockHeaderRight.current!.props.onPress());
+    const [title, message] = jest.mocked(showAlert).mock.calls.at(-1)!;
+    expect(title).toBe('Delete this split payment?');
+    expect(message).toMatch(/^All 2 parts move/);
     act(() => tree.unmount());
   });
 

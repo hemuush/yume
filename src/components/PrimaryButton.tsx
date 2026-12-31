@@ -20,7 +20,6 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { MOTION } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
-import { useSheetSurface } from './SheetSurface';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -49,8 +48,8 @@ interface Props extends Omit<PressableProps, 'style'> {
 }
 
 /**
- * The one button in the app. Primary is a deep pill derived from the user's theme;
- * secondary is a quiet cream pill with a hairline; danger is the red one a confirm dialog uses for Delete.
+ * The one button in the app. Primary is the coral pill;
+ * secondary is an outlined one; danger is outlined in red, as a confirm dialog's Delete.
  */
 export function PrimaryButton({
   title,
@@ -70,8 +69,6 @@ export function PrimaryButton({
 }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const uiScale = useUiScale();
-  // In a sheet the main action is Home's coral, the same as Expense on Home.
-  const inSheet = useSheetSurface();
   const reduceMotion = useReduceMotion();
   // Fires once as the checkmark comes in; every Pay/Save/Restore confirm funnels through `done`,
   // so none needs its own haptic.
@@ -86,10 +83,8 @@ export function PrimaryButton({
     : secondary
       ? theme.colors.textPrimary
       : variant === 'danger'
-        ? theme.colors.surface
-        : variant === 'primary' && inSheet
-          ? theme.colors.onCoral
-          : theme.colors.onInk;
+        ? theme.colors.expenseText
+        : theme.colors.onCoral;
   return (
     <AnimatedPressable
       disabled={unavailable}
@@ -108,7 +103,6 @@ export function PrimaryButton({
         // Padding follows the font size at half rate; the default (1) leaves the designed 12 / 7.
         { paddingVertical: Math.round((compact ? 7 : 12) * uiScale) },
         variantStyle,
-        variant === 'primary' && inSheet && styles.primaryInSheet,
         (icon || loading) && !done && styles.withIcon,
         animatedStyle,
         // Dimmed only when it can't be used: a button that is working or done keeps its full colour.
@@ -154,7 +148,7 @@ export function PrimaryButton({
 const styles = themedStyles(() =>
   StyleSheet.create({
     base: {
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.pill,
       paddingHorizontal: 18,
       alignItems: 'center',
       justifyContent: 'center',
@@ -164,15 +158,13 @@ const styles = themedStyles(() =>
     withIcon: { flexDirection: 'row', gap: 8 },
     leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
     textCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },
-    primary: { backgroundColor: theme.colors.action },
-    primaryInSheet: { backgroundColor: theme.colors.coral },
-    danger: { backgroundColor: theme.colors.expenseText },
+    primary: { backgroundColor: theme.colors.coral },
+    danger: { borderWidth: 1, borderColor: theme.colors.expenseText },
     secondary: {
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
-    text: { fontFamily: theme.font.bodyMedium, fontSize: 15, textAlign: 'center', flexShrink: 1 },
+    text: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center', flexShrink: 1 },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

@@ -43,7 +43,6 @@ async function render() {
         categoryId="food"
         name="Food"
         kind="expense"
-        color="#FF9E7D"
         range={{ start: '2026-10-01', end: '2026-10-31' }}
         version={1}
         onOpenEntry={open}

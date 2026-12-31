@@ -1,188 +1,99 @@
-import { chartColor } from '@/lib/categoryTone';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
-import { useStacked } from '@/hooks/useStacked';
+import { FIGURE_SUB } from '@/constants/textStyles';
+import { FigureBlock } from '@/features/shared/FigureBlock';
+import { ProgressRule } from '@/features/shared/ProgressRule';
+import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/theme/ink';
-import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
-import { ROW_LAYOUT } from '@/lib/animation';
-import ReanimatedAnimated from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
-import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
-
-const KEY_SIZE = 3;
-
-function KeyItem({ color, name }: { color: string; name: string }) {
-  return (
-    <View style={styles.keyItem}>
-      <View style={[styles.keyDot, { backgroundColor: color }]} />
-      <Text style={styles.keyText} numberOfLines={1}>
-        {name}
-      </Text>
-    </View>
-  );
-}
-
-const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
-
-/** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
-interface HeroSegment {
-  id: string;
-  name: string;
-  spentMinor: number;
-  color: string;
-}
+import { stateColor, type BudgetRowState } from './budgetRowState';
+import type { BudgetsHeroFigures } from './budgetsOverview';
 
 /**
- * The top card of Budgets: what is left (or over) across all limits and the month's state as a pill; one bar whose
- * segments are the budgets' spending in their own colours, the grey remainder being what is left, with a mark
- * where an even spend would be today and a key to the biggest three; then Spent,
- * Budgeted and the daily allowance with the days left, as three facts.
+ * What Budgets leads with: what is left (or over) across all limits, the limit and what a day allows under it, then
+ * one line of what is used with a mark where an even spend would be today, what was spent and how the month is doing.
  */
-export function BudgetsHero({
-  figures: h,
-  segments = [],
-}: {
-  figures: BudgetsHeroFigures;
-  segments?: HeroSegment[];
-}) {
-  const stacked = useStacked();
+export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
   const over = h.spentMinor > h.limitMinor;
-  const daysLeft = h.daysLeft === 0 ? 'Last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
+  const daysLeft = h.daysLeft === 0 ? 'last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
   const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
-  const pill = StyleSheet.flatten([styles.pill, styles[`pill_${h.tone}`]]);
-  const pillText = styles[`pillText_${h.tone}`];
-  const status =
-    h.overCount > 0 && !over
-      ? h.overCount === 1
-        ? '1 category over'
-        : `${h.overCount} categories over`
-      : PILL[h.tone];
-  const allowance = h.perDayMinor != null ? ` ${formatMoney(h.perDayMinor)} a day, ${daysLeft}.` : '';
-  const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today.${allowance} ${status}.`;
-  const shown = segments.filter((segment) => segment.spentMinor > 0);
-  const biggest = [...shown].sort((a, b) => b.spentMinor - a.spentMinor).slice(0, KEY_SIZE);
-  // The bar spans the limit, or all the spending once that passes it.
-  const todayPct = Math.min(100, (evenPaceMinor / Math.max(h.limitMinor, h.spentMinor, 1)) * 100);
+  const tone: BudgetRowState = h.overCount > 0 || over ? 'over' : h.tone;
+  const status = over
+    ? 'Over budget'
+    : h.overCount > 0
+      ? `${h.overCount} over`
+      : h.tone === 'ahead'
+        ? 'Ahead of pace'
+        : 'On track';
+  const usedPct = h.limitMinor > 0 ? Math.min(100, (h.spentMinor / h.limitMinor) * 100) : 0;
+  const bar = over ? 'over' : usedPct > h.expectedPct + 10 ? 'ahead' : 'ok';
+  const figure = formatMoneyExact(over ? h.overMinor : h.leftMinor);
+  // Nothing is left to spread once over; on the last day there are no days to spread it over.
+  const perDay = h.perDayMinor != null ? formatMoney(h.perDayMinor) : h.leftMinor <= 0 ? formatMoney(0) : '—';
+  const allowance = h.perDayMinor != null ? ` ${perDay} a day, ${daysLeft}.` : '';
+  const spoken = `${over ? 'Over' : 'Left'} this month, ${figure}. ${formatMoneyExact(h.spentMinor)} spent of ${formatMoneyExact(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today.${allowance} ${status}.`;
   return (
-    <LinearGradient
-      colors={[homeInk.panelTop, homeInk.panelBottom]}
-      style={[balance.card, styles.card]}
+    <FigureBlock
+      label={over ? 'Over this month' : 'Left this month'}
+      figure={figure}
+      tone={over ? 'bad' : 'ink'}
       accessible
       accessibilityLabel={spoken}
+      sub={
+        <Text style={styles.sub}>
+          <Text>{`of ${formatMoneyExact(h.limitMinor)}`}</Text>
+          {' · '}
+          <Text>{`${perDay} a day · ${daysLeft}`}</Text>
+        </Text>
+      }
     >
-      <View style={[balance.lead, stacked && balance.leadStacked]}>
-        <View style={balance.leadText}>
-          <BalanceLabel icon="wallet-outline">{over ? 'Over this month' : 'Left this month'}</BalanceLabel>
-          <CountUpAmount
-            minor={over ? h.overMinor : h.leftMinor}
-            style={[balance.figure, over && styles.figureOver]}
-            numberOfLines={stacked ? undefined : 1}
-            adjustsFontSizeToFit={!stacked}
-          />
-        </View>
-        <View style={pill}>
-          <Text style={pillText}>{status}</Text>
-        </View>
-      </View>
-      <View style={styles.bar} accessible={false} importantForAccessibility="no-hide-descendants">
-        <View style={styles.rail}>
-          {shown.map((segment) => (
-            <ReanimatedAnimated.View
-              key={segment.id}
-              layout={ROW_LAYOUT}
-              style={[
-                styles.segment,
-                { flexGrow: segment.spentMinor, backgroundColor: chartColor(segment.color) },
-              ]}
-            />
-          ))}
-          {h.leftMinor > 0 && (
-            <ReanimatedAnimated.View
-              layout={ROW_LAYOUT}
-              style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]}
-            />
-          )}
-        </View>
-        <View style={[styles.today, { left: `${todayPct}%` }]} />
-        <View style={styles.todayRow}>
-          <Text style={[styles.todayText, { left: `${Math.min(94, Math.max(6, todayPct))}%` }]}>today</Text>
-        </View>
-        {biggest.length > 0 && (
-          <View style={styles.key}>
-            {biggest.map((segment) => (
-              <KeyItem key={segment.id} color={chartColor(segment.color)} name={segment.name} />
-            ))}
-            {h.leftMinor > 0 && <KeyItem color={homeInk.rest} name="Left" />}
-          </View>
-        )}
-      </View>
-      <View style={[balance.facts, stacked && balance.factsStacked]}>
-        <BalanceFact label="Spent" value={formatMoney(h.spentMinor)} />
-        <BalanceFact label="Budgeted" value={formatMoney(h.limitMinor)} divider={!stacked} />
-        <BalanceFact
-          label={`A day · ${daysLeft}`}
-          value={h.perDayMinor != null ? formatMoney(h.perDayMinor) : '—'}
-          divider={!stacked}
+      <View style={styles.progress}>
+        <ProgressRule
+          animKey="budgets-hero"
+          size="figure"
+          pct={usedPct}
+          color={stateColor(bar)}
+          today={h.expectedPct}
         />
+        <View style={styles.foot}>
+          <Text style={styles.footText}>{`${formatMoneyExact(h.spentMinor)} spent`}</Text>
+          <Text style={[styles.footText, styles.status, tone !== 'ok' && { color: stateColor(tone) }]}>
+            {status}
+          </Text>
+        </View>
       </View>
       {!!h.nestedCount && <Text style={styles.note}>Subcategory limits count inside their parent’s.</Text>}
-    </LinearGradient>
+    </FigureBlock>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    figureOver: { color: theme.colors.expenseText },
-    card: { borderRadius: theme.radius.xl },
-    bar: { marginTop: 10 },
-    rail: { flexDirection: 'row', gap: 2, height: 8 },
-    today: {
-      position: 'absolute',
-      top: -4,
-      width: 2,
-      height: 16,
-      marginLeft: -1,
-      borderRadius: 1,
-      backgroundColor: homeInk.text,
+    sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
+    progress: { marginTop: 24, marginHorizontal: 24 },
+    foot: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      columnGap: 8,
+      rowGap: 2,
+      marginTop: 12,
     },
-    todayRow: { minHeight: 16, marginTop: 4 },
-    todayText: {
-      alignSelf: 'flex-start',
-      width: 44,
-      marginLeft: -22,
-      textAlign: 'center',
-      fontFamily: theme.font.bodyBold,
+    footText: {
+      fontFamily: theme.font.body,
       fontSize: 11,
-      color: homeInk.secondary,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
-    key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 2 },
-    keyItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
-    keyDot: { width: 7, height: 7, borderRadius: 4 },
-    keyText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
-    rest: { backgroundColor: homeInk.rest },
-    pill: {
-      flexShrink: 1,
-      marginTop: 2,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: theme.radius.pill,
-    },
-    pill_ok: { backgroundColor: theme.colors.incomeTint },
-    pill_ahead: { backgroundColor: theme.colors.dueRow },
-    pill_over: { backgroundColor: theme.colors.expenseTint },
-    pillText_ok: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
-    pillText_ahead: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.warnInk },
-    pillText_over: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.negative },
+    status: { fontFamily: theme.font.bodyBold },
     note: {
       marginTop: 8,
       fontFamily: theme.font.body,
       fontSize: 12,
-      color: homeInk.secondary,
+      lineHeight: 17,
+      textAlign: 'center',
+      color: theme.colors.textSecondary,
     },
   })
 );

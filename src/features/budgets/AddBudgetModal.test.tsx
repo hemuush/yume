@@ -16,7 +16,7 @@ jest.mock('@/components/ModalSheet', () => ({
     </>
   ),
 }));
-jest.mock('@/components/DraftCard', () => ({ DraftCard: () => null }));
+jest.mock('@/features/shared/DraftFigure', () => ({ DraftFigure: () => null }));
 jest.mock('@/components/AmountField', () => ({
   AmountField: () => null,
 }));

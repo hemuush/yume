@@ -1,4 +1,6 @@
 import { getDb } from './client';
+import { handEnteredSql } from './handEntry';
+import { countedRange } from './countedRange';
 import { toLocalIsoDate, addDaysToIsoDate, isoDatesInRange, dayOfIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
 import { FIXED_CATEGORY_NAMES } from '@/lib/fixedCategory';
@@ -40,9 +42,10 @@ const toIso = toLocalIsoDate;
  */
 export async function getSubcategoryBreakdown(
   parentCategoryId: string,
-  range: DateRange,
+  period: DateRange,
   kind: 'expense' | 'income' = 'expense'
 ): Promise<CategoryBreakdownItem[]> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const parent = await db.getFirstAsync<{ name: string; color: string }>(
@@ -97,10 +100,11 @@ const ACCOUNT_TOP_CATEGORIES = 3;
  * (subcategories rolled up). Default currency, refunds off; `excludeSensitive` drops savings/investments.
  */
 export async function getAccountBreakdown(
-  range: DateRange,
+  period: DateRange,
   kind: 'expense' | 'income' = 'expense',
   excludeSensitive = false
 ): Promise<AccountBreakdownItem[]> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const clean = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
@@ -245,9 +249,10 @@ export interface CategoryOverview {
 export async function getCategoryOverview(
   categoryId: string,
   kind: 'expense' | 'income',
-  range: DateRange,
+  period: DateRange,
   months = 6
 ): Promise<CategoryOverview> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const inCategory = `(t.category_id = ? OR t.category_id IN (SELECT id FROM categories WHERE parent_id = ?))`;
@@ -275,19 +280,15 @@ export async function getCategoryOverview(
     const d = new Date(y, m - 1 - (months - 1 - i), 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
-  const lastDay = new Date(y, m, 0).getDate();
+  // The month still running stops at today, as the total does: entries dated later are not in either yet.
+  const monthEnd = `${monthKeys[months - 1]}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  const barsEnd = range.start <= today && today < monthEnd ? today : monthEnd;
   const rows = await db.getAllAsync<{ month: string; total: number }>(
     `SELECT substr(t.date, 1, 7) AS month, SUM(${amountOf(kind)}) AS total FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      WHERE ${rowsOf(kind)} AND a.currency = ? AND t.date >= ? AND t.date <= ? AND ${inCategory}
      GROUP BY month`,
-    [
-      currency,
-      `${monthKeys[0]}-01`,
-      `${monthKeys[months - 1]}-${String(lastDay).padStart(2, '0')}`,
-      categoryId,
-      categoryId,
-    ]
+    [currency, `${monthKeys[0]}-01`, barsEnd, categoryId, categoryId]
   );
   // A month whose refunds outweighed its spending shows as zero, never below.
   const byMonth = new Map(rows.map((r) => [r.month, Math.max(0, r.total)]));
@@ -322,10 +323,11 @@ export interface DailyExpensePoint {
  * Net reports deduct refunds; outgoing daily trackers count purchases without refilling the daily allowance.
  */
 export async function getDailyExpenseTotals(
-  range: DateRange,
+  period: DateRange,
   excludeSensitive = false,
   basis: 'net' | 'outgoing' | 'signed' = 'net'
 ): Promise<DailyExpensePoint[]> {
+  const range = countedRange(period);
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const rows = await db.getAllAsync<{ date: string; total: number }>(
@@ -444,8 +446,9 @@ async function recurringDueByRule(
     interval_count: number;
     anchor_day: number | null;
     end_date: string | null;
+    hand_entered: number;
   }>(
-    `SELECT r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
+    `SELECT ${handEnteredSql('r')} AS hand_entered, r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
      FROM recurring_rules r
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND ${
@@ -459,24 +462,29 @@ async function recurringDueByRule(
      }`,
     [currency, monthEnd]
   );
-  return rules.map((r) => {
-    const runs = runsBetween(
-      {
-        nextRunDate: r.next_run_date,
-        scheduledDate: r.scheduled_date,
-        frequency: r.frequency,
-        intervalCount: r.interval_count,
-        anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
-        endDate: r.end_date,
-      },
-      '',
-      monthEnd
-    );
-    // A one-off amount belongs to the next occurrence alone, when that one is counted.
-    const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
-    const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
-    return { id: r.id, count: runs, totalMinor: r.amount_minor * runs + oneOff };
-  });
+  return rules
+    .map((r) => {
+      const runs = runsBetween(
+        {
+          nextRunDate: r.next_run_date,
+          scheduledDate: r.scheduled_date,
+          frequency: r.frequency,
+          intervalCount: r.interval_count,
+          anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
+          endDate: r.end_date,
+        },
+        '',
+        monthEnd
+      );
+      // A one-off amount belongs to the next occurrence alone, when that one is counted.
+      const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
+      const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
+      // The run already typed in is in the ledger: not owed again.
+      const typed = r.hand_entered && runs > 0 ? 1 : 0;
+      const totalMinor = r.amount_minor * runs + oneOff - typed * (r.next_amount_minor ?? r.amount_minor);
+      return { id: r.id, count: runs - typed, totalMinor };
+    })
+    .filter((r) => r.count > 0);
 }
 
 /**
@@ -556,7 +564,7 @@ export async function getSetAside(
     reserved: number;
     rule_id: string | null;
   }>(
-    `SELECT a.id AS account, a.opening_balance_minor + ${ledgerFlowSql('a')} AS balance,
+    `SELECT a.id AS account, a.opening_balance_minor + ${ledgerFlowSql('a', `'${today}'`)} AS balance,
        g.reserved_amount_minor AS reserved, b.rule_id AS rule_id
      FROM savings_goals g JOIN accounts a ON a.id = g.linked_account_id
      LEFT JOIN annual_bill_goals b ON b.goal_id = g.id

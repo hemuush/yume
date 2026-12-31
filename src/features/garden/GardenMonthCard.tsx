@@ -28,7 +28,7 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
           {longMonth(today)}
         </Text>
         {month.counted > 0 && (
-          <View style={[styles.chip, month.kept > 0 && styles.chipOk]}>
+          <View style={styles.chip}>
             <Text style={[styles.chipText, month.kept > 0 && styles.chipTextOk]}>
               {month.kept} of {month.counted} kept
             </Text>
@@ -109,26 +109,10 @@ const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     month: { ...SECTION_TITLE, flexShrink: 1 },
-    chip: {
-      maxWidth: '100%',
-      paddingHorizontal: 10,
-      paddingVertical: 3,
-      borderRadius: theme.radius.md,
-      backgroundColor: homeInk.chip,
-    },
-    chipOk: { backgroundColor: theme.colors.incomeTint },
+    chip: { maxWidth: '100%' },
     chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     chipTextOk: { color: theme.colors.incomeText },
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      paddingHorizontal: 8,
-      paddingVertical: 8,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      ...theme.shadow.card,
-    },
+    card: { marginHorizontal: SCREEN.gutter },
     row: { flexDirection: 'row' },
     weekday: {
       flex: 1,
@@ -145,15 +129,14 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'flex-end',
       paddingBottom: 2,
-      borderRadius: theme.radius.md,
-      borderWidth: 2,
-      borderColor: 'transparent',
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
     },
     plant: { height: 28, justifyContent: 'flex-end', alignItems: 'center' },
-    today: { backgroundColor: homeInk.chip, borderColor: homeInk.link },
+    today: { borderBottomColor: theme.colors.today },
     faint: { opacity: 0.4 },
     day: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 13, color: theme.colors.textSecondary },
-    dayToday: { fontFamily: theme.font.bodyBold, color: homeInk.link },
+    dayToday: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     caption: {
       fontFamily: theme.font.body,
       fontSize: 12,

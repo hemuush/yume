@@ -21,14 +21,18 @@ let mockHideAmounts = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHideAmounts }) }));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/components/ActionSheet', () => ({
-  // Render each item as a plain pressable stub the test can find by label.
+  // Render each item as a plain pressable stub the test can find by its words and amount.
   ActionSheet: ({ items, subtitle }: any) => {
     const { View, Text, Pressable } = require('react-native');
     return (
       <View>
         <Text>{subtitle}</Text>
         {items.map((i: any) => (
-          <Pressable key={i.key} accessibilityLabel={i.label} onPress={i.onPress} />
+          <Pressable
+            key={i.key}
+            accessibilityLabel={[i.label, i.amount].filter(Boolean).join(' · ')}
+            onPress={i.onPress}
+          />
         ))}
       </View>
     );
