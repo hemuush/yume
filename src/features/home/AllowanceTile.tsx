@@ -9,6 +9,23 @@ import { themedStyles } from '@/theme/themedStyles';
 const OVER_ALARM_SHARE = 0.1;
 
 /**
+ * Today against its share of what is free, where there is no daily goal. A few rupees past the share is "over pace" in
+ * words, but not an alarm: red is for a day more than a tenth over, so ₹9 over a ₹4,111 day does not shout.
+ */
+export function todayPace(spentMinor: number, budgetMinor: number) {
+  const spent = Math.max(0, spentMinor);
+  const remainingMinor = budgetMinor - spent;
+  const over = remainingMinor < 0;
+  return {
+    spentMinor: spent,
+    remainingMinor,
+    share: budgetMinor > 0 ? Math.min(1, spent / budgetMinor) : spent > 0 ? 1 : 0,
+    over,
+    alarm: over && -remainingMinor > budgetMinor * OVER_ALARM_SHARE,
+  };
+}
+
+/**
  * What can be spent a day from here on, under the main figure. It is an estimate,
  * separate from the user's daily spending goal. Current month only.
  */
@@ -30,14 +47,13 @@ export function AllowanceTile({
 }) {
   const days = `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`;
   const showToday = todaySpentMinor != null;
-  const spentToday = Math.max(0, todaySpentMinor ?? 0);
-  const budget = todayBudgetMinor ?? perDayMinor ?? 0;
-  const share = budget > 0 ? Math.min(1, spentToday / budget) : spentToday > 0 ? 1 : 0;
-  const remainingToday = budget - spentToday;
-  const over = remainingToday < 0;
-  // A few rupees past the day's share is still "over pace" in words, but it is not an alarm: red and a red bar are for a
-  // day that is meaningfully over (more than a tenth of its share), so ₹9 over a ₹4,111 day does not shout.
-  const alarm = over && -remainingToday > budget * OVER_ALARM_SHARE;
+  const {
+    spentMinor: spentToday,
+    remainingMinor: remainingToday,
+    share,
+    over,
+    alarm,
+  } = todayPace(todaySpentMinor ?? 0, todayBudgetMinor ?? perDayMinor ?? 0);
   const todayStatus = over
     ? `${formatMoney(-remainingToday)} over pace`
     : `${formatMoney(remainingToday)} left today`;

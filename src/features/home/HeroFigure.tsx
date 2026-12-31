@@ -1,4 +1,6 @@
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { homeInk } from '@/theme/ink';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Text } from '@/components/Text';
 import { useStacked } from '@/hooks/useStacked';
@@ -86,7 +88,15 @@ export function HeroFigure({
         else if (e.nativeEvent.actionName === 'increment' && canStepForward) onStep(1);
       }}
     >
-      <Text style={[styles.balanceLabel, inRing && styles.dialLabel]}>{day ? day.name : label}</Text>
+      {inRing && opensSum ? (
+        // In the ring this is the way to the sum, so an arrow says it opens.
+        <View style={styles.dialLabelRow}>
+          <Text style={[styles.balanceLabel, styles.dialLabel]}>{label}</Text>
+          <Feather name={sumOpen ? 'chevron-up' : 'chevron-down'} size={14} color={homeInk.secondary} />
+        </View>
+      ) : (
+        <Text style={[styles.balanceLabel, inRing && styles.dialLabel]}>{day ? day.name : label}</Text>
+      )}
       {day ? (
         <Text
           style={[styles.headValue, ringText]}

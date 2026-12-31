@@ -12,6 +12,7 @@ import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
+import { todayPace } from './AllowanceTile';
 import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -22,7 +23,8 @@ const NEAR = 0.85;
  * The bottom of Home's month card: today against the daily spending goal, and Suu's Garden. The left half is one
  * button (a ring around the sun or Suu that fills as the day's spending nears the goal, what is left, and the goal with a pencil)
  * that opens the goal sheet; the right half is the garden's streak and opens the Garden. With no goal set it invites
- * one, and the streak shows no number. It takes the room the allowance bar used to.
+ * one, saying too what today can still take when the month's figures are handed to it (`free`), and the streak shows
+ * no number. It takes the room the allowance bar used to.
  */
 export const TodayRow = memo(function TodayRow({
   goalMinor,
@@ -30,6 +32,7 @@ export const TodayRow = memo(function TodayRow({
   streakDays,
   onEditGoal,
   onOpenGarden,
+  free = null,
 }: {
   goalMinor: number | null;
   /** What went out today. */
@@ -38,6 +41,8 @@ export const TodayRow = memo(function TodayRow({
   streakDays: number | null;
   onEditGoal: () => void;
   onOpenGarden: () => void;
+  /** Today's spending and its share of what is free, used only while no goal is set. */
+  free?: { spentMinor: number; budgetMinor: number } | null;
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
@@ -45,13 +50,23 @@ export const TodayRow = memo(function TodayRow({
   const hasGoal = goalMinor != null && goalMinor > 0;
   const share = hasGoal ? spentMinor / goalMinor : 0;
   const over = hasGoal && spentMinor > goalMinor;
-  const ringColor = over ? homeInk.negative : share >= NEAR ? theme.colors.warnInk : homeInk.tick;
-  const title = !hasGoal
-    ? 'Set a daily goal'
-    : over
+  const pace = !hasGoal && free ? todayPace(free.spentMinor, free.budgetMinor) : null;
+  const alarm = over || !!pace?.alarm;
+  const ringColor = alarm ? homeInk.negative : share >= NEAR ? theme.colors.warnInk : homeInk.tick;
+  const title = hasGoal
+    ? over
       ? `${money(spentMinor - goalMinor)} over today`
-      : `${money(goalMinor - spentMinor)} left today`;
-  const sub = hasGoal ? `of ${money(goalMinor)} daily goal` : 'A plant for each day under it';
+      : `${money(goalMinor - spentMinor)} left today`
+    : pace
+      ? pace.over
+        ? `${money(-pace.remainingMinor)} over pace`
+        : `${money(pace.remainingMinor)} left today`
+      : 'Set a daily goal';
+  const sub = hasGoal
+    ? `of ${money(goalMinor)} daily goal`
+    : pace
+      ? `${money(pace.spentMinor)} spent · set a daily goal`
+      : 'A plant for each day under it';
   const streak = streakDays ?? 0;
   // A double buzz when new spending takes today past the goal. Not on opening, and not for a changed goal.
   const before = useRef({ over, spentMinor, hasGoal });
@@ -66,12 +81,18 @@ export const TodayRow = memo(function TodayRow({
     <View style={[styles.row, stacked && styles.stacked]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={hasGoal ? `${title}, ${sub}. Edit daily goal` : 'Set a daily goal'}
+        accessibilityLabel={
+          hasGoal
+            ? `${title}, ${sub}. Edit daily goal`
+            : pace
+              ? `${title}, ${money(pace.spentMinor)} spent. Set a daily goal`
+              : 'Set a daily goal'
+        }
         onPress={onEditGoal}
         style={withPressed([styles.main, stacked && styles.mainStacked])}
       >
         <View style={styles.ring}>
-          <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={36} />
+          <GoalRing percent={Math.min(100, (pace ? pace.share : share) * 100)} color={ringColor} size={36} />
           <View style={styles.suu} pointerEvents="none">
             {hasGoal && streak > 0 ? (
               <SuuIllustration size={21} />
@@ -81,10 +102,10 @@ export const TodayRow = memo(function TodayRow({
           </View>
         </View>
         <View style={styles.copy}>
-          <Text style={[styles.title, over && styles.over]}>{title}</Text>
+          <Text style={[styles.title, alarm && styles.over]}>{title}</Text>
           <View style={styles.subRow}>
             <Text style={styles.sub}>{sub}</Text>
-            {hasGoal && <Feather name="edit-2" size={11} color={homeInk.faint} />}
+            {(hasGoal || pace) && <Feather name="edit-2" size={11} color={homeInk.faint} />}
           </View>
         </View>
       </Pressable>

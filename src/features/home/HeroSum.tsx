@@ -23,6 +23,7 @@ export function HeroSum({
   dueMinor,
   hideAmounts,
   open,
+  button,
   warm,
   onWarm,
   onToggle,
@@ -34,6 +35,8 @@ export function HeroSum({
   dueMinor: number;
   hideAmounts: boolean;
   open: boolean;
+  /** Draws the "How it adds up" line. Left out where another control on show opens the sum. */
+  button: boolean;
   /** A finger is on a control that opens the sum: have it built, so it glides open with the tap. */
   warm: boolean;
   onWarm: () => void;
@@ -53,17 +56,21 @@ export function HeroSum({
   const masked = `−${formatMaskableMoney(0, { masked: true })}`;
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="How it adds up"
-        accessibilityState={{ expanded: open }}
-        onPressIn={onWarm}
-        onPress={onToggle}
-        style={withPressed(styles.breakdown)}
-      >
-        <Text style={styles.breakdownText}>{open ? 'Hide breakdown' : 'How it adds up'}</Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} color={homeInk.secondary} size={14} />
-      </Pressable>
+      {button ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="How it adds up"
+          accessibilityState={{ expanded: open }}
+          onPressIn={onWarm}
+          onPress={onToggle}
+          style={withPressed(styles.breakdown)}
+        >
+          <Text style={styles.breakdownText}>{open ? 'Hide breakdown' : 'How it adds up'}</Text>
+          <Feather name={open ? 'chevron-up' : 'chevron-down'} color={homeInk.secondary} size={14} />
+        </Pressable>
+      ) : (
+        !open && <View style={styles.noBreakdown} />
+      )}
       {/* Opens by its own height, so the rows below move with it and never cross it. */}
       <Collapsible open={open} warm={warm} estimate={WORKING_ESTIMATE}>
         <View style={[styles.working, styles.workingLast]}>

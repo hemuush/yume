@@ -71,10 +71,15 @@ export function ThisMonthHeroSkeleton() {
             <Skeleton key={i} width={Math.min(60, innerWidth / 3)} height={14} />
           ))}
         </View>
-        {/* Holds the place of "How it adds up", so the page does not move when the figures arrive. */}
-        <View style={hero.breakdown}>
-          <Skeleton width={92} height={12} radius={4} />
-        </View>
+        {/* With the balance in the ring the card ends under its links; otherwise this holds the place of "How it adds up",
+            so the page does not move when the figures arrive. */}
+        {stacked ? (
+          <View style={hero.breakdown}>
+            <Skeleton width={92} height={12} radius={4} />
+          </View>
+        ) : (
+          <View style={hero.noBreakdown} />
+        )}
       </View>
       <View style={hero.card}>
         <TodayRowSkeleton />
