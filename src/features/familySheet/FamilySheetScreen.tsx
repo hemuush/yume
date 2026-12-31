@@ -84,8 +84,10 @@ export default function FamilySheetScreen() {
   };
   const save = useCallback(async () => {
     try {
-      await saveFamilySheetPrefs(held.current);
-      dirty.current = false;
+      const saving = held.current;
+      await saveFamilySheetPrefs(saving);
+      // Typed while that was being saved: still to save.
+      if (held.current.note === saving.note) dirty.current = false;
     } catch (e) {
       showAlert('Couldn’t save the family sheet', errorMessage(e));
     }

@@ -31,7 +31,11 @@ export function readAccountForm(form: AccountForm) {
     !Number.isFinite(openingBalanceMinor) ||
     (creditLimitMinor !== null && !Number.isFinite(creditLimitMinor))
   )
-    return { error: `Enter a valid opening balance${card ? ' and credit limit' : ''}` };
+    return {
+      error: `Enter a valid opening balance${card ? ' and credit limit' : ''}`,
+      // The words name both amounts; the mark goes on the one that does not read.
+      field: Number.isFinite(openingBalanceMinor) ? ('limit' as const) : ('opening' as const),
+    };
   const days = card ? parseCycleDays(form.statementDay, form.dueDay) : { statementDay: null, dueDay: null };
   if ('error' in days) return { error: days.error };
   const minDue = card

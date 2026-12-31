@@ -192,7 +192,10 @@ export function refundCopy(label: string, amount: string | null, late: boolean):
   };
 }
 
-/** A budget passing 80% of its limit ('near'), or going over it. `daysLeft` (days after today, as Home counts them) is only said when it is this month's. */
+/**
+ * A budget passing 80% of its limit ('near'), or going over it. `daysLeft` (days after today, as Home counts them) is only
+ * said when it is this month's. `endedMonth` names the budget's month once that is over: a new one has begun since.
+ */
 export function budgetAlertCopy(
   level: 'near' | 'over',
   categoryName: string,
@@ -200,8 +203,16 @@ export function budgetAlertCopy(
   limit: string,
   left: string,
   over: string,
-  daysLeft?: number
+  daysLeft?: number,
+  endedMonth?: string
 ): NotificationText {
+  if (endedMonth) {
+    const title =
+      level === 'over'
+        ? `${categoryName} went ${over} over its ${endedMonth} budget`
+        : `${categoryName} ended ${endedMonth} with ${left} left in its budget`;
+    return { title, body: `${spent} spent of ${limit}.`, extra: title };
+  }
   if (level === 'over') {
     const title = `${categoryName} is ${over} over budget`;
     return { title, body: `${spent} spent of your ${limit} monthly budget.`, extra: title };
@@ -214,8 +225,16 @@ export function budgetAlertCopy(
   };
 }
 
-/** A category well past its total for last month. */
-export function spikeCopy(categoryName: string, pctLabel: string): NotificationText {
+/** A category well past its total for last month. `ended` names both months once the later one is over. */
+export function spikeCopy(
+  categoryName: string,
+  pctLabel: string,
+  ended?: { month: string; before: string }
+): NotificationText {
+  if (ended) {
+    const title = `${categoryName} was up ${pctLabel} in ${ended.month}`;
+    return { title, body: `More than you spent on it in all of ${ended.before}.`, extra: title };
+  }
   const title = `${categoryName} is up ${pctLabel} on last month`;
   return { title, body: 'Already above what you spent on it in all of last month.', extra: title };
 }

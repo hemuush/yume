@@ -328,6 +328,17 @@ describe('Credit card minimum due', () => {
     act(() => tree.unmount());
   });
 
+  it('marks the limit, not the opening balance, when the limit is over the cap', async () => {
+    const { tree } = await render();
+    await fillCard(tree);
+    await act(async () => byProps(tree, { label: 'Credit limit' }).props.onChangeText('9999999999999'));
+    await save(tree);
+    expect(byProps(tree, { label: 'Credit limit' }).props.error).toMatch(/credit limit/);
+    expect(byProps(tree, { label: 'Owed on it now' }).props.error).toBeNull();
+    expect(mockCreateAccount).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
   it('is not offered for any other type', async () => {
     const { tree } = await render();
     for (const label of ['Bank', 'Cash', 'Wallet', 'Savings', 'Investment']) {

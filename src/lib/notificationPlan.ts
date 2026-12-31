@@ -18,6 +18,7 @@ import {
   NOTIFICATION_ROUTES,
   type NotificationRoute,
   type QueuedAlert,
+  type ResolvedAlert,
   type ScheduledReminder,
 } from './queuedAlert';
 
@@ -180,7 +181,7 @@ export function planNotifications(input: {
   attention?: AttentionItem[];
   prefs: PlanPrefs;
   loans: PlanLoan[];
-  alerts: QueuedAlert[];
+  alerts: ResolvedAlert[];
   loggedToday: boolean;
   now: Date;
   previouslyScheduled?: ScheduledReminder[];
@@ -410,7 +411,7 @@ export function planNotifications(input: {
         const slot = slots.find((s) => slotTime(day, s) >= queuedAt && slotTime(day, s) > now);
         if (slot) found = { day, slot };
       }
-      const pending = { ...alert };
+      const { wordsOn, ...pending } = alert;
       delete pending.scheduledFor;
       delete pending.scheduledNotificationId;
       if (!found) {
@@ -425,7 +426,7 @@ export function planNotifications(input: {
         scheduledFor: slotTime(found.day, found.slot).toISOString(),
         scheduledNotificationId: slotId(found.day, found.slot),
       });
-      add(found.day, found.slot, alert);
+      add(found.day, found.slot, { ...pending, ...wordsOn?.(found.day) });
     }
   }
 

@@ -176,3 +176,20 @@ it('keeps a note that was still being typed when the screen is left', async () =
   });
   expect(mockSave).toHaveBeenCalledWith({ ...DEFAULT_FAMILY_SHEET, note: 'Blue file' });
 });
+
+it('keeps what is typed while an earlier save is still being written', async () => {
+  let written!: () => void;
+  mockSave.mockImplementationOnce(() => new Promise<void>((resolve) => (written = resolve)));
+  const tree = await render();
+  const input = tree.root.find(
+    (n) => n.props.accessibilityLabel === 'Papers and anything else' && n.props.onChangeText
+  );
+  act(() => input.props.onChangeText('Blue file'));
+  act(() => input.props.onBlur());
+  act(() => input.props.onChangeText('Blue file, top shelf'));
+  await act(async () => written());
+  await act(async () => {
+    tree.unmount();
+  });
+  expect(mockSave).toHaveBeenLastCalledWith({ ...DEFAULT_FAMILY_SHEET, note: 'Blue file, top shelf' });
+});

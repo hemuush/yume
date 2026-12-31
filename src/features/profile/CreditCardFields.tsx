@@ -33,11 +33,17 @@ export function CreditCardFields({
   onMinDuePct: (v: string) => void;
   minDueFloor: string;
   onMinDueFloor: (v: string) => void;
-  errorAt: (field: 'statement' | 'minDue' | 'minDueFloor') => string | null;
+  errorAt: (field: 'limit' | 'statement' | 'minDue' | 'minDueFloor') => string | null;
 }) {
   return (
     <>
-      <AmountField label="Credit limit" value={limit} onChangeText={onLimit} placeholder="e.g. 100000" />
+      <AmountField
+        label="Credit limit"
+        error={errorAt('limit')}
+        value={limit}
+        onChangeText={onLimit}
+        placeholder="e.g. 100000"
+      />
       <View style={styles.row}>
         <View style={styles.half}>
           <AmountField

@@ -14,10 +14,11 @@ import {
 import { listCategories } from './categoryList';
 import { findTopGrowingCategory, getPeriodComparison } from './reports';
 import { budgetAlertCopy, spikeCopy } from '@/lib/notificationCopy';
-import { NOTIFICATION_ROUTES, type QueuedAlert } from '@/lib/notificationPlan';
+import { NOTIFICATION_ROUTES, type QueuedAlert, type ResolvedAlert } from '@/lib/queuedAlert';
 import { formatMoney } from '@/lib/money';
 import { formatPctChange } from '@/lib/format';
-import { daysLeftInMonth, parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
+import { addMonthsToIsoDate, daysLeftInMonth, parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
+import { longMonth } from '@/lib/dateLabels';
 
 /**
  * The alerts that no longer hold for these budgets: one that is below a level again may say it once more when it is
@@ -51,14 +52,14 @@ async function forgetOutdatedNudges(queue: QueuedAlert[]): Promise<void> {
  * bear out (a mistyped amount was corrected) is dropped, and unless it was shown already it no longer counts as this
  * month's: the budget can say so when it is true. One dropped for privacy stays counted.
  */
-export async function resolveQueuedSpendAlerts(alerts: QueuedAlert[]): Promise<QueuedAlert[]> {
+export async function resolveQueuedSpendAlerts(alerts: QueuedAlert[]): Promise<ResolvedAlert[]> {
   await forgetOutdatedNudges(alerts);
   if (alerts.length === 0) return [];
   const hide = await getHideSensitiveAmounts();
   const categories = hide ? await listCategories(true) : [];
   const hiddenFamilies = new Set(categories.filter((c) => c.isSensitive).map((c) => c.parentId ?? c.id));
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
-  const resolved: QueuedAlert[] = [];
+  const resolved: ResolvedAlert[] = [];
   const cancelledNudges: string[] = [];
   const cancelledSpikes: string[] = [];
   const shown = (alert: QueuedAlert) =>
@@ -91,21 +92,21 @@ export async function resolveQueuedSpendAlerts(alerts: QueuedAlert[]): Promise<Q
       }
       // Past the limit now: the "over" alert says it instead.
       if (source.level === 'near' && budget.overBudget) continue;
-      resolved.push({
-        ...alert,
-        route: '/budgets',
-        ...budgetAlertCopy(
+      const first = `${source.periodMonth}-01`;
+      const wordsOn = (day: Date) => {
+        const current = toLocalIsoDate(day).slice(0, 7) === source.periodMonth;
+        return budgetAlertCopy(
           source.level,
           budget.categoryName,
           formatMoney(budget.spentMinor),
           formatMoney(budget.effectiveLimitMinor),
           formatMoney(Math.max(0, budget.remainingMinor)),
           formatMoney(Math.max(0, budget.spentMinor - budget.effectiveLimitMinor)),
-          source.periodMonth === toLocalIsoDate(new Date()).slice(0, 7)
-            ? daysLeftInMonth(new Date())
-            : undefined
-        ),
-      });
+          current ? daysLeftInMonth(day) : undefined,
+          current ? undefined : longMonth(first)
+        );
+      };
+      resolved.push({ ...alert, route: '/budgets', ...wordsOn(new Date()), wordsOn });
     } else if (source.kind === 'spike') {
       const category = categoriesById.get(source.categoryId);
       if (hide && (!category || hiddenFamilies.has(category.parentId ?? category.id))) continue;
@@ -114,13 +115,18 @@ export async function resolveQueuedSpendAlerts(alerts: QueuedAlert[]): Promise<Q
         comparison.current.categoryBreakdown.filter((c) => c.categoryId === source.categoryId),
         comparison.previous.categoryBreakdown
       );
-      if (top)
-        resolved.push({
-          ...alert,
-          route: '/reports',
-          ...spikeCopy(top.name, formatPctChange(top.pctChange)),
-        });
-      else if (!shown(alert)) cancelledSpikes.push(`${source.categoryId}:${source.periodMonth}`);
+      if (top) {
+        const first = `${source.periodMonth}-01`;
+        const wordsOn = (day: Date) =>
+          spikeCopy(
+            top.name,
+            formatPctChange(top.pctChange),
+            toLocalIsoDate(day).slice(0, 7) === source.periodMonth
+              ? undefined
+              : { month: longMonth(first), before: longMonth(addMonthsToIsoDate(first, -1)) }
+          );
+        resolved.push({ ...alert, route: '/reports', ...wordsOn(new Date()), wordsOn });
+      } else if (!shown(alert)) cancelledSpikes.push(`${source.categoryId}:${source.periodMonth}`);
     }
   }
   if (cancelledNudges.length > 0) await removeBudgetNudgesSent(cancelledNudges);

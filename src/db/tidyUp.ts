@@ -4,6 +4,7 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { deleteTransaction, restoreTransaction } from './ledger';
 import { cachedRead } from './readCache';
 import { sensitiveOf } from './spendSql';
+import { toLocalIsoDate } from '@/lib/date';
 
 /**
  * Tidy up: data that looks off, each fixable: identical-entry pairs and old balances logged as income.
@@ -185,7 +186,10 @@ export async function findRepeatGroups(): Promise<RepeatGroup[]> {
   return [...groups.values()].filter((g) => g.ids.length > 1);
 }
 
-/** Income filed under a "this is money I already had" category — a balance, not earnings. */
+/**
+ * Income filed under a "this is money I already had" category — a balance, not earnings. One dated later is not in the
+ * account yet, so moving it to the opening balance would put it there early: it waits for its day.
+ */
 export async function findStartingBalances(): Promise<StartingBalanceGroup[]> {
   const db = await getDb();
   // The names first: with none that fits, which is usual, no entry is read at all (Reports asks on every load).
@@ -207,9 +211,9 @@ export async function findStartingBalances(): Promise<StartingBalanceGroup[]> {
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      JOIN categories c ON c.id = t.category_id
-     WHERE t.type = 'income' AND t.is_refund = 0 AND t.category_id IN (${named.map(() => '?').join(', ')}) AND ${PLAIN}
+     WHERE t.type = 'income' AND t.is_refund = 0 AND t.category_id IN (${named.map(() => '?').join(', ')}) AND t.date <= ? AND ${PLAIN}
      ORDER BY t.date ASC`,
-    named.map((category) => category.id)
+    [...named.map((category) => category.id), toLocalIsoDate(new Date())]
   );
   const kept = new Set(await getKeptList(KEPT_INCOME_KEY));
   const groups = new Map<string, StartingBalanceGroup>();
@@ -299,8 +303,8 @@ export async function moveToOpeningBalance(group: StartingBalanceGroup): Promise
       if (!snapshot) throw new Error('Some of these entries are already gone. Open Tidy up again.');
       const category = await tx.getFirstAsync<{ name: string }>(
         `SELECT c.name FROM transactions t JOIN categories c ON c.id = t.category_id
-         WHERE t.id = ? AND t.type = 'income' AND t.is_refund = 0 AND c.is_system = 0 AND ${PLAIN}`,
-        [id]
+         WHERE t.id = ? AND t.type = 'income' AND t.is_refund = 0 AND c.is_system = 0 AND t.date <= ? AND ${PLAIN}`,
+        [id, toLocalIsoDate(new Date())]
       );
       if (
         snapshot.row.account_id !== group.accountId ||

@@ -209,7 +209,7 @@ export function AccountDetailModal({
         maturity,
       });
       if (!read.values) {
-        const field = accountField(read.error);
+        const field = read.field ?? accountField(read.error);
         if (field) problem.fail(field, read.error);
         else setError(read.error);
         return;
