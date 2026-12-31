@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { View, Pressable, Animated, StyleSheet } from 'react-native';
+import { View, Pressable, Animated, I18nManager, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
@@ -10,8 +10,6 @@ interface Props {
   value: boolean;
   onChange: (value: boolean) => void;
   disabled?: boolean;
-  /** For a row of a list; every switch is this size now. */
-  small?: boolean;
   /** What the switch turns on: a screen reader reads a switch without it as only "off". */
   accessibilityLabel: string;
 }
@@ -41,7 +39,7 @@ export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: 
     return () => slide.stop();
   }, [value, anim, reduce]);
 
-  const knobX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 12] });
+  const knobX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, I18nManager.isRTL ? -12 : 12] });
 
   return (
     <Pressable

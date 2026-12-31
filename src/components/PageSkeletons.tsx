@@ -34,13 +34,14 @@ export function PeopleSkeleton() {
   );
 }
 
-/** Backup: when it last ran, its button, then the restore points. */
+/** Backup: when it last ran, its two facts and button, then the restore points. */
 export function BackupSkeleton() {
   return (
     <View>
       <FigureSkeleton />
+      <FactsSkeleton count={2} />
       <View style={styles.button}>
-        <Skeleton width={260} height={48} radius={24} />
+        <Skeleton width={260} height={48} radius={24} style={styles.wide} />
       </View>
       <View style={styles.list}>
         <CardRowsSkeleton rows={3} subtitle />
@@ -83,7 +84,8 @@ const styles = themedStyles(() =>
     facts: { flexDirection: 'row', marginHorizontal: SCREEN.gutter },
     fact: { flex: 1, alignItems: 'center', gap: 8 },
     chips: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-    button: { alignItems: 'center', marginHorizontal: SCREEN.gutter },
+    button: { marginHorizontal: SCREEN.gutter, marginTop: 20 },
+    wide: { width: '100%' },
     list: { marginTop: 16 },
   })
 );

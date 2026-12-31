@@ -25,7 +25,7 @@ export function SheetTabs<T extends string>({
   onChange: (value: T) => void;
   /** The picked tab tapped again, where that has something to do (Reports' Custom: other dates). */
   onReselect?: (value: T) => void;
-  /** Reports' own page tabs: a line under the picked one in place of the raised pill. */
+  /** Reports' own page tabs: a fine rule under the whole row, which starts on the gutter. */
   underline?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
@@ -39,7 +39,7 @@ export function SheetTabs<T extends string>({
     wrap ? 0 : track,
     options.findIndex((o) => o.value === value),
     options.length,
-    underline ? 0 : pad + StyleSheet.hairlineWidth,
+    pad,
     gap
   );
   return (

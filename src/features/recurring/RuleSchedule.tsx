@@ -120,7 +120,7 @@ export function RuleSchedule({
           <View style={styles.upcoming}>
             {upcoming.map((d) => (
               <View key={d} style={styles.nextDate}>
-                <DateTile iso={d} background="transparent" />
+                <DateTile iso={d} />
               </View>
             ))}
           </View>

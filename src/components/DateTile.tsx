@@ -18,8 +18,6 @@ export function DateTile({
   soon = false,
 }: {
   iso: string;
-  /** Nothing is drawn behind the date now; kept while its caller passes it. */
-  background?: string;
   urgent?: boolean;
   soon?: boolean;
 }) {

@@ -293,7 +293,6 @@ export default function GoalsWorkspace() {
             <>
               <HeaderIconButton
                 icon={showArchived ? 'eye-off' : 'archive'}
-                glass
                 onPress={() => {
                   setShowArchived((v) => !v);
                   scrollRef.current?.scrollTo({ y: 0, animated: false });

@@ -40,8 +40,6 @@ export function HeaderIconButton({
   count?: number;
   /** A larger round button (Home's header); the default is 44. */
   size?: number;
-  /** Kept for headers that once drew a disc behind the icon; the flat look has none. */
-  glass?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
@@ -52,11 +50,7 @@ export function HeaderIconButton({
       hitSlop={8}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[
-        styles.iconBtn,
-        size != null && { width: size, height: size, borderRadius: size / 2 },
-        animatedStyle,
-      ]}
+      style={[styles.iconBtn, size != null && { width: size, height: size }, animatedStyle]}
     >
       <Feather name={icon} size={20} color={theme.colors.textPrimary} />
       {count != null && count > 0 ? (
@@ -76,7 +70,6 @@ const styles = themedStyles(() =>
     iconBtn: {
       width: HEADER.actionSize,
       height: HEADER.actionSize,
-      borderRadius: HEADER.actionSize / 2,
       alignItems: 'center',
       justifyContent: 'center',
     },

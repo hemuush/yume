@@ -262,7 +262,6 @@ export default function NeedsYouScreen() {
           <HeaderIconButton
             icon="settings"
             label="Notification settings"
-            glass
             onPress={() => pushOnce('/notification-settings')}
           />
         }

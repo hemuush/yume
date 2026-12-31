@@ -36,7 +36,7 @@ export function LimitMeter({
    * Without it the fill is drawn plain.
    */
   animKey?: string;
-  /** The empty part of the bar; a lighter tone where the bar sits on a tinted card. */
+  /** The empty part of the bar; Home's bar takes the divider colour. */
   trackColor?: string;
   height?: number;
 }) {

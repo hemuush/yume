@@ -16,36 +16,28 @@ type Props = Omit<ComponentProps<typeof Animated.View>, 'children'> & {
   /** Play the cover fade when enabled; false shows content at once. */
   play?: boolean;
   coverColor?: string;
-  coverOpacity?: number;
   duration?: number;
 };
 
+/** Faint enough that what is under it reads from the first frame. */
+const COVER_OPACITY = 0.18;
+
 /**
  * A partial cover keeps new content readable on its first frame and clears without moving the layout.
- * Android draws the card and its shadow at full opacity throughout.
  */
-export function SolidFade({
-  play = true,
-  coverColor,
-  coverOpacity = 0.18,
-  duration = MOTION.quick,
-  children,
-  ...rest
-}: Props) {
+export function SolidFade({ play = true, coverColor, duration = MOTION.quick, children, ...rest }: Props) {
   const reduce = useReduceMotion();
   return (
     <Animated.View {...rest}>
       {children}
-      {play && !reduce && (
-        <FadeCover color={coverColor ?? theme.colors.background} opacity={coverOpacity} duration={duration} />
-      )}
+      {play && !reduce && <FadeCover color={coverColor ?? theme.colors.background} duration={duration} />}
     </Animated.View>
   );
 }
 
-function FadeCover({ color, opacity, duration }: { color: string; opacity: number; duration: number }) {
+function FadeCover({ color, duration }: { color: string; duration: number }) {
   const [visible, setVisible] = useState(true);
-  const cover = useSharedValue(opacity);
+  const cover = useSharedValue(COVER_OPACITY);
   useLayoutEffect(() => {
     cover.set(
       withTiming(0, { duration, easing: MOTION.ease }, (finished) => {

@@ -235,7 +235,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 12,
       minHeight: 50,
-      borderRadius: theme.radius.pill,
+      // Half the one-line height, not a full pill: with a taller message the corners would cut into its first word.
+      borderRadius: 25,
       paddingVertical: 8,
       paddingLeft: 18,
       paddingRight: 8,

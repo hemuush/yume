@@ -184,7 +184,12 @@ function ModalCloseButton({
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
     <AnimatedPressable
-      style={[styles.closeBtn, animatedStyle, disabled && styles.disabled]}
+      style={[
+        styles.closeBtn,
+        back ? styles.closeBtnStart : styles.closeBtnEnd,
+        animatedStyle,
+        disabled && styles.disabled,
+      ]}
       disabled={disabled}
       accessibilityState={{ disabled }}
       onPress={onClose}
@@ -194,7 +199,7 @@ function ModalCloseButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Feather name={back ? 'arrow-left' : 'x'} size={18} color={theme.colors.textPrimary} />
+      <Feather name={back ? 'chevron-left' : 'x'} size={18} color={theme.colors.textPrimary} />
     </AnimatedPressable>
   );
 }
@@ -562,11 +567,11 @@ const styles = themedStyles(() =>
     // The small bar at the top of a sheet that says it can be dragged down.
     grabber: {
       position: 'absolute',
-      top: 8,
+      top: 10,
       alignSelf: 'center',
-      width: 36,
-      height: 4,
-      borderRadius: 2,
+      width: 32,
+      height: 3,
+      borderRadius: 1.5,
       backgroundColor: theme.colors.inkOff,
     },
     framedBody: { flexGrow: 0, flexShrink: 1 },
@@ -626,6 +631,9 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       alignSelf: 'stretch',
     },
+    // The icon, not its touch area, ends on the sheet's gutter.
+    closeBtnStart: { marginStart: -11 },
+    closeBtnEnd: { marginEnd: -11 },
     closeBtn: {
       width: 40,
       height: 40,

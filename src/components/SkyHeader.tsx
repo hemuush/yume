@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { View, Pressable, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { View, I18nManager, Pressable, StyleSheet, LayoutChangeEvent } from 'react-native';
 import ReanimatedAnimated, {
   useAnimatedReaction,
   useAnimatedStyle,
@@ -28,12 +28,16 @@ import { themedStyles } from '@/theme/themedStyles';
 /** The title row's height; the band keeps just this row (plus BAR_PAD) once collapsed. */
 const ROW = HEADER.actionSize;
 const BAR_PAD = HEADER.collapsedGap;
-/** Match the compact Plan and Activity headers and the pushed form headers. */
-const TITLE_SIZE = { root: 17, pushed: 17 } as const;
+/** The same on tabs and pushed screens. */
+const TITLE_SIZE = 17;
 /** How far a pushed screen's title grows with the phone's text size; it starts large and shares its row with buttons. */
 const TITLE_FONT_SCALE = 1.5;
 /** Where the title ends up when the header collapses, whatever size it started at. */
 const COLLAPSED_TITLE_SIZE = 15;
+
+const titleScale = COLLAPSED_TITLE_SIZE / TITLE_SIZE;
+/** Sideways moves run toward the title, which is on the right in a right-to-left language. */
+const towardEnd = () => (I18nManager.isRTL ? -1 : 1);
 
 /** Shared title/actions header. Optional collapse pins the title and reveals the summary/accessory. */
 export function SkyHeader({
@@ -67,15 +71,13 @@ export function SkyHeader({
   backdropColor?: string;
   mainTab?: boolean;
   onTabTitlePress?: (animated: boolean) => void;
-  /** The back button as a × in a frosted disc: a screen you close rather than step back from (Add). */
+  /** The back button as a ×: a screen you close rather than step back from (Add). */
   closeIcon?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   const reflowTitle = useStacked();
   const top = insets.top + HEADER.topGap;
-  const titleSize = showBack ? TITLE_SIZE.pushed : TITLE_SIZE.root;
-  const titleScale = COLLAPSED_TITLE_SIZE / titleSize;
 
   // Measured, not hardcoded, so a larger system font still collapses to exactly the title row.
   const fallbackY = useSharedValue(0);
@@ -143,11 +145,12 @@ export function SkyHeader({
     return { opacity: 1 - Math.min(1, p * 1.8), transform: [{ translateY: -shift.value - lift }] };
   });
   // Written in as the line leaves, just after the title has stepped down.
+  const direction = towardEnd();
   const summaryStyle = useAnimatedStyle(() => {
     const p = progress();
     const t = interpolate(p, [0.55, 0.95], [0, 1], Extrapolation.CLAMP);
     const shrink = reduce ? 0 : titleWidth.value * (1 - titleScale);
-    return { opacity: t, transform: [{ translateX: -shrink + (reduce ? 0 : (1 - t) * 6) }] };
+    return { opacity: t, transform: [{ translateX: direction * (-shrink + (reduce ? 0 : (1 - t) * 6)) }] };
   });
   const accessoryStyle = useAnimatedStyle(() => {
     const t = interpolate(progress(), [0.5, 0.9], [0, 1], Extrapolation.CLAMP);
@@ -206,7 +209,7 @@ export function SkyHeader({
                 maxFontSizeMultiplier={TITLE_FONT_SCALE}
                 style={[
                   styles.title,
-                  { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) },
+                  { fontSize: TITLE_SIZE, lineHeight: Math.round(TITLE_SIZE * 1.2) },
                   titleStyle,
                 ]}
                 accessibilityRole="header"
@@ -279,7 +282,7 @@ const styles = themedStyles(() =>
     title: {
       fontFamily: theme.font.bodyBold,
       color: theme.colors.ink,
-      transformOrigin: 'left center',
+      transformOrigin: I18nManager.isRTL ? 'right center' : 'left center',
       // Never squeezed by what sits beside it: even a fraction of a point less than its text needs cuts the last
       // letters to an ellipsis. Only a title longer than the whole row is cut (maxWidth).
       flexShrink: 0,
@@ -288,7 +291,7 @@ const styles = themedStyles(() =>
     // The title is the one that must stay whole: when the row is short, the summary (invisible until the header
     // collapses) gives way, so "Savings goals" never reads "Savings …" because of a figure nobody can see yet.
     summary: { marginLeft: 10, flexShrink: 1, minWidth: 0 },
-    // As wide as the screen and a little taller than its content, so a sideways drag and soft shadows are not cut.
+    // As wide as the screen and a little taller than its content, so a sideways drag and the soft light are not cut.
     belowClip: {
       overflow: 'hidden',
       marginHorizontal: -HEADER.gutter,

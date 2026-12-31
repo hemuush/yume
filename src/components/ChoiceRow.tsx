@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  I18nManager,
   View,
   Pressable,
   StyleSheet,
@@ -68,7 +69,8 @@ export function ChoiceRow<T extends string>({
             s.selected,
             {
               position: 'absolute',
-              left: target.x,
+              // Measured from the physical left, while a `left` style is mirrored right-to-left.
+              [I18nManager.isRTL ? 'right' : 'left']: target.x,
               top: target.y,
               width: target.width,
               height: target.height,

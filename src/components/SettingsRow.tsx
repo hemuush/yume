@@ -56,8 +56,6 @@ export function SettingsRow({
   expanded?: boolean;
   /** Greyed out while something it depends on is off. */
   dimmed?: boolean;
-  /** From the icon-disc look; draws nothing now. Kept while its callers pass it. */
-  round?: boolean;
   /** Muted field label above a prominent value (sub). */
   field?: boolean;
   /** The denser row Settings uses: a 12 line under the label, 48 dp tall. */

@@ -426,7 +426,8 @@ const styles = themedStyles(() =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.borderSoft,
     },
-    row: { flexDirection: 'row' },
+    // As in AmountPad: digits keep their places in a right-to-left language.
+    row: { flexDirection: 'row', direction: 'ltr' },
     ruled: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
     gap: { flex: 1 },

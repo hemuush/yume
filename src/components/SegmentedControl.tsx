@@ -21,7 +21,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** The track's inner padding, which the pill sits inside. */
+/** The track's inner padding. */
 const PAD = 4;
 
 interface Props<T extends string> {
@@ -37,8 +37,8 @@ interface Props<T extends string> {
 }
 
 /**
- * A pill switch: one theme-ink pill, measured from the track and moved with the native driver, glides to the
- * tapped choice instead of each segment snapping its own background. Reduce motion: it jumps.
+ * A row of words with one short rule under the chosen one: it is measured from the track, moves with the native
+ * driver and glides to the tapped choice. Reduce motion: it jumps.
  */
 export function SegmentedControl<T extends string>(props: Props<T>) {
   const { width, fontScale } = useWindowDimensions();
@@ -137,7 +137,7 @@ function Segment({
   active: boolean;
   label: string;
   onPress: () => void;
-  /** Draws its own pill until the track has been measured. */
+  /** Draws its own rule until the track has been measured. */
   filled: boolean;
   disabled: boolean;
   compact: boolean;
@@ -187,7 +187,7 @@ const styles = themedStyles(() =>
       flex: 1,
       minHeight: 44,
       paddingVertical: 6,
-      // Little side padding: the pill is drawn behind the whole segment, and a label such as "Money plan" in the
+      // Little side padding: a label such as "Money plan" in the
       // heavier selected weight must stay on one line in a quarter of a 360 dp phone.
       paddingHorizontal: 2,
       borderRadius: theme.radius.pill,

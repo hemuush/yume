@@ -216,7 +216,7 @@ export function PeriodPicker({
                       {shortMonth(iso(year, m))}
                     </Text>
                     <Text
-                      style={[styles.cellSub, isSelected && styles.onInkSoft]}
+                      style={[styles.cellSub, isSelected && styles.onInk]}
                       numberOfLines={1}
                       maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
                     >
@@ -273,7 +273,7 @@ export function PeriodPicker({
                 >
                   <Text style={[styles.yearCellText, on && styles.onInk]}>{y}</Text>
                   <Text
-                    style={[styles.cellSub, on && styles.onInkSoft]}
+                    style={[styles.cellSub, on && styles.onInk]}
                     numberOfLines={1}
                     maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
                   >
@@ -302,7 +302,6 @@ const styles = themedStyles(() =>
     body: { gap: 14, paddingBottom: 4 },
     selected: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
     onInk: { color: theme.colors.background },
-    onInkSoft: { color: theme.colors.background },
     years: { gap: 8, paddingVertical: 1 },
     yearChip: {
       minHeight: 44,

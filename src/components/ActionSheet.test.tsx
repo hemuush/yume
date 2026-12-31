@@ -1,11 +1,13 @@
 /** The action menu sheet: rows in order, and closing before the tapped action runs. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(120000);
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@expo/vector-icons/Feather', () => () => null);
+let mockStacked = false;
+jest.mock('@/hooks/useStacked', () => ({ useStacked: () => mockStacked }));
 jest.mock('./ModalSheet', () => ({
   ModalSheet: ({
     visible,
@@ -104,6 +106,25 @@ describe('ActionSheet', () => {
     expect(labels(tree)).toEqual(['🍛', 'Thali', 'Food & Dining · Cash', '₹210']);
     act(() => rowFor(tree, 'Thali').props.onPress());
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the label room beside a huge amount, and puts it under the words when stacked', () => {
+    const huge = '₹99,99,99,99,999.00';
+    const items = [{ key: 'a', label: 'Thali', amount: huge, onPress: jest.fn() }];
+    const amount = (t: ReactTestRenderer) =>
+      t.root.findAllByType(Text).filter((n) => n.props.children === huge);
+    const beside = amount(render(items).tree);
+    expect(beside).toHaveLength(1);
+    expect(StyleSheet.flatten(beside[0].props.style).maxWidth).toBe('55%');
+    mockStacked = true;
+    try {
+      const under = amount(render(items).tree);
+      expect(under).toHaveLength(1);
+      expect(StyleSheet.flatten(under[0].props.style).maxWidth).toBeUndefined();
+      expect(under[0].props.numberOfLines).toBeUndefined();
+    } finally {
+      mockStacked = false;
+    }
   });
 
   it('shows nothing while it is not visible', () => {

@@ -1,5 +1,5 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet } from 'react-native';
+import { I18nManager, StyleSheet } from 'react-native';
 import { ChoiceRow } from './ChoiceRow';
 import { haptics } from '@/lib/haptics';
 
@@ -65,4 +65,36 @@ it('moves one highlight between unequal widths, skips repeat taps and keeps wrap
   expect(highlight()).toBeUndefined();
   expect(buttons()[1].props.accessibilityState.checked).toBe(true);
   act(() => tree.unmount());
+});
+
+const twoWays = () => (
+  <ChoiceRow
+    label="Period"
+    options={[
+      { label: 'Week', value: 'week' },
+      { label: 'Month', value: 'month' },
+    ]}
+    onChange={jest.fn()}
+    value="week"
+  />
+);
+
+it('places the rule from the right edge in a right-to-left language, where styles are mirrored', () => {
+  const rtl = jest.replaceProperty(I18nManager, 'isRTL', true);
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(twoWays());
+  });
+  act(() => {
+    tree.root
+      .findAll((n) => n.props.accessibilityRole === 'radio' && typeof n.props.onLayout === 'function', {
+        deep: false,
+      })[0]
+      .props.onLayout({ nativeEvent: { layout: { x: 65, y: 3, width: 60, height: 44 } } });
+  });
+  const style = StyleSheet.flatten(tree.root.findAllByProps({ pointerEvents: 'none' })[0].props.style);
+  expect(style.right).toBe(65);
+  expect(style.left).toBeUndefined();
+  act(() => tree.unmount());
+  rtl.restore();
 });

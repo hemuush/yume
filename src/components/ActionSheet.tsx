@@ -5,6 +5,7 @@ import { CategoryIcon } from './CategoryIcon';
 import { ModalSheet } from './ModalSheet';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
+import { useStacked } from '@/hooks/useStacked';
 
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -74,6 +75,8 @@ function ActionSheetRow({
   onClose: () => void;
 }) {
   const icon = !!(item.glyph || item.icon);
+  // Large text or a narrow phone: the amount goes under the words, or a long one would leave the label no room.
+  const stacked = useStacked();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   return (
     <AnimatedPressable
@@ -101,12 +104,15 @@ function ActionSheetRow({
       <View style={styles.words}>
         <Text style={[styles.rowLabel, item.destructive && styles.rowLabelDestructive]}>{item.label}</Text>
         {!!item.detail && <Text style={styles.detail}>{item.detail}</Text>}
+        {stacked && !!item.amount && <Text style={styles.amount}>{item.amount}</Text>}
       </View>
-      {item.amount ? (
-        <Text style={styles.amount}>{item.amount}</Text>
-      ) : (
-        !item.destructive && <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-      )}
+      {item.amount
+        ? !stacked && (
+            <Text style={[styles.amount, styles.amountEnd]} numberOfLines={1} adjustsFontSizeToFit>
+              {item.amount}
+            </Text>
+          )
+        : !item.destructive && <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />}
     </AnimatedPressable>
   );
 }
@@ -148,6 +154,7 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
+    amountEnd: { maxWidth: '55%', textAlign: 'right' },
     rowLabelDestructive: { color: theme.colors.expenseText },
   })
 );

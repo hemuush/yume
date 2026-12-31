@@ -138,7 +138,6 @@ export function RuleRow({
           </Text>
         </ScaleButton>
         <ToggleSwitch
-          small
           value={rule.active}
           onChange={() => {
             if (!busy) onTogglePause();

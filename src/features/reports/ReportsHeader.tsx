@@ -39,7 +39,7 @@ export function ReportsHeader({
       actions={
         <>
           {inline && stepper}
-          <HeaderIconButton icon="share" glass onPress={openExport} label="Export reports" />
+          <HeaderIconButton icon="share" onPress={openExport} label="Export reports" />
         </>
       }
     >

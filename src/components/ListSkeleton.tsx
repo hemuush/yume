@@ -3,7 +3,7 @@ import { Skeleton } from './Skeleton';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** One skeleton row of a list — `subtitle` adds a second, shorter line under the title (an Upcoming/Recent-activity row); `meter` adds the thin progress-bar-shaped line a Budget row has underneath. */
+/** One skeleton row of a list — `subtitle` adds a second, shorter line under the title (an Upcoming/Recent-activity row); `meter` adds the 2dp progress line a Budget row has underneath. */
 function RowSkeleton({ subtitle, meter }: { subtitle?: boolean; meter?: boolean }) {
   return (
     <View style={styles.row}>
@@ -11,7 +11,7 @@ function RowSkeleton({ subtitle, meter }: { subtitle?: boolean; meter?: boolean 
       <View style={styles.rowMid}>
         <Skeleton width={subtitle ? 130 : 110} height={11} radius={4} />
         {subtitle && <Skeleton width={70} height={8} radius={3} style={{ marginTop: 4 }} />}
-        {meter && <Skeleton width={200} height={5} radius={3} style={styles.meter} />}
+        {meter && <Skeleton width={200} height={2} radius={1} style={styles.meter} />}
       </View>
       <Skeleton width={48} height={11} radius={4} />
     </View>
