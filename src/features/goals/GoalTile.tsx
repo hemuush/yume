@@ -69,12 +69,14 @@ export const GoalTile = memo(function GoalTile({
         ? null
         : plan.pastDue
           ? `${formatMoney(plan.toGoMinor)} left`
-          : plan.perMonthMinor != null
-            ? // The status above reads Behind where the date would be, so the date is said here.
-              `${formatMoney(plan.perMonthMinor)} a month${
-                behind && goal.targetDate ? ` to catch up by ${dayMonthYear(goal.targetDate)}` : ''
-              }`
-            : null;
+          : goal.targetDate === today
+            ? `${formatMoney(plan.toGoMinor)} left, due today`
+            : plan.perMonthMinor != null
+              ? // The status above reads Behind where the date would be, so the date is said here.
+                `${formatMoney(plan.perMonthMinor)} a month${
+                  behind && goal.targetDate ? ` to catch up by ${dayMonthYear(goal.targetDate)}` : ''
+                }`
+              : null;
   const spoken = guidance ? `${status}, ${guidance}` : status;
   const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
   const label = `${following ? 'Move money to' : goal.reservesAccount ? 'Manage reservation for' : 'Add money to'} ${goal.name}`;

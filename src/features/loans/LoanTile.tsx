@@ -120,7 +120,7 @@ export function LoanTile({
             style={({ pressed }) => [styles.payHit, styles.rowPay, pressed && styles.pressed]}
           >
             <View style={styles.pay}>
-              <Text style={styles.payText}>Pay</Text>
+              <Text style={styles.payText}>{manyLate ? 'Pay oldest' : 'Pay'}</Text>
             </View>
           </Pressable>
         )}

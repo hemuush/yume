@@ -7,10 +7,9 @@ import { GoalRing } from '@/components/GoalRing';
 import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { formatMaskableMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
-import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { todayPace } from './AllowanceTile';
 import { homeInk } from '@/theme/ink';
@@ -44,9 +43,9 @@ export const TodayRow = memo(function TodayRow({
   /** Today's spending and its share of what is free, used only while no goal is set. */
   free?: { spentMinor: number; budgetMinor: number } | null;
 }) {
-  const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const money = (minor: number) => formatMaskableMoney(minor, { masked: hideAmounts });
+  // Today's figures already leave out hidden categories, so they show, as Spent and Activity's do.
+  const money = (minor: number) => formatMoney(minor);
   const hasGoal = goalMinor != null && goalMinor > 0;
   const share = hasGoal ? spentMinor / goalMinor : 0;
   const over = hasGoal && spentMinor > goalMinor;

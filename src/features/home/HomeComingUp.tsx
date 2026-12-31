@@ -20,6 +20,7 @@ import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';
 import { HomeRefunds } from './HomeRefunds';
+import { useToday } from '@/hooks/useToday';
 import { themedStyles } from '@/theme/themedStyles';
 
 function PaymentRow({
@@ -34,10 +35,12 @@ function PaymentRow({
   repeatDate: boolean;
 }) {
   const { item } = entry;
+  // The oldest payment may be from an earlier month, and then the rest are not all this month's.
+  const late = item.sortDate.slice(0, 7) < useToday().slice(0, 7);
   const moreMinor = part ? part.totalMinor - item.amountMinor : 0;
   const extra =
     part && part.count > 1 && moreMinor > 0
-      ? `+${part.count - 1} more this month, ${formatMoney(roundedMinor(moreMinor), item.currency)}`
+      ? `+${part.count - 1} more ${late ? 'due' : 'this month'}, ${formatMoney(roundedMinor(moreMinor), item.currency)}`
       : undefined;
   return (
     <UpcomingRow

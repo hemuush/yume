@@ -4,8 +4,6 @@ import { Text } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
-let mockHide = false;
-jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 const mockWarn = jest.fn();
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: () => mockWarn() } }));
 
@@ -40,7 +38,6 @@ const press = (t: ReactTestRenderer, label: RegExp) =>
       .props.onPress()
   );
 beforeEach(() => {
-  mockHide = false;
   mockWarn.mockClear();
 });
 
@@ -73,13 +70,6 @@ it('opens the goal sheet from the left and the garden from the right', () => {
   expect(onEditGoal).toHaveBeenCalledTimes(1);
   press(tree, /Suu’s garden/);
   expect(onOpenGarden).toHaveBeenCalledTimes(1);
-});
-
-it('masks the amounts while amounts are hidden', () => {
-  mockHide = true;
-  const shown = texts(render().tree).join(' ');
-  expect(shown).toContain('•••• left today');
-  expect(shown).not.toMatch(/1,953|2,000/);
 });
 
 it('buzzes once when new spending takes today past the goal, and not for opening or a changed goal', () => {

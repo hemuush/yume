@@ -217,7 +217,7 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
         style={({ pressed }) => [styles.stripHit, pressed && { opacity: theme.opacity.pressed }]}
       >
         <View style={styles.stripPay}>
-          <Text style={styles.stripPayText}>Pay</Text>
+          <Text style={styles.stripPayText}>{many > 1 ? 'Pay oldest' : 'Pay'}</Text>
         </View>
       </Pressable>
     </View>

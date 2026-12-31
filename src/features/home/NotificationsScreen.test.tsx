@@ -194,7 +194,7 @@ it('totals the loan EMI and card bills, and counts instead when there is nothing
     dismissed: [],
   });
   const paying = await texts();
-  expect(paying).toContain('To pay soon');
+  expect(paying).toContain('To pay soon, card bills included');
   expect(paying.some((t) => t.includes('24,650'))).toBe(true);
   mockData.loadNeedsYou.mockResolvedValue({ shown: [item('b'), item('d')], dismissed: [] });
   const counting = await texts();

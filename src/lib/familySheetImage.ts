@@ -107,6 +107,12 @@ export function wrapNote(note: string, width = NOTE_WRAP): string[] {
   return lines;
 }
 
+/** The size at which `text` fits in `room`: `size`, or smaller down to 9. */
+function sizeFor(text: string, size: number, room: number): number {
+  const fits = room / (Array.from(text).length * 0.58);
+  return Math.max(9, Math.min(size, Math.floor(fits * 2) / 2));
+}
+
 /** Cut to what fits in `room`, from the average width of a letter at this size. */
 function fit(text: string, size: number, room: number): string {
   const letters = Array.from(text);
@@ -186,7 +192,8 @@ export function layoutFamilyPictures(content: FamilyPictureContent, today: strin
       if (i > 0) items.push({ type: 'rect', x: LEFT, y, w: INNER, h: 0.7, r: 0, fill: ink.divider });
       items.push(words(LEFT, y + 19, fit(line.name, 15, nameRoom), 15, 'medium', ink.textPrimary));
       const detail = familyDetail(line, amounts && !(hidePrivate && line.isPrivate));
-      items.push(words(LEFT, y + 36, fit(detail, 12, INNER), 12, 'body', ink.textMuted));
+      const size = sizeFor(detail, 12, INNER);
+      items.push(words(LEFT, y + 36, fit(detail, size, INNER), size, 'body', ink.textMuted));
       if (sum) items.push(words(RIGHT, y + 19, sum, 15, 'bold', ink.textPrimary, 'end'));
       return items;
     },
@@ -228,7 +235,7 @@ export function layoutFamilyPictures(content: FamilyPictureContent, today: strin
           items.push(
             { type: 'rect', x, y, w, h: TILES - GAP, r: 14, fill: TILE_FILL[tile.key] },
             words(x + 10, y + 19, TILE_LABEL[tile.key], 11, 'body', ink.textSecondary),
-            words(x + 10, y + 38, tile.sum, 15, 'bold', ink.textPrimary)
+            words(x + 10, y + 38, tile.sum, sizeFor(tile.sum, 15, w - 16), 'bold', ink.textPrimary)
           );
         });
         y += TILES;

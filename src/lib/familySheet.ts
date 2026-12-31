@@ -3,6 +3,7 @@
  * of your own. No account or card numbers are added: a line holds only the name you gave it, what it is and,
  * unless you switch them off, its amount.
  */
+import { toLocalIsoDate } from '@/lib/date';
 import { accountTypeLabel } from './account';
 import { dayMonthYear } from './dateLabels';
 import { formatMoney } from './money';
@@ -20,6 +21,8 @@ export interface FamilyLine {
   /** A loan's monthly instalment, shown with the detail only while amounts are. */
   emiMinor?: number;
   nextDueDate?: string | null;
+  /** That date has passed unpaid. */
+  overdue?: boolean;
   amountMinor: number;
   currency: string;
   /** A savings or investment amount: hidden on screen while Hide amounts is on, as everywhere else. */
@@ -48,7 +51,10 @@ function accountDetail(account: Account): string {
   return maturity ? `${kind} · matures ${dayMonthYear(maturity)}` : kind;
 }
 
-export function buildFamilyData({ accounts, loans, people, currency }: FamilyInput): FamilyData {
+export function buildFamilyData(
+  { accounts, loans, people, currency }: FamilyInput,
+  today: string = toLocalIsoDate(new Date())
+): FamilyData {
   const data: FamilyData = { have: [], owe: [], owed: [] };
   for (const account of accounts) {
     if (account.archived) continue;
@@ -73,6 +79,7 @@ export function buildFamilyData({ accounts, loans, people, currency }: FamilyInp
       detail: lent ? 'Loan you gave' : 'Loan',
       emiMinor: loan.emiAmountMinor,
       nextDueDate: loan.nextDueDate,
+      overdue: !!loan.nextDueDate && loan.nextDueDate < today,
       amountMinor: roundedMinor(loan.outstandingPrincipalMinor),
       currency,
       isPrivate: false,
@@ -114,6 +121,7 @@ export function familySections(data: FamilyData, prefs: FamilySheetPrefs): Famil
 export function familyDetail(line: FamilyLine, amounts: boolean): string {
   const parts = [line.detail];
   if (amounts && line.emiMinor) parts.push(`EMI ${formatMoney(line.emiMinor, line.currency)}`);
-  if (line.nextDueDate) parts.push(`next ${dayMonthYear(line.nextDueDate)}`);
+  if (line.nextDueDate)
+    parts.push(`${line.overdue ? 'overdue since' : 'next'} ${dayMonthYear(line.nextDueDate)}`);
   return parts.join(' · ');
 }

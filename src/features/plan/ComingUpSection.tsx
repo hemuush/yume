@@ -232,7 +232,7 @@ export function ComingUpSection({
                         </Text>
                         {payable && (
                           <View style={[s.rowAction, s.payPill, { backgroundColor: themeInk(accent) }]}>
-                            <Text style={s.payText}>Pay</Text>
+                            <Text style={s.payText}>{lateCount ? 'Pay oldest' : 'Pay'}</Text>
                           </View>
                         )}
                         {!payable && !recordable && (

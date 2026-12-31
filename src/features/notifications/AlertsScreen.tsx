@@ -314,7 +314,13 @@ export default function NeedsYouScreen() {
             <>
               <SummaryCard wash style={styles.top}>
                 <View>
-                  <Text style={summaryNote}>{toPay > 0 ? 'To pay soon' : 'Needs you'}</Text>
+                  <Text style={summaryNote}>
+                    {toPay > 0
+                      ? shown.some((i) => i.action === 'payCard')
+                        ? 'To pay soon, card bills included'
+                        : 'To pay soon'
+                      : 'Needs you'}
+                  </Text>
                   <Text style={summaryFigureBig}>
                     {toPay > 0 ? formatMoney(toPay) : String(shown.length)}
                   </Text>

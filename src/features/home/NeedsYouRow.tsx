@@ -84,7 +84,7 @@ export function NeedsYouRow({
           onPressOut={onPressOut}
           accessibilityRole="button"
           accessibilityLabel={`${item.title}, ${item.detail}${item.amountMinor != null ? `, ${money(item.amountMinor, item.currency)}` : ''}`}
-          accessibilityHint={restoring ? undefined : ACTION_VERB[item.action]}
+          accessibilityHint={restoring ? undefined : (item.verb ?? ACTION_VERB[item.action])}
           style={[
             styles.row,
             featured && styles.featuredRow,
@@ -102,7 +102,7 @@ export function NeedsYouRow({
                 )}
               </View>
               <View style={styles.bigCta}>
-                <Text style={styles.bigCtaText}>{ACTION_VERB[item.action]}</Text>
+                <Text style={styles.bigCtaText}>{item.verb ?? ACTION_VERB[item.action]}</Text>
               </View>
             </>
           ) : (
@@ -121,7 +121,7 @@ export function NeedsYouRow({
                 {!restoring && (
                   <View style={[styles.cta, item.tone === 'urgent' && styles.ctaUrgent]}>
                     <Text style={[styles.ctaText, item.tone === 'urgent' && styles.ctaTextUrgent]}>
-                      {ACTION_VERB[item.action]}
+                      {item.verb ?? ACTION_VERB[item.action]}
                     </Text>
                   </View>
                 )}
