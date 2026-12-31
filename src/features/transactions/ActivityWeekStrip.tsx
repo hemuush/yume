@@ -44,7 +44,8 @@ export function stripDaysOf(bars: SpendBar[], daily?: ReadonlyMap<string, number
 
 /**
  * The week as seven capsules, drawn as Home draws its week: what each day spent fills its capsule, a dashed tick on
- * each marks the daily average, and one day (the picked one, else today) turns deep and wears its amount. Days to
+ * each marks the daily average, and one day (the picked one, else
+ * today, else the biggest) turns deep and wears its amount. Days to
  * come are faint. With amounts hidden every capsule fills alike, with no amounts or average. Tapping a day picks it.
  */
 export function ActivityWeekStrip({
@@ -69,7 +70,12 @@ export function ActivityWeekStrip({
       ? Math.round(elapsed.reduce((sum, d) => sum + d.totalMinor, 0) / elapsed.length)
       : 0;
   const averageHeight = (average / peak) * BAR_MAX;
-  const tagged = selected ?? days.find((d) => d.today)?.key;
+  // The picked day; else today once it has spending; else the biggest day, so a quiet day or a past week still says
+  // a figure. With amounts hidden there is no biggest to point at.
+  const todayDay = days.find((d) => d.today);
+  const biggest = elapsed.find((d) => d.totalMinor === peak);
+  const tagged =
+    selected ?? (hideAmounts || (todayDay && todayDay.totalMinor > 0) ? todayDay?.key : biggest?.key);
   return (
     <View pointerEvents={inert ? 'none' : 'auto'}>
       <View style={styles.row}>

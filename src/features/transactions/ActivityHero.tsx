@@ -36,6 +36,7 @@ export function ActivityHero({
   selectedDateLabel,
   onInsights,
   children,
+  footer,
 }: {
   periodKey: string;
   /** The step that led here (+1 forward, -1 back, 0 for a picked period): which way the figures glide in. */
@@ -58,6 +59,8 @@ export function ActivityHero({
   selectedDateLabel?: string;
   onInsights: () => void;
   children?: React.ReactNode;
+  /** Last in the card: where the money went. */
+  footer?: React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
   // A finger is on the calendar toggle: build the month now, so it glides open with the tap.
@@ -146,6 +149,7 @@ export function ActivityHero({
             {() => <View style={styles.calendar}>{children}</View>}
           </Collapsible>
         ))}
+      {footer}
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, Animated, StyleSheet } from 'react-native';
+import { Pressable, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -70,8 +70,11 @@ export function PeriodButton({
   accessibilityLabel,
   onPress,
   line,
+  sub,
 }: {
   label: string;
+  /** A small second line: the period's total in Activity's collapsed header. */
+  sub?: string;
   accessibilityLabel: string;
   onPress: () => void;
   line?: boolean;
@@ -86,10 +89,25 @@ export function PeriodButton({
       onPressOut={onPressOut}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.pill, iconOnly && styles.iconOnly, line && styles.pillLine, animatedStyle]}
+      style={[
+        styles.pill,
+        !!sub && styles.pillSub,
+        iconOnly && styles.iconOnly,
+        line && styles.pillLine,
+        animatedStyle,
+      ]}
     >
       {iconOnly ? (
         <Feather name="calendar" size={18} color={theme.colors.link} />
+      ) : sub ? (
+        <View style={styles.stack}>
+          <Text style={styles.pillText} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.subText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {sub}
+          </Text>
+        </View>
       ) : (
         <Text
           style={[styles.pillText, line && styles.pillTextLine]}
@@ -108,6 +126,16 @@ export function PeriodButton({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // Two short lines in the button's usual height, and narrow enough to sit beside the title.
+    pillSub: { paddingHorizontal: 10 },
+    stack: { flexShrink: 1, alignItems: 'center' },
+    subText: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 13,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textSecondary,
+    },
     pill: {
       flexDirection: 'row',
       alignItems: 'center',

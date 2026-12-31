@@ -1,3 +1,4 @@
+import { Text } from '@/components/Text';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { ActivityWeekStrip, stripDaysOf } from './ActivityWeekStrip';
 import type { SpendBar } from './spendChart';
@@ -108,5 +109,20 @@ describe('ActivityWeekStrip', () => {
     const hidden = render({ hideAmounts: true });
     expect(days(hidden)[1].props.accessibilityLabel).toBe('Wed 9');
     act(() => hidden.unmount());
+  });
+
+  it('puts the amount on the biggest day when today has nothing, or the week has no today', () => {
+    const amounts = (r: ReactTestRenderer) =>
+      r.root.findAllByType(Text).filter((t) => [t.props.children].flat().join('').startsWith('₹'));
+    const shown = (days: ReturnType<typeof stripDaysOf>) => {
+      const r = render({ days, selected: null });
+      const texts = amounts(r).map((t) => [t.props.children].flat().join(''));
+      act(() => r.unmount());
+      return texts[0];
+    };
+    const quietToday = stripDaysOf(week.map((b) => (b.isCurrent ? { ...b, totalMinor: 0 } : b)));
+    expect(shown(quietToday)).toBe('₹30');
+    expect(shown(stripDaysOf(week.map((b) => ({ ...b, isCurrent: false }))))).toBe('₹30');
+    expect(shown(stripDaysOf(week))).toBe('₹20');
   });
 });
