@@ -56,16 +56,10 @@ export default function InvestmentsWorkspace() {
   const series = useMemo(() => buildSeries(portfolio, history, today), [portfolio, history, today]);
   // Each holding’s part of the total, for its row. None with one holding, or with amounts hidden (it would give them away).
   const shares = useMemo(() => {
-    const out = new Map<string, { fraction: number; color: string }>();
+    const out = new Map<string, number>();
     const { holdings, valueMinor } = portfolio;
     if (hideAmounts || holdings.length < 2 || valueMinor <= 0) return out;
-    const palette = theme.colors.splitPalette;
-    holdings.forEach((holding, i) =>
-      out.set(holding.id, {
-        fraction: Math.max(0, holding.valueMinor) / valueMinor,
-        color: palette[i % palette.length],
-      })
-    );
+    for (const holding of holdings) out.set(holding.id, Math.max(0, holding.valueMinor) / valueMinor);
     return out;
   }, [portfolio, hideAmounts]);
   const sips = useMemo(() => sipsOf(rules, accounts), [rules, accounts]);

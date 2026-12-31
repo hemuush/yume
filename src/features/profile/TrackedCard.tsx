@@ -7,6 +7,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { chartColor } from '@/lib/categoryTone';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -21,7 +22,7 @@ function signedMoney(minor: number, plus = true, masked = false, currency?: stri
 function SumLine({ color, label, text }: { color: string; label: string; text: string }) {
   return (
     <View style={styles.sumLine}>
-      <View style={[styles.sumKey, { backgroundColor: color }]} />
+      <View style={[styles.sumKey, { backgroundColor: chartColor(color) }]} />
       <Text style={styles.sumLabel}>{label}</Text>
       <Text style={styles.sumValue}>{text}</Text>
     </View>

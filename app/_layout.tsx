@@ -167,7 +167,7 @@ function RootGate() {
   if (!dbReady || (!fontsLoaded && !fontsError) || needsOnboarding === null) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <ActivityIndicator size="large" color={theme.colors.action} />
       </View>
     );
   }

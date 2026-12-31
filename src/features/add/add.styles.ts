@@ -153,7 +153,7 @@ export const styles = themedStyles(() =>
     amountError: { textAlign: 'center', color: theme.colors.expenseText, fontFamily: theme.font.bodyMedium },
     amountPlaceholder: { color: theme.colors.textMuted },
     // A blinking-free caret: shows the pad is typing into this amount.
-    caret: { width: 2, height: 36, borderRadius: 1, backgroundColor: theme.colors.coral, marginLeft: 2 },
+    caret: { width: 2, height: 36, borderRadius: 1, backgroundColor: theme.colors.today, marginLeft: 2 },
     expression: {
       fontFamily: theme.font.body,
       fontSize: 13,

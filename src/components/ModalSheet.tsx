@@ -511,6 +511,9 @@ function ModalSheetBody({
   );
 }
 
+/** The line round a sheet or dialog. */
+const EDGE = 1;
+
 /*
  * The sheet surface is a plain View on purpose. A Modal is its own Android window, and its content is laid out
  * once at one size and again when the window reports its real one; a Reanimated entering animation on the surface
@@ -570,6 +573,9 @@ const styles = themedStyles(() =>
     flowBody: { flexGrow: 1 },
     framedSheet: {
       backgroundColor: theme.colors.home.background,
+      // On the dark page the dimmed screen behind is nearly the sheet’s own colour: this line is what tells them apart.
+      borderTopWidth: EDGE,
+      borderTopColor: theme.colors.borderSoft,
       overflow: 'hidden',
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
@@ -598,6 +604,8 @@ const styles = themedStyles(() =>
 
     sheet: {
       backgroundColor: theme.colors.home.background,
+      borderTopWidth: EDGE,
+      borderTopColor: theme.colors.borderSoft,
       overflow: 'hidden',
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
@@ -606,6 +614,8 @@ const styles = themedStyles(() =>
     },
     dialog: {
       backgroundColor: theme.colors.home.background,
+      borderWidth: EDGE,
+      borderColor: theme.colors.borderSoft,
       borderRadius: theme.radius.xl2,
       padding: 20,
     },

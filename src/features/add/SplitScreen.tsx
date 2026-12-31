@@ -416,7 +416,7 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    caret: { width: 1.5, height: 15, backgroundColor: theme.colors.coral, marginLeft: 2 },
+    caret: { width: 1.5, height: 15, backgroundColor: theme.colors.today, marginLeft: 2 },
     bad: { color: theme.colors.expenseText },
     // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
     remove: { width: 32, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' },

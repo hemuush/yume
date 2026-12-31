@@ -20,8 +20,8 @@ interface MoneyShare {
 
 /** The bar's parts from the ink down to a quiet line, biggest first: one divided line, not four colours. */
 const SHARE_COLORS = () => {
-  const { ink, otherSlice, trayTrack } = theme.colors;
-  return [ink, otherSlice, homeInk.rest, trayTrack];
+  const { ink, textSecondary, otherSlice } = theme.colors;
+  return [ink, textSecondary, otherSlice, homeInk.rest];
 };
 
 /** A part too small to round to 1% still holds money. */

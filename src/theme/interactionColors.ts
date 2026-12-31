@@ -8,10 +8,3 @@ import { theme } from '@/constants/theme';
 export function themeInk(_accent?: string): string {
   return theme.colors.action;
 }
-
-/**
- * Chosen tabs and chips have a readable foreground on both the pale wash and the dark blue fill.
- */
-export function selectedFill(_accent: string): string {
-  return theme.colors.home.selected;
-}

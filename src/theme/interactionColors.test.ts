@@ -1,4 +1,4 @@
-import { selectedFill, themeInk } from './interactionColors';
+import { themeInk } from './interactionColors';
 import { PALETTES } from './palette';
 import { applyScheme } from './scheme';
 import { theme } from '@/constants/theme';
@@ -8,8 +8,7 @@ afterEach(() => applyScheme('light'));
 
 it('gives the dark selected fill a visible lift and readable label', () => {
   applyScheme('dark');
-  const fill = selectedFill(theme.colors.primary);
-  expect(fill).toBe(theme.colors.home.selected);
+  const fill = theme.colors.home.selected;
   expect(contrast(fill, theme.colors.surface)).toBeGreaterThanOrEqual(1.7);
   expect(contrast(theme.colors.ink, fill)).toBeGreaterThanOrEqual(4.5);
 });
@@ -18,7 +17,7 @@ describe.each(['light', 'dark'] as const)('in %s', (mode) => {
   beforeEach(() => applyScheme(mode));
 
   it('keeps small selected labels readable on the sky of the logo', () => {
-    const fill = selectedFill(PALETTES[mode].primary);
+    const fill = PALETTES[mode].home.selected;
     expect(contrast(theme.colors.ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 

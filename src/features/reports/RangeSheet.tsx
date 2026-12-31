@@ -1,4 +1,3 @@
-import { selectedFill } from '@/theme/interactionColors';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { Text } from '@/components/Text';
@@ -8,7 +7,6 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
 import { AccentRule } from '@/components/AccentRule';
-import { useAccent } from '@/theme/AccentContext';
 import { haptics } from '@/lib/haptics';
 import { gridRows } from '@/lib/gridRows';
 import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
@@ -55,7 +53,6 @@ export function RangeSheet({
   onClose: () => void;
   onApply: (range: DateRange) => void;
 }) {
-  const { accent } = useAccent();
   const today = toLocalIsoDate(new Date());
   const [start, setStart] = useState(initial.start);
   const [end, setEnd] = useState<string | null>(initial.end);
@@ -129,10 +126,7 @@ export function RangeSheet({
                 setEnd(p.range.end);
                 setViewMonth((p.range.end > today ? today : p.range.end).slice(0, 7));
               }}
-              style={withPressed([
-                styles.pick,
-                on && { backgroundColor: selectedFill(accent), borderColor: selectedFill(accent) },
-              ])}
+              style={withPressed([styles.pick, on && styles.pickOn])}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
             >
@@ -243,7 +237,8 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
     },
     pickText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    pickTextOn: { fontFamily: theme.font.bodyBold },
+    pickOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    pickTextOn: { color: theme.colors.background },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     monthLabel: { ...SECTION_TITLE },

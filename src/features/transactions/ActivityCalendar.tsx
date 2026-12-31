@@ -121,7 +121,7 @@ export function ActivityCalendar({
                     {day}
                   </Text>
                   {date === today ? (
-                    <AccentRule style={styles.todayRule} />
+                    <AccentRule style={styles.todayRule} onInk={isSelected} />
                   ) : (
                     share > 0 && !isSelected && <View style={[styles.spent, { width: 6 + 12 * share }]} />
                   )}

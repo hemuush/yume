@@ -4,6 +4,9 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** How strong the light is at its middle, where the figure stands. */
+export const SOFT_LIGHT_PEAK = 0.55;
+
 /**
  * The one soft light behind a screen's main figure. Put it inside the block that holds the figure, before the figure:
  * it is centred there and spills past its edges, and never takes a touch.
@@ -21,7 +24,7 @@ export function SoftLight({ size = 380 }: { size?: number }) {
       <Svg width={size} height={size * 0.9}>
         <Defs>
           <RadialGradient id={id} cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={colour} stopOpacity={0.55} />
+            <Stop offset="0" stopColor={colour} stopOpacity={SOFT_LIGHT_PEAK} />
             <Stop offset="0.55" stopColor={colour} stopOpacity={0.22} />
             <Stop offset="1" stopColor={colour} stopOpacity={0} />
           </RadialGradient>

@@ -50,15 +50,10 @@ export function TextInput(props: ComponentPropsWithRef<typeof RNTextInput>) {
   return (
     <RNTextInput
       keyboardAppearance={scheme}
-      cursorColor={scheme === 'dark' ? theme.colors.action : undefined}
-      selectionColor={
-        scheme === 'dark'
-          ? Platform.OS === 'ios'
-            ? theme.colors.action
-            : theme.colors.home.selected
-          : undefined
-      }
-      placeholderTextColor={scheme === 'dark' ? theme.colors.textMuted : undefined}
+      // Set in both modes: left to the phone they follow its own light or dark, not the one picked in Yume.
+      cursorColor={theme.colors.action}
+      selectionColor={Platform.OS === 'ios' ? theme.colors.action : theme.colors.home.selected}
+      placeholderTextColor={theme.colors.textMuted}
       maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...props}
       style={[

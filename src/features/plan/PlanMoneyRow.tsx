@@ -34,7 +34,7 @@ export function PlanMoneyRow({
   /** Under the figure, drawn with `planRowText.note`. */
   note?: React.ReactNode;
   /** A bar under the text: how full (0–100), in what colour, and which bar it is (it glides to a new value). */
-  progress?: { pct: number; color: string; animKey: string };
+  progress?: { pct: number; color?: string; animKey: string };
   trailing?: React.ReactNode;
   divider?: boolean;
   /** A thin mark beside the row (a bill due soon). */

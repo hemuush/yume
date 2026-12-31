@@ -296,7 +296,7 @@ function DayCell({
         >
           {Number(iso.slice(8))}
         </Text>
-        {isToday && <AccentRule style={styles.todayRule} />}
+        {isToday && <AccentRule style={styles.todayRule} onInk={selected} />}
       </Animated.View>
     </Pressable>
   );

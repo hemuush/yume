@@ -222,7 +222,7 @@ export function PeriodPicker({
                     >
                       {future || !spend ? ' ' : total ? compactMoney(total) : '—'}
                     </Text>
-                    {now && <AccentRule style={styles.now} />}
+                    {now && <AccentRule style={styles.now} onInk={isSelected} />}
                   </Pressable>
                 );
               })}
@@ -248,7 +248,7 @@ export function PeriodPicker({
                         accessibilityState={{ selected: on, disabled: future }}
                       >
                         <Text style={[styles.weekText, on && styles.onInk]}>{label}</Text>
-                        {now && <AccentRule style={styles.now} />}
+                        {now && <AccentRule style={styles.now} onInk={on} />}
                       </Pressable>
                     );
                   })}

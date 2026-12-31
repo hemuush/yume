@@ -61,7 +61,13 @@ export function ActivitySplit({
               accessibilityLabel={`${name}, ${c.percent}% of spending`}
               accessibilityHint={on ? 'Show all entries' : 'Show only these entries'}
             >
-              <View style={[styles.dot, { backgroundColor: chartColor(category?.color ?? '') }]} />
+              {/* On the picked chip’s ink the category’s colour would not read, so the dot is the label’s colour. */}
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: on ? theme.colors.background : chartColor(category?.color ?? '') },
+                ]}
+              />
               <Text style={[styles.name, on && styles.nameOn]} numberOfLines={1}>
                 {name}
               </Text>

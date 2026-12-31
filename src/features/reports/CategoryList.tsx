@@ -14,6 +14,7 @@ import { haptics } from '@/lib/haptics';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
+import { softTint } from '@/components/softTint';
 import { theme } from '@/constants/theme';
 import { styles } from './reports.styles';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -116,7 +117,7 @@ export function CategoryList({
               style={withPressedTint(accent, [
                 styles.catRow,
                 i > 0 && h.divider,
-                selectedId === row.categoryId && { backgroundColor: theme.colors.home.selected },
+                selectedId === row.categoryId && { backgroundColor: softTint(accent, 0.16) },
               ])}
               accessibilityRole="button"
               accessibilityLabel={`${row.name}. Open breakdown`}
