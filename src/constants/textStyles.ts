@@ -42,3 +42,34 @@ export const FIELD_LABEL = themedValue<TextStyle>(() => ({
   letterSpacing: 0,
   color: theme.colors.textSecondary,
 }));
+
+/** The small spaced capitals above a screen's main figure ("LEFT AFTER BILLS"). */
+export const FIGURE_LABEL = themedValue<TextStyle>(() => ({
+  fontFamily: theme.font.bodyMedium,
+  fontSize: 11,
+  lineHeight: 16,
+  letterSpacing: 3,
+  textTransform: 'uppercase',
+  textAlign: 'center',
+  color: theme.colors.textSecondary,
+}));
+
+/** A screen's one large figure: regular weight, shrinking to fit on one line (`adjustsFontSizeToFit`). */
+export const FIGURE = themedValue<TextStyle>(() => ({
+  fontFamily: theme.font.body,
+  fontSize: 46,
+  lineHeight: 56,
+  letterSpacing: -1.2,
+  textAlign: 'center',
+  fontVariant: ['tabular-nums'],
+  color: theme.colors.textPrimary,
+}));
+
+/** The one line under the figure. */
+export const FIGURE_SUB = themedValue<TextStyle>(() => ({
+  fontFamily: theme.font.body,
+  fontSize: 13,
+  lineHeight: 19,
+  textAlign: 'center',
+  color: theme.colors.textSecondary,
+}));
