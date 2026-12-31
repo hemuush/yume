@@ -83,7 +83,8 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginBottom: 8 },
     top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    names: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
+    // minWidth, not only a basis, so the row can wrap: the pill drops under a long name.
+    names: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 140 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
     kicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     pill: {
