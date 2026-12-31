@@ -138,7 +138,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Saved only',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30000, '2026-12-05');
       await save(10000, '2026-12-06');
@@ -159,7 +159,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Taken out only',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, take, potHas }: Helpers) => {
       await potHas(100000);
       await inc(20000, '2026-12-01');
       await exp(22000, '2026-12-05');
@@ -181,7 +181,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Saved and took out, saved more',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save, take }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30000, '2026-12-05');
       await save(10000, '2026-12-06');
@@ -203,7 +203,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Saved and took out, took out more',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save, take, potHas }: Helpers) => {
       await potHas(100000);
       await inc(30000, '2026-12-01');
       await exp(32000, '2026-12-05');
@@ -226,7 +226,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Saved and took out the same',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save, take }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30000, '2026-12-05');
       await save(5000, '2026-12-06');
@@ -248,7 +248,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'No savings at all',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30000, '2026-12-05');
     },
@@ -268,7 +268,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Took out savings, no income',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ exp, take, potHas }: Helpers) => {
       await potHas(100000);
       await exp(3000, '2026-12-05');
       await take(5000, '2026-12-04');
@@ -278,7 +278,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Kept for a goal in your bank',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, goal }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(20000, '2026-12-05');
       await goal(8000);
@@ -300,7 +300,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Moved to an investment',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, invest }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30000, '2026-12-05');
       await invest(6000, '2026-12-06');
@@ -321,7 +321,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Money carried over',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(40000, '2026-11-01');
       await exp(35000, '2026-11-05');
       await inc(50000, '2026-12-01');
@@ -344,7 +344,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'A shortfall carried over',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(30000, '2026-11-01');
       await exp(34000, '2026-11-05');
       await inc(50000, '2026-12-01');
@@ -367,7 +367,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Spent more than came in',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(30000, '2026-12-01');
       await exp(36000, '2026-12-05');
     },
@@ -387,7 +387,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Saved more than the month had',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save }: Helpers) => {
       await inc(30000, '2026-12-01');
       await exp(25000, '2026-12-05');
       await save(10000, '2026-12-06');
@@ -409,7 +409,7 @@ const SCENARIOS: Scenario[] = [
     name: 'Saved money you had before Yume',
     today: '2026-12-15',
     opening: 100000,
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save }: Helpers) => {
       await inc(30000, '2026-12-01');
       await exp(25000, '2026-12-05');
       await save(10000, '2026-12-06');
@@ -431,7 +431,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'An entry dated later this month',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(10000, '2026-12-05');
       await exp(4000, '2026-12-25');
@@ -452,7 +452,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Next month’s salary entered early',
     today: '2026-12-31',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30000, '2026-12-05');
       await inc(60000, '2027-01-01');
@@ -473,7 +473,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Salary typed in and also repeating',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, repeatSalary, runRepeats }: Helpers) => {
       await inc(50000, '2026-12-01');
       await repeatSalary(50000, '2026-12-01');
       await runRepeats();
@@ -494,7 +494,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'First day of the month',
     today: '2026-12-01',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(40000, '2026-11-01');
       await exp(35000, '2026-11-05');
       await exp(200, '2026-12-01');
@@ -515,7 +515,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Last day of the month',
     today: '2026-12-31',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp }: Helpers) => {
       await inc(50000, '2026-12-01');
       await exp(30040, '2026-12-05');
     },
@@ -536,7 +536,7 @@ const SCENARIOS: Scenario[] = [
     name: 'A past month',
     today: '2027-01-05',
     back: true,
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, take, potHas }: Helpers) => {
       await potHas(100000);
       await inc(30000, '2026-12-01');
       await exp(32000, '2026-12-05');
@@ -559,7 +559,7 @@ const SCENARIOS: Scenario[] = [
     name: 'Amounts hidden',
     today: '2026-12-15',
     hide: true,
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save, take, potHas }: Helpers) => {
       await potHas(100000);
       await inc(30000, '2026-12-01');
       await exp(32000, '2026-12-05');
@@ -581,7 +581,7 @@ const SCENARIOS: Scenario[] = [
   {
     name: 'Amounts with paise',
     today: '2026-12-15',
-    setup: async ({ inc, exp, save, take, potHas, goal, invest, repeatSalary, runRepeats }: Helpers) => {
+    setup: async ({ inc, exp, save }: Helpers) => {
       await inc(50000.6, '2026-12-01');
       await exp(30000.4, '2026-12-05');
       await save(100.5, '2026-12-06');
