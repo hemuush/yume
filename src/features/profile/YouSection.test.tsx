@@ -342,7 +342,8 @@ describe('AccountTiles columns', () => {
     return count;
   };
   it('puts two tiles in a row, and one at large text or on a narrow screen', () => {
-    expect(fullWidthAt(390, 1)).toBe(0);
+    // Three accounts: a pair, then the odd one as a row of its own.
+    expect(fullWidthAt(390, 1)).toBe(1);
     expect(fullWidthAt(390, 1.5)).toBe(3);
     expect(fullWidthAt(320, 1)).toBe(3);
   });
