@@ -4,6 +4,7 @@ import { View, StyleSheet, TextInputProps, type TextInputInstance } from 'react-
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useSheetSurface } from './SheetSurface';
+import { FieldError } from './FieldError';
 import { FIELD_LABEL } from '@/constants/textStyles';
 import { shade } from '@/lib/color';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
@@ -13,10 +14,12 @@ const SELECTION = themedValue(() => ({ light: shade(theme.colors.primary, 78, -3
 
 interface Props extends TextInputProps {
   label: string;
+  /** Why what is in this field is refused: a red edge, and the words under it. */
+  error?: string | null;
 }
 
 export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput(
-  { label, style, onFocus, onBlur, ...rest },
+  { label, error, style, onFocus, onBlur, ...rest },
   ref
 ) {
   const inSheet = useSheetSurface();
@@ -27,7 +30,13 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
       <TextInput
         ref={ref}
         accessibilityLabel={label}
-        style={[styles.input, inSheet && styles.sheetInput, focused && styles.inputFocused, style]}
+        style={[
+          styles.input,
+          inSheet && styles.sheetInput,
+          focused && styles.inputFocused,
+          !!error && styles.inputWrong,
+          style,
+        ]}
         {...(getScheme() === 'light' && { selectionColor: SELECTION.light })}
         cursorColor={theme.colors.action}
         placeholderTextColor={theme.colors.textMuted}
@@ -41,6 +50,7 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
         }}
         {...rest}
       />
+      <FieldError message={error} />
     </View>
   );
 });
@@ -65,6 +75,7 @@ const styles = themedStyles(() =>
       backgroundColor: getScheme() === 'dark' ? theme.colors.surfaceAlt : theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
     },
+    inputWrong: { borderColor: theme.colors.expenseText, borderWidth: 1.5 },
     inputFocused: {
       borderColor: theme.colors.action,
       backgroundColor: theme.colors.surface,

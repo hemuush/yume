@@ -1,4 +1,4 @@
-import { assertValidIsoDate } from '@/lib/date';
+import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { LoanPaymentRow, LoanRateChangeRow, LoanRow } from './rows';
 import { getDb } from './client';
 import { cachedRows } from './readCache';
@@ -31,6 +31,9 @@ export interface LoanProgress {
   lastDueDate: string | null;
   /** Interest still to be paid across the pending installments (0 once nothing is pending). */
   pendingInterestMinor: number;
+  /** Unpaid installments dated before today, and what they come to. */
+  overdueCount?: number;
+  overdueMinor?: number;
 }
 
 /**
@@ -38,10 +41,12 @@ export interface LoanProgress {
  * The next EMI amount is the pending installment's own: a loan's last installment usually differs.
  */
 export function getLoanProgress(): Promise<LoanProgress[]> {
-  return cachedRows('loanProgress', readLoanProgress);
+  const today = toLocalIsoDate(new Date());
+  // What is overdue changes with the day, not only with a write, so each day is read afresh.
+  return cachedRows(`loanProgress:${today}`, () => readLoanProgress(today));
 }
 
-async function readLoanProgress(): Promise<LoanProgress[]> {
+async function readLoanProgress(today: string): Promise<LoanProgress[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{
     loan_id: string;
@@ -51,6 +56,8 @@ async function readLoanProgress(): Promise<LoanProgress[]> {
     next_emi_minor: number | null;
     last_due_date: string | null;
     pending_interest_minor: number;
+    overdue_count: number;
+    overdue_minor: number;
   }>(
     `SELECT l.id AS loan_id,
        (SELECT COUNT(*) FROM loan_payments p WHERE p.loan_id = l.id AND p.status = 'paid') AS paid_count,
@@ -63,8 +70,13 @@ async function readLoanProgress(): Promise<LoanProgress[]> {
           FROM loan_payments p WHERE p.loan_id = l.id AND p.status IN ('pending', 'overdue')
           ORDER BY p.installment_number DESC LIMIT 1) AS last_due_date,
        (SELECT COALESCE(SUM(p.interest_component_minor), 0) FROM loan_payments p
-          WHERE p.loan_id = l.id AND p.status IN ('pending', 'overdue')) AS pending_interest_minor
-     FROM loans l`
+          WHERE p.loan_id = l.id AND p.status IN ('pending', 'overdue')) AS pending_interest_minor,
+       (SELECT COUNT(*) FROM loan_payments p WHERE p.loan_id = l.id AND p.status IN ('pending', 'overdue')
+          AND p.due_date < ?) AS overdue_count,
+       (SELECT COALESCE(SUM(p.emi_amount_minor), 0) FROM loan_payments p
+          WHERE p.loan_id = l.id AND p.status IN ('pending', 'overdue') AND p.due_date < ?) AS overdue_minor
+     FROM loans l`,
+    [today, today]
   );
   return rows.map((r) => ({
     loanId: r.loan_id,
@@ -74,6 +86,7 @@ async function readLoanProgress(): Promise<LoanProgress[]> {
     nextEmiMinor: r.next_emi_minor ?? null,
     lastDueDate: r.last_due_date ?? null,
     pendingInterestMinor: r.pending_interest_minor,
+    ...(r.overdue_count ? { overdueCount: r.overdue_count, overdueMinor: r.overdue_minor } : {}),
   }));
 }
 

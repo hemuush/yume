@@ -24,6 +24,8 @@ import { haptics } from '@/lib/haptics';
 import { styles } from './goals.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { useMilestoneNote } from '@/components/MilestoneNote';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { getMilestonesSeen, markMilestonesSeen } from '@/db/settings';
@@ -67,6 +69,7 @@ function ContributionForm({
   const [saved, setSaved] = useState(false);
   const [reservationReleased, setReservationReleased] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount' | 'to'>(error, setError);
   // Shown when this contribution first reaches the target, with the sealed note when one exists.
   // Held locally so the sheet stays open on the reveal instead of the host closing it.
   const [reveal, setReveal] = useState<{ note: string | null } | null>(null);
@@ -135,14 +138,15 @@ function ContributionForm({
   const submit = async () => {
     if (!active.current || committed.current || running.current) return;
     setError(null);
-    const amountMinor = toMinor(parseFloat(amount || '0'));
+    const amountMinor = toMinor(Number(amount || '0'));
     if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid amount');
+      problem.fail('amount', 'Enter a valid amount');
       return;
     }
     // Reject an over-withdrawal before writing; the database also checks the live balance atomically.
     if (direction !== 'add' && amountMinor > goal.currentAmountMinor) {
-      setError(
+      problem.fail(
+        'amount',
         `You can ${direction === 'move' ? 'move' : 'withdraw'} up to ${formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts, exact: true })}. That’s what’s saved so far.`
       );
       return;
@@ -153,7 +157,7 @@ function ContributionForm({
     const deltaMinor = direction === 'add' ? amountMinor : -amountMinor;
     try {
       if (direction === 'move') {
-        if (!moveTo) throw new Error('Choose a destination goal.');
+        if (!moveTo) throw problem.fail('to', 'Choose a destination goal.');
         await moveGoalReservation(goal.id, moveTo, amountMinor);
       } else await contributeToGoal(goal.id, deltaMinor);
     } catch (e) {
@@ -297,7 +301,7 @@ function ContributionForm({
           </View>
         ) : (
           <View style={f.footerCol}>
-            <FormError message={error} />
+            <FormError message={problem.rest} />
             <PrimaryButton
               loading={saving}
               title={
@@ -417,8 +421,10 @@ function ContributionForm({
               )}
             </View>
           )}
+          <FieldError message={problem.at('to')} />
           <AmountField
             label="Amount"
+            error={problem.at('amount')}
             editable={!saving && !saved}
             value={amount}
             onChangeText={setAmount}

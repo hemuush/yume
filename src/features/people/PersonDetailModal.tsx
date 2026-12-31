@@ -1,3 +1,4 @@
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -79,6 +80,7 @@ export function PersonDetailModal({
   // Which of the two buttons was pressed, so only that one shows it is working.
   const [savingSign, setSavingSign] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount'>(error, setError);
   const [tab, setTab] = useState<'settle' | 'history'>('settle');
 
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -161,9 +163,9 @@ export function PersonDetailModal({
     if (running.current || !detailsLoaded || loadError) return;
     setError(null);
     const { amount, note, dateIso: date, accountId } = form.get();
-    const amountMinor = toMinor(parseFloat(amount || '0'));
+    const amountMinor = toMinor(Number(amount || '0'));
     if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid amount');
+      problem.fail('amount', 'Enter a valid amount');
       return;
     }
     running.current = true;
@@ -387,7 +389,7 @@ export function PersonDetailModal({
           />
         ) : (
           <View style={f.footerCol}>
-            <FormError message={error} />
+            <FormError message={problem.rest} />
             <View style={[f.footerRow, stacked && styles.footerStack]}>
               {actions.map(({ sign, title }, i) => (
                 <PrimaryButton
@@ -470,7 +472,14 @@ export function PersonDetailModal({
         </>
       )}
 
-      {tab === 'settle' && <SettleForm form={form} accounts={accounts} balanceMinor={balanceMinor} />}
+      {tab === 'settle' && (
+        <SettleForm
+          form={form}
+          accounts={accounts}
+          balanceMinor={balanceMinor}
+          amountError={problem.at('amount')}
+        />
+      )}
 
       {tab === 'history' && (
         <PersonHistory

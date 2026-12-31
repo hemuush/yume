@@ -10,6 +10,7 @@ import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { styles } from './loans.styles';
@@ -33,6 +34,7 @@ export function AssetModal({
   const [value, setValue] = useState(loan.assetValueMinor ? String(loan.assetValueMinor / 100) : '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'value'>(error, setError);
 
   const submit = () =>
     runAction(async () => {
@@ -41,9 +43,9 @@ export function AssetModal({
       // provided; equity math in Reports/Profile treats "no value" as "not tracked" until one is set.
       let valueMinor: number | null = null;
       if (value.trim()) {
-        valueMinor = toWholeMinor(parseFloat(value));
+        valueMinor = toWholeMinor(Number(value));
         if (!Number.isFinite(valueMinor) || valueMinor <= 0) {
-          setError('Enter a valid current value, or leave it blank for now');
+          problem.fail('value', 'Enter a valid current value, or leave it blank for now');
           return;
         }
       }
@@ -82,7 +84,7 @@ export function AssetModal({
       title="Loan asset"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save'}
@@ -101,6 +103,7 @@ export function AssetModal({
       />
       <AmountField
         label="Worth now (optional)"
+        error={problem.at('value')}
         value={value}
         onChangeText={setValue}
         placeholder="e.g. 3500000"

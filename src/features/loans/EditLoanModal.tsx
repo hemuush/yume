@@ -45,9 +45,8 @@ export function EditLoanModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Untouched fields keep the exact stored figure. A bank debits a whole-rupee EMI; its statement gives paise owed.
-  const emiMinor = emi === emiText ? loan.emiAmountMinor : toWholeMinor(parseFloat(emi || '0'));
-  const outstandingMinor =
-    owed === owedText ? loan.outstandingPrincipalMinor : toMinor(parseFloat(owed || '0'));
+  const emiMinor = emi === emiText ? loan.emiAmountMinor : toWholeMinor(Number(emi || '0'));
+  const outstandingMinor = owed === owedText ? loan.outstandingPrincipalMinor : toMinor(Number(owed || '0'));
   const changed = emiMinor !== loan.emiAmountMinor || outstandingMinor !== loan.outstandingPrincipalMinor;
 
   // What the new figures mean, from the same plan the save uses. Debounced; a slower earlier answer is dropped.

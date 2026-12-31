@@ -17,6 +17,8 @@ import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { GoalAccountField } from './GoalAccountField';
 import { styles } from './goals.styles';
@@ -74,20 +76,21 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         ).perMonthMinor
       : null;
 
+  const problem = useFieldError<'name' | 'target' | 'account'>(error, setError);
   const submit = async () => {
     setError(null);
     if (!name.trim()) {
-      setError('Enter a name');
+      problem.fail('name', 'Enter a name');
       return;
     }
-    const targetAmountMinor = toMinor(parseFloat(target || '0'));
+    const targetAmountMinor = toMinor(Number(target || '0'));
     if (!Number.isFinite(targetAmountMinor) || targetAmountMinor <= 0) {
-      setError('Enter a valid target amount');
+      problem.fail('target', 'Enter a valid target amount');
       return;
     }
     const targetDate = hasTargetDate ? targetDateValue : null;
     if (linkedAccountId && !accounts.some((a) => a.id === linkedAccountId && !a.archived)) {
-      setError('Choose an available account or None');
+      problem.fail('account', 'Choose an available account or None');
       return;
     }
     await run(
@@ -113,7 +116,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Create goal'}
@@ -147,6 +150,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         />
         <FormInput
           label="Goal name"
+          error={problem.at('name')}
           editable={!saving && !saved}
           value={name}
           onChangeText={setName}
@@ -155,6 +159,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         />
         <AmountField
           label="Target amount"
+          error={problem.at('target')}
           editable={!saving && !saved}
           value={target}
           onChangeText={setTarget}
@@ -187,6 +192,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           onChangeAccount={pickAccount}
           onChangeTracks={setTracksAccount}
         />
+        <FieldError message={problem.at('account')} />
 
         <FormInput
           label="Why this goal? (optional)"

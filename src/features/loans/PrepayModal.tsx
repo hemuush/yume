@@ -19,6 +19,7 @@ import { DateField } from '@/components/DateField';
 import { errorMessage } from '@/lib/errorMessage';
 import { plural } from '@/lib/plural';
 import { CompletionCard } from '@/components/CompletionCard';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -188,19 +189,20 @@ export function PrepayModal({
   const [paidOn, setPaidOn] = useState(todayIso);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'amount' | 'charge'>(error, setError);
   // Set once the prepayment succeeds: swaps the form for a reveal of what it bought (interest saved, months
   // shaved) instead of silently closing, using the comparison `applyPrepayment` already computes.
   const [result, setResult] = useState<PrepaymentSummary | null>(null);
 
-  const amountMinor = toWholeMinor(parseFloat(amount || '0'));
-  const chargeBaseMinor = Math.round(amountMinor * (parseFloat(chargePercent || '0') / 100));
+  const amountMinor = toWholeMinor(Number(amount || '0'));
+  const chargeBaseMinor = Math.round(amountMinor * (Number(chargePercent || '0') / 100));
   // Rounded to a whole rupee like every other stored amount, so the "Charge +
   // amount = total debited" line the user sees actually adds up.
   const chargeMinor = roundedMinor(
     // Tax on the charge is for a lender's fee you pay; a charge paid to you has no field for it.
     Math.max(
       0,
-      chargeBaseMinor + (lent ? 0 : Math.round(chargeBaseMinor * (parseFloat(taxPercent || '0') / 100)))
+      chargeBaseMinor + (lent ? 0 : Math.round(chargeBaseMinor * (Number(taxPercent || '0') / 100)))
     )
   );
   const taxPreset = TAX_ON_FEE_PRESETS[account.currency];
@@ -236,11 +238,12 @@ export function PrepayModal({
     runAction(async () => {
       setError(null);
       if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-        setError('Enter a valid amount');
+        problem.fail('amount', 'Enter a valid amount');
         return;
       }
       if (tooMuch) {
-        setError(
+        problem.fail(
+          'amount',
           `Amount can’t exceed the outstanding balance of ${formatMoney(roundedMinor(loan.outstandingPrincipalMinor))}`
         );
         return;
@@ -250,7 +253,7 @@ export function PrepayModal({
           (value) => !value.trim() || (Number.isFinite(Number(value)) && Number(value) >= 0)
         )
       ) {
-        setError('Enter the charge as a percentage, or leave it blank');
+        problem.fail('charge', 'Enter the charge as a percentage, or leave it blank');
         return;
       }
       showAlert(
@@ -307,7 +310,7 @@ export function PrepayModal({
       title={lent ? 'Record a prepayment' : 'Make a prepayment'}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : lent ? 'Record prepayment' : 'Apply prepayment'}
@@ -319,6 +322,7 @@ export function PrepayModal({
     >
       <AmountField
         label={lent ? 'Amount they paid' : 'Amount'}
+        error={problem.at('amount')}
         value={amount}
         onChangeText={setAmount}
         placeholder="0"
@@ -340,6 +344,7 @@ export function PrepayModal({
 
       <AmountField
         label={lent ? 'Charge they paid you, if any (%)' : 'Prepayment charge, if any (%)'}
+        error={problem.at('charge')}
         value={chargePercent}
         onChangeText={setChargePercent}
         placeholder="0"
@@ -347,7 +352,7 @@ export function PrepayModal({
       <Text style={styles.hintText}>
         {lent ? 'Only if your agreement asks for one.' : 'Your loan agreement says if there is one.'}
       </Text>
-      {!lent && parseFloat(chargePercent || '0') > 0 && (
+      {!lent && Number(chargePercent || '0') > 0 && (
         <>
           <AmountField
             label="Tax on that charge, if any (%)"

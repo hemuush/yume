@@ -13,12 +13,18 @@ jest.mock('@/components/ModalSheet', () => ({
   SheetLink: (p: object) => require('react').createElement(require('react-native').Pressable, p),
 }));
 jest.mock('@/components/FormInput', () => ({
-  FormInput: (p: { label: string }) =>
-    require('react').createElement(require('react-native').View, { testID: 'label', ...p }),
+  FormInput: (all: { error?: string | null }) => {
+    const render = (p: { label: string }) =>
+      require('react').createElement(require('react-native').View, { testID: 'label', ...p });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('@/components/AmountField', () => ({
-  AmountField: (p: { label: string }) =>
-    require('react').createElement(require('react-native').View, { testID: 'value', ...p }),
+  AmountField: (all: { error?: string | null }) => {
+    const render = (p: { label: string }) =>
+      require('react').createElement(require('react-native').View, { testID: 'value', ...p });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 
 import { AssetModal } from './AssetModal';

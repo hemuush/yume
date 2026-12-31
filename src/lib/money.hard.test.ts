@@ -100,7 +100,9 @@ describe('toMinor properties', () => {
     expect(inputMinor('0')).toBe(0);
     expect(inputMinor('12.5')).toBe(1250);
     expect(inputMinor('1.005')).toBe(101);
-    expect(inputMinor('1,234')).toBe(100); // parseFloat stops at the comma
+    expect(inputMinor('1,234')).toBe(0); // not a number until AmountField ungroups it
+    expect(inputMinor('12,50')).toBe(0); // never read as 12
+    expect(inputMinor('500rs')).toBe(0);
     expect(inputMinor('9'.repeat(30))).toBe(0);
     expect(inputMinor('Infinity')).toBe(0);
     expect(inputMinor('NaN')).toBe(0);

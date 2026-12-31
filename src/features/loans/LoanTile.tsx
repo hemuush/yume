@@ -51,10 +51,14 @@ export function LoanTile({
   const lateDays = -days;
   const late = lateDays > 0;
   const soon = !!dueDate && !late && days <= LOAN_ATTENTION_DAYS;
+  // More than one late: the count and the total, as Scheduled says it.
+  const manyLate = borrowed && (progress?.overdueCount ?? 0) > 1 ? progress!.overdueCount! : 0;
   const when = !dueDate
     ? ''
     : late
-      ? `Overdue by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}`
+      ? manyLate
+        ? `${manyLate} EMIs overdue`
+        : `Overdue by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}`
       : days === 0
         ? 'today'
         : days === 1
@@ -62,7 +66,7 @@ export function LoanTile({
           : weekdayDayMonthMaybeYear(dueDate);
   const foot = !dueDate
     ? ''
-    : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
+    : `${late ? `${when} · ${formatMoney(manyLate ? progress!.overdueMinor! : emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
   // An EMI due today is as pressing as a late one, in the same red as on Home and Plan.
   const pressing = late || days === 0;
   const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;

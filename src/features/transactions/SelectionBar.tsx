@@ -65,7 +65,15 @@ export function SelectionBar({
   const [error, setError] = useState<string | null>(null);
   const ids = selected.map((tx) => tx.id);
   const none = ids.length === 0;
-  const payFrom = spendableAccountsOf(accounts.filter((a) => !a.archived));
+  // An entry can't change currency, so an account that could take none of the ticked ones isn't offered.
+  const currencies = new Set(
+    selected
+      .filter((tx) => tx.type !== 'transfer')
+      .flatMap((tx) => accounts.find((a) => a.id === tx.accountId)?.currency ?? [])
+  );
+  const payFrom = spendableAccountsOf(accounts.filter((a) => !a.archived)).filter(
+    (a) => currencies.size === 0 || currencies.has(a.currency)
+  );
   const isIncome = (tx: Transaction) => tx.type === 'income' && !tx.isRefund;
   const hasIncome = selected.some(isIncome);
   const hasSpending = selected.some((tx) => tx.type !== 'transfer' && !isIncome(tx));

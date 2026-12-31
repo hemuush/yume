@@ -37,8 +37,9 @@ import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
 import { CreditCardFields } from './CreditCardFields';
 import { AccountTypeChips } from './AccountTypeChips';
-import { readAccountForm } from './accountForm';
+import { readAccountForm, accountField, type AccountField } from './accountForm';
 import { showAlert } from '@/components/AppDialog';
+import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
 import { removeBalanceCorrection, restoreBalanceCorrection } from '@/db/balanceCorrections';
 import { SetBalanceSheet } from './SetBalanceSheet';
@@ -112,6 +113,7 @@ export function AccountDetailModal({
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<AccountField | 'worth'>(error, setError);
   const [balanceOpen, setBalanceOpen] = useState(false);
 
   useEffect(() => {
@@ -201,7 +203,7 @@ export function AccountDetailModal({
           ? null
           : keptLimit
             ? account.creditLimitMinor
-            : toMinor(parseFloat(creditLimit)),
+            : toMinor(Number(creditLimit)),
         statementDay,
         dueDay,
         minDuePct,
@@ -210,7 +212,9 @@ export function AccountDetailModal({
         maturity,
       });
       if (!read.values) {
-        setError(read.error);
+        const field = accountField(read.error);
+        if (field) problem.fail(field, read.error);
+        else setError(read.error);
         return;
       }
       // Savings and investments are what "Hide amounts" hides: any other type shows this balance everywhere.
@@ -343,7 +347,7 @@ export function AccountDetailModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save changes'}
@@ -398,6 +402,7 @@ export function AccountDetailModal({
       />
       <FormInput
         label="Name"
+        error={problem.at('name')}
         value={name}
         onChangeText={setName}
         maxLength={80}
@@ -411,6 +416,7 @@ export function AccountDetailModal({
           onFunding={setFundingId}
           rate={rate}
           onRate={setRate}
+          rateError={problem.at('rate')}
           maturity={maturity}
           onMaturity={setMaturity}
           since={openingMinor > 0 ? since : null}
@@ -425,6 +431,7 @@ export function AccountDetailModal({
           key={account.id}
           sensitive={account.type === 'savings'}
           label={openingLabel(type, tracked)}
+          error={problem.at('opening')}
           value={opening}
           onChangeText={setOpening}
           placeholder="0"
@@ -443,6 +450,7 @@ export function AccountDetailModal({
       )}
       {type === 'credit_card' && (
         <CreditCardFields
+          errorAt={problem.at}
           limit={creditLimit}
           onLimit={setCreditLimit}
           statementDay={statementDay}

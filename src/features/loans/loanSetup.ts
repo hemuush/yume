@@ -98,7 +98,7 @@ export function buildLoanInput(
   // A processing fee is only asked for on a borrowed loan, so a stale value from before switching to
   // "I lent" is ignored rather than recorded.
   const feeAmountMinor =
-    f.loanTiming === 'new' && f.direction === 'borrowed' && f.disbFee ? toMinor(parseFloat(f.disbFee)) : 0;
+    f.loanTiming === 'new' && f.direction === 'borrowed' && f.disbFee ? toMinor(Number(f.disbFee)) : 0;
   if (!Number.isFinite(feeAmountMinor) || feeAmountMinor < 0)
     return { error: 'Enter a valid processing fee, or leave it blank' };
   if (feeAmountMinor > 0 && f.direction === 'borrowed' && !f.feeCategoryId)
@@ -107,7 +107,7 @@ export function buildLoanInput(
   // when actually provided.
   let assetValueMinor: number | null = null;
   if (f.direction === 'borrowed' && f.trackAsset && f.assetValue.trim()) {
-    assetValueMinor = toWholeMinor(parseFloat(f.assetValue));
+    assetValueMinor = toWholeMinor(Number(f.assetValue));
     if (!Number.isFinite(assetValueMinor) || assetValueMinor <= 0)
       return { error: 'Enter a valid current value for the asset, or leave it blank for now' };
   }
@@ -139,4 +139,20 @@ export function buildLoanInput(
           : null,
     },
   };
+}
+
+export type LoanField = 'rate' | 'tenure' | 'account' | 'emiDate' | 'paid' | 'fee' | 'asset';
+
+/** Which field of the new-loan sheet one of the checks above is about; null for the ones about several at once. */
+export function loanField(message: string): LoanField | null {
+  if (message.startsWith('Enter the interest rate') || message.startsWith('Interest rate')) return 'rate';
+  if (message.startsWith('Tenure must')) return 'tenure';
+  // The fee's category is chosen for you, so there is no field to say it under.
+  if (message.startsWith('Pick a category')) return null;
+  if (message.startsWith('Pick a')) return 'account';
+  if (message.startsWith('The first EMI')) return 'emiDate';
+  if (/already paid|already, but|can’t be paid already/.test(message)) return 'paid';
+  if (message.startsWith('Enter a valid processing fee')) return 'fee';
+  if (message.startsWith('Enter a valid current value')) return 'asset';
+  return null;
 }

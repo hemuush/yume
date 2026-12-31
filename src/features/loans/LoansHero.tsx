@@ -187,16 +187,21 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   // Due today is as pressing as late, in the same red as on Home and Plan.
   const pressing = days <= 0;
   const soon = !pressing && days <= LOAN_ATTENTION_DAYS;
-  const tag = late
-    ? `Overdue by ${-days} ${days === -1 ? 'day' : 'days'}`
-    : days === 0
-      ? 'Due today'
-      : days === 1
-        ? 'Due tomorrow'
-        : soon
-          ? `Due in ${days} days`
-          : 'Next payment';
-  const text = `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
+  const many = next.overdueCount ?? 0;
+  const tag = many
+    ? `${many} EMIs overdue · ${formatMoney(next.overdueMinor ?? 0)}`
+    : late
+      ? `Overdue by ${-days} ${days === -1 ? 'day' : 'days'}`
+      : days === 0
+        ? 'Due today'
+        : days === 1
+          ? 'Due tomorrow'
+          : soon
+            ? `Due in ${days} days`
+            : 'Next payment';
+  const text = many
+    ? `${next.loan.counterparty} · oldest was ${weekdayDayMonthMaybeYear(next.dueDate)}`
+    : `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
   return (
     <View style={styles.strip}>
       <View style={styles.stripCopy}>

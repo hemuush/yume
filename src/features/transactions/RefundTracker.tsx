@@ -27,6 +27,8 @@ import {
 } from '@/db/refundTracking';
 import { styles } from './transactions.styles';
 import { InsightHeader, InsightStat, InsightDisclosure, insight } from '@/components/InsightCard';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { asSentence } from '@/lib/sentence';
 
@@ -56,6 +58,7 @@ export function RefundTracker({
   const [candidates, setCandidates] = useState<{ id: string; date: string; amount_minor: number }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const problem = useFieldError<'account' | 'received'>(error, setError);
   const { hideAmounts } = usePrivacy();
   const currency = accounts.find((a) => a.id === transaction.accountId)?.currency ?? 'INR';
   const receivingAccounts = accounts.filter(
@@ -145,7 +148,7 @@ export function RefundTracker({
         subtitle={refund?.closed ? 'No longer tracked' : undefined}
         icon="corner-down-left"
       />
-      <FormError message={error} />
+      <FormError message={problem.rest} />
       {!loaded ? (
         error && <Text style={styles.hintText}>Close this entry and open it again to retry.</Text>
       ) : (
@@ -243,7 +246,12 @@ export function RefundTracker({
                   initiallyOpen={request?.mode === 'receive'}
                   title="Record money received"
                 >
-                  <AmountField label="Refund received" value={received} onChangeText={setAmount} />
+                  <AmountField
+                    label="Refund received"
+                    error={problem.at('received')}
+                    value={received}
+                    onChangeText={setAmount}
+                  />
                   <DateField
                     label="Received date"
                     value={date}
@@ -261,15 +269,18 @@ export function RefundTracker({
                       />
                     ))}
                   </View>
+                  <FieldError message={problem.at('account')} />
                   <PrimaryButton
                     title="Record refund"
                     loading={busy}
                     disabled={busy}
                     onPress={() =>
                       void run(async () => {
-                        if (!accountId) throw new Error('Choose the account the refund came into.');
+                        if (!accountId)
+                          throw problem.fail('account', 'Choose the account the refund came into.');
                         const amountMinor = toMinor(Number(received));
-                        if (!(amountMinor > 0)) throw new Error('Enter the amount that came back.');
+                        if (!(amountMinor > 0))
+                          throw problem.fail('received', 'Enter the amount that came back.');
                         await receiveRefund(transaction.id, {
                           amountMinor,
                           date,

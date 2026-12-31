@@ -74,9 +74,10 @@ it('rejects an empty amount without saving', async () => {
   const tree = render(50000);
   await act(async () => tree.root.findByType(TextInput).props.onChangeText(''));
   await press(tree, 'Save goal');
-  // Pinned over Save, as in every other sheet, not under the form where the keyboard can cover it.
+  // Under the amount it is about (and scrolled into view), not down beside Save.
   const shown = texts(tree);
-  expect(shown.indexOf('Enter a valid daily amount')).toBeGreaterThan(shown.indexOf('Remove the goal'));
+  expect(shown.indexOf('Enter a valid daily amount')).toBeLessThan(shown.indexOf('Remove the goal'));
+  expect(shown).toContain('Enter a valid daily amount');
   expect(mockSet).not.toHaveBeenCalled();
 });
 

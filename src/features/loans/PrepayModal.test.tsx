@@ -25,8 +25,11 @@ jest.mock('@/components/ModalSheet', () => ({
     require('react').createElement(require('react').Fragment, null, children, footer),
 }));
 jest.mock('@/components/AmountField', () => ({
-  AmountField: ({ label, onChangeText }: { label: string; onChangeText: (v: string) => void }) =>
-    require('react').createElement(require('react-native').View, { testID: label, onChangeText }),
+  AmountField: (all: { error?: string | null }) => {
+    const render = ({ label, onChangeText }: { label: string; onChangeText: (v: string) => void }) =>
+      require('react').createElement(require('react-native').View, { testID: label, onChangeText });
+    return require('@/test-support/withFieldError').withFieldError(all, render(all as never));
+  },
 }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 

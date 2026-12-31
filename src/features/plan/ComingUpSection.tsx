@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -6,7 +6,7 @@ import { theme } from '@/constants/theme';
 import { dueDateLabel } from '@/lib/dueDate';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
-import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { dayMonthMaybeYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { parseLocalIsoDate } from '@/lib/date';
 import { daysBetween } from '@/lib/report/period';
 import { useAccent } from '@/theme/AccentContext';
@@ -31,6 +31,29 @@ function kindIcon(item: PlanDueItem): FeatherName {
   if (item.transfer?.invest) return 'trending-up';
   if (item.kind === 'transfer') return 'repeat';
   return 'file-text';
+}
+
+/** A row of a day's card: a payment, or the switch that opens or folds a loan's late EMIs. */
+type Row =
+  { item: PlanDueItem; lateCount?: number } | { toggle: string; key: string; count: number; open: boolean };
+
+/** A loan's late EMIs, two or more, are one row with their total until opened; the oldest is the one Pay records. */
+function foldLateEmis(items: PlanDueItem[], today: string, opened: ReadonlySet<string>): Row[] {
+  const late = new Map<string, PlanDueItem[]>();
+  for (const item of items) {
+    if (item.kind !== 'emi' || !item.loanId || item.dueDate >= today) continue;
+    late.set(item.loanId, [...(late.get(item.loanId) ?? []), item]);
+  }
+  return items.flatMap((item): Row[] => {
+    const group = item.kind === 'emi' && item.dueDate < today ? late.get(item.loanId!) : undefined;
+    if (!group || group.length < 2) return [{ item }];
+    const open = opened.has(item.loanId!);
+    const toggle = { toggle: item.loanId!, key: `late-${item.loanId}`, count: group.length, open };
+    if (open) return item === group[group.length - 1] ? [{ item }, toggle] : [{ item }];
+    if (item !== group[0]) return [];
+    const total = group.reduce((sum, each) => sum + each.amountMinor, 0);
+    return [{ item: { ...item, amountMinor: total }, lateCount: group.length }, toggle];
+  });
 }
 
 /**
@@ -62,6 +85,13 @@ export function ComingUpSection({
   const { accent } = useAccent();
   const stacked = useStacked('late');
   const reference = parseLocalIsoDate(today);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  const flip = (loanId: string) =>
+    setOpened((now) => {
+      const next = new Set(now);
+      if (!next.delete(loanId)) next.add(loanId);
+      return next;
+    });
   return (
     <View>
       {groups.map((g) => {
@@ -90,7 +120,28 @@ export function ComingUpSection({
               {g.outMinor > 0 && <Text style={s.dayTotal}>{formatMoney(g.outMinor)}</Text>}
             </View>
             <View style={s.card}>
-              {g.items.map((item, itemIndex) => {
+              {foldLateEmis(g.items, today, opened).map((entry, itemIndex) => {
+                if ('toggle' in entry) {
+                  const label = entry.open ? 'Show less' : `Show all ${entry.count}`;
+                  return (
+                    <Pressable
+                      key={entry.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${label} overdue EMIs`}
+                      accessibilityState={{ expanded: entry.open }}
+                      onPress={() => flip(entry.toggle)}
+                      style={withPressedTint(accent, [s.fold, s.rowDivider])}
+                    >
+                      <Text style={s.foldText}>{label}</Text>
+                      <Feather
+                        name={entry.open ? 'chevron-up' : 'chevron-down'}
+                        size={14}
+                        color={theme.colors.link}
+                      />
+                    </Pressable>
+                  );
+                }
+                const { item, lateCount } = entry;
                 const tone = dueTone(item, today);
                 const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
                 const editable = !!item.ruleId && !!onRule;
@@ -101,16 +152,19 @@ export function ComingUpSection({
                 const lateLabel =
                   overdueDays > 0 ? `${overdueDays} day${overdueDays === 1 ? '' : 's'} late` : '';
                 // What the icon already says ("Bill", "EMI", "Income") is spoken but not written out.
-                const written = [item.transfer?.sub ?? (tone ? dueDateLabel(item.dueDate) : ''), lateLabel]
-                  .filter(Boolean)
-                  .join(' · ');
+                const dueText = lateCount
+                  ? `${lateCount} overdue since ${dayMonthMaybeYear(item.dueDate, reference)}`
+                  : tone
+                    ? dueDateLabel(item.dueDate)
+                    : '';
+                const written = [item.transfer?.sub ?? dueText, lateLabel].filter(Boolean).join(' · ');
                 const spoken = [KIND_LABEL[item.kind], written].filter(Boolean).join(', ');
                 // The true minus sign on screen, as Home's rows show it.
                 const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
                 const row = (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`${item.title}, ${spoken}, ${money}${payable ? ', Pay' : ''}`}
+                    accessibilityLabel={`${item.title}, ${spoken}, ${money}${payable ? (lateCount ? ', Pay the oldest' : ', Pay') : ''}`}
                     accessibilityHint={
                       editable ? 'Opens options to edit or pause this scheduled entry' : undefined
                     }
@@ -218,6 +272,14 @@ export function ComingUpSection({
 
 const s = themedStyles(() =>
   StyleSheet.create({
+    fold: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      minHeight: 44,
+    },
+    foldText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     actionRow: { flexDirection: 'row', alignItems: 'center' },
     rowBeforeAction: { flex: 1, paddingRight: 8 },
     recordTarget: { minHeight: 44, justifyContent: 'center', paddingRight: 12 },

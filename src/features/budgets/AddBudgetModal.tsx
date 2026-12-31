@@ -15,6 +15,8 @@ import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { useFieldError } from '@/hooks/useFieldError';
+import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
 import { topLevelOnly } from '@/lib/categoryTree';
 import { styles } from './budgets.styles';
@@ -72,7 +74,8 @@ function BudgetForm({
   );
   const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));
   const [rollover, setRollover] = useState(editing?.budget.rollover ?? false);
-  const { run, pending: saving, saved, error } = useSheetMutation();
+  const { run, pending: saving, saved, error, setError } = useSheetMutation();
+  const problem = useFieldError<'limit' | 'category'>(error, setError);
   const entered = JSON.stringify([categoryId, limit, rollover]);
   const [openedWith] = useState(entered);
   const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, onClose);
@@ -80,15 +83,15 @@ function BudgetForm({
   const submit = () =>
     run(async () => {
       // Whole units by design: the field takes digits only, so the limit is never fractional.
-      const limitAmountMinor = toMinor(parseFloat(limit || '0'));
+      const limitAmountMinor = toMinor(Number(limit || '0'));
       if (!Number.isFinite(limitAmountMinor) || limitAmountMinor <= 0) {
-        throw new Error('Enter a valid monthly limit');
+        throw problem.fail('limit', 'Enter a valid monthly limit');
       }
       if (!editing && !categoryId) {
-        throw new Error('Pick a category');
+        throw problem.fail('category', 'Pick a category');
       }
       if (!editing && !categories.some((c) => c.id === categoryId && !c.archived && c.kind === 'expense'))
-        throw new Error('Pick an available expense category');
+        throw problem.fail('category', 'Pick an available expense category');
       if (editing) {
         await updateBudget(editing.budget.id, { limitAmountMinor, rollover });
       } else {
@@ -110,7 +113,7 @@ function BudgetForm({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} />
+          <FormError message={problem.rest} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Budget saved' : editing ? 'Save changes' : 'Create budget'}
@@ -151,9 +154,11 @@ function BudgetForm({
               )}
             </View>
           ))}
+        <FieldError message={problem.at('category')} />
 
         <AmountField
           label="Monthly limit"
+          error={problem.at('limit')}
           editable={!saving && !saved}
           value={limit}
           onChangeText={setLimit}

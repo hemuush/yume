@@ -20,18 +20,26 @@ export const SettleForm = memo(function SettleForm({
   form,
   accounts,
   balanceMinor,
+  amountError,
 }: {
   form: SettleFormStore;
   /** The accounts cash can move through. */
   accounts: Account[];
   /** The balance to the paisa, signed: positive when they owe you. */
   balanceMinor: number;
+  amountError?: string | null;
 }) {
   const { amount, note, dateIso, accountId } = useSettleForm(form);
   const today = useToday();
   return (
     <>
-      <AmountField label="Amount" value={amount} onChangeText={form.setAmount} placeholder="0" />
+      <AmountField
+        label="Amount"
+        error={amountError}
+        value={amount}
+        onChangeText={form.setAmount}
+        placeholder="0"
+      />
       {balanceMinor !== 0 && (
         // One tap fills the whole balance, the usual way a friend's tab gets settled.
         <View style={styles.settleRow}>
