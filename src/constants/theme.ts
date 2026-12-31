@@ -24,26 +24,13 @@ export const theme = {
     xl2: 28,
     pill: 999,
   },
-  // Two lifts and no more: a coloured glow under the one primary action, and a barely-there rise for cards on the page.
-  // Android draws only `elevation`, iOS only the shadow props, so each carries both.
+  // Nothing is lifted: the page is flat and fine rules divide it. The names stay for the places that spread them.
   shadow: {
-    coral: {
-      shadowColor: '#FC7B5E',
-      shadowOpacity: 0.38,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 4,
-    },
-    // The raised pill of a segmented tray (the picked Week/Month or type). Never `elevation`: Android draws an
-    // elevated view above its later siblings, so the pill would cover the label it sits behind.
-    tray: { boxShadow: '0px 1px 3px rgba(22,27,51,0.12)' },
-    card: {
-      shadowColor: '#161B33',
-      shadowOpacity: 0.06,
-      shadowRadius: 14,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 1,
-    },
+    coral: {},
+    // The mark under a chosen tab needs no lift. Never `elevation` here: Android draws an elevated view above its
+    // later siblings, so a highlight would cover the label it sits behind.
+    tray: { boxShadow: '0px 0px 0px transparent' },
+    card: {},
   },
   // A deliberate, coloured emphasis border (an error banner, an EMI
   // preview). Everything else uses a hairline.

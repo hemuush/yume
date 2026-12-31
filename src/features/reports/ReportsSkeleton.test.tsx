@@ -21,14 +21,14 @@ it('draws a short summary card then a category preview, as wide as the loaded ca
     .findAll((n) => typeof n.type === 'string' && n.props.style)
     .map((n) => StyleSheet.flatten(n.props.style) ?? {})
     .filter((s) => typeof s.height === 'number' && s.height >= 100);
-  // 400 wide less a 16 dp gutter each side.
+  // 400 wide less a 24 dp gutter each side.
   expect(blocks.map((b) => [b.width, b.height])).toEqual([
-    [368, 216],
-    [368, 186],
+    [352, 216],
+    [352, 186],
   ]);
   const wrap = tree.root.findByProps({ accessibilityLabel: 'Loading report' });
   expect(StyleSheet.flatten(wrap.props.style)).toMatchObject({
-    paddingHorizontal: 16,
+    paddingHorizontal: 24,
     paddingTop: Math.round(theme.layout.screenTopGap * 0.85 * 2) / 2,
   });
   act(() => tree.update(<ReportsSkeleton inline />));

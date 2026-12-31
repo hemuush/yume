@@ -19,16 +19,19 @@ const ACTIONS: {
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
 
+/** How wide Income and Transfer are beside the main button, at the normal text size. */
+const SIDE = 72;
+
 function useActionLayout() {
   const stacked = useStacked();
   const { width, fontScale } = useWindowDimensions();
-  const part = (width - 2 * SCREEN.gutter - 16) / 3.5;
-  const text = Math.max(1, fontScale);
-  // Each label keeps its one line: where a button has no room for both, its glyph goes ("Add expense" is 93 dp wide).
+  const side = SIDE * Math.max(1, fontScale);
+  const main = width - 2 * SCREEN.gutter - 2 * side - 16;
+  // "Add expense" keeps its one line: where the button has no room for both, its plus goes.
   return {
     stacked,
-    showMainIcon: stacked || part * 1.5 >= 36 + 95 * text,
-    showIcons: stacked || part >= 34 + 55 * text,
+    side: stacked ? undefined : side,
+    showMainIcon: stacked || main >= 36 + 95 * Math.max(1, fontScale),
   };
 }
 
@@ -37,14 +40,11 @@ function Action({
   label,
   icon,
   stacked,
+  side,
   showIcon,
-}: (typeof ACTIONS)[number] & { stacked: boolean; showIcon: boolean }) {
-  const tone =
-    type === 'expense'
-      ? theme.colors.onCoral
-      : type === 'income'
-        ? theme.colors.incomeText
-        : theme.colors.link;
+}: (typeof ACTIONS)[number] & { stacked: boolean; side?: number; showIcon: boolean }) {
+  const main = type === 'expense';
+  const tone = main ? theme.colors.onCoral : theme.colors.textPrimary;
   return (
     <ScaleButton
       onPress={() => {
@@ -53,16 +53,20 @@ function Action({
       }}
       style={[
         styles.wrap,
-        type === 'expense' ? styles.fillExpense : type === 'income' ? styles.fillIncome : styles.fillTransfer,
-        !stacked && type === 'expense' && styles.expenseWide,
-        !stacked && type !== 'expense' && styles.equalWidth,
+        main && styles.fillExpense,
+        !stacked && (main ? styles.expenseWide : { width: side }),
       ]}
       accessibilityRole="button"
-      accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
+      accessibilityLabel={main ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
-      <View style={styles.action}>
-        {showIcon && <Feather name={icon} size={type === 'expense' ? 19 : 16} color={tone} />}
-        <Text style={[styles.label, type === 'expense' && styles.labelMain, { color: tone }]}>{label}</Text>
+      {/* Income and Transfer are an icon over a word; stacked at large text, each is one outlined line. */}
+      <View
+        style={[styles.action, !main && !stacked && styles.sideAction, !main && stacked && styles.outlined]}
+      >
+        {showIcon && <Feather name={icon} size={main ? 18 : 17} color={tone} />}
+        <Text style={[styles.label, main ? styles.labelMain : !stacked && styles.labelSide, { color: tone }]}>
+          {label}
+        </Text>
       </View>
     </ScaleButton>
   );
@@ -70,7 +74,7 @@ function Action({
 
 /** Quick entry shortcuts. Each opens Add with its entry type selected. */
 export function HeroActions() {
-  const { stacked, showMainIcon, showIcons } = useActionLayout();
+  const { stacked, side, showMainIcon } = useActionLayout();
   return (
     <View style={[styles.row, stacked && styles.stacked]}>
       {ACTIONS.map((a) => (
@@ -78,7 +82,8 @@ export function HeroActions() {
           key={a.type}
           {...a}
           stacked={stacked}
-          showIcon={a.type === 'expense' ? showMainIcon : showIcons}
+          side={side}
+          showIcon={a.type === 'expense' ? showMainIcon : true}
         />
       ))}
     </View>
@@ -86,7 +91,7 @@ export function HeroActions() {
 }
 
 export function HeroActionsSkeleton() {
-  const { stacked, showMainIcon, showIcons } = useActionLayout();
+  const { stacked, side, showMainIcon } = useActionLayout();
   return (
     <View
       style={[styles.row, stacked && styles.stacked]}
@@ -96,10 +101,10 @@ export function HeroActionsSkeleton() {
       {ACTIONS.map(({ type }) => (
         <View
           key={type}
-          style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : styles.equalWidth)]}
+          style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : { width: side })]}
         >
-          <View style={styles.action}>
-            {(type === 'expense' ? showMainIcon : showIcons) && <View style={styles.chip} />}
+          <View style={[styles.action, type !== 'expense' && !stacked && styles.sideAction]}>
+            {(type === 'expense' ? showMainIcon : true) && <View style={styles.chip} />}
             <View style={styles.placeholderLabel} />
           </View>
         </View>
@@ -112,17 +117,12 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    // Three filled pills: the coral of the logo for spending, mint for income and sky for transfers.
-    wrap: { minWidth: 0, borderRadius: theme.radius.xl },
-    fillExpense: {
-      backgroundColor: theme.colors.coral,
-      ...theme.shadow.coral,
-    },
-    // The main action is the widest: 1.5 parts to the others' 1.
-    expenseWide: { flex: 1.5 },
-    fillIncome: { backgroundColor: theme.colors.secondaryTint },
-    fillTransfer: { backgroundColor: theme.colors.primaryTint },
-    equalWidth: { flex: 1 },
+    // One coral pill for spending; Income and Transfer stand beside it as bare marks.
+    wrap: { minWidth: 0, borderRadius: theme.radius.pill },
+    fillExpense: { backgroundColor: theme.colors.coral },
+    expenseWide: { flex: 1 },
+    sideAction: { flexDirection: 'column', gap: 2, paddingVertical: 2 },
+    outlined: { borderWidth: 1, borderColor: theme.colors.borderSoft, borderRadius: theme.radius.pill },
     chip: {
       width: 16,
       height: 16,
@@ -151,6 +151,7 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       fontSize: 13,
     },
+    labelSide: { fontFamily: theme.font.bodyMedium, fontSize: 11 },
     labelMain: { fontFamily: theme.font.bodyBold, fontSize: 15 },
   })
 );

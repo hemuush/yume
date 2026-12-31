@@ -576,7 +576,7 @@ const styles = themedStyles(() =>
     },
 
     // --- pinned-footer layouts ---
-    framedPad: { paddingHorizontal: 20, paddingTop: 12 },
+    framedPad: { paddingHorizontal: 24, paddingTop: 12 },
     // The small bar at the top of a sheet that says it can be dragged down.
     grabber: {
       position: 'absolute',
@@ -597,20 +597,20 @@ const styles = themedStyles(() =>
       flexShrink: 1,
       ...SHEET_SHADOW,
     },
-    framedSheetContent: { paddingHorizontal: 20, paddingBottom: 20 },
+    framedSheetContent: { paddingHorizontal: 24, paddingBottom: 20 },
     framedSheetFooter: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 24,
       paddingTop: 12,
       backgroundColor: theme.colors.home.background,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
     },
-    framedDialogContent: { paddingHorizontal: 20, paddingBottom: 8 },
+    framedDialogContent: { paddingHorizontal: 24, paddingBottom: 8 },
     sheetDock: { paddingHorizontal: 16, paddingTop: 2, backgroundColor: theme.colors.home.background },
     dialogDock: { paddingHorizontal: 16, paddingBottom: 14, backgroundColor: theme.colors.home.background },
     inlineDock: { marginTop: 12 },
     framedDialogFooter: {
-      paddingHorizontal: 20,
+      paddingHorizontal: 24,
       paddingTop: 12,
       backgroundColor: theme.colors.home.background,
       borderTopWidth: StyleSheet.hairlineWidth,
@@ -623,7 +623,7 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
-      paddingHorizontal: 20,
+      paddingHorizontal: 24,
       paddingTop: 12,
       ...SHEET_SHADOW,
     },
@@ -648,7 +648,6 @@ const styles = themedStyles(() =>
       width: 40,
       height: 40,
       borderRadius: 20,
-      backgroundColor: theme.colors.home.control,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -112,13 +112,7 @@ export function ExpenseLabelSheet({
           <Text style={s.heading}>{typed ? 'Matching' : 'Recent'}</Text>
           <View style={s.labels}>
             {matching.slice(0, expanded ? MOST_LABELS : FIRST_LABELS).map((label) => (
-              <Chip
-                ledgerStyle
-                key={label}
-                label={label}
-                active={typed === label}
-                onPress={() => pick(label)}
-              />
+              <Chip key={label} label={label} active={typed === label} onPress={() => pick(label)} />
             ))}
           </View>
         </>

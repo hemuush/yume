@@ -1,4 +1,3 @@
-import { getScheme } from '@/theme/scheme';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW, SECTION_GAP } from '@/constants/textStyles';
@@ -11,9 +10,9 @@ import { themedStyles } from '@/theme/themedStyles';
 export const SCREEN = {
   /** Space above each section heading (and between a hero card and the block under it). */
   sectionGap: SECTION_GAP.top,
-  gutter: 16,
-  /** The side padding a row or a card's content has inside its section. */
-  rowInset: 14,
+  gutter: 24,
+  /** The side padding a row has inside its section: none, rows start on the gutter like their heading. */
+  rowInset: 0,
   rowMinHeight: 52,
   iconTile: 34,
   /** The slot every list row's leading mark sits in, so titles start at the same place on every row. */
@@ -35,56 +34,25 @@ export const flatSection = () =>
     borderColor: theme.colors.borderSoft,
   }) as const;
 
-/** A very soft lift under a card in light mode; dark mode keeps its flat surfaces. */
-export const softShadow = () =>
-  getScheme() === 'light'
-    ? {
-        shadowColor: '#000',
-        shadowOpacity: 0.05,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 1,
-      }
-    : {};
-
+/** A group of rows: no fill, no box and no lift. The rows' own dividers are all that separates them. */
 export const groupedSurface = themedStyles(() =>
   StyleSheet.create({
-    frame: {
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      ...softShadow(),
-    },
+    frame: { backgroundColor: 'transparent' },
   })
 );
 
 export const screenStyles = themedStyles(() =>
   StyleSheet.create({
-    // The quiet look has no card boxes: a section is rows between two hairlines, on the paper itself. The content
-    // keeps the rows' own 14dp inset, so a 2dp margin puts it on the 16dp gutter the headings use.
-    card: {
-      marginHorizontal: SCREEN.gutter - SCREEN.rowInset,
-      backgroundColor: 'transparent',
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
+    // No card boxes: a section is its rows on the page, on the same gutter as its heading.
+    card: { marginHorizontal: SCREEN.gutter - SCREEN.rowInset },
     // A section inside a sheet, which already has its own side padding.
-    cardInSheet: {
-      marginHorizontal: 0,
-      marginBottom: 12,
-      backgroundColor: 'transparent',
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
+    cardInSheet: { marginHorizontal: 0, marginBottom: 12 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
       paddingVertical: 8,
-      paddingHorizontal: 14,
+      paddingHorizontal: SCREEN.rowInset,
       minHeight: SCREEN.rowMinHeight,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
@@ -127,7 +95,7 @@ export const screenStyles = themedStyles(() =>
       flexWrap: 'wrap',
       justifyContent: 'space-between',
       columnGap: 8,
-      paddingHorizontal: 14,
+      paddingHorizontal: SCREEN.rowInset,
       paddingTop: 10,
       paddingBottom: 2,
     },

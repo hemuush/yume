@@ -217,22 +217,18 @@ describe('Activity filter bar', () => {
     dimensions.mockRestore();
   });
 
-  it('gives the picked type a raised pill', () => {
-    const { theme } = require('@/constants/theme');
+  it('marks the picked type with the rule under it', () => {
+    const { AccentRule } = require('@/components/AccentRule');
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ width: 390, height: 800, fontScale: 1, scale: 3 });
     const tree = bar([]);
-    const style = (label: string) => {
-      const raw = tree.root.find(
-        (n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function'
-      ).props.style;
-      return StyleSheet.flatten(typeof raw === 'function' ? raw({ pressed: false }) : raw);
-    };
-    expect(style('Show all')).toMatchObject({
-      backgroundColor: theme.colors.pill,
-    });
-    expect(style('Show spent').backgroundColor).not.toBe(style('Show all').backgroundColor);
+    const rules = (label: string) =>
+      tree.root
+        .find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')
+        .findAllByType(AccentRule).length;
+    expect(rules('Show all')).toBe(1);
+    expect(rules('Show spent')).toBe(0);
     act(() => tree.unmount());
     dimensions.mockRestore();
   });

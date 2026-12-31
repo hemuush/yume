@@ -7,6 +7,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { Text } from '@/components/Text';
+import { AccentRule } from './AccentRule';
 import { theme } from '@/constants/theme';
 import { FIRST_FILL } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
@@ -58,7 +59,11 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
       onLayout={onLayout}
       accessibilityRole="tablist"
     >
-      {indicator && <Animated.View pointerEvents="none" style={[styles.pill, styles.picked, indicator]} />}
+      {indicator && (
+        <Animated.View pointerEvents="none" style={[styles.indicator, indicator]}>
+          <AccentRule />
+        </Animated.View>
+      )}
       {options.map((opt) => (
         <Segment
           key={opt.value}
@@ -107,9 +112,10 @@ function StackedSwitch<T extends string>({
                     haptics.tap();
                     onChange(opt.value);
                   }}
-                  style={withPressedTint(accent, [styles.stackTab, active && styles.picked])}
+                  style={withPressedTint(accent, styles.stackTab)}
                 >
                   <Text style={[styles.stackLabel, active && styles.segmentTextActive]}>{opt.label}</Text>
+                  {active && <AccentRule style={styles.under} />}
                 </Pressable>
               );
             })}
@@ -139,7 +145,7 @@ function Segment({
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   return (
     <AnimatedPressable
-      style={[styles.segment, compact && styles.segmentCompact, filled && styles.picked, animatedStyle]}
+      style={[styles.segment, compact && styles.segmentCompact, animatedStyle]}
       onPress={() => {
         // A light tick when the choice actually changes — every switch in the app gets it here.
         if (active || disabled) return;
@@ -154,6 +160,7 @@ function Segment({
       onPressOut={onPressOut}
     >
       <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
+      {filled && <AccentRule style={styles.under} />}
     </AnimatedPressable>
   );
 }
@@ -162,18 +169,20 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: {
       flexDirection: 'row',
-      backgroundColor: theme.colors.home.control,
-      borderRadius: theme.radius.pill,
       padding: PAD,
       marginBottom: 14,
     },
-    pill: {
+    // Moves with the chosen segment; it draws only the rule, at its foot.
+    indicator: {
       position: 'absolute',
       top: PAD,
       bottom: PAD,
       start: PAD,
-      borderRadius: theme.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      paddingBottom: 4,
     },
+    under: { position: 'absolute', bottom: 4, alignSelf: 'center' },
     segment: {
       flex: 1,
       minHeight: 44,
@@ -200,8 +209,6 @@ const styles = themedStyles(() =>
       padding: PAD,
       gap: 4,
       marginBottom: 14,
-      borderRadius: 24,
-      backgroundColor: theme.colors.home.control,
     },
     stackRow: { flexDirection: 'row', gap: 4 },
     stackTab: {
@@ -214,7 +221,6 @@ const styles = themedStyles(() =>
       paddingVertical: 6,
       paddingHorizontal: 4,
     },
-    picked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
     stackLabel: {
       fontFamily: theme.font.body,
       fontSize: 13,

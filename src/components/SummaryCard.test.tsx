@@ -51,7 +51,7 @@ describe('SummaryCard pieces', () => {
     expect(render(<SummaryFacts facts={[]} />).toJSON()).toBeNull();
   });
 
-  it('holds list rows in a card on the screen gutter', () => {
+  it('holds list rows flat on the screen gutter', () => {
     const tree = render(
       <ListCard>
         <Text>Row</Text>
@@ -61,7 +61,7 @@ describe('SummaryCard pieces', () => {
     const card = tree.root.findByType(ListCard).findAll((n) => typeof n.type === 'string')[0];
     expect(StyleSheet.flatten(card.props.style)).toMatchObject({
       marginHorizontal: SCREEN.gutter,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: 'transparent',
     });
   });
 });

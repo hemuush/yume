@@ -21,7 +21,6 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useStacked } from '@/hooks/useStacked';
 import type { CollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { SkyBackdrop } from './SkyBackdrop';
-import { GLASS } from './Glass';
 import { wallpaperTop } from './HomeWallpaper';
 import { headerIsCollapsed } from './headerMotion';
 import { themedStyles } from '@/theme/themedStyles';
@@ -30,11 +29,11 @@ import { themedStyles } from '@/theme/themedStyles';
 const ROW = HEADER.actionSize;
 const BAR_PAD = HEADER.collapsedGap;
 /** Match the compact Plan and Activity headers and the pushed form headers. */
-const TITLE_SIZE = { root: 22, pushed: 20 } as const;
+const TITLE_SIZE = { root: 17, pushed: 17 } as const;
 /** How far a pushed screen's title grows with the phone's text size; it starts large and shares its row with buttons. */
 const TITLE_FONT_SCALE = 1.5;
 /** Where the title ends up when the header collapses, whatever size it started at. */
-const COLLAPSED_TITLE_SIZE = 18;
+const COLLAPSED_TITLE_SIZE = 15;
 
 /** Shared title/actions header. Optional collapse pins the title and reveals the summary/accessory. */
 export function SkyHeader({
@@ -278,7 +277,7 @@ const styles = themedStyles(() =>
     tabAccessory: { flexShrink: 1, minWidth: HEADER.actionSize },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: {
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.bodyBold,
       color: theme.colors.ink,
       transformOrigin: 'left center',
       // Never squeezed by what sits beside it: even a fraction of a point less than its text needs cuts the last
@@ -299,14 +298,12 @@ const styles = themedStyles(() =>
     },
     below: { gap: 6, paddingTop: 6, paddingBottom: 2 },
     backBtn: {
+      // A bare chevron on the gutter: the target stays 44 wide and reaches into the margin, not into the page.
       width: HEADER.actionSize,
       height: HEADER.actionSize,
-      borderRadius: HEADER.actionSize / 2,
+      marginLeft: -12,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: GLASS.fillStrong,
-      borderWidth: 1,
-      borderColor: GLASS.edge,
     },
   })
 );

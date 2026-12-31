@@ -312,7 +312,7 @@ export default function NeedsYouScreen() {
             )
           ) : (
             <>
-              <SummaryCard wash style={styles.top}>
+              <SummaryCard style={styles.top}>
                 <View>
                   <Text style={summaryNote}>
                     {toPay > 0

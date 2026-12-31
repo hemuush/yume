@@ -106,7 +106,7 @@ export function LoansHero({
   const stacked = useStacked();
   if (loading) {
     return (
-      <SummaryCard wash>
+      <SummaryCard>
         <LoansHeroSkeleton />
       </SummaryCard>
     );
@@ -135,7 +135,7 @@ export function LoansHero({
       : [];
 
   return (
-    <SummaryCard wash>
+    <SummaryCard>
       {allClear ? (
         <View style={styles.clear}>
           <Kicker icon="check">Debt-free</Kicker>

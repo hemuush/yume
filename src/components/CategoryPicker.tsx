@@ -139,12 +139,7 @@ export function CategoryPicker({
       <View style={styles.subChips}>
         {expandedChildren.map((cat) => (
           <View key={cat.id} style={dimmed(cat.id) && styles.dimmed}>
-            <Chip
-              ledgerStyle
-              label={cat.name}
-              active={selectedId === cat.id}
-              onPress={() => select(cat.id)}
-            />
+            <Chip label={cat.name} active={selectedId === cat.id} onPress={() => select(cat.id)} />
           </View>
         ))}
       </View>
@@ -370,7 +365,7 @@ function CategoryTile({
           </View>
         ) : (
           <View style={styles.mark}>
-            <CategoryIcon name={icon} color={color} size={17} square={34} ledgerStyle />
+            <CategoryIcon name={icon} color={color} size={17} square={34} />
           </View>
         )}
         <Text

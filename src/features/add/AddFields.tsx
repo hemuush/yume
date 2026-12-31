@@ -202,14 +202,12 @@ export function FriendFields({
         <Text style={styles.label}>Did money move?</Text>
         <View style={styles.chipRow}>
           <Chip
-            ledgerStyle
             label="Balance only"
             active={friendAccountId === null}
             onPress={() => setFriendAccountId(null)}
           />
           {accounts.map((acc) => (
             <Chip
-              ledgerStyle
               key={acc.id}
               label={acc.name}
               active={friendAccountId === acc.id}

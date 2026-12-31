@@ -44,6 +44,11 @@ const LIGHT = {
   // The logo's dot: the Add button and the "free to spend" arc, the only warm accent.
   coral: brand.dot,
   onCoral: '#182236',
+  // The mark of today and of what is chosen: thin lines only (a tick, the rule under a tab). The logo's dot,
+  // deepened on paper so a 2 dp line still reads.
+  today: '#C14B39',
+  // The one soft light behind a screen's main figure.
+  glow: '#9EC5FC',
 
   income: '#15664A',
   incomeTint: '#E1F2E9',
@@ -164,6 +169,8 @@ const DARK: Palette = {
 
   coral: brand.dot,
   onCoral: '#0C1230',
+  today: '#FC7B5E',
+  glow: '#344B70',
 
   income: '#81D8B4',
   incomeTint: '#18372F',

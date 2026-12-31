@@ -1,6 +1,4 @@
 import { View, StyleSheet, useWindowDimensions, StyleProp, ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { homeInk } from '@/theme/ink';
 import { Text } from '@/components/Text';
 import { groupedSurface, SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -25,26 +23,15 @@ const TONE = themedValue<Record<FactTone, string>>(() => ({
   warn: theme.colors.warnInk,
 }));
 
-/** The summary surface a screen leads with. */
+/** The summary a screen leads with: its figure and facts straight on the page. */
 export function SummaryCard({
   children,
   style,
-  wash,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-  /** Home's look: the logo's sky washed down the card, and no outline. */
-  wash?: boolean;
 }) {
-  if (!wash) return <View style={[styles.frame, styles.card, style]}>{children}</View>;
-  return (
-    <LinearGradient
-      colors={[homeInk.panelTop, homeInk.panelBottom]}
-      style={[styles.frame, styles.card, styles.wash, style]}
-    >
-      {children}
-    </LinearGradient>
-  );
+  return <View style={[styles.frame, styles.card, style]}>{children}</View>;
 }
 
 /** A single surface holding related rows, separated by their own dividers. */
@@ -69,9 +56,9 @@ export function SummaryFacts({ facts }: { facts: SummaryFact[] }) {
   );
 }
 
-/** The figure on a washed card: larger, as on Home's month card. */
+/** The screen's main figure: large and light, as on Home. */
 export const summaryFigureBig = themedStyles(() => ({
-  fontFamily: theme.font.bodyBold,
+  fontFamily: theme.font.body,
   fontSize: 28,
   lineHeight: 34,
   letterSpacing: -0.6,
@@ -92,8 +79,6 @@ const styles = themedStyles(() =>
     frame: {
       marginHorizontal: SCREEN.gutter,
       ...groupedSurface.frame,
-      ...theme.shadow.card,
-      borderRadius: theme.radius.xl,
     },
     card: {
       marginTop: theme.layout.screenTopGap,
@@ -101,10 +86,6 @@ const styles = themedStyles(() =>
       paddingHorizontal: SCREEN.rowInset,
       gap: 6,
       overflow: 'visible',
-    },
-    wash: {
-      borderWidth: 0,
-      backgroundColor: 'transparent',
     },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8 },
     fact: { flexGrow: 1, minWidth: 0 },

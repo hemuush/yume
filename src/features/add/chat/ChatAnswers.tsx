@@ -237,7 +237,6 @@ function AmountStep({ chat, entry, keyboardOpen }: StepProps & { keyboardOpen: b
         >
           {chat.amountChips.map((minor) => (
             <Chip
-              ledgerStyle
               key={minor}
               label={formatMoneyExact(minor, currency)}
               active={chat.padMinor === minor}
@@ -304,7 +303,6 @@ function PersonStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) {
         <View style={s.chips}>
           {people.map((p) => (
             <Chip
-              ledgerStyle
               key={p.id}
               label={p.name}
               active={entry.personId === p.id}

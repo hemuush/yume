@@ -194,7 +194,7 @@ export function SplitScreen() {
         contentContainerStyle={{ paddingTop: headerHeight + theme.layout.screenTopGap, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
-        <SummaryCard wash style={styles.top}>
+        <SummaryCard style={styles.top}>
           <View style={styles.topRow}>
             <Text style={summaryNote}>To split</Text>
             {session.meta ? <Text style={[summaryNote, styles.meta]}>{session.meta}</Text> : null}

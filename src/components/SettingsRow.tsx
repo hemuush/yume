@@ -3,8 +3,6 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from './MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { shade } from '@/lib/color';
-import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { screenStyles as h } from '@/components/screenStyles';
 import { useSheetSurface } from './SheetSurface';
@@ -65,7 +63,6 @@ export function SettingsRow({
 }) {
   const inSheet = useSheetSurface();
   const placeValueBelow = useStacked();
-  const { accent } = useAccent();
   const tint =
     tone && !iconBg
       ? {
@@ -75,7 +72,6 @@ export function SettingsRow({
           coral: [theme.colors.expenseTint, theme.colors.expenseText],
         }[tone]
       : undefined;
-  const tileBg = tint?.[0] ?? iconBg ?? (inSheet ? theme.colors.surfaceAlt : shade(accent, 92));
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron = expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down';
   const content = (
@@ -86,7 +82,7 @@ export function SettingsRow({
           round && styles.round,
           compact && styles.compactIcon,
           inSheet && styles.sheetIcon,
-          { backgroundColor: tileBg },
+          !!iconBg && { backgroundColor: iconBg },
         ]}
       >
         <MaterialCommunityIcons name={icon as McIconName} size={17} color={tint?.[1] ?? theme.colors.ink} />

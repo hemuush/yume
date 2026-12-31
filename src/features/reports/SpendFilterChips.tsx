@@ -19,13 +19,7 @@ export function SpendFilterChips({
   return (
     <View style={styles.row}>
       {OPTIONS.map((o) => (
-        <Chip
-          key={o.value}
-          label={o.label}
-          active={value === o.value}
-          onPress={() => onChange(o.value)}
-          ledgerStyle
-        />
+        <Chip key={o.value} label={o.label} active={value === o.value} onPress={() => onChange(o.value)} />
       ))}
     </View>
   );

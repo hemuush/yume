@@ -1,6 +1,7 @@
 import { useTabIndicator, useTabTrack } from '@/hooks/useTabIndicator';
 import { Animated, View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
+import { AccentRule } from './AccentRule';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
@@ -41,7 +42,6 @@ export function SheetTabs<T extends string>({
     underline ? 0 : pad + StyleSheet.hairlineWidth,
     gap
   );
-  const picked = underline ? styles.underlinePicked : styles.pillPicked;
   return (
     <View
       onLayout={onLayout}
@@ -51,13 +51,10 @@ export function SheetTabs<T extends string>({
       {!wrap && indicator && (
         <Animated.View
           pointerEvents="none"
-          style={[
-            { position: 'absolute', start: pad, top: pad, bottom: pad },
-            !underline && styles.pillTab,
-            picked,
-            indicator,
-          ]}
-        />
+          style={[styles.indicator, { start: pad, top: pad, bottom: pad }, indicator]}
+        >
+          <AccentRule />
+        </Animated.View>
       )}
       {options.map((option) => (
         <Pressable
@@ -70,14 +67,10 @@ export function SheetTabs<T extends string>({
           }}
           accessibilityRole="tab"
           accessibilityState={{ selected: option.value === value }}
-          style={withPressed([
-            styles.tab,
-            wrap && styles.tabWrap,
-            underline ? styles.underlineTab : styles.pillTab,
-            (wrap || !indicator) && option.value === value && picked,
-          ])}
+          style={withPressed([styles.tab, wrap && styles.tabWrap, underline && styles.underlineTab])}
         >
           <Text style={[styles.label, option.value === value && styles.active]}>{option.label}</Text>
+          {(wrap || !indicator) && option.value === value && <AccentRule style={styles.under} />}
         </Pressable>
       ))}
     </View>
@@ -86,16 +79,7 @@ export function SheetTabs<T extends string>({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      marginBottom: 12,
-      padding: 3,
-      gap: 4,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.control,
-    },
+    row: { flexDirection: 'row', marginBottom: 12, padding: 3, gap: 4 },
     tab: {
       flex: 1,
       minHeight: 44,
@@ -104,30 +88,19 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    // Several rows: a pill's full rounding would turn the tray into an oval, so it takes StackedSwitch's corner.
-    rowWrap: { flexWrap: 'wrap', borderRadius: 24 },
+    rowWrap: { flexWrap: 'wrap' },
     // A share of the row that fits two to a line (a zero basis would let all of them squeeze onto one).
     tabWrap: { flex: undefined, flexGrow: 1, flexBasis: '45%' },
-    // The picked tab is a white piece raised from the track.
-    pillPicked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
-    pillTab: { borderRadius: theme.radius.pill },
+    // Moves with the chosen tab; it draws only the rule, at its foot.
+    indicator: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
+    under: { position: 'absolute', bottom: 4, alignSelf: 'center' },
     underlineRow: {
       padding: 0,
       gap: 0,
-      borderRadius: 0,
-      borderWidth: 0,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.borderSoft,
-      backgroundColor: 'transparent',
     },
-    underlineTab: { minHeight: 48, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-    underlinePicked: {
-      borderBottomWidth: 2,
-      borderBottomColor: theme.colors.ink,
-      backgroundColor: theme.colors.surface,
-      borderTopLeftRadius: 12,
-      borderTopRightRadius: 12,
-    },
+    underlineTab: { minHeight: 48 },
     label: {
       fontFamily: theme.font.body,
       fontSize: 13,

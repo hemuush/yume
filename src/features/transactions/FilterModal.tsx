@@ -196,7 +196,6 @@ export function FilterModal({
           <View style={styles.chipRow}>
             {accounts.map((acc) => (
               <Chip
-                ledgerStyle
                 key={acc.id}
                 label={acc.name}
                 icon={accountIcon(acc.type, acc.investment)}
@@ -219,7 +218,6 @@ export function FilterModal({
           <View style={styles.chipRow}>
             {topLevelCategories.map((cat) => (
               <Chip
-                ledgerStyle
                 key={cat.id}
                 label={
                   sharedNames.has(cat.name)
@@ -240,7 +238,6 @@ export function FilterModal({
               <Text style={styles.subGroupLabel}>{expandedParent.name}</Text>
               <View style={styles.chipRow}>
                 <Chip
-                  ledgerStyle
                   label={`All ${expandedParent.name}`}
                   active={draftCategoryIds.includes(expandedParent.id)}
                   activeBorderColor={expandedParent.color}
@@ -253,7 +250,6 @@ export function FilterModal({
                 />
                 {expandedChildren.map((cat) => (
                   <Chip
-                    ledgerStyle
                     key={cat.id}
                     label={cat.name}
                     active={draftCategoryIds.includes(cat.id)}
@@ -286,7 +282,6 @@ export function FilterModal({
           <View style={styles.chipRow}>
             {matchingLabels.slice(0, 10).map((label) => (
               <Chip
-                ledgerStyle
                 key={label}
                 label={label}
                 active={draftLabel === label}
