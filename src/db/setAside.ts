@@ -1,4 +1,5 @@
 import { getDb } from './client';
+import { toLocalIsoDate } from '@/lib/date';
 import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import { PUBLIC_CATEGORY_FAMILY } from './spendSql';
@@ -48,8 +49,16 @@ export function runOlderMoney(months: MonthMoney[], olderMinor: number): Map<str
   return used;
 }
 
-/** `upTo` leaves out entries dated after it: Home asks up to today, as what is entered for later has moved nothing. */
-function readOlderMoney(excludeSensitive: boolean, upTo = '9999-12-31') {
+/**
+ * For a period that has begun, entries dated after today are left out: what is entered for later has moved nothing.
+ * One cut for every such period, so Home's reads of it share one pass over the ledger.
+ */
+const cutFor = (periodStart: string) => {
+  const today = toLocalIsoDate(new Date());
+  return periodStart <= today ? today : '9999-12-31';
+};
+
+function readOlderMoney(excludeSensitive: boolean, upTo: string) {
   return cachedRead(`olderMoney:${excludeSensitive}:${upTo}`, async () => {
     const db = await getDb();
     const currency = await getDefaultCurrency();
@@ -103,14 +112,14 @@ function readOlderMoney(excludeSensitive: boolean, upTo = '9999-12-31') {
 
 /** Older money that went into savings in the months before `before` (the first day of a month). */
 export async function getOlderMoneyUsedBefore(before: string, excludeSensitive = false): Promise<number> {
-  const { used } = await readOlderMoney(excludeSensitive);
+  const { used } = await readOlderMoney(excludeSensitive, cutFor(before));
   const month = before.slice(0, 7);
   return [...used].reduce((sum, [m, minor]) => (m < month ? sum + minor : sum), 0);
 }
 
 /** The older money a period of whole months used for savings, and what is left of it afterwards. */
 export async function getOlderMoney(range: DateRange, excludeSensitive = false): Promise<OlderMoney> {
-  const { olderMinor, used } = await readOlderMoney(excludeSensitive, range.end);
+  const { olderMinor, used } = await readOlderMoney(excludeSensitive, cutFor(range.start));
   const [from, to] = [range.start.slice(0, 7), range.end.slice(0, 7)];
   let usedMinor = 0;
   let leftMinor = olderMinor;
