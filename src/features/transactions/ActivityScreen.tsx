@@ -12,6 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PeriodPicker } from '@/components/PeriodPicker';
 import { FormError } from '@/components/FormError';
@@ -31,6 +32,8 @@ import { ActivityEmpty } from './ActivityEmpty';
 import { ActivityFilterChips, SearchStatus } from './ActivityFilterChips';
 import { ActivityHero } from './ActivityHero';
 import { ActivityListEnd } from './ActivityListEnd';
+import { ActivitySplit } from './ActivitySplit';
+import { spendSplit } from './spendSplit';
 import { ActivityPeriodBar } from './ActivityPeriodBar';
 import { ActivityPicture } from './ActivityPicture';
 import { ActivitySearchBar } from './ActivitySearchBar';
@@ -198,7 +201,7 @@ export default function TransactionsScreen() {
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
 
-  const { narrowedTransactions, hasSpendFilters, bars } = useActivityChart({
+  const { chartTransactions, narrowedTransactions, hasSpendFilters, bars } = useActivityChart({
     transactions,
     accountsById,
     categoriesById,
@@ -357,6 +360,25 @@ export default function TransactionsScreen() {
     narrowedTransactions,
     narrowedTo,
   });
+  // Of the whole period, whatever is filtered, so another category can be picked from here. Left out with amounts
+  // hidden, as the week's shape is.
+  const split = useMemo(
+    () =>
+      hideAmounts || !loadedPeriod.fromDate
+        ? null
+        : spendSplit(chartTransactions, categoriesById, loadedPeriod.fromDate, loadedPeriod.toDate, today),
+    [hideAmounts, chartTransactions, categoriesById, loadedPeriod, today]
+  );
+  const onlyCategory = filterCategoryIds.length === 1 ? filterCategoryIds[0] : null;
+  const { type: filterType, setType, setCategoryIds } = filters;
+  const pickCategory = useCallback(
+    (id: string) => {
+      // Income, transfers and investments have no spending categories, so picking one shows all types again.
+      if (filterType !== 'all' && filterType !== 'expense') setType('all');
+      setCategoryIds((ids) => (ids.length === 1 && ids[0] === id ? [] : [id]));
+    },
+    [filterType, setType, setCategoryIds]
+  );
   // Header measurements and navigation context changes must not rebuild the
   // calendar and every day button while the tab indicator is moving.
   const summary = useMemo(
@@ -380,6 +402,16 @@ export default function TransactionsScreen() {
             haptics.tap();
             setInsightsVisible(true);
           }}
+          footer={
+            split && (
+              <ActivitySplit
+                split={split}
+                categoriesById={categoriesById}
+                picked={onlyCategory}
+                onPick={pickCategory}
+              />
+            )
+          }
         >
           <ActivityPicture
             scope={loadedPeriod.scope}
@@ -413,6 +445,10 @@ export default function TransactionsScreen() {
       calendarOpen,
       toggleDay,
       selectedDay,
+      split,
+      categoriesById,
+      onlyCategory,
+      pickCategory,
       today,
       dailyTotals,
       bars,
@@ -482,7 +518,8 @@ export default function TransactionsScreen() {
           searching ? undefined : (
             <PeriodButton
               label={heading.title}
-              accessibilityLabel={`${heading.title}. Pick a period`}
+              sub={loadedPeriod.fromDate ? formatMoneyDisplay(spentMinor) : undefined}
+              accessibilityLabel={`${heading.title}${loadedPeriod.fromDate ? `, ${formatMoney(spentMinor)} spent` : ''}. Pick a period`}
               onPress={() => setMonthPickerVisible(true)}
             />
           )
