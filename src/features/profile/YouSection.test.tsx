@@ -210,6 +210,13 @@ describe('Profile · You section', () => {
     expect(router.push).toHaveBeenCalledWith('/people');
   });
 
+  it('opens the family sheet from its row', async () => {
+    const tree = await render();
+    press(tree, 'Family sheet');
+    expect(router.push).toHaveBeenCalledWith('/family-sheet');
+    act(() => tree.unmount());
+  });
+
   it('says why the balance runs negative when a loan’s asset isn’t tracked, and links to Loans', async () => {
     const tree = await render();
     expect(texts(tree).some((t) => t.startsWith('Loans count only as money owed'))).toBe(false);

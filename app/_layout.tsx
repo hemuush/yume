@@ -433,6 +433,7 @@ const AppStack = memo(function AppStack() {
       <Stack.Screen name="profile" />
       <Stack.Screen name="backup" />
       <Stack.Screen name="export" />
+      <Stack.Screen name="family-sheet" />
       <Stack.Screen name="investments" />
       <Stack.Screen name="notification-settings" />
       <Stack.Screen name="notifications" />
