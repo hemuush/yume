@@ -1,6 +1,7 @@
 import type { EntryMonth } from '@/db/exportSummary';
-import { MONTH_SHORT, ReportPeriod, inPeriod, latestPeriod } from '@/lib/report/period';
+import { MONTH_SHORT, ReportPeriod, inPeriod, latestPeriod, periodRange } from '@/lib/report/period';
 import { financialYearOf } from '@/lib/period';
+import { toLocalIsoDate } from '@/lib/date';
 
 const ym = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
 
@@ -10,16 +11,22 @@ const ym = (year: number, month: number) => `${year}-${String(month).padStart(2,
  */
 export function previewFor(
   months: EntryMonth[],
-  period: ReportPeriod
+  period: ReportPeriod,
+  today: string = toLocalIsoDate(new Date())
 ): { count: number; spentMinor: number } {
-  const inside = months.filter((m) =>
-    period.kind === 'all'
-      ? true
-      : period.kind === 'year'
-        ? m.month.startsWith(`${period.year}-`)
-        : period.kind === 'month'
-          ? m.month === ym(period.year, period.month)
-          : inPeriod(`${m.month}-01`, period)
+  // A period still running ends today, so the months to come are not in its file.
+  const range = periodRange(period);
+  const running = !range || (range.from <= today && today < range.to);
+  const inside = months.filter(
+    (m) =>
+      !(running && m.month > today.slice(0, 7)) &&
+      (period.kind === 'all'
+        ? true
+        : period.kind === 'year'
+          ? m.month.startsWith(`${period.year}-`)
+          : period.kind === 'month'
+            ? m.month === ym(period.year, period.month)
+            : inPeriod(`${m.month}-01`, period))
   );
   return {
     count: inside.reduce((n, m) => n + m.count, 0),

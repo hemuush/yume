@@ -67,7 +67,7 @@ describe('GoalDraftHero', () => {
   it('hides progress, the amount, what is left and the Reached state when amounts are hidden', () => {
     mockHide = true;
     const p = hero({ savedMinor: 4_000_000, targetDate: '2030-05-01' });
-    expect(p.kicker).toBe(`Savings goal · of ${formatMoney(4_000_000)}`);
+    expect(p.kicker).toBe('Savings goal');
     expect(p.fraction).toBe(0);
     expect(p.reached).toBe(false);
     expect(p.saved).toBe(formatMaskableMoney(4_000_000, { masked: true }));

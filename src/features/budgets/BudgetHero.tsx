@@ -110,6 +110,6 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     status: { fontFamily: theme.font.bodyMedium },
-    progress: { marginTop: 24, marginBottom: 6, marginHorizontal: 24 },
+    progress: { marginTop: 24, marginBottom: 6 },
   })
 );

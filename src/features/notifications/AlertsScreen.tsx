@@ -411,7 +411,7 @@ const styles = themedStyles(() =>
 
     chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 },
     chip: {
-      minHeight: 32,
+      minHeight: 36,
       justifyContent: 'center',
       paddingHorizontal: 14,
       borderRadius: theme.radius.pill,

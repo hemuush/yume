@@ -16,6 +16,7 @@ import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { screenStyles as h } from '@/components/screenStyles';
 import { styles } from './categories.styles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -91,13 +92,7 @@ export function CategoryTile({
             <Text style={styles.tileName}>{category.name}</Text>
             {line && <Text style={styles.tileCount}>{line}</Text>}
           </View>
-          {!!count && (
-            <Feather
-              name={selected ? 'chevron-up' : 'chevron-down'}
-              size={16}
-              color={theme.colors.textSecondary}
-            />
-          )}
+          {!!count && <FoldChevron open={!!selected} size={16} color={theme.colors.textSecondary} />}
         </AnimatedPressable>
         <Pressable
           onPress={() => onLongPress(category)}
@@ -143,13 +138,12 @@ export function CategoryTile({
         </View>
         {nested && usage && <Text style={styles.tileUses}>{usage}</Text>}
         {/* A row that only edits has no icon: the whole row is the button, and ⋯ carries the rest. */}
-        {(count || category.archived) && (
-          <Feather
-            name={count ? (selected ? 'chevron-up' : 'chevron-down') : 'chevron-right'}
-            size={16}
-            color={theme.colors.textSecondary}
-          />
-        )}
+        {(count || category.archived) &&
+          (count ? (
+            <FoldChevron open={!!selected} size={16} color={theme.colors.textSecondary} />
+          ) : (
+            <Feather name="chevron-right" size={16} color={theme.colors.textSecondary} />
+          ))}
       </AnimatedPressable>
       {!category.archived && (
         <Pressable
@@ -331,11 +325,7 @@ export function CategorySection({
             style={withPressed(styles.unused)}
           >
             <Text style={styles.unusedText}>Not used yet · {unused.length}</Text>
-            <Feather
-              name={showUnused ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={theme.colors.textSecondary}
-            />
+            <FoldChevron open={showUnused} size={18} color={theme.colors.textSecondary} />
           </Pressable>
           <Collapsible open={showUnused} warm={warmUnused} estimate={unused.length * 56}>
             {() => grid(unused)}

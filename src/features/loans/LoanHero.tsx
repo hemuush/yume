@@ -54,7 +54,7 @@ export function LoanHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    progress: { marginTop: 22, marginHorizontal: 24 },
+    progress: { marginTop: 22 },
     line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, marginTop: 9 },
     caption: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     figure: {

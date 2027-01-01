@@ -1,4 +1,3 @@
-import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -12,6 +11,7 @@ import { useAccent } from '@/theme/AccentContext';
 import type { Category } from '@/types';
 import type { CategoryAgainstUsual } from './reportsInsights';
 import { styles } from './reports.styles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** Like every long list in Reports, this shows the first few and offers the rest. */
 const TRACKS_SHOWN = 3;
@@ -128,7 +128,7 @@ export function CategoryTracks({
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
               <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all'}</Text>
-              <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
+              <FoldChevron open={expanded} size={14} color={theme.colors.link} />
             </View>
           </Pressable>
         )}

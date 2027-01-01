@@ -38,7 +38,7 @@ export function useSwipeDrag(
     live.current = { onStep, canStepForward, canStepBack, reduce };
   });
 
-  // The ref is only read inside gesture callbacks (see useSwipeStep).
+  // The refs are only read inside gesture callbacks, later: the safe "latest ref" pattern.
   // eslint-disable-next-line react-hooks/refs
   const [pan] = useState<PanResponderInstance>(() => {
     const settle = (ms: number) => {

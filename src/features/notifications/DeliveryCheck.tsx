@@ -14,6 +14,7 @@ import { showAlert } from '@/components/AppDialog';
 import { SettingsRow } from '@/components/SettingsRow';
 import { ListCard } from '@/components/SummaryCard';
 import { themedStyles } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** What the check can do: send a test now or in a minute, or plan the reminders again. */
 export type DeliveryAction = 'now' | 'scheduled' | 'rebuild';
@@ -127,7 +128,7 @@ export const DeliveryCheck = memo(function DeliveryCheck({
           <Text style={styles.troubleLabel}>{deliveryTitle}</Text>
           <Text style={styles.deliveryHint}>{deliverySub}</Text>
         </View>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
+        <FoldChevron open={open} size={16} color={theme.colors.textSecondary} />
       </ScaleButton>
       <Collapsible open={open} warm={warm} estimate={200}>
         {() => (

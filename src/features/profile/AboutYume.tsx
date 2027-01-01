@@ -15,6 +15,7 @@ import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 function AboutFact({ icon, text, first }: { icon: McIconName; text: string; first?: boolean }) {
   return (
@@ -85,7 +86,7 @@ export const AboutYume = memo(function AboutYume() {
           accessibilityLabel="About Yume"
         >
           <Text style={styles.footerLinkText}>{aboutOpen ? 'Hide' : 'About Yume'}</Text>
-          <Feather name={aboutOpen ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
+          <FoldChevron open={aboutOpen} size={14} color={theme.colors.link} />
         </Pressable>
       </View>
       <Collapsible open={aboutOpen} warm={warm} estimate={216}>

@@ -15,6 +15,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { withPressed } from '@/lib/pressed';
 import { HOME_MARK, homeRow } from './homeRow';
 import { themedStyles } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** One refund's row, the same height as a bill's. */
 const ROW_HEIGHT = 52;
@@ -108,7 +109,7 @@ export function HomeRefunds({
             <Text style={styles.title}>{`${total} refunds pending`}</Text>
             <Text style={styles.hint}>{`${ordered.length} purchases · excluded from balance`}</Text>
           </View>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
+          <FoldChevron open={expanded} size={16} color={theme.colors.textMuted} />
         </Pressable>
         <Collapsible open={expanded} warm={warm} estimate={ordered.length * ROW_HEIGHT}>
           {() =>

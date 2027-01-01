@@ -9,6 +9,7 @@ import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { SpendBarChart } from './SpendBarChart';
 import type { SpendBar } from './spendChart';
 import { usePeriodSlide } from './usePeriodSlide';
@@ -52,6 +53,7 @@ export function TransactionsHeadline({
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
   const stacked = useStacked();
+  const { hideAmounts } = usePrivacy();
   const net = incomeMinor - expenseMinor;
   const change = expenseChangeMinor;
   // Narrowed to a category (a chip above the list): the figure is what the bars hold for it, and the comparison and
@@ -110,7 +112,8 @@ export function TransactionsHeadline({
           averageMinor={narrowed ? null : averageMinor}
         />
       </View>
-      {!narrowed && incomeMinor > 0 && (
+      {/* Money in less spending is what went to savings, so neither shows while amounts are hidden. */}
+      {!hideAmounts && !narrowed && incomeMinor > 0 && (
         <View style={[styles.cash, stacked && styles.cashStacked]}>
           <View style={styles.metric}>
             <Text style={styles.kicker}>Money in</Text>

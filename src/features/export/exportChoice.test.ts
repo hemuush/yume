@@ -65,4 +65,12 @@ describe('export picker choices', () => {
     expect(monthSpan(months.slice(0, 1))).toBe('Sep 2026');
     expect(monthSpan([])).toBe('All time');
   });
+
+  it('stops a period still running at this month', () => {
+    const ahead = [{ month: '2026-11', count: 2, spentMinor: 200 }, ...months];
+    expect(previewFor(ahead, { kind: 'year', year: 2026 }, '2026-10-15').count).toBe(352);
+    expect(previewFor(ahead, { kind: 'all' }, '2026-10-15').count).toBe(361);
+    // A month wholly to come is exported as it is.
+    expect(previewFor(ahead, { kind: 'month', year: 2026, month: 11 }, '2026-10-15').count).toBe(2);
+  });
 });

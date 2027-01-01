@@ -61,7 +61,7 @@ export const styles = themedStyles(() =>
       width: MARK,
       height: MARK,
       borderRadius: MARK / 2,
-      borderWidth: 1.4,
+      borderWidth: 1,
       borderColor: theme.colors.textSecondary,
       alignItems: 'center',
       justifyContent: 'center',

@@ -16,6 +16,7 @@ import { DueGroup, PlanDueItem, PlanRoute, dueTone } from './planOverview';
 import { isMoneyIn } from './runway';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const KIND_LABEL: Record<PlanDueItem['kind'], string> = {
   emi: 'EMI',
@@ -122,11 +123,7 @@ export function ComingUpSection({
                       style={withPressedTint(accent, [s.fold, s.rowDivider])}
                     >
                       <Text style={s.foldText}>{label}</Text>
-                      <Feather
-                        name={entry.open ? 'chevron-up' : 'chevron-down'}
-                        size={14}
-                        color={theme.colors.link}
-                      />
+                      <FoldChevron open={entry.open} size={14} color={theme.colors.link} />
                     </Pressable>
                   );
                 }

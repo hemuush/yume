@@ -91,6 +91,8 @@ export interface ThisMonthWidgetData {
   freeMinor: number;
   /** Something is kept for goals or goes to savings later this month; already off freeMinor. */
   hasSetAside?: boolean;
+  /** Nothing came in or went out on balance, only a refund past the month's spending. */
+  refundOnly?: boolean;
   /** Actual outstanding bills, before the month line caps their share. */
   dueMinor: number;
   slices: HeroSlices;
@@ -152,6 +154,7 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
     // Home's "after bills": what's free to use (carried over + income − spent − saved, but for savings from older money)
     // less what is set aside and bills still due.
     dueMinor,
+    refundOnly: !slices.hasIncome && spentMinor === 0 && refundOver > 0,
     hasSetAside: setAsideMinor > 0,
     freeMinor: afterSetAside.surplusMinor - dueMinor,
     slices: hideSavings ? withoutSavings(slices) : slices,
@@ -214,7 +217,8 @@ export async function getSuuWidgetData(now: Date = new Date()): Promise<SuuWidge
     rawCmp.current.incomeMinor > 0 ? savingsPct : null,
     cmp.expenseChangePct ?? null,
     topGrowing?.name ?? null,
-    hideSavings
+    hideSavings,
+    cmp.current.incomeMinor !== rawCmp.current.incomeMinor
   );
   return { line, dot: BRAND.dot, primary: BRAND.primary };
 }

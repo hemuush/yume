@@ -153,7 +153,11 @@ describe('workbook export', () => {
       new Array(MAX_EXPORT_TRANSACTIONS + 1).fill(tx('x', 100, 'expense'))
     );
     await expect(generateExportWorkbookBytes()).rejects.toThrow('Use Backup & restore instead');
-    expect(mockListTransactions).toHaveBeenCalledWith({ limit: MAX_EXPORT_TRANSACTIONS + 1 });
+    // All time runs to today.
+    expect(mockListTransactions).toHaveBeenCalledWith({
+      toDate: expect.any(String),
+      limit: MAX_EXPORT_TRANSACTIONS + 1,
+    });
   });
 
   it('limits a month export to rows inside that month', async () => {

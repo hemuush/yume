@@ -148,6 +148,20 @@ describe('PortfolioChart', () => {
       hidden.root.find((n) => n.props.accessibilityRole === 'image').props.accessibilityLabel
     ).not.toContain(inr(120_000_00));
   });
+  it('reads the update nearest a touch on the portfolio chart', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <PortfolioChart points={points} currency="INR" masked={false} color="#000" controls={null} />
+      );
+    });
+    const chart = tree.root.findAll((n) => n.props.accessibilityRole === 'image')[0];
+    act(() => chart.props.onLayout({ nativeEvent: { layout: { width: 300 } } }));
+    const touch = tree.root.find((n) => typeof n.props.onPick === 'function');
+    act(() => touch.props.onPick(0));
+    expect(JSON.stringify(tree.toJSON())).toContain('put in');
+    act(() => tree.unmount());
+  });
 });
 
 describe('UpdateValuesSheet', () => {

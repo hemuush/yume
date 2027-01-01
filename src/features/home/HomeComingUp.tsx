@@ -276,7 +276,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter },
     more: {
-      minHeight: 48,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,

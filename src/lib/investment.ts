@@ -171,7 +171,10 @@ export function investLines(
   const note = tx.note?.trim();
   const lead = note ? `${note} · ` : '';
   if (role === 'invest') {
-    return { title: `Invested in ${to}`, sub: `${lead}${tx.ruleId ? 'SIP · ' : ''}from ${from}` };
+    return {
+      title: `Invested in ${to}`,
+      sub: `${lead}${tx.ruleId && note?.toUpperCase() !== 'SIP' ? 'SIP · ' : ''}from ${from}`,
+    };
   }
   if (role === 'withdraw') return { title: `Withdrawn from ${from}`, sub: `${lead}to ${to}` };
   return { title: `Moved ${from} → ${to}`, sub: `${lead}Between investments` };

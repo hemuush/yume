@@ -1,5 +1,6 @@
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { FoldChevron } from '@/components/FoldChevron';
 import MaterialCommunityIcons from './MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -73,7 +74,12 @@ export function SettingsRow({
         }[tone]
       : theme.colors.textPrimary;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
-  const chevron = expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down';
+  const chevron =
+    expanded === undefined ? (
+      <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+    ) : (
+      <FoldChevron open={expanded} size={16} color={theme.colors.textMuted} />
+    );
   const content = (
     <>
       {divider && <View style={styles.rule} />}
@@ -106,7 +112,7 @@ export function SettingsRow({
       {value && !placeValueBelow ? (
         <Text style={[styles.value, compact && styles.compactValue]}>{value}</Text>
       ) : null}
-      {right ?? (onPress ? <Feather name={chevron} size={16} color={theme.colors.textMuted} /> : null)}
+      {right ?? (onPress ? chevron : null)}
     </>
   );
 

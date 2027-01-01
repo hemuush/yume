@@ -2,7 +2,6 @@ import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { useState } from 'react';
 import { View, Pressable, type StyleProp, type ViewStyle } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Collapsible } from '@/components/Collapsible';
@@ -13,6 +12,7 @@ import { withPressed, withPressedTint } from '@/lib/pressed';
 import { categorySentence } from '@/lib/categoryLabel';
 import { ROW_ICON } from '@/features/shared/rowMetrics';
 import { styles } from './budgets.styles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** The outline is 36 high; the slop makes the target 48. */
 const CONTINUE_SLOP = { top: 6, bottom: 6 };
@@ -83,11 +83,7 @@ export function LapsedBudgetsCard({
             accessibilityLabel={open ? 'Hide the list' : 'Choose which to continue'}
             accessibilityState={{ expanded: open }}
           >
-            <Feather
-              name={open ? 'chevron-up' : 'chevron-down'}
-              size={18}
-              color={theme.colors.textSecondary}
-            />
+            <FoldChevron open={open} size={18} color={theme.colors.textSecondary} />
           </Pressable>
         )}
       </View>

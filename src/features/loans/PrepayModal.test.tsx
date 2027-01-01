@@ -158,9 +158,9 @@ describe('prepay guard', () => {
       jest.useRealTimers();
     }
   });
-  it('accepts the balance as displayed when it rounds down', async () => {
+  it('accepts the balance as displayed when it rounds down, leaving no paise behind', async () => {
     await submit(100_040, '1000'); // owes 1,000.40, shown as 1,000
-    expect(mockApply).toHaveBeenCalledWith('l1', expect.objectContaining({ amountMinor: 100_000 }));
+    expect(mockApply).toHaveBeenCalledWith('l1', expect.objectContaining({ amountMinor: 100_040 }));
   });
 
   it('accepts the balance as displayed when it rounds up, paying off exactly what is owed', async () => {

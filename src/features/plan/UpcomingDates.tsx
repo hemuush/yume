@@ -1,6 +1,7 @@
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
+import { SwipeView } from '@/components/SwipeView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { EmptyState } from '@/components/EmptyState';
@@ -142,15 +143,28 @@ export function UpcomingDates({
             <Feather name="calendar" size={20} color={theme.colors.link} />
           </Pressable>
         )}
-        <FigureBlock
-          label={headLabel}
-          figure={
-            <Text style={figureStyle} numberOfLines={1} adjustsFontSizeToFit accessibilityLiveRegion="polite">
-              {formatMoney(visibleTotal, currency)}
-            </Text>
-          }
-          sub={headSub}
-        />
+        {/* A sideways drag on the total moves between Money out and Money in. The chart scrolls, so it is left out. */}
+        <SwipeView
+          testID="runway-swipe"
+          onStep={(dir) => onSelectionChange({ ...selection, mode: dir > 0 ? 'income' : 'outgoing' })}
+          canStepForward={mode === 'outgoing'}
+          canStepBack={mode === 'income'}
+        >
+          <FigureBlock
+            label={headLabel}
+            figure={
+              <Text
+                style={figureStyle}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                accessibilityLiveRegion="polite"
+              >
+                {formatMoney(visibleTotal, currency)}
+              </Text>
+            }
+            sub={headSub}
+          />
+        </SwipeView>
         {columns.length > 0 && (
           <ScrollView
             testID="runway-chart"

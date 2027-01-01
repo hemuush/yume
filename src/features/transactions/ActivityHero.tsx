@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Collapsible } from '@/components/Collapsible';
 import { View, Pressable, StyleSheet } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
-import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { SoftLight } from '@/components/SoftLight';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -14,6 +13,7 @@ import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePeriodSlide } from './usePeriodSlide';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /**
  * Activity's top: what was spent in the period as the screen's one large figure on the soft light, how it compares with
@@ -124,7 +124,7 @@ export function ActivityHero({
           style={withPressed(styles.calendarToggle)}
         >
           <Text style={styles.toggleText}>{calendarAction}</Text>
-          <Feather name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={15} color={theme.colors.link} />
+          <FoldChevron open={calendarOpen} size={15} color={theme.colors.link} />
         </Pressable>
       )}
       {children &&

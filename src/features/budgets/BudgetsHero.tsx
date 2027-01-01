@@ -70,7 +70,7 @@ export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    progress: { marginTop: 24, marginHorizontal: 24 },
+    progress: { marginTop: 24 },
     foot: {
       flexDirection: 'row',
       flexWrap: 'wrap',

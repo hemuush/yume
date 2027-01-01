@@ -241,7 +241,7 @@ export function useHeroTurn({
   }));
 
   // The drag reads the latest props through refs — the responder itself is
-  // created once (same "latest ref" pattern as useSwipeStep).
+  // created once (same "latest ref" pattern as useSwipeDrag).
   const onStepRef = useRef(onStep);
   const canForwardRef = useRef(canStepForward);
   const reduceRef = useRef(reduce);
@@ -250,7 +250,7 @@ export function useHeroTurn({
     canForwardRef.current = canStepForward;
     reduceRef.current = reduce;
   });
-  // eslint-disable-next-line react-hooks/refs -- the refs are only read inside gesture callbacks, see useSwipeStep
+  // eslint-disable-next-line react-hooks/refs -- the refs are only read inside gesture callbacks, see useSwipeDrag
   const [pan] = useState(() => {
     const settle = (ms: number) => {
       dragX.value = reduceRef.current ? 0 : withTiming(0, timing(ms));

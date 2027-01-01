@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
+import { SwipeView } from '@/components/SwipeView';
 import { Text } from '@/components/Text';
 import { AccentRule } from '@/components/AccentRule';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -31,8 +32,12 @@ const iso = (year: number, month: number, day = 1) =>
 const AMOUNT_FONT_SCALE = 1.5;
 /** How much of the year before the chosen one stays in view, so the row still reads as scrollable. */
 const YEAR_PEEK = 40;
+/** The gap between year chips. */
+const YEAR_GAP = 8;
 /** Years to come that get a chip each, when an entry is dated ahead. */
 const YEARS_AHEAD = 5;
+/** The same the other way: an entry dated further back keeps its own year, without the ones between. */
+const YEARS_BACK = 30;
 const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
 
 /**
@@ -77,6 +82,8 @@ export function PeriodPicker({
   const [mode, setMode] = useState<'month' | 'year'>(selected.kind);
   const [year, setYear] = useState(selected.year);
   const yearsRef = useRef<ScrollViewInstance>(null);
+  /** How wide a year chip is (they all show four digits), so a swipe can bring the new one into view. */
+  const yearWidth = useRef(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [snapshot, setSpend] = useState<{
@@ -113,18 +120,25 @@ export function PeriodPicker({
   const lastYear = Number(last.slice(0, 4));
   const years: number[] = [];
   for (
-    let y = Math.min(firstYear, selected.year, thisYear);
+    let y = Math.max(Math.min(firstYear, selected.year, thisYear), thisYear - YEARS_BACK);
     y <= Math.min(lastYear, thisYear + YEARS_AHEAD);
     y++
   )
     years.push(y);
   // An entry dated far off (usually a typo) keeps its own year, without a chip for every year on the way.
-  for (const y of [selected.year, lastYear].sort((a, b) => a - b)) if (!years.includes(y)) years.push(y);
+  for (const y of [firstYear, selected.year, lastYear]) if (!years.includes(y)) years.push(y);
+  years.sort((a, b) => a - b);
 
   const yearTotal = (y: number) => {
     let t = 0;
     for (let m = 0; m < 12; m++) t += spend?.byMonth.get(monthKey(y, m)) ?? 0;
     return t;
+  };
+  const at = years.indexOf(year);
+  const stepYear = (dir: -1 | 1) => {
+    setYear(years[at + dir]);
+    const x = (at + dir) * (yearWidth.current + YEAR_GAP);
+    yearsRef.current?.scrollTo({ x: Math.max(0, x - YEAR_PEEK), animated: false });
   };
   const pick = (fn: () => void) => {
     haptics.tap();
@@ -174,11 +188,13 @@ export function PeriodPicker({
                     // out again once the first year is known, so this follows it there too.
                     onLayout={
                       on
-                        ? ({ nativeEvent }) =>
+                        ? ({ nativeEvent }) => {
+                            yearWidth.current = nativeEvent.layout.width;
                             yearsRef.current?.scrollTo({
                               x: Math.max(0, nativeEvent.layout.x - YEAR_PEEK),
                               animated: false,
-                            })
+                            });
+                          }
                         : undefined
                     }
                     style={withPressed([styles.yearChip, on && styles.selected])}
@@ -191,7 +207,14 @@ export function PeriodPicker({
                 );
               })}
             </ScrollView>
-            <View style={styles.grid}>
+            {/* A sideways drag on the months turns the year, through the same years the chips offer. */}
+            <SwipeView
+              testID="period-swipe"
+              style={styles.grid}
+              onStep={stepYear}
+              canStepForward={at >= 0 && at < years.length - 1}
+              canStepBack={at > 0}
+            >
               {Array.from({ length: 12 }, (_, m) => {
                 const key = monthKey(year, m);
                 const future = key > last.slice(0, 7);
@@ -226,7 +249,7 @@ export function PeriodPicker({
                   </Pressable>
                 );
               })}
-            </View>
+            </SwipeView>
 
             {weeks && year === selected.year && (
               <View style={styles.weeks}>
@@ -302,7 +325,7 @@ const styles = themedStyles(() =>
     body: { gap: 14, paddingBottom: 4 },
     selected: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
     onInk: { color: theme.colors.background },
-    years: { gap: 8, paddingVertical: 1 },
+    years: { gap: YEAR_GAP, paddingVertical: 1 },
     yearChip: {
       minHeight: 44,
       paddingVertical: 6,

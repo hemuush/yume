@@ -10,6 +10,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
+import { countedRange } from '@/db/countedRange';
 import { getDefaultCurrency } from '@/db/settings';
 import { getCategoryOverview, usualMonthly, CategoryOverview } from '@/db/reports';
 import { listBudgetsForMonth, BudgetProgress } from '@/db/budgets';
@@ -112,7 +113,7 @@ export default function CategoryScreen() {
             categoryId: cat.id,
             includeSubcategories: true,
             fromDate: range.start,
-            toDate: range.end,
+            toDate: countedRange(range).end,
             limit: ENTRIES_SHOWN,
           })
         : Promise.resolve([]),

@@ -1,6 +1,5 @@
 import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -10,6 +9,7 @@ import { useAccent } from '@/theme/AccentContext';
 import type { Account } from '@/types';
 import { AccountTiles } from './AccountTiles';
 import { styles } from './profile.styles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /**
  * The archived accounts: one row that opens their tiles in place. Whether it is open is this part's own state, so opening
@@ -44,7 +44,7 @@ export const ArchivedAccounts = memo(function ArchivedAccounts({
         <Text style={styles.archivedSub}>
           {accounts.length} account{accounts.length === 1 ? '' : 's'}
         </Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
+        <FoldChevron open={open} size={16} color={theme.colors.textSecondary} />
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={accounts.length * 70}>
         {() => (

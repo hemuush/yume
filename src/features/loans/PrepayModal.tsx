@@ -209,9 +209,12 @@ export function PrepayModal({
     )
   );
   const taxPreset = TAX_ON_FEE_PRESETS[account.currency];
-  // The balance is shown rounded to a whole rupee, so typing exactly what's shown may sit a few paise above
-  // the exact balance. That means "pay it all off": send the exact balance so the DB's cap isn't tripped.
-  const payMinor = Math.min(amountMinor, loan.outstandingPrincipalMinor);
+  // The balance is shown rounded to a whole rupee, so typing exactly what's shown may sit a few paise above or
+  // below the exact balance. Both mean "pay it all off": send the exact balance, so no paise are left behind.
+  const payMinor =
+    amountMinor === roundedMinor(loan.outstandingPrincipalMinor)
+      ? loan.outstandingPrincipalMinor
+      : Math.min(amountMinor, loan.outstandingPrincipalMinor);
   const tooMuch = amountMinor > roundedMinor(loan.outstandingPrincipalMinor);
 
   // What this amount would save, shown before Confirm; same calculation Confirm records (previewPrepayment/

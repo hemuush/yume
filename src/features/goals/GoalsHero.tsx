@@ -68,6 +68,6 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    progress: { marginTop: 24, marginHorizontal: 24 },
+    progress: { marginTop: 24 },
   })
 );

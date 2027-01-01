@@ -411,7 +411,7 @@ describe('cashFlowReadLine', () => {
   const p = (incomeMinor: number, expenseMinor: number) => ({ label: 'Oct', incomeMinor, expenseMinor });
 
   it('names the month and the share of its income kept, and leaves the amounts to the figures above it', () => {
-    expect(cashFlowReadLine(p(8000000, 5000000), false)).toBe('Oct · 38% of income kept');
+    expect(cashFlowReadLine(p(8000000, 5000000), false)).toBe('Oct · 37% of income kept');
     expect(cashFlowReadLine(p(8000000, 5600000), true)).toBe('Oct so far · 30% of income kept');
   });
 

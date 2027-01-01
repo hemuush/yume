@@ -17,6 +17,7 @@ export function ThisMonthWidget({
   dueMinor,
   hasSetAside,
   slices,
+  refundOnly,
   pace,
   primary,
 }: ThisMonthWidgetData) {
@@ -110,7 +111,9 @@ export function ThisMonthWidget({
       <TextWidget
         text={
           !slices.hasIncome
-            ? 'Add income to see what is left'
+            ? refundOnly
+              ? 'A refund carries to next month'
+              : 'Add income to see what is left'
             : pace
               ? `Likely ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))} spent by ${pace.byLabel}`
               : daysLeft === 0

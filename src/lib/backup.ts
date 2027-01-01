@@ -142,6 +142,12 @@ function withoutBackupDismissals(row: BackupRow): BackupRow {
   }
 }
 
+export interface DeletedRow {
+  id: string;
+  snapshot: string;
+  deleted_at: string;
+}
+
 export interface BackupSnapshot {
   formatVersion: number;
   exportedAt: string;
@@ -492,7 +498,14 @@ export async function restoreFromSnapshotOn(
     recoveryId,
     source = 'import',
     recoverPurchases = false,
-  }: { recoveryId?: string; source?: 'import' | 'safety-copy'; recoverPurchases?: boolean } = {}
+    recentlyDeleted = [],
+  }: {
+    recoveryId?: string;
+    source?: 'import' | 'safety-copy';
+    recoverPurchases?: boolean;
+    /** Only Undo restore has these: the Recently deleted list that stood beside the data being put back. */
+    recentlyDeleted?: DeletedRow[];
+  } = {}
 ): Promise<RestoreResult> {
   if (!isValidSnapshotShape(snapshot)) {
     throw new Error('This backup file is damaged or isn’t a Yume backup. Nothing was changed.');
@@ -537,6 +550,13 @@ export async function restoreFromSnapshotOn(
     }
     // Recently deleted belongs to the data being replaced, not the backup.
     await tx.runAsync('DELETE FROM deleted_entries');
+    for (const entry of recentlyDeleted) {
+      await tx.runAsync('INSERT INTO deleted_entries (id, snapshot, deleted_at) VALUES (?, ?, ?)', [
+        entry.id,
+        entry.snapshot,
+        entry.deleted_at,
+      ]);
+    }
     for (const table of insertOrder) {
       const rows = snapshot.tables[table] ?? [];
       const validColumns = columnsByTable[table];

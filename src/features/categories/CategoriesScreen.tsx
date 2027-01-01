@@ -24,6 +24,7 @@ import { useCategoriesData } from './useCategoriesData';
 import { useCategoryActions } from './useCategoryActions';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SheetTabs } from '@/components/SheetTabs';
+import { SwipeView } from '@/components/SwipeView';
 import { groupChildren, searchCategories, topLevelOnly } from '@/lib/categoryTree';
 import { CategoriesSkeleton } from '@/components/PageSkeletons';
 
@@ -221,52 +222,66 @@ export default function CategoriesScreen() {
             )}
           </View>
           {/* A change of list swaps at once: the old cards would otherwise linger, fading, under the new ones. */}
-          <LayoutAnimationConfig key={showArchived ? 'archived' : searching ? 'search' : kind} skipExiting>
-            {searching || showArchived ? (
-              matches.length > 0 ? (
-                <CategoryRows
-                  searching={searching}
-                  items={matches}
-                  renderRow={(cat) => (
-                    <MemoCategoryTile
-                      category={cat}
-                      context={contextOf(cat, byId)}
-                      uses={usesOf(useCounts, cat, groups.get(cat.id) ?? [])}
-                      onPress={openRow}
-                      onLongPress={showArchived ? onManageArchived : onManage}
+          {/* A sideways drag on the list moves between Expense and Income, like their tabs. */}
+          <SwipeView
+            testID="categories-swipe"
+            onStep={(dir) => {
+              Keyboard.dismiss();
+              setKind(dir > 0 ? 'income' : 'expense');
+              // Deep in one list, the other one starts at its tabs.
+              scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+            }}
+            canStepForward={kind === 'expense'}
+            canStepBack={kind === 'income'}
+            off={searching || showArchived}
+          >
+            <LayoutAnimationConfig key={showArchived ? 'archived' : searching ? 'search' : kind} skipExiting>
+              {searching || showArchived ? (
+                matches.length > 0 ? (
+                  <CategoryRows
+                    searching={searching}
+                    items={matches}
+                    renderRow={(cat) => (
+                      <MemoCategoryTile
+                        category={cat}
+                        context={contextOf(cat, byId)}
+                        uses={usesOf(useCounts, cat, groups.get(cat.id) ?? [])}
+                        onPress={openRow}
+                        onLongPress={showArchived ? onManageArchived : onManage}
+                      />
+                    )}
+                  />
+                ) : (
+                  <View accessibilityLiveRegion="polite">
+                    <EmptyState
+                      scene={searching ? 'search' : 'clear'}
+                      title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
+                      subtitle={searching ? 'Try part of a name.' : undefined}
                     />
-                  )}
+                  </View>
+                )
+              ) : parentCount > 0 ? (
+                <Section
+                  cats={visibleCategories}
+                  useCounts={useCounts}
+                  onAddSub={sheets.addUnder}
+                  onEdit={sheets.edit}
+                  onManage={onManage}
                 />
               ) : (
-                <View accessibilityLiveRegion="polite">
-                  <EmptyState
-                    scene={searching ? 'search' : 'clear'}
-                    title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
-                    subtitle={searching ? 'Try part of a name.' : undefined}
+                <EmptyState title={`No ${kind} categories yet`}>
+                  <PrimaryButton
+                    title="Add a category"
+                    compact
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      sheets.openAdd();
+                    }}
                   />
-                </View>
-              )
-            ) : parentCount > 0 ? (
-              <Section
-                cats={visibleCategories}
-                useCounts={useCounts}
-                onAddSub={sheets.addUnder}
-                onEdit={sheets.edit}
-                onManage={onManage}
-              />
-            ) : (
-              <EmptyState title={`No ${kind} categories yet`}>
-                <PrimaryButton
-                  title="Add a category"
-                  compact
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    sheets.openAdd();
-                  }}
-                />
-              </EmptyState>
-            )}
-          </LayoutAnimationConfig>
+                </EmptyState>
+              )}
+            </LayoutAnimationConfig>
+          </SwipeView>
         </ReanimatedAnimated.ScrollView>
       </SolidFade>
 

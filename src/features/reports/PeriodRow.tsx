@@ -12,7 +12,7 @@ import {
   canStepWindowForward,
 } from '@/lib/period';
 import { theme } from '@/constants/theme';
-import { useSwipeStep } from '@/hooks/useSwipeStep';
+import { SwipeView } from '@/components/SwipeView';
 import { haptics } from '@/lib/haptics';
 import { styles } from './reports.styles';
 import { RangeSheet } from './RangeSheet';
@@ -20,6 +20,7 @@ import { Chip } from '@/components/Chip';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const GRANULARITIES = [
   { key: 'month', label: 'Month', menuLabel: 'Month' },
@@ -56,15 +57,16 @@ export function PeriodRow({
       change({ granularity: g, offset: 0 });
     }
   };
-  // A drag anywhere on the pill steps the period the same as tapping its own chevrons.
-  const swipe = useSwipeStep(
-    () => change(stepWindow(cursor, -1)),
-    () => fwd && change(stepWindow(cursor, 1))
-  );
   const granLabel = GRANULARITIES.find((g) => g.key === cursor.granularity)?.label ?? 'Month';
   return (
     <View style={[styles.periodRow, stacked && { flexDirection: 'column', alignItems: 'stretch' }]}>
-      <View style={[styles.periodPill, stacked && { flex: 0 }]} {...swipe.panHandlers}>
+      {/* A drag anywhere on the pill follows the finger and steps the period, like its chevrons. The drag
+          ticks for itself, so it changes the period directly. */}
+      <SwipeView
+        style={[styles.periodPill, stacked && { flex: 0 }]}
+        onStep={(dir) => onChange(stepWindow(cursor, dir))}
+        canStepForward={fwd}
+      >
         <Pressable
           onPress={() => change(stepWindow(cursor, -1))}
           hitSlop={4}
@@ -88,7 +90,7 @@ export function PeriodRow({
         >
           <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
         </Pressable>
-      </View>
+      </SwipeView>
       {/* Month / Year / Custom, folded into one button: the choice is made rarely, the period stepped often. */}
       <Pressable
         onPress={() => {
@@ -188,12 +190,12 @@ export function PeriodStepper({
     haptics.tap();
     onChange(next);
   };
-  const swipe = useSwipeStep(
-    () => change(stepWindow(cursor, -1)),
-    () => fwd && change(stepWindow(cursor, 1))
-  );
   return (
-    <View style={styles.stepper} {...swipe.panHandlers}>
+    <SwipeView
+      style={styles.stepper}
+      onStep={(dir) => onChange(stepWindow(cursor, dir))}
+      canStepForward={fwd}
+    >
       <Pressable
         onPress={() => change(stepWindow(cursor, -1))}
         hitSlop={4}
@@ -221,11 +223,7 @@ export function PeriodStepper({
         >
           {cursor.granularity === 'custom' ? windowLabel(cursor) : periodShortLabel(cursor)}
         </Text>
-        <Feather
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          color={theme.colors.textSecondary}
-          size={14}
-        />
+        <FoldChevron open={expanded} size={14} color={theme.colors.textSecondary} />
       </Pressable>
       <Pressable
         onPress={() => change(stepWindow(cursor, 1))}
@@ -238,6 +236,6 @@ export function PeriodStepper({
       >
         <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
       </Pressable>
-    </View>
+    </SwipeView>
   );
 }

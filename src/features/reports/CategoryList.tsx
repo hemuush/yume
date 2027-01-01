@@ -19,6 +19,7 @@ import { theme } from '@/constants/theme';
 import { styles } from './reports.styles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** Rows shown before "See all". */
 export const COLLAPSED_COUNT = 5;
@@ -185,11 +186,7 @@ export function CategoryList({
             }
           >
             <Text style={styles.catMoreText}>{expanded ? 'Show less' : `See all ${breakdown.length}`}</Text>
-            <Feather
-              name={expanded ? 'chevron-up' : 'chevron-down'}
-              size={14}
-              color={theme.colors.textMuted}
-            />
+            <FoldChevron open={expanded} size={14} color={theme.colors.textMuted} />
           </Pressable>
         )}
       </View>

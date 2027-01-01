@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { SwipeView } from '@/components/SwipeView';
 import { View, Pressable, Animated, StyleSheet, ScrollView, ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -15,6 +16,7 @@ import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date
 import { longDate, longMonthYear, shortMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -140,7 +142,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
           >
             <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
-            <Feather name={pickingMonth ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.ink} />
+            <FoldChevron open={pickingMonth} size={14} color={theme.colors.ink} />
           </Pressable>
           <AnimatedPressable
             onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
@@ -157,102 +159,111 @@ export function CalendarSheet({
           </AnimatedPressable>
         </View>
 
-        {pickingMonth ? (
-          <>
-            <ScrollView
-              ref={yearStripRef}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.yearStrip}
-              // Opens scrolled so the year on screen is visible, not the oldest
-              // one — scrolled once it's laid out, which works on Android too.
-              onLayout={() =>
-                yearStripRef.current?.scrollTo({
-                  x: Math.max(0, (y - firstYear - 2) * YEAR_CHIP_STEP),
-                  animated: false,
-                })
-              }
-            >
-              {years.map((year) => (
-                <Chip
-                  key={year}
-                  label={String(year)}
-                  active={year === y}
-                  onPress={() => setViewMonth(`${year}-${viewMonth.slice(5)}`)}
-                />
-              ))}
-            </ScrollView>
-            {gridRows(MONTHS, 0, 3).map((row, r) => (
-              <View key={r} style={styles.row}>
-                {row.map((month) => {
-                  if (month === null) return null;
-                  const first = `${y}-${String(month).padStart(2, '0')}-01`;
-                  return (
-                    <Pressable
-                      key={month}
-                      disabled={monthOutOfRange(month)}
-                      onPress={() => {
-                        haptics.tap();
-                        setViewMonth(first.slice(0, 7));
-                        setPickingMonth(false);
-                      }}
-                      style={withPressed([styles.monthCell, month === m && styles.picked])}
-                      accessibilityRole="button"
-                      accessibilityLabel={longMonthYear(first)}
-                      accessibilityState={{
-                        selected: month === m,
-                        disabled: monthOutOfRange(month),
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.monthCellText,
-                          monthOutOfRange(month) && styles.dayTextDisabled,
-                          month === m && styles.onPicked,
-                        ]}
+        {/* A sideways drag on the grid turns the month (the year, in the month picker), like the chevrons. */}
+        <SwipeView
+          testID="calendar-swipe"
+          onStep={(dir) => (pickingMonth ? setViewMonth(`${y + dir}-${viewMonth.slice(5)}`) : stepMonth(dir))}
+          canStepForward={!cannotGoForward}
+          canStepBack={!cannotGoBack}
+          contextKey={String(pickingMonth)}
+        >
+          {pickingMonth ? (
+            <>
+              <ScrollView
+                ref={yearStripRef}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.yearStrip}
+                // Opens scrolled so the year on screen is visible, not the oldest
+                // one — scrolled once it's laid out, which works on Android too.
+                onLayout={() =>
+                  yearStripRef.current?.scrollTo({
+                    x: Math.max(0, (y - firstYear - 2) * YEAR_CHIP_STEP),
+                    animated: false,
+                  })
+                }
+              >
+                {years.map((year) => (
+                  <Chip
+                    key={year}
+                    label={String(year)}
+                    active={year === y}
+                    onPress={() => setViewMonth(`${year}-${viewMonth.slice(5)}`)}
+                  />
+                ))}
+              </ScrollView>
+              {gridRows(MONTHS, 0, 3).map((row, r) => (
+                <View key={r} style={styles.row}>
+                  {row.map((month) => {
+                    if (month === null) return null;
+                    const first = `${y}-${String(month).padStart(2, '0')}-01`;
+                    return (
+                      <Pressable
+                        key={month}
+                        disabled={monthOutOfRange(month)}
+                        onPress={() => {
+                          haptics.tap();
+                          setViewMonth(first.slice(0, 7));
+                          setPickingMonth(false);
+                        }}
+                        style={withPressed([styles.monthCell, month === m && styles.picked])}
+                        accessibilityRole="button"
+                        accessibilityLabel={longMonthYear(first)}
+                        accessibilityState={{
+                          selected: month === m,
+                          disabled: monthOutOfRange(month),
+                        }}
                       >
-                        {shortMonth(first)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
-          </>
-        ) : (
-          <>
-            {/* Single letters over the columns: each day already says its full date. */}
-            <View
-              style={styles.row}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {WEEKDAYS.map((w, i) => (
-                <Text key={i} style={[styles.slot, styles.weekday]}>
-                  {w}
-                </Text>
+                        <Text
+                          style={[
+                            styles.monthCellText,
+                            monthOutOfRange(month) && styles.dayTextDisabled,
+                            month === m && styles.onPicked,
+                          ]}
+                        >
+                          {shortMonth(first)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               ))}
-            </View>
-            {weeks.map((week, r) => (
-              <View key={r} style={styles.row}>
-                {week.map((iso, c) =>
-                  iso === null ? (
-                    <View key={`blank-${c}`} style={styles.slot} />
-                  ) : (
-                    <DayCell
-                      key={iso}
-                      iso={iso}
-                      disabled={outOfRange(iso)}
-                      isToday={iso === today}
-                      selected={iso === value}
-                      onPress={() => pick(iso)}
-                    />
-                  )
-                )}
+            </>
+          ) : (
+            <>
+              {/* Single letters over the columns: each day already says its full date. */}
+              <View
+                style={styles.row}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {WEEKDAYS.map((w, i) => (
+                  <Text key={i} style={[styles.slot, styles.weekday]}>
+                    {w}
+                  </Text>
+                ))}
               </View>
-            ))}
-          </>
-        )}
+              {weeks.map((week, r) => (
+                <View key={r} style={styles.row}>
+                  {week.map((iso, c) =>
+                    iso === null ? (
+                      <View key={`blank-${c}`} style={styles.slot} />
+                    ) : (
+                      <DayCell
+                        key={iso}
+                        iso={iso}
+                        disabled={outOfRange(iso)}
+                        isToday={iso === today}
+                        selected={iso === value}
+                        onPress={() => pick(iso)}
+                      />
+                    )
+                  )}
+                </View>
+              ))}
+            </>
+          )}
+        </SwipeView>
       </View>
     </ModalSheet>
   );

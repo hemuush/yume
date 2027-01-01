@@ -12,7 +12,7 @@ import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SCREEN } from '@/components/screenStyles';
 import { showAlert } from '@/components/AppDialog';
-import { FIELD_LABEL, SECTION_TITLE } from '@/constants/textStyles';
+import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -283,7 +283,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     content: { paddingHorizontal: SCREEN.gutter, paddingTop: theme.layout.screenTopGap, paddingBottom: 24 },
-    label: { ...SECTION_TITLE, marginTop: 16, marginBottom: 6 },
+    label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top, marginBottom: SECTION_GAP.bottom },
     fieldLabel: { ...FIELD_LABEL, marginTop: 16 },
     note: {
       minHeight: 48,

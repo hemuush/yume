@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import { SwipeView } from '@/components/SwipeView';
 import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -165,54 +166,57 @@ export function RangeSheet({
         </Pressable>
       </View>
 
-      <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {WEEKDAYS.map((w, i) => (
-          <Text key={i} style={[styles.slot, styles.weekday]}>
-            {w}
-          </Text>
-        ))}
-      </View>
-      {weeks.map((week, r) => (
-        <View key={r} style={styles.row}>
-          {week.map((iso, c) => {
-            if (iso === null) return <View key={`blank-${c}`} style={styles.slot} />;
-            const future = iso > today;
-            const isEnd = iso === start || iso === end;
-            const inside = !!end && iso > start && iso < end;
-            return (
-              <Pressable
-                key={iso}
-                style={withPressed([
-                  styles.slot,
-                  styles.cell,
-                  inside && { backgroundColor: theme.colors.primaryTint },
-                ])}
-                disabled={future}
-                onPress={() => tapDay(iso)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isEnd || inside, disabled: future }}
-                accessibilityLabel={dayMonthYear(iso)}
-                accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
-                testID={`range-day-${iso}`}
-              >
-                <View
-                  style={[
-                    styles.day,
-                    isEnd && { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-                  ]}
-                >
-                  <Text
-                    style={[styles.dayText, future && styles.dayTextDisabled, isEnd && styles.dayTextEnd]}
-                  >
-                    {Number(iso.slice(8))}
-                  </Text>
-                  {iso === today && !isEnd && <AccentRule style={styles.today} />}
-                </View>
-              </Pressable>
-            );
-          })}
+      {/* A sideways drag on the grid turns the month, like the arrows. */}
+      <SwipeView testID="range-swipe" onStep={stepMonth} canStepForward={canNext}>
+        <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {WEEKDAYS.map((w, i) => (
+            <Text key={i} style={[styles.slot, styles.weekday]}>
+              {w}
+            </Text>
+          ))}
         </View>
-      ))}
+        {weeks.map((week, r) => (
+          <View key={r} style={styles.row}>
+            {week.map((iso, c) => {
+              if (iso === null) return <View key={`blank-${c}`} style={styles.slot} />;
+              const future = iso > today;
+              const isEnd = iso === start || iso === end;
+              const inside = !!end && iso > start && iso < end;
+              return (
+                <Pressable
+                  key={iso}
+                  style={withPressed([
+                    styles.slot,
+                    styles.cell,
+                    inside && { backgroundColor: theme.colors.primaryTint },
+                  ])}
+                  disabled={future}
+                  onPress={() => tapDay(iso)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isEnd || inside, disabled: future }}
+                  accessibilityLabel={dayMonthYear(iso)}
+                  accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
+                  testID={`range-day-${iso}`}
+                >
+                  <View
+                    style={[
+                      styles.day,
+                      isEnd && { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+                    ]}
+                  >
+                    <Text
+                      style={[styles.dayText, future && styles.dayTextDisabled, isEnd && styles.dayTextEnd]}
+                    >
+                      {Number(iso.slice(8))}
+                    </Text>
+                    {iso === today && !isEnd && <AccentRule style={styles.today} />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </SwipeView>
     </ModalSheet>
   );
 }

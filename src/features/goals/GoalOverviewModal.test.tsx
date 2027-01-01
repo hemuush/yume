@@ -119,12 +119,12 @@ it('keeps reservations on their existing reserve/release flow', async () => {
   expect(tree.root.findByProps({ testID: 'goal-contribute' }).props.goal.reservesAccount).toBe(true);
   expect(moved).not.toHaveBeenCalled();
 });
-it('hides saved amounts, remaining money and completion while keeping the target readable', async () => {
+it('hides saved amounts, remaining money and completion and the target', async () => {
   mockHide = true;
   const tree = await render({ ...goal, currentAmountMinor: 600000 });
   const text = words(tree);
-  expect(text).toContain('₹5,000');
   expect(text).toContain('••••');
+  expect(text).not.toContain('₹5,000');
   expect(text).not.toContain('₹6,000');
   expect(text).not.toContain('Reached');
   expect(text).not.toContain('Target reached');

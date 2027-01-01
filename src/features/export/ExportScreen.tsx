@@ -1,4 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
+import { SwipeView } from '@/components/SwipeView';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View, ScrollView, StyleSheet } from 'react-native';
@@ -13,7 +14,7 @@ import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
-import { SECTION_TITLE, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { SECTION_TITLE, FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SoftLight } from '@/components/SoftLight';
 import { useAccent } from '@/theme/AccentContext';
@@ -70,14 +71,15 @@ export default function ExportScreen() {
   const load = useCallback(async () => {
     const cur = await getDefaultCurrency();
     const [list, inRange] = await Promise.all([
-      listEntryMonths(cur, hideAmounts),
+      listEntryMonths(cur, hideAmounts, today),
       range ? readRangePreview(cur, range, hideAmounts) : null,
     ]);
     setMonths(list);
     if (inRange) setRangePreview(inRange);
     // Keep a still-valid choice across reloads; otherwise open on the latest month.
     setPeriod((old) =>
-      old && (old.kind === 'all' || (old.kind === 'range' ? inRange : previewFor(list, old))?.count !== 0)
+      old &&
+      (old.kind === 'all' || (old.kind === 'range' ? inRange : previewFor(list, old, today))?.count !== 0)
         ? old
         : openPeriod(list, old?.kind ?? 'month', today)
     );
@@ -90,11 +92,11 @@ export default function ExportScreen() {
         ? { count: 0, spentMinor: 0 }
         : period.kind === 'range'
           ? rangePreview
-          : previewFor(months, period),
-    [months, period, rangePreview]
+          : previewFor(months, period, today),
+    [months, period, rangePreview, today]
   );
   const askedEmpty =
-    loaded && asked && (asked.kind === 'range' ? rangePreview : previewFor(months, asked)).count === 0;
+    loaded && asked && (asked.kind === 'range' ? rangePreview : previewFor(months, asked, today)).count === 0;
   const older = period ? stepPeriod(months, period, -1) : null;
   const newer = period ? stepPeriod(months, period, 1) : null;
 
@@ -233,13 +235,24 @@ export default function ExportScreen() {
               })}
             </ScrollView>
           )}
-          <View style={styles.stepper}>
+          {/* A sideways drag on the period steps it, like its arrows. */}
+          <SwipeView
+            testID="export-swipe"
+            style={styles.stepper}
+            onStep={(dir) => {
+              const next = dir < 0 ? older : newer;
+              if (next) pick(next);
+            }}
+            canStepForward={!!newer}
+            canStepBack={!!older}
+            off={!stepped || busy}
+          >
             {stepped && stepper(-1, older)}
             <Text style={styles.period} accessibilityLiveRegion="polite">
               {title}
             </Text>
             {stepped && stepper(1, newer)}
-          </View>
+          </SwipeView>
           {askedEmpty && !empty && (
             <Text style={styles.askedEmpty} accessibilityLiveRegion="polite">
               {`Nothing in ${periodLabel(asked)}, so this is the latest with entries.`}
@@ -307,6 +320,11 @@ export default function ExportScreen() {
             );
           })}
         </View>
+        {format === 'excel' && hideAmounts && (
+          <Text style={styles.note} accessibilityLiveRegion="polite">
+            The Excel file shows savings and investment amounts, even while they are hidden here.
+          </Text>
+        )}
         <Text style={styles.note}>Built on your phone. Nothing is uploaded.</Text>
       </ReanimatedAnimated.ScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
@@ -328,7 +346,8 @@ const styles = themedStyles(() =>
     scroll: { flex: 1 },
     content: { paddingHorizontal: SCREEN.gutter, gap: 8 },
     card: { gap: 8 },
-    label: { ...SECTION_TITLE, marginTop: 4 },
+    // A heading keeps the room above it that every section has (the content's gap makes up the rest).
+    label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top - 8 },
     formats: {},
     format: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
     formatText: { flex: 1, minWidth: 0 },

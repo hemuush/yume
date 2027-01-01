@@ -64,7 +64,7 @@ export function DraggableLine({
   useLayoutEffect(() => {
     held.current = lifted;
   }, [lifted]);
-  // The ref is only read inside gesture callbacks (see useSwipeStep).
+  // The ref is only read inside gesture callbacks (see useSwipeDrag).
   // eslint-disable-next-line react-hooks/refs
   const [pan] = useState<PanResponderInstance>(() =>
     PanResponder.create({

@@ -469,6 +469,20 @@ describe('month card with no income', () => {
     const all = texts(render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 }));
     expect(all).toEqual(expect.arrayContaining(['No income', '—', 'Add income to see what is left']));
   });
+
+  it('says where a refund goes when it is all there is', () => {
+    const all = texts(
+      render({
+        incomeMinor: 0,
+        spentMinor: 0,
+        savingsMinor: 0,
+        surplusMinor: 50_000,
+        refundOverMinor: 50_000,
+      })
+    );
+    expect(all).toContain('a refund came in and carries to next month');
+    expect(all).not.toContain('Add income to see what is left');
+  });
 });
 
 describe('month card with money carried over from earlier months', () => {

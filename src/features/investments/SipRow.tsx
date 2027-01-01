@@ -24,6 +24,7 @@ export const SipRow = memo(function SipRow({
 }) {
   return (
     <SettingsRow
+      compact
       icon="repeat"
       label={sip.holdingName}
       // Wraps between its pieces, never inside a date ("next Sun, Nov" over "22").
