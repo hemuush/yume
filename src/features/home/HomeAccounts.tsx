@@ -10,6 +10,7 @@ import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
+import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
@@ -21,7 +22,7 @@ import { HOME_MARK, homeRow } from './homeRow';
 const PREVIEW_ACCOUNTS = 8;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 
-/** The accounts as rows (everyday accounts first, then savings), each with its own currency and savings privacy. */
+/** The accounts in two columns, one at large text (everyday accounts first, then savings), each with its own currency and savings privacy. */
 export function HomeAccounts({
   accounts,
   currency,
@@ -38,6 +39,7 @@ export function HomeAccounts({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const add = () => {
     haptics.tap();
     onAddAccount();
@@ -91,21 +93,25 @@ export function HomeAccounts({
       onSeeAll={onOpenAccounts}
       actionLabel="See all"
     >
-      <View style={styles.list}>
+      <View style={[styles.list, !stacked && styles.grid]}>
         {preview.map((a, i) => (
-          <View key={a.id}>
-            {i > 0 && <View style={homeRow.divider} />}
+          <View key={a.id} style={!stacked && [styles.cell, i % 2 === 1 && styles.cellRight]}>
+            {i >= (stacked ? 1 : 2) && <View style={styles.rule} />}
             <AccountRow account={a} accent={accent} onOpen={onOpenAccount} />
           </View>
         ))}
-        <Pressable
-          onPress={add}
-          accessibilityRole="button"
-          accessibilityLabel="Add an account"
-          style={withPressed(homeRow.link)}
-        >
-          <Text style={homeRow.linkText}>+ Add account</Text>
-        </Pressable>
+        {/* Takes the next free cell. */}
+        <View style={!stacked && [styles.cell, preview.length % 2 === 1 && styles.cellRight]}>
+          {!stacked && preview.length >= 2 && <View style={styles.rule} />}
+          <Pressable
+            onPress={add}
+            accessibilityRole="button"
+            accessibilityLabel="Add an account"
+            style={withPressed([homeRow.link, !stacked && styles.addCell])}
+          >
+            <Text style={homeRow.linkText}>+ Add account</Text>
+          </Pressable>
+        </View>
       </View>
     </Section>
   );
@@ -121,7 +127,6 @@ const AccountRow = memo(function AccountRow({
   accent: string;
   onOpen: (account: Account) => void;
 }) {
-  const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
   // "Credit card", as the account's own sheet writes it.
   const typeLabel = accountTypeLabel(a).replace(/^./, (first) => first.toUpperCase());
@@ -134,10 +139,7 @@ const AccountRow = memo(function AccountRow({
       minor={a.currentBalanceMinor}
       currency={a.currency}
       sensitive={sensitive}
-      style={[homeRow.amount, stacked && styles.amountStacked, isOwed && homeRow.bad]}
-      numberOfLines={stacked ? undefined : 1}
-      adjustsFontSizeToFit={!stacked}
-      minimumFontScale={0.7}
+      style={[homeRow.amount, styles.amount, isOwed && homeRow.bad]}
     />
   );
   return (
@@ -157,13 +159,12 @@ const AccountRow = memo(function AccountRow({
         square={HOME_MARK}
       />
       <View style={homeRow.copy}>
-        <Text style={homeRow.title} numberOfLines={stacked ? 2 : 1}>
+        <Text style={homeRow.title} numberOfLines={2}>
           {a.name}
         </Text>
         <Text style={homeRow.sub}>{typeLabel}</Text>
-        {stacked && balance}
+        {balance}
       </View>
-      {!stacked && balance}
     </ScaleButton>
   );
 });
@@ -171,7 +172,17 @@ const AccountRow = memo(function AccountRow({
 const styles = themedStyles(() =>
   StyleSheet.create({
     list: { marginHorizontal: SCREEN.gutter },
-    // Large text: the balance goes under the name and has the row's width.
-    amountStacked: { maxWidth: '100%', textAlign: 'left' },
+    grid: { flexDirection: 'row', flexWrap: 'wrap' },
+    cell: { width: '50%', paddingRight: 12 },
+    cellRight: {
+      paddingRight: 0,
+      paddingLeft: 12,
+      borderLeftWidth: 1,
+      borderLeftColor: theme.colors.borderSoft,
+    },
+    rule: { height: 1, backgroundColor: theme.colors.borderSoft },
+    addCell: { minHeight: 64 },
+    // The balance sits under the name, with the cell's width.
+    amount: { maxWidth: '100%', textAlign: 'left', marginTop: 2 },
   })
 );

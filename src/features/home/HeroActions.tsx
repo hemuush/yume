@@ -19,20 +19,15 @@ const ACTIONS: {
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
 
-/** How wide Income and Transfer are beside the main button, at the normal text size. */
-const SIDE = 72;
+/** "Add expense" is this many times as wide as Income or Transfer. */
+const MAIN_SHARE = 1.7;
 
 function useActionLayout() {
   const stacked = useStacked();
   const { width, fontScale } = useWindowDimensions();
-  const side = SIDE * Math.max(1, fontScale);
-  const main = width - 2 * SCREEN.gutter - 2 * side - 16;
+  const side = (width - 2 * SCREEN.gutter - 16) / (MAIN_SHARE + 2);
   // "Add expense" keeps its one line: where the button has no room for both, its plus goes.
-  return {
-    stacked,
-    side: stacked ? undefined : side,
-    showMainIcon: stacked || main >= 36 + 95 * Math.max(1, fontScale),
-  };
+  return { stacked, showMainIcon: stacked || side * MAIN_SHARE >= 36 + 95 * Math.max(1, fontScale) };
 }
 
 function Action({
@@ -40,9 +35,8 @@ function Action({
   label,
   icon,
   stacked,
-  side,
   showIcon,
-}: (typeof ACTIONS)[number] & { stacked: boolean; side?: number; showIcon: boolean }) {
+}: (typeof ACTIONS)[number] & { stacked: boolean; showIcon: boolean }) {
   const main = type === 'expense';
   const tone = main ? theme.colors.onCoral : theme.colors.textPrimary;
   return (
@@ -54,19 +48,15 @@ function Action({
       style={[
         styles.wrap,
         main && styles.fillExpense,
-        !stacked && (main ? styles.expenseWide : { width: side }),
+        !stacked && (main ? styles.expenseWide : styles.sideWide),
       ]}
       accessibilityRole="button"
       accessibilityLabel={main ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
-      {/* Income and Transfer are an icon over a word; stacked at large text, each is one outlined line. */}
-      <View
-        style={[styles.action, !main && !stacked && styles.sideAction, !main && stacked && styles.outlined]}
-      >
+      {/* Income and Transfer are outlined, as tall as the coral button. */}
+      <View style={[styles.action, !main && styles.outlined]}>
         {showIcon && <Feather name={icon} size={main ? 18 : 17} color={tone} />}
-        <Text style={[styles.label, main ? styles.labelMain : !stacked && styles.labelSide, { color: tone }]}>
-          {label}
-        </Text>
+        <Text style={[styles.label, main && styles.labelMain, { color: tone }]}>{label}</Text>
       </View>
     </ScaleButton>
   );
@@ -74,24 +64,18 @@ function Action({
 
 /** Quick entry shortcuts. Each opens Add with its entry type selected. */
 export function HeroActions() {
-  const { stacked, side, showMainIcon } = useActionLayout();
+  const { stacked, showMainIcon } = useActionLayout();
   return (
     <View style={[styles.row, stacked && styles.stacked]}>
       {ACTIONS.map((a) => (
-        <Action
-          key={a.type}
-          {...a}
-          stacked={stacked}
-          side={side}
-          showIcon={a.type === 'expense' ? showMainIcon : true}
-        />
+        <Action key={a.type} {...a} stacked={stacked} showIcon={a.type === 'expense' ? showMainIcon : true} />
       ))}
     </View>
   );
 }
 
 export function HeroActionsSkeleton() {
-  const { stacked, side, showMainIcon } = useActionLayout();
+  const { stacked, showMainIcon } = useActionLayout();
   return (
     <View
       style={[styles.row, stacked && styles.stacked]}
@@ -101,9 +85,9 @@ export function HeroActionsSkeleton() {
       {ACTIONS.map(({ type }) => (
         <View
           key={type}
-          style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : { width: side })]}
+          style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : styles.sideWide)]}
         >
-          <View style={[styles.action, type !== 'expense' && !stacked && styles.sideAction]}>
+          <View style={[styles.action, type !== 'expense' && styles.outlined]}>
             {(type === 'expense' ? showMainIcon : true) && <View style={styles.chip} />}
             <View style={styles.placeholderLabel} />
           </View>
@@ -117,11 +101,11 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    // One coral pill for spending; Income and Transfer stand beside it as bare marks.
+    // One coral pill for spending; Income and Transfer stand beside it as outlined pills.
     wrap: { minWidth: 0, borderRadius: theme.radius.pill },
     fillExpense: { backgroundColor: theme.colors.coral },
-    expenseWide: { flex: 1 },
-    sideAction: { flexDirection: 'column', gap: 2, paddingVertical: 2 },
+    expenseWide: { flex: MAIN_SHARE },
+    sideWide: { flex: 1 },
     outlined: { borderWidth: 1, borderColor: theme.colors.borderSoft, borderRadius: theme.radius.pill },
     chip: {
       width: 16,
@@ -135,7 +119,7 @@ const styles = themedStyles(() =>
       borderRadius: 5,
       backgroundColor: theme.colors.surfaceAlt,
     },
-    // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
+    // One slim line, icon beside its name.
     action: {
       minHeight: 46,
       paddingHorizontal: 6,
@@ -151,7 +135,6 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       fontSize: 13,
     },
-    labelSide: { fontFamily: theme.font.bodyMedium, fontSize: 11 },
     labelMain: { fontFamily: theme.font.bodyBold, fontSize: 15 },
   })
 );

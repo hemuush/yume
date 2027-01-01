@@ -75,6 +75,8 @@ export const TodayRow = memo(function TodayRow({
   }, [over, spentMinor, hasGoal]);
   const counted = hasGoal && streakDays != null;
   const gardenLabel = counted ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
+  // A streak of nothing says nothing: the sprout alone still opens the garden.
+  const bare = counted && streak === 0;
   return (
     <View style={styles.wrap}>
       <View style={[styles.row, stacked && styles.stacked]}>
@@ -106,14 +108,16 @@ export const TodayRow = memo(function TodayRow({
               : 'Suu’s garden'
           }
           onPress={onOpenGarden}
-          style={withPressed([styles.garden, stacked && styles.gardenStacked])}
+          style={withPressed([styles.garden, bare && styles.gardenBare, stacked && styles.gardenStacked])}
         >
           <MaterialCommunityIcons name="sprout" size={16} color={homeInk.positive} />
-          <View>
-            <Text style={styles.gardenText}>{gardenLabel}</Text>
-            {/* On its own line, so the figures beside it keep their room on a narrow phone. */}
-            {counted && <Text style={styles.gardenSub}>under goal</Text>}
-          </View>
+          {!bare && (
+            <View>
+              <Text style={styles.gardenText}>{gardenLabel}</Text>
+              {/* On its own line, so the figures beside it keep their room on a narrow phone. */}
+              {counted && <Text style={styles.gardenSub}>under goal</Text>}
+            </View>
+          )}
         </Pressable>
       </View>
       <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -157,8 +161,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       columnGap: 7,
     },
-    track: { height: 2, borderRadius: 1, overflow: 'hidden', backgroundColor: theme.colors.divider },
-    fill: { height: 2, borderRadius: 1 },
+    track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: theme.colors.divider },
+    fill: { height: 4, borderRadius: 2 },
     title: {
       fontFamily: theme.font.bodyBold,
       fontSize: 13,
@@ -176,6 +180,7 @@ const styles = themedStyles(() =>
       color: homeInk.secondary,
     },
     garden: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    gardenBare: { minWidth: 44, justifyContent: 'flex-end' },
     gardenStacked: { alignSelf: 'flex-start' },
     gardenSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 14, color: homeInk.secondary },
     gardenText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 17, color: homeInk.link },

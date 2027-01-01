@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
-import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize } from './MonthDial';
+import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize, useSideDialSize } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SoftLight } from '@/components/SoftLight';
 import { SolidFade } from '@/components/SolidFade';
@@ -123,6 +123,7 @@ export function ThisMonthHero({
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
   const balanceDialSize = useBalanceDialSize();
+  const sideDialSize = useSideDialSize() ?? undefined;
   const { displayed, slideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
     todaySpentMinor,
@@ -323,6 +324,8 @@ export function ThisMonthHero({
 
   const dial = displayed.spendingTrend != null;
   const balanceInDial = dial && !stacked;
+  // Where there is room, the month's figures stand in a column to the left of the ring.
+  const beside = balanceInDial && sideDialSize != null && legend.length > 0;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
   const monthProgress = isCurrentMonth
@@ -423,7 +426,13 @@ export function ThisMonthHero({
   );
   return (
     <View>
-      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : balanceDialSize) : 130 }]}>
+      <View
+        style={[
+          styles.light,
+          beside && styles.lightBeside,
+          { height: dial ? (stacked ? MONTH_DIAL_SIZE : beside ? sideDialSize : balanceDialSize) : 130 },
+        ]}
+      >
         <SoftLight size={dial ? 460 : 380} />
       </View>
       <View style={styles.card}>
@@ -462,7 +471,10 @@ export function ThisMonthHero({
                 )}
                 {dial && displayed.spendingTrend ? (
                   <>
-                    <View style={[styles.dialTop, stacked && styles.dialTopStacked]}>
+                    <View
+                      style={[styles.dialTop, stacked && styles.dialTopStacked, beside && styles.dialBeside]}
+                    >
+                      {beside && <HeroLegend items={legend} column />}
                       {!balanceInDial && figure}
                       {!balanceInDial && captionLine}
                       <MonthDial
@@ -472,6 +484,7 @@ export function ThisMonthHero({
                         currentMonth={isCurrentMonth}
                         progressLabel={monthProgress}
                         balance={balanceInDial ? figure : undefined}
+                        balanceDialSize={beside ? sideDialSize : undefined}
                         selectedDay={pickedDay}
                         onScrubStart={(day) => {
                           stopLinger();
@@ -499,7 +512,7 @@ export function ThisMonthHero({
                         }}
                       />
                     </View>
-                    {legend.length > 0 && <HeroLegend items={legend} />}
+                    {!beside && legend.length > 0 && <HeroLegend items={legend} />}
                   </>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>
