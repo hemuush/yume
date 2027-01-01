@@ -217,7 +217,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     root: { zIndex: 10 },
     // Tucked up under the name, which stands in the middle of a 44 dp row, and in line with it past the logo.
-    fading: { marginTop: -10, paddingLeft: 33 },
+    fading: { marginTop: -10, paddingLeft: 30 },
     miniSlot: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
     band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap, overflow: 'hidden' },
     row: {
@@ -231,8 +231,8 @@ const styles = themedStyles(() =>
     greet: {
       flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 16,
+      fontSize: 13,
+      lineHeight: 18,
       color: theme.colors.textSecondary,
     },
   })

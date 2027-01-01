@@ -10,15 +10,16 @@ import { dayMonthMaybeYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { parseLocalIsoDate } from '@/lib/date';
 import { daysBetween } from '@/lib/report/period';
 import { useAccent } from '@/theme/AccentContext';
-import { SCREEN } from '@/components/screenStyles';
-import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
+import { screenStyles, SCREEN } from '@/components/screenStyles';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { DueGroup, PlanDueItem, PlanRoute, dueTone } from './planOverview';
 import { isMoneyIn } from './runway';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { FoldChevron } from '@/components/FoldChevron';
 import { RowRule } from '@/features/shared/RowRule';
-import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 
 const KIND_LABEL: Record<PlanDueItem['kind'], string> = {
   emi: 'EMI',
@@ -61,7 +62,7 @@ function foldLateEmis(items: PlanDueItem[], today: string, opened: ReadonlySet<s
 }
 
 /**
- * Scheduled's payments, a list per day under its heading (the date, with what leaves or arrives that day), each a
+ * Scheduled's payments, a tile per day under its heading (the date, with what leaves or arrives that day), each a
  * compact row: icon, title, when it is late or close, and the amount. A due or close EMI ends in a Pay pill and its row opens the pay
  * sheet; any other EMI opens its loan. A recurring row opens the form where the rule can be edited or paused,
  * and a due "Confirm first" one also carries a Record pill.
@@ -111,7 +112,7 @@ export function ComingUpSection({
               </View>
               {g.outMinor > 0 && <Text style={s.dayTotal}>{formatMoney(g.outMinor)}</Text>}
             </View>
-            <View style={s.card}>
+            <View style={screenStyles.card}>
               {foldLateEmis(g.items, today, opened).map((entry, itemIndex) => {
                 if ('toggle' in entry) {
                   const label = entry.open ? 'Show less' : `Show all ${entry.count}`;
@@ -135,6 +136,8 @@ export function ComingUpSection({
                 const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
                 const editable = !!item.ruleId && !!onRule;
                 const incoming = isMoneyIn(item);
+                const badge =
+                  tone === 'urgent' ? 'bad' : tone === 'soon' ? 'warn' : incoming ? 'good' : 'plain';
                 const recordable = !!item.confirm && !!item.ruleId && !!onRecord && item.dueDate <= today;
                 // Money coming in or moving has no red or amber tone, so say in words that it is late.
                 const overdueDays =
@@ -170,19 +173,9 @@ export function ComingUpSection({
                     style={withPressedTint(accent, [s.row, recordable && s.rowBeforeAction])}
                   >
                     {!recordable && itemIndex > 0 && <RowRule />}
-                    <View style={s.icon}>
-                      <Feather
-                        name={kindIcon(item)}
-                        size={18}
-                        color={
-                          tone === 'urgent'
-                            ? theme.colors.expenseText
-                            : incoming
-                              ? theme.colors.incomeText
-                              : theme.colors.ink
-                        }
-                      />
-                    </View>
+                    <IconBadge tone={badge}>
+                      <Feather name={kindIcon(item)} size={ROW_GLYPH} color={badgeInk(badge)} />
+                    </IconBadge>
                     <View style={[s.entry, stacked && s.entryStacked]}>
                       <View style={s.mid}>
                         <Text style={s.title} numberOfLines={stacked ? undefined : 2}>
@@ -209,8 +202,8 @@ export function ComingUpSection({
                           {money}
                         </Text>
                         {payable && (
-                          <View style={[s.rowAction, s.payPill]}>
-                            <Text style={s.payText}>{lateCount ? 'Pay oldest' : 'Pay'}</Text>
+                          <View style={screenStyles.pill}>
+                            <Text style={screenStyles.pillText}>{lateCount ? 'Pay oldest' : 'Pay'}</Text>
                           </View>
                         )}
                         {!payable && !recordable && (
@@ -234,8 +227,8 @@ export function ComingUpSection({
                       onPress={() => onRecord!(item.ruleId!)}
                       style={withPressed(s.recordTarget)}
                     >
-                      <View style={[s.rowAction, s.payPill]}>
-                        <Text style={s.payText}>Record</Text>
+                      <View style={screenStyles.pill}>
+                        <Text style={screenStyles.pillText}>Record</Text>
                       </View>
                     </Pressable>
                   </View>
@@ -258,12 +251,11 @@ const s = themedStyles(() =>
       gap: 4,
       minHeight: 44,
     },
-    foldText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    foldText: LINK,
     actionRow: { flexDirection: 'row', alignItems: 'center' },
     rowBeforeAction: { flex: 1, paddingRight: 8 },
     recordTarget: { minHeight: 48, justifyContent: 'center' },
     dayBlock: { marginTop: SECTION_GAP.top },
-    card: { marginHorizontal: SCREEN.gutter },
     dayHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -289,7 +281,6 @@ const s = themedStyles(() =>
       minHeight: 54,
       paddingVertical: theme.space.row,
     },
-    icon: { width: ROW_ICON, alignItems: 'center' },
     mid: { flex: 1, minWidth: 0 },
     entry: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     entryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
@@ -317,15 +308,7 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     income: { color: theme.colors.incomeText },
-    // The Pay outline is part of the row, which is the one tap target.
+    // The Pay pill is part of the row, which is the one tap target.
     rowAction: { minWidth: 20, minHeight: 36, justifyContent: 'center', alignItems: 'flex-end' },
-    payPill: {
-      alignItems: 'center',
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

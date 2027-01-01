@@ -1,5 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -44,18 +46,20 @@ export function BackupRow({
     <View style={styles.row}>
       {(divider || (!!timeline && !timeline.first)) && <View style={h.rowRule} />}
       {timeline ? (
-        <View style={styles.tile} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Feather
-            name="file"
-            size={17}
-            color={timeline.first ? theme.colors.link : theme.colors.textMuted}
-          />
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <IconBadge>
+            <Feather
+              name="file"
+              size={ROW_GLYPH}
+              color={timeline.first ? badgeInk() : theme.colors.textSecondary}
+            />
+          </IconBadge>
         </View>
       ) : (
         recovery && (
-          <View style={styles.tile}>
-            <Feather name="rotate-ccw" size={17} color={theme.colors.warnInk} />
-          </View>
+          <IconBadge tone="warn">
+            <Feather name="rotate-ccw" size={ROW_GLYPH} color={badgeInk('warn')} />
+          </IconBadge>
         )
       )}
       <View style={styles.text}>
@@ -86,11 +90,10 @@ const styles = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },
-    tile: { width: 30, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, minWidth: 0 },
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
     title: {

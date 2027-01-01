@@ -9,11 +9,11 @@ const brand: Record<keyof typeof BRAND, string> = BRAND;
 
 const LIGHT = {
   background: '#F0F8FF',
-  surface: '#F8F8FF',
+  surface: '#FFFFFF',
   surfaceAlt: '#E5E9F0',
   home: {
     background: '#F0F8FF',
-    surface: '#F8F8FF',
+    surface: '#FFFFFF',
     control: '#E2E5EF',
     selected: '#D9E7FC',
     pressed: '#CCDDF3',
@@ -22,31 +22,36 @@ const LIGHT = {
   },
 
   ink: '#182236',
-  // The fill of buttons, the picked pill or tab, switches and progress: the ink on paper, the logo's sky on the dark.
-  action: '#182236',
-  // The colour of text or an icon on an ink fill (a picked chip, the dark toast): the paper itself.
+  // The cursor, the edge of the field being typed in and a spinner: a blue that reads on paper, the logo's sky on the dark.
+  action: '#245797',
+  // What is picked, everywhere: a tab, a chip, a day, a tick. The logo's sky in both modes, with dark ink on it.
+  picked: brand.primary,
+  onPicked: '#182236',
+  // The colour of words or an icon on an ink fill (the dark toast, the hint while a line is dragged): the paper itself.
   onInk: '#F7F6F2',
   inkSoft: '#475268',
 
   // Sky-blue is the signature accent: the lead role.
   primary: brand.primary,
+  // The empty part of a progress bar.
+  track: '#DCE7F7',
+  // The edge of a control that is off: a switch, an empty tick box.
+  controlOff: '#7E90AC',
+  // What a drawing measures with: the month ring's beads, bars and progress lines. The logo's sky, deep enough on paper
+  // for a thin line to read.
+  data: '#4A85DA',
   primaryTint: '#E6F0FF',
   secondary: brand.secondary,
-  secondaryTint: '#DFF5ED',
-  // A deeper mint for a thin edge on a small mint dot (Home's Saved tile).
-  secondaryDeep: '#2FB98A',
   accent: '#C9B8FF', // lavender
-  accentTint: '#F1ECFF',
-  accentInk: '#65439D',
   gold: '#F0E1A8',
   goldTint: '#FBF3E0',
 
   // The logo's dot: the Add button and the "free to spend" arc, the only warm accent.
   coral: brand.dot,
   onCoral: '#182236',
-  // The mark of today and of what is chosen: thin lines only (a tick, the rule under a tab). The logo's dot,
-  // deepened on paper so a 2 dp line still reads.
-  today: '#C14B39',
+  // The mark of today where it is a thin line or a small dot: the logo's dot, deepened on paper so it still reads.
+  // Anything larger is `coral`.
+  today: '#CF4F36',
   // The one soft light behind a screen's main figure.
   glow: '#9EC5FC',
 
@@ -58,8 +63,7 @@ const LIGHT = {
   // bars and dots only (under 4.5:1 on the cream surfaces).
   incomeText: '#15664A',
   expenseText: '#A72D2F',
-  // Amber for warning text and small icons: idGoldDeep is ~2:1 on the cream
-  // surfaces, so it stays for fills (bars, tints) only.
+  // Amber for warning words and small icons.
   warnInk: '#805100',
 
   textPrimary: '#182236',
@@ -69,14 +73,9 @@ const LIGHT = {
   flatLime: '#E0F0A8',
   onFlat: '#12130F',
 
-  // Identity-card tones: teal/sage (income, surplus) and coral/gold (spend, debt) are related families, pale
-  // fills; coral and gold also have a deeper tone for icon circles or figures. Never mix families on a card.
-  idTeal: '#DAF5F0',
-  idSage: '#E9F3DA',
+  // Two pale fills: money owed on the family sheet, and the pencil of a balance corrected by hand.
   idCoral: '#FFE3D6',
-  idCoralDeep: '#FC7B5E',
   idGold: '#FBF0CE',
-  idGoldDeep: '#E0AC3F',
 
   // A soft warm hairline for the calm card style, separating cards by a thin line and whitespace.
   // This is the default edge for cards, chips, inputs and sheets; `border` (ink) is the rare exception.
@@ -84,25 +83,12 @@ const LIGHT = {
   // A fainter line for dividers inside a card (Home's legend, the glance card's rows).
   divider: '#D7DAE0',
 
-  // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
-  collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
-  // Home's month slices, one colour per meaning everywhere they appear (ring, legend dots, meters).
-  // Equal-lightness pastels so no slice shouts over another; they are fills only, never text.
-  slice: {
-    spent: '#737A8B', // warm grey: money already gone is quiet
-    saved: '#3D9278',
-    due: '#B57D32',
-    free: '#FC7B5E', // free to spend: the coral dot of the logo
-    debt: '#BBA9F7',
-  },
-  // The "still to pay" family: a pale row behind a bill due soon, and its text.
-  dueRow: '#F5EEDF',
+  // The state dot of a backup (kept, or waiting) and the plant's own green. Fills only, never text.
+  slice: { saved: '#3D9278', due: '#B57D32' },
+  // Words about a bill still to pay.
   dueInk: '#79500C',
-  // The soft tray under the month card's figures (Today, pace).
-  tray: '#E9EBEF',
-  // The chosen pill of a segmented switch, and the track of a meter.
-  pill: '#F8F8FF',
-  trayTrack: '#D6DCE5',
+  // One bar split between a few accounts, biggest first: one blue stepping down, then the quiet rest.
+  shares: { first: '#245797', second: '#4A85DA', third: '#9EC5FC', rest: '#C6D3E6' },
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
   otherSlice: '#818DA4',
   // Readable sky for links and the transfer icon: 5.6:1 on the card, 5:1 on the page.
@@ -114,6 +100,9 @@ const LIGHT = {
   inkLine: 'rgba(24,34,54,0.16)',
   // Ink for an "off" state or a faint chart line that still has to be seen (~1.9:1 on the card).
   inkOff: 'rgba(24,34,54,0.28)',
+  // What sets the floating tab bar off from the page it is over: its edge and its shade.
+  floatEdge: '#FFFFFF',
+  floatShade: '0px 6px 20px rgba(36,87,151,0.14)',
   // The dimmed backdrop behind every sheet and dialog: warm ink, light
   // enough that you still see where you were (calm sheets).
   scrim: 'rgba(24,34,54,0.3)',
@@ -144,17 +133,18 @@ const DARK: Palette = {
 
   ink: '#F1F3F8',
   action: '#9EC5FC',
+  picked: brand.primary,
+  onPicked: '#162335',
   onInk: '#162335',
   inkSoft: '#BCC3D0',
 
   primary: brand.primary,
+  track: '#2C3442',
+  controlOff: '#7C8799',
+  data: '#9EC5FC',
   primaryTint: '#20334E',
   secondary: brand.secondary,
-  secondaryTint: '#193732',
-  secondaryDeep: '#4FD0A0',
   accent: '#C9B8FF',
-  accentTint: '#302944',
-  accentInk: '#D1BEFF',
   gold: '#F0E1A8',
   goldTint: '#382F20',
 
@@ -178,36 +168,23 @@ const DARK: Palette = {
   flatLime: '#E0F0A8',
   onFlat: '#12130F',
 
-  idTeal: '#1B2B28',
-  idSage: '#222A1B',
   idCoral: '#33241F',
-  idCoralDeep: '#FC7B5E',
   idGold: '#2E2A1A',
-  idGoldDeep: '#E0AC3F',
 
   borderSoft: '#323844',
   divider: '#323844',
 
-  // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
-  collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
-  slice: {
-    spent: '#8C96AD',
-    saved: '#79C9AF',
-    due: '#E1AF65',
-    free: '#FC7B5E',
-    debt: '#BBA9F7',
-  },
-  dueRow: '#302820',
+  slice: { saved: '#79C9AF', due: '#E1AF65' },
   dueInk: '#F0C575',
-  tray: '#20242D',
-  pill: '#40577B',
-  trayTrack: '#424A5A',
+  shares: { first: '#9EC5FC', second: '#5B8FDB', third: '#3A5F96', rest: '#59647A' },
   otherSlice: '#9AA7BA',
   link: '#9EC5FC',
 
   inkHairline: 'rgba(255,255,255,0.12)',
   inkLine: 'rgba(255,255,255,0.18)',
   inkOff: 'rgba(255,255,255,0.3)',
+  floatEdge: '#323844',
+  floatShade: '0px 0px 0px transparent',
   scrim: 'rgba(0,0,0,0.55)',
 };
 

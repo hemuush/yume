@@ -7,15 +7,16 @@ import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { GainPill } from '@/features/investments/GainPill';
 import { theme } from '@/constants/theme';
-import { cardUsage, cardUsageColor } from '@/lib/cardUsage';
-import { accountHue, accountIcon } from '@/lib/account';
+import { cardUsage, cardUsageColor, usageInk } from '@/lib/cardUsage';
+import { accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
 import { formatMoneyDisplay } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { screenStyles as h, SCREEN } from '@/components/screenStyles';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { screenStyles as h, SCREEN, tile } from '@/components/screenStyles';
 import type { Account } from '@/types';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
@@ -30,8 +31,8 @@ const ACCOUNT_TYPE_LABEL: Record<Account['type'], string> = {
 };
 
 /**
- * The accounts on the page, fine rules between them. As a list, one to a line: icon, name and type, balance at the
- * right. As tiles, two to a line (one with large text or on a narrow screen), with the balance under the name. Accounts that hold something come first; the ones at
+ * The accounts. As a list, one to a line on one tile: badge, name and type, balance at the right. As tiles, two to a
+ * line (one with large text or on a narrow screen), with the balance under the name. Accounts that hold something come first; the ones at
  * zero follow in quieter ink, so a long list never buries the ones that matter. An odd last account reads as
  * one row instead of a wide, half-empty tile (a card with a limit keeps its tile, for the usage bar).
  */
@@ -51,12 +52,15 @@ export function AccountTiles({
   const oneColumn = compact || stacked;
   // One wrapping list, not a row per pair: a tile keeps its identity when others come or go, so it can slide.
   return (
-    <View style={styles.grid}>
+    <View style={compact ? h.card : styles.grid}>
       {accounts.map((account, i) => {
         const lone =
           !oneColumn && accounts.length % 2 === 1 && i === accounts.length - 1 && !cardUsage(account);
         return (
-          <MovingRow key={account.id} style={[styles.cell, (oneColumn || lone) && styles.cellWide]}>
+          <MovingRow
+            key={account.id}
+            style={!compact && [styles.cell, (oneColumn || lone) && styles.cellWide]}
+          >
             <AccountTile
               account={account}
               compact={compact}
@@ -64,7 +68,7 @@ export function AccountTiles({
               archived={archived}
               onPress={onPress}
             />
-            {i >= (oneColumn ? 1 : 2) && <View style={h.rowRule} />}
+            {compact && i > 0 && <View style={h.rowRule} />}
           </MovingRow>
         );
       })}
@@ -124,20 +128,17 @@ const AccountTile = memo(function AccountTile({
       accessibilityRole="button"
       accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}${usage && !archived ? `, ${Math.round(usage.pct)}% of its limit used` : ''}`}
       accessibilityHint="Edit account"
-      style={withPressedTint(accent, [styles.tile, inline && styles.inline])}
+      style={withPressedTint(accent, [compact ? styles.row : styles.tile, inline && styles.inline])}
     >
       <ChangedGlow
         id={`account:${account.id}`}
         signature={`${account.currentBalanceMinor}|${account.name}`}
         createdAt={account.createdAt}
-        radius={theme.radius.md}
       />
       <View style={[styles.head, inline && styles.inlineHead]}>
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
-          color={quiet ? theme.colors.textMuted : accountHue(account.type, accent)}
-          square={30}
-          size={19}
+          color={quiet ? theme.colors.textMuted : undefined}
         />
         <View style={styles.caption}>
           <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
@@ -149,7 +150,7 @@ const AccountTile = memo(function AccountTile({
           </Text>
         </View>
       </View>
-      <View style={[styles.foot, inline && styles.inlineFoot]}>
+      <View style={[styles.foot, inline && styles.inlineFoot, compact && !inline && styles.footUnder]}>
         <Amount
           minor={minor}
           currency={account.currency}
@@ -163,7 +164,11 @@ const AccountTile = memo(function AccountTile({
           adjustsFontSizeToFit
         />
         {account.investment && !archived && <GainPill account={account} moneyOnly />}
-        {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% used</Text>}
+        {usage && !archived && (
+          <Text style={[styles.usage, { color: usageInk(usage) ?? theme.colors.textSecondary }]}>
+            {Math.round(usage.pct)}% used
+          </Text>
+        )}
         {usage && !archived && !inline && (
           <View style={styles.usageTrack}>
             <GrowFill
@@ -180,15 +185,22 @@ const AccountTile = memo(function AccountTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    grid: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
+    grid: {
+      marginHorizontal: SCREEN.gutter,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      columnGap: 10,
+      rowGap: 12,
+    },
     cell: { flexGrow: 1, flexBasis: '44%', minWidth: 0 },
     cellWide: { flexBasis: '100%' },
-    tile: { flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: theme.space.row, gap: 6 },
+    tile: { ...tile(), flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: 12, gap: 8 },
+    row: { minHeight: 52, paddingVertical: theme.space.row, gap: 6 },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0 },
     caption: { flex: 1, minWidth: 0 },
     inlineFoot: { marginTop: 0, maxWidth: '50%', flexDirection: 'column', alignItems: 'flex-end', rowGap: 1 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    head: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     kind: {
       flexShrink: 1,
       fontFamily: theme.font.body,
@@ -211,6 +223,8 @@ const styles = themedStyles(() =>
       rowGap: 3,
       marginTop: 'auto',
     },
+    // A list row at large text: the balance goes under the name, in the name's own column.
+    footUnder: { marginLeft: ROW_TEXT },
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
@@ -221,11 +235,12 @@ const styles = themedStyles(() =>
     },
     usageTrack: {
       flexBasis: '100%',
-      height: 2,
+      height: 6,
+      borderRadius: 3,
       overflow: 'hidden',
-      backgroundColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.track,
     },
-    usageFill: { height: 2 },
+    usageFill: { height: 6, borderRadius: 3 },
     quiet: { color: theme.colors.textMuted },
     usage: {
       flexShrink: 1,

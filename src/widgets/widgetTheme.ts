@@ -6,7 +6,7 @@ import { BRAND } from '@/theme/brand';
  * depending on what RemoteViews can't render (font objects, StyleSheet.create()). Hex values synced by hand.
  */
 export const widgetColor = {
-  // The light palette's text, edge and tray colours (palette.ts); widgetTheme.test.ts keeps the two the same.
+  // The light palette's text and edge colours (palette.ts); widgetTheme.test.ts keeps the two the same.
   ink: '#182236',
   inkSoft: '#475268',
   textMuted: '#565F73',
@@ -17,7 +17,7 @@ export const widgetColor = {
   expenseText: '#A72D2F',
   tray: '#E9EBEF',
   slice: { spent: '#F6A88E', saved: '#4FD09F', due: '#EDB02F', free: '#7DB9F2' },
-  // Account hues, the same as Home's account cards (see accountHue in lib/account).
+  // Account hues, by type: the widget has no room for the word that says which kind it is.
   flatLime: '#E0F0A8',
   idGoldDeep: '#E0AC3F',
   idCoralDeep: '#FC7B5E',

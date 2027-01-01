@@ -4,7 +4,6 @@ import { withPressed } from '@/lib/pressed';
 import { styles } from './hero.styles';
 
 function TextLink({
-  ruled = false,
   label,
   spokenLabel = label,
   active = false,
@@ -12,8 +11,6 @@ function TextLink({
   onPressIn,
   onPress,
 }: {
-  /** A fine rule on its left, between it and the link before. */
-  ruled?: boolean;
   label: string;
   spokenLabel?: string;
   active?: boolean;
@@ -29,7 +26,7 @@ function TextLink({
       accessibilityState={expanded == null ? undefined : { expanded }}
       onPressIn={onPressIn}
       onPress={onPress}
-      style={withPressed([styles.link, ruled && styles.linkRuled])}
+      style={withPressed(styles.link)}
     >
       <Text style={[styles.linkText, active && styles.linkTextOn]}>{label}</Text>
     </Pressable>
@@ -63,7 +60,6 @@ export function HeroLinks({
       {spendingLabel && <TextLink label={spendingLabel} onPress={onSpending} />}
       {onChooseDay && (
         <TextLink
-          ruled={!!spendingLabel}
           label={pickedDay ? `Day ${pickedDay.day}` : 'Choose day'}
           spokenLabel={pickedDay ? `Change day, ${pickedDay.name}` : 'Choose day'}
           active={pickedDay != null}
@@ -71,17 +67,9 @@ export function HeroLinks({
           onPress={onChooseDay}
         />
       )}
-      {onInsights && (
-        <TextLink
-          ruled={!!(spendingLabel || onChooseDay)}
-          label="Insights"
-          spokenLabel="See spending insights"
-          onPress={onInsights}
-        />
-      )}
+      {onInsights && <TextLink label="Insights" spokenLabel="See spending insights" onPress={onInsights} />}
       {sum && (
         <TextLink
-          ruled={!!(spendingLabel || onChooseDay || onInsights)}
           label={sum.open ? 'Hide breakdown' : 'How it adds up'}
           spokenLabel="How it adds up"
           expanded={sum.open}

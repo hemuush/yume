@@ -14,6 +14,7 @@ jest.mock('./SpendBarChart', () => ({
 }));
 jest.useFakeTimers();
 
+import { theme } from '@/constants/theme';
 import { TransactionsHeadline } from './TransactionsHeadline';
 import { ActivityFilterChips } from './ActivityFilterChips';
 import { SpendBarChart } from './SpendBarChart';
@@ -62,8 +63,11 @@ describe('Spent card', () => {
     const all = texts(tree);
     expect(all.some((t) => t === '₹9,174 more')).toBe(true);
     expect(all.some((t) => t.endsWith('than same days last week'))).toBe(true);
-    // An up arrow beside it: more spent.
-    expect(tree.root.findAll((n) => n.props.name === 'arrow-up-right').length).toBeGreaterThan(0);
+    // In the colour of money going out: more spent.
+    const more = tree.root
+      .findAllByType(Text)
+      .find((t) => [t.props.children].flat().join('') === '₹9,174 more')!;
+    expect(StyleSheet.flatten(more.props.style).color).toBe(theme.colors.expenseText);
     expect(all.some((t) => t.includes('%'))).toBe(false);
   });
 
@@ -217,18 +221,17 @@ describe('Activity filter bar', () => {
     dimensions.mockRestore();
   });
 
-  it('marks the picked type with the rule under it', () => {
-    const { AccentRule } = require('@/components/AccentRule');
+  it('puts the picked type, and no other, on the sky pill', () => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ width: 390, height: 800, fontScale: 1, scale: 3 });
     const tree = bar([]);
-    const rules = (label: string) =>
-      tree.root
-        .find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')
-        .findAllByType(AccentRule).length;
-    expect(rules('Show all')).toBe(1);
-    expect(rules('Show spent')).toBe(0);
+    const fill = (label: string) =>
+      StyleSheet.flatten(
+        tree.root.find((n) => n.props.accessibilityLabel === label && typeof n.type === 'string').props.style
+      ).backgroundColor;
+    expect(fill('Show all')).toBe(theme.colors.picked);
+    expect(fill('Show spent')).not.toBe(theme.colors.picked);
     act(() => tree.unmount());
     dimensions.mockRestore();
   });

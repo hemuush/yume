@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
-import { theme } from '@/constants/theme';
+import { LINK } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** "Show N more" under a list drawn a page at a time. */
@@ -23,6 +23,6 @@ const styles = themedStyles(() =>
       paddingVertical: 8,
       paddingHorizontal: 16,
     },
-    moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    moreText: LINK,
   })
 );

@@ -43,7 +43,7 @@ function render(l = loan(), p: LoanProgress | undefined = progress, onPay = jest
   const onPress = jest.fn();
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<LoanTile loan={l} hue="#FBF0CE" progress={p} onPress={onPress} onPay={onPay} />);
+    r = create(<LoanTile loan={l} progress={p} onPress={onPress} onPay={onPay} />);
   });
   const text = r.root.findAllByType(Text).map((t) => [t.props.children].flat(Infinity).join(''));
   return { r, text, onPress, onPay };
@@ -55,7 +55,7 @@ describe('LoanTile', () => {
   it('lent: name, repaid share, what is left, the next payment and a Received pill', () => {
     const { text, r, onPay } = render(lent());
     expect(text).toEqual(
-      expect.arrayContaining(['Sample Bank', 'Lent · 25% repaid', formatMoney(7500000), 'Received'])
+      expect.arrayContaining(['Sample Bank', '25% repaid', formatMoney(7500000), 'Received'])
     );
     expect(text.some((t) => t.startsWith(`Next ${formatMoney(180700)}`))).toBe(true);
     act(() =>
@@ -65,7 +65,7 @@ describe('LoanTile', () => {
   });
 
   it('stays at 99% while anything is still owed', () => {
-    expect(render(lent({ outstandingPrincipalMinor: 20000 })).text).toContain('Lent · 99% repaid');
+    expect(render(lent({ outstandingPrincipalMinor: 20000 })).text).toContain('99% repaid');
     expect(render(loan({ outstandingPrincipalMinor: 20000 })).text).toContain('99% repaid');
   });
 

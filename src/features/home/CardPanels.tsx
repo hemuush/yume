@@ -5,12 +5,12 @@ import { ErrorNotice } from '@/components/ErrorBanner';
 import { PaceBar } from '@/components/Frost';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { cardUsage, cardUsageColor, HIGH_USE_PCT } from '@/lib/cardUsage';
+import { cardUsage, cardUsageColor, HIGH_USE_PCT, usageInk } from '@/lib/cardUsage';
 import { dayMonth } from '@/lib/dateLabels';
 import type { AccountCardCycle } from '@/db/cardCycles';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
-import { flatSection } from '@/components/screenStyles';
+import { tile } from '@/components/screenStyles';
 
 /** How much of a credit card's limit is used, as a bar and one line; nothing for a card with no limit. */
 export function CardUsageBar({ account, money }: { account: Account; money: (minor: number) => string }) {
@@ -26,7 +26,10 @@ export function CardUsageBar({ account, money }: { account: Account; money: (min
         accessibilityLabel={`${used} percent of the credit limit used`}
       />
       <Text style={styles.usageLine}>
-        <Text style={styles.usageBold}>{used}%</Text> of {money(usage.limitMinor)} used ·{' '}
+        <Text style={[styles.usageBold, { color: usageInk(usage) ?? theme.colors.textPrimary }]}>
+          {used}%
+        </Text>{' '}
+        of {money(usage.limitMinor)} used ·{' '}
         {usage.availableMinor < 0
           ? `${money(-usage.availableMinor)} over the limit`
           : `${money(usage.availableMinor)} available`}
@@ -201,7 +204,7 @@ const styles = themedStyles(() =>
     note: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     failed: { marginTop: 12 },
     action: { marginTop: 8 },
-    lines: { ...flatSection(), marginTop: 8 },
+    lines: { ...tile(), marginTop: 8 },
     billLine: {
       flexDirection: 'row',
       flexWrap: 'wrap',

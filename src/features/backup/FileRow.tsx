@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { homeInk } from '@/theme/ink';
 import { styles } from './backup.styles';
 
 /** One of the two file actions, a row of its own at the foot of the page. */
@@ -34,9 +35,9 @@ export function FileRow({
       style={[styles.fileRow, dimmed && styles.tileDimmed]}
     >
       {divider && <View style={h.rowRule} />}
-      <View style={styles.fileIcon}>
-        <Feather name={icon} size={17} color={homeInk.link} />
-      </View>
+      <IconBadge>
+        <Feather name={icon} size={ROW_GLYPH} color={badgeInk()} />
+      </IconBadge>
       <View style={styles.fileCopy}>
         <Text style={styles.fileLabel}>{label}</Text>
         <Text style={styles.fileSub}>{sub}</Text>

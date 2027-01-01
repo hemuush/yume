@@ -24,11 +24,14 @@ import { haptics } from '@/lib/haptics';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { theme } from '@/constants/theme';
-import { SCREEN, screenStyles as h } from '@/components/screenStyles';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
+import { SCREEN, screenStyles as h, tile } from '@/components/screenStyles';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -70,9 +73,13 @@ const savedTimes = (savedAt: string[]) => {
 };
 
 /** One of the checks Tidy up runs: ticked when it found nothing, flagged with what it found. */
-function Check({ label, found }: { label: string; found: string | null }) {
+function Check({ label, found, first = false }: { label: string; found: string | null; first?: boolean }) {
   return (
-    <View style={styles.check} accessible accessibilityLabel={`${label}: ${found ?? 'none found'}`}>
+    <View
+      style={[styles.check, !first && styles.checkRule]}
+      accessible
+      accessibilityLabel={`${label}: ${found ?? 'none found'}`}
+    >
       <Text style={styles.checkLabel}>{label}</Text>
       <Text style={[styles.checkFound, !!found && styles.checkFoundTodo]}>{found ?? 'None'}</Text>
     </View>
@@ -161,6 +168,7 @@ export default function TidyUpScreen() {
   const checklist = report && (
     <View style={styles.checks}>
       <Check
+        first
         label="Same entry twice"
         found={
           report.repeats.length
@@ -294,7 +302,13 @@ export default function TidyUpScreen() {
                         <View key={g.key} style={styles.item}>
                           {i > 0 && <View style={[h.rowRule, styles.itemRule]} />}
                           <View style={styles.itemTop}>
-                            <CategoryIcon name="arrow-collapse-down" color={theme.colors.warnInk} />
+                            <IconBadge tone="warn">
+                              <CategoryGlyph
+                                name="arrow-collapse-down"
+                                size={ROW_GLYPH}
+                                color={badgeInk('warn')}
+                              />
+                            </IconBadge>
                             <View style={h.mid}>
                               <Text style={h.title} numberOfLines={2}>
                                 {money(g.totalMinor, g.isSavings, g.currency)} · {g.categoryName} ·{' '}
@@ -357,15 +371,9 @@ const styles = themedStyles(() =>
     leadLabel: FIGURE_LABEL,
     leadFigure: { ...FIGURE, marginTop: 4 },
     leadSub: FIGURE_SUB,
-    checks: { marginTop: 16 },
-    check: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      minHeight: 48,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
-    },
+    checks: { ...tile(), marginTop: 20 },
+    check: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: 48 },
+    checkRule: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
     checkFoundTodo: { color: theme.colors.warnInk },
     checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.secondary },
@@ -389,9 +397,9 @@ const styles = themedStyles(() =>
     },
     afterBold: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     item: { paddingVertical: 12, gap: 8 },
-    // Past the 34 icon and its gap.
-    itemRule: { left: 41 },
-    itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    // Each item has buttons of its own under it: the rule between two runs the tile's whole width.
+    itemRule: { left: 0 },
+    itemTop: { flexDirection: 'row', alignItems: 'flex-start', columnGap: ROW_GAP },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 4 },
     action: { flexGrow: 1, flexBasis: 140 },
     // Too long for half a row at 360 dp: one to a line.

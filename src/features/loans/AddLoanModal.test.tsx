@@ -203,7 +203,8 @@ describe('add loan', () => {
     });
     expect(onCreated).toHaveBeenCalledTimes(1);
     expect(byId(tree, 'options-borrowed').props.value).toBe('borrowed');
-    expect(byId(tree, 'card').props.title).toBe('New loan');
+    // Not named yet: the card says what its figure is.
+    expect(byId(tree, 'card').props.title).toBe('Your EMI');
     expect(byId(tree, 'Lender').props.value).toBe('');
   });
 

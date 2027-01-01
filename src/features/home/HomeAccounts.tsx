@@ -1,28 +1,32 @@
 import { memo } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { CategoryIcon } from '@/components/CategoryIcon';
+import { AddButton } from '@/components/AddButton';
+import { EmptyState } from '@/components/EmptyState';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { formatMoneyDisplay } from '@/lib/money';
-import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
-import { withPressed } from '@/lib/pressed';
+import { accountTypeLabel, accountIcon } from '@/lib/account';
 import { haptics } from '@/lib/haptics';
-import { useAccent } from '@/theme/AccentContext';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
-import { HOME_MARK, homeRow } from './homeRow';
+import { HomeMark } from './HomeMark';
+import { homeRow } from './homeRow';
 
 /** Accounts listed on Home; the rest are one tap away under "See all". */
 const PREVIEW_ACCOUNTS = 8;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 
-/** The accounts in two columns, one at large text (everyday accounts first, then savings), each with its own currency and savings privacy. */
+/**
+ * The accounts as tiles, two to a row and one at large text (everyday accounts first, then savings), each with its own
+ * currency and savings privacy.
+ */
 export function HomeAccounts({
   accounts,
   currency,
@@ -37,7 +41,6 @@ export function HomeAccounts({
   onOpenAccount: (account: Account) => void;
   onAddAccount: () => void;
 }) {
-  const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
   const add = () => {
@@ -46,20 +49,13 @@ export function HomeAccounts({
   };
   if (accounts.length === 0) {
     return (
-      <Section compact title="Your accounts">
-        <Pressable
-          onPress={add}
-          style={withPressed([homeRow.row, styles.list])}
-          accessibilityRole="button"
-          accessibilityLabel="Add an account"
-        >
-          <CategoryIcon name="plus" size={20} square={HOME_MARK} />
-          <View style={homeRow.copy}>
-            <Text style={homeRow.title}>Add your first account</Text>
-            <Text style={homeRow.sub}>Start with a bank account, cash or a wallet.</Text>
-          </View>
-        </Pressable>
-      </Section>
+      <EmptyState
+        scene="ledger"
+        title="Add your first account"
+        subtitle="Start with a bank account, cash or a wallet."
+      >
+        <PrimaryButton title="Add an account" onPress={add} />
+      </EmptyState>
     );
   }
   // An account with nothing in it (under 50 paise either way) still has its row, after the ones that hold or owe
@@ -85,6 +81,7 @@ export function HomeAccounts({
           currency
         )} in everyday accounts`
       : undefined;
+  const besideLast = !stacked && preview.length % 2 === 1;
   return (
     <Section
       compact
@@ -93,38 +90,40 @@ export function HomeAccounts({
       onSeeAll={onOpenAccounts}
       actionLabel="See all"
     >
-      <View style={[styles.list, !stacked && styles.grid]}>
+      <View style={[accountStyles.list, stacked ? accountStyles.stack : accountStyles.grid]}>
         {preview.map((a, i) => (
-          <View key={a.id} style={!stacked && [styles.cell, i % 2 === 1 && styles.cellRight]}>
-            {i >= (stacked ? 1 : 2) && <View style={styles.rule} />}
-            <AccountRow account={a} accent={accent} onOpen={onOpenAccount} />
+          <View key={a.id} style={!stacked && [accountStyles.cell, i % 2 === 1 && accountStyles.cellRight]}>
+            <AccountTile account={a} onOpen={onOpenAccount} />
           </View>
         ))}
-        {/* Takes the next free cell. */}
-        <View style={!stacked && [styles.cell, preview.length % 2 === 1 && styles.cellRight]}>
-          {!stacked && preview.length >= 2 && <View style={styles.rule} />}
-          <Pressable
-            onPress={add}
-            accessibilityRole="button"
-            accessibilityLabel="Add an account"
-            style={withPressed([homeRow.link, !stacked && styles.addCell])}
-          >
-            <Text style={homeRow.linkText}>+ Add account</Text>
-          </Pressable>
-        </View>
+        {/* Fills the gap an odd number leaves, or has a line of its own under full rows. */}
+        {besideLast ? (
+          <View style={[accountStyles.cell, accountStyles.cellRight]}>
+            <ScaleButton
+              onPress={add}
+              accessibilityRole="button"
+              accessibilityLabel="Add an account"
+              style={accountStyles.addTile}
+            >
+              <Text style={homeRow.linkText}>+ Add account</Text>
+            </ScaleButton>
+          </View>
+        ) : (
+          <View style={accountStyles.addLine}>
+            <AddButton label="+ Add account" accessibilityLabel="Add an account" onPress={add} />
+          </View>
+        )}
       </View>
     </Section>
   );
 }
 
 /** One account, memoised so a change in one redraws none of the others. */
-const AccountRow = memo(function AccountRow({
+const AccountTile = memo(function AccountTile({
   account: a,
-  accent,
   onOpen,
 }: {
   account: Account;
-  accent: string;
   onOpen: (account: Account) => void;
 }) {
   const { hideAmounts } = usePrivacy();
@@ -139,7 +138,7 @@ const AccountRow = memo(function AccountRow({
       minor={a.currentBalanceMinor}
       currency={a.currency}
       sensitive={sensitive}
-      style={[homeRow.amount, styles.amount, isOwed && homeRow.bad]}
+      style={[homeRow.amount, accountStyles.amount, isOwed && homeRow.bad]}
     />
   );
   return (
@@ -150,39 +149,46 @@ const AccountRow = memo(function AccountRow({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
-      style={homeRow.row}
+      style={[homeRow.row, accountStyles.tile]}
     >
-      <CategoryIcon
-        name={accountIcon(a.type, a.investment)}
-        color={accountHue(a.type, accent)}
-        size={20}
-        square={HOME_MARK}
-      />
+      <HomeMark name={accountIcon(a.type, a.investment)} />
       <View style={homeRow.copy}>
-        <Text style={homeRow.title} numberOfLines={2}>
+        {/* The badge says what kind of account it is; a screen reader is told in words. */}
+        <Text style={accountStyles.name} numberOfLines={2}>
           {a.name}
         </Text>
-        <Text style={homeRow.sub}>{typeLabel}</Text>
         {balance}
       </View>
     </ScaleButton>
   );
 });
 
-const styles = themedStyles(() =>
+export const accountStyles = themedStyles(() =>
   StyleSheet.create({
     list: { marginHorizontal: SCREEN.gutter },
-    grid: { flexDirection: 'row', flexWrap: 'wrap' },
-    cell: { width: '50%', paddingRight: 12 },
-    cellRight: {
-      paddingRight: 0,
-      paddingLeft: 12,
-      borderLeftWidth: 1,
-      borderLeftColor: theme.colors.borderSoft,
+    stack: { rowGap: 10 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
+    // Half the width each, five of it the gap between the two.
+    cell: { width: '50%', paddingRight: 5 },
+    cellRight: { paddingRight: 0, paddingLeft: 5 },
+    // Two tiles side by side stay as tall as each other, whatever a long name does to one.
+    tile: { ...tile(), flexGrow: 1, paddingVertical: 12 },
+    addTile: {
+      flexGrow: 1,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radius.xl,
+      backgroundColor: theme.colors.primaryTint,
     },
-    rule: { height: 1, backgroundColor: theme.colors.borderSoft },
-    addCell: { minHeight: 64 },
-    // The balance sits under the name, with the cell's width.
+    addLine: { width: '100%', alignItems: 'center' },
+    name: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+    },
+    // The balance sits under the name, with the tile's width.
     amount: { maxWidth: '100%', textAlign: 'left', marginTop: 2 },
   })
 );

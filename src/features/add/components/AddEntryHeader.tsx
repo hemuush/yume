@@ -1,8 +1,8 @@
 import { Pressable } from 'react-native';
 import { router } from 'expo-router';
-import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { AddButton } from '@/components/AddButton';
 import { SkyHeader } from '@/components/SkyHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { styles } from '@/features/add/add.styles';
@@ -47,6 +47,7 @@ export function AddEntryHeader({ model }: Props): ReactElement {
     onTypeChange,
     formBusy,
   } = model;
+  const busy = !formReady || saving || addingRow || saveDone;
 
   return (
     <SkyHeader
@@ -71,28 +72,20 @@ export function AddEntryHeader({ model }: Props): ReactElement {
           ) : undefined
         ) : (
           <>
-            <Pressable
+            <AddButton
+              label="Chat"
               onPress={() => router.replace('/add-chat')}
-              disabled={!formReady || saving || addingRow || saveDone}
-              accessibilityState={{ disabled: !formReady || saving || addingRow || saveDone }}
-              hitSlop={8}
-              accessibilityRole="button"
+              disabled={busy}
+              accessibilityState={{ disabled: busy }}
               accessibilityLabel="Add by chat instead"
-              style={withPressedTint(accent, styles.repeatBtn)}
-            >
-              <Text style={styles.repeatBtnText}>Chat</Text>
-            </Pressable>
-            <Pressable
+            />
+            <AddButton
+              label="Repeat"
               onPress={openRepeatSheet}
-              disabled={!formReady || saving || addingRow || saveDone}
-              accessibilityState={{ disabled: !formReady || saving || addingRow || saveDone }}
-              hitSlop={8}
-              accessibilityRole="button"
+              disabled={busy}
+              accessibilityState={{ disabled: busy }}
               accessibilityLabel="Repeat a recent entry"
-              style={withPressedTint(accent, styles.repeatBtn)}
-            >
-              <Text style={styles.repeatBtnText}>Repeat</Text>
-            </Pressable>
+            />
           </>
         )
       }

@@ -24,11 +24,13 @@ interface Props {
   expanded?: boolean;
   /** Fills the cell it sits in, with its label centred: the chips of an even grid. */
   fill?: boolean;
+  /** On a white tile, where a white pill would not show: it takes the page's own colour. */
+  onTile?: boolean;
   /** What is read out where the visible word is short ("All" → "All categories"). */
   accessibilityLabel?: string;
 }
 
-// The one selectable pill (accounts, categories, types, filters): an outline, filled with ink when chosen.
+// The one selectable pill (accounts, categories, types, filters): white, and in the logo's sky when chosen.
 export function Chip({
   label,
   active,
@@ -38,12 +40,19 @@ export function Chip({
   more,
   expanded,
   fill = false,
+  onTile = false,
   accessibilityLabel = label,
 }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
   return (
     <AnimatedPressable
-      style={[styles.chip, active && styles.chipActive, fill && styles.fill, animatedStyle]}
+      style={[
+        styles.chip,
+        onTile && styles.onTile,
+        active && styles.chipActive,
+        fill && styles.fill,
+        animatedStyle,
+      ]}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -59,7 +68,7 @@ export function Chip({
           name={icon}
           size={16}
           color={
-            active ? theme.colors.background : (categoryTone(activeBorderColor)?.glyph ?? theme.colors.ink)
+            active ? theme.colors.onPicked : (categoryTone(activeBorderColor)?.glyph ?? theme.colors.link)
           }
         />
       )}
@@ -82,11 +91,11 @@ const styles = themedStyles(() =>
       paddingHorizontal: 14,
       paddingVertical: 8,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
+    onTile: { backgroundColor: theme.colors.background },
     fill: { justifyContent: 'center', paddingHorizontal: 4 },
-    chipActive: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    chipActive: { backgroundColor: theme.colors.picked },
     // One weight either way, so choosing a chip never changes its width.
     text: {
       fontSize: 13,
@@ -94,6 +103,6 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
     },
-    textActive: { color: theme.colors.background },
+    textActive: { color: theme.colors.onPicked },
   })
 );

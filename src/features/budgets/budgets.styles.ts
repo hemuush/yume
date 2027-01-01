@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Budgets screen, LapsedBudgetsCard, and AddBudgetModal.
@@ -10,11 +10,10 @@ export const styles = themedStyles(() =>
     ...listScreenStyles(),
 
     lapsedCard: {
+      ...tile(),
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      paddingVertical: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      paddingVertical: 12,
     },
     lapsedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
     lapsedHeadText: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
@@ -47,31 +46,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginRight: 8,
     },
-    continueBtn: {
-      minHeight: 36,
-      justifyContent: 'center',
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    continueBtnText: { fontSize: 13, fontFamily: theme.font.bodyBold, color: theme.colors.link },
 
-    toggleRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      alignItems: 'center',
-      minHeight: 44,
-      marginBottom: theme.space.group,
-    },
-    rolloverTitle: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.textPrimary,
-    },
-    rolloverCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
     pickerGap: { marginBottom: 12 },
   })
 );

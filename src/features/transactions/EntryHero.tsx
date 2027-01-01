@@ -1,19 +1,18 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { categoryTone } from '@/lib/categoryTone';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * The top of Entry details, on the soft light: the category's thin icon and name in small capitals, the amount as the one large
- * figure, a short accent rule, then the kind, date and account on one line. The category appears here and nowhere else
- * in the sheet, so its name is the link to that category's page when `onPressTitle` is given.
+ * The top of Entry details, on the soft light: the category's badge and name, the amount as the one large figure, then the
+ * kind, date and account on one line. The category appears here and nowhere else in the sheet, so its name is the link to
+ * that category's page when `onPressTitle` is given.
  */
 export function EntryHero({
   hue,
@@ -42,7 +41,7 @@ export function EntryHero({
   const { accent } = useAccent();
   const name = (
     <>
-      <CategoryGlyph name={icon} size={16} color={categoryTone(hue)?.glyph ?? theme.colors.ink} />
+      <CategoryIcon name={icon} color={hue} square={28} />
       <Text style={styles.title} numberOfLines={3}>
         {title}
       </Text>
@@ -72,7 +71,6 @@ export function EntryHero({
       >
         {amount}
       </Text>
-      <View style={styles.rule} />
       <Text style={styles.meta}>
         <Text>{kicker}</Text>
         {' · '}
@@ -91,13 +89,12 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      columnGap: 8,
       paddingHorizontal: 12,
       borderRadius: theme.radius.md,
     },
     title: { ...FIGURE_LABEL, flexShrink: 1 },
     amount: { ...FIGURE, alignSelf: 'stretch' },
-    rule: { width: 48, height: 2, borderRadius: 1, marginTop: 10, backgroundColor: theme.colors.today },
-    meta: { ...FIGURE_SUB, marginTop: 14 },
+    meta: { ...FIGURE_SUB, marginTop: 8 },
   })
 );

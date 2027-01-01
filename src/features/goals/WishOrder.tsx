@@ -5,6 +5,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import { FormError } from '@/components/FormError';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -63,7 +64,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
       <Text accessibilityRole="header" style={s.heading}>
         Arrange wishes
       </Text>
-      <Text style={s.hint}>Drag, or use the arrows, within the same priority and status.</Text>
+      <Text style={s.intro}>Drag, or use the arrows, within the same priority and status.</Text>
       {rows.map((row, i) => {
         const bounds = (target: number) =>
           rows[target]?.priority === row.priority && rows[target].status === row.status;
@@ -120,7 +121,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
                   <Feather
                     name={by === 1 ? 'chevron-down' : 'chevron-up'}
                     size={20}
-                    color={theme.colors.ink}
+                    color={theme.colors.link}
                   />
                 </ScaleButton>
               ))}
@@ -143,18 +144,21 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    body: { gap: ROW_GAP },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
-    },
+    body: { gap: ROW_GAP, marginHorizontal: SCREEN.gutter, paddingTop: 8 },
+    // Each on a tile of its own, as each is picked up by itself.
+    row: { ...tile(), paddingVertical: 0, paddingRight: 4, flexDirection: 'row', alignItems: 'center' },
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
     action: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
     name: { flex: 1 },
-    grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60 },
+    grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60 },
     heading: SECTION_TITLE,
+    intro: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      marginBottom: 4,
+      color: theme.colors.textSecondary,
+    },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

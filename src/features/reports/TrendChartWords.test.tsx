@@ -32,7 +32,7 @@ it('calls a net worth that did not move unchanged, not "up ₹0"', () => {
   }
 });
 
-it('explains the forecast as the dashed line it is drawn as', () => {
+it('explains the forecast as the paler part of the bar it is drawn as', () => {
   const now = new Date();
   const trend = [2, 1, 0].map((back) => {
     const month = toLocalIsoDate(new Date(now.getFullYear(), now.getMonth() - back, 1)).slice(0, 7);
@@ -53,7 +53,7 @@ it('explains the forecast as the dashed line it is drawn as', () => {
   try {
     act(() => tree.root.findByProps({ accessibilityLabel: 'How to read this chart' }).props.onPress());
     const how = textsOf(tree).join(' ');
-    expect(how).toContain('The dashed line above this month’s bar');
+    expect(how).toContain('The paler part of this month’s bar is where it is heading');
     expect(how).not.toContain('outline');
   } finally {
     act(() => tree.unmount());

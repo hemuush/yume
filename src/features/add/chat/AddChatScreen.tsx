@@ -3,6 +3,7 @@ import { Keyboard, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
+import { AddButton } from '@/components/AddButton';
 import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -108,16 +109,13 @@ export function AddChatScreen() {
         collapse={collapse}
         listInset={headerHeight}
         actions={
-          <Pressable
-            accessibilityRole="button"
+          <AddButton
+            label="Form"
             accessibilityLabel="Use the form instead"
             disabled={busy || typing}
             accessibilityState={{ disabled: busy || typing }}
             onPress={switchToForm}
-            style={withPressed([s.formLink, (busy || typing) && s.sendOff])}
-          >
-            <Text style={s.formLinkText}>Form</Text>
-          </Pressable>
+          />
         }
       />
       <Animated.ScrollView
@@ -164,7 +162,7 @@ export function AddChatScreen() {
                     onPress={() => chat.goTo(field)}
                   >
                     {content}
-                    <Feather name="edit-2" size={13} color={theme.colors.background} />
+                    <Feather name="edit-2" size={13} color={theme.colors.onPicked} />
                   </Pressable>
                 ) : (
                   <View style={[s.bubble, own ? s.bubbleYou : s.bubbleSuu]}>{content}</View>
@@ -258,7 +256,7 @@ export function AddChatScreen() {
               onPress={submit}
               style={withPressed([s.send, !text.trim() && s.sendOff])}
             >
-              <Feather name="arrow-up" size={20} color={theme.colors.background} />
+              <Feather name="arrow-up" size={20} color={theme.colors.onInk} />
             </Pressable>
           </View>
         </KeyboardStickyView>

@@ -55,5 +55,5 @@ it('keeps the wishes on screen when a refresh fails, and only replaces the page 
   expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Open Desk, ₹500').length).toBeGreaterThan(
     0
   );
-  expect(words(tree)).toContain('Couldn’t refresh your wishlist: disk busy');
+  expect(words(tree)).toContain('Couldn’t refresh your wishlist | disk busy');
 });

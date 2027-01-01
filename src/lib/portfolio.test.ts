@@ -269,6 +269,22 @@ describe('buildSeries', () => {
     expect(first).toMatchObject({ valueMinor: 1500_00, putInMinor: 1200_00 });
     expect(last).toMatchObject({ valueMinor: 1600_00, putInMinor: 1300_00 });
   });
+  it('counts a holding from a value entered for a day before it was added here, not as nothing until then', () => {
+    const late = buildPortfolio(
+      [inv({ id: 'a', createdAt: '2026-10-01 00:00:00', openingBalanceMinor: 1000_00 })],
+      'INR',
+      TODAY
+    );
+    const valuations = [
+      { accountId: 'a', date: '2026-05-10', valueMinor: 1020_00 },
+      { accountId: 'a', date: '2026-07-15', valueMinor: 1060_00 },
+    ];
+    expect(buildSeries(late, { flows: [], valuations }, TODAY)).toEqual([
+      { date: '2026-05-10', valueMinor: 1020_00, putInMinor: 1000_00 },
+      { date: '2026-07-15', valueMinor: 1060_00, putInMinor: 1000_00 },
+      { date: TODAY, valueMinor: 1060_00, putInMinor: 1000_00 },
+    ]);
+  });
   it('treats a holding with no update as worth what was put in', () => {
     const none = buildPortfolio(
       [

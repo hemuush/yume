@@ -12,7 +12,7 @@ it('says Paid off, with nothing to pay, and opens the loan when tapped', () => {
   const onPress = jest.fn();
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(<LoanCard loan={loan} hue="#FBF0CE" onPress={onPress} />);
+    tree = create(<LoanCard loan={loan} onPress={onPress} />);
   });
   const words = tree.root.findAllByType(Text).map((t) => t.props.children);
   expect(words).toEqual(expect.arrayContaining(['Sample Bank', 'Paid off']));

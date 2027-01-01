@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ModalSafeArea } from './ModalSafeArea';
 import { dialogWidth, sheetWidth } from './ColumnFrame';
 import { theme } from '@/constants/theme';
+import { HEADER } from './headerMetrics';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useSwipeToClose } from '@/hooks/useSwipeToClose';
@@ -184,18 +185,13 @@ function ModalCloseButton({
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
     <AnimatedPressable
-      style={[
-        styles.closeBtn,
-        back ? styles.closeBtnStart : styles.closeBtnEnd,
-        animatedStyle,
-        disabled && styles.disabled,
-      ]}
+      style={[styles.closeBtn, animatedStyle, disabled && styles.disabled]}
       disabled={disabled}
       accessibilityState={{ disabled }}
       onPress={onClose}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      hitSlop={10}
+      hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
     >
@@ -326,7 +322,7 @@ function ModalSheetBody({
   // sheet that opens on its own card instead of a title.
   const header =
     title || subtitle || showClose || backLabel ? (
-      <View style={styles.header}>
+      <View style={[styles.header, !!title && !!subtitle && styles.headerTwoLines]}>
         {backLabel && <ModalCloseButton onClose={onClose} disabled={!dismissible} label={backLabel} back />}
         {titleIcon}
         <View style={styles.headerText}>
@@ -547,6 +543,8 @@ const styles = themedStyles(() =>
       marginBottom: 8,
       minHeight: 44,
     },
+    // Two lines fill the header's height: this keeps the first clear of the bar above it.
+    headerTwoLines: { paddingTop: 10 },
     headerText: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyBold,
@@ -631,13 +629,12 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       alignSelf: 'stretch',
     },
-    // The icon, not its touch area, ends on the sheet's gutter.
-    closeBtnStart: { marginStart: -11 },
-    closeBtnEnd: { marginEnd: -11 },
+    // A white disc on the gutter, like the buttons of a screen's header.
     closeBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
+      width: HEADER.disc,
+      height: HEADER.disc,
+      borderRadius: HEADER.disc / 2,
+      backgroundColor: theme.colors.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -15,6 +15,8 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EntryHero } from './EntryHero';
 import { SettingsRow } from '@/components/SettingsRow';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -266,6 +268,15 @@ export function TransactionDetailModal({
           showAlert('Refund', 'Has the money arrived, or are you expecting it later?', [
             { text: 'Cancel', style: 'cancel' },
             {
+              text: 'Expecting later',
+              onPress: () =>
+                setRefundRequest((current) => ({
+                  transactionId: tx.id,
+                  sequence: (current?.sequence ?? 0) + 1,
+                  mode: 'expect',
+                })),
+            },
+            {
               text: 'Received now',
               // Recorded on the purchase, so it is saved once and never comes to more than it cost.
               onPress: () =>
@@ -273,15 +284,6 @@ export function TransactionDetailModal({
                   sequence: (current?.sequence ?? 0) + 1,
                   transactionId: tx.id,
                   mode: 'receive',
-                })),
-            },
-            {
-              text: 'Expecting later',
-              onPress: () =>
-                setRefundRequest((current) => ({
-                  transactionId: tx.id,
-                  sequence: (current?.sequence ?? 0) + 1,
-                  mode: 'expect',
                 })),
             },
           ]),
@@ -311,13 +313,7 @@ export function TransactionDetailModal({
         footer={
           canCorrect ? (
             <View style={styles.detailFoot}>
-              <PrimaryButton
-                title="Edit"
-                onPress={edit}
-                disabled={busy}
-                textColor={theme.colors.background}
-                style={styles.detailEdit}
-              />
+              <PrimaryButton title="Edit" onPress={edit} disabled={busy} style={styles.detailEdit} />
               {/* Asks once in place ("Delete?"), then deletes with an undo. */}
               {canEdit && (
                 <Pressable
@@ -343,7 +339,7 @@ export function TransactionDetailModal({
                   <Feather
                     name="trash-2"
                     size={18}
-                    color={askDelete ? theme.colors.onInk : theme.colors.expense}
+                    color={askDelete ? theme.colors.onInk : theme.colors.expenseText}
                   />
                   {askDelete && (
                     <Text style={styles.deleteAskText}>{tx.splitId ? 'Delete split?' : 'Delete?'}</Text>
@@ -451,9 +447,9 @@ export function TransactionDetailModal({
                 accessibilityLabel={a.label}
                 accessibilityHint={a.sub}
               >
-                <View style={styles.quickIcon}>
-                  <Feather name={a.icon} size={20} color={theme.colors.ink} />
-                </View>
+                <IconBadge>
+                  <Feather name={a.icon} size={ROW_GLYPH} color={badgeInk()} />
+                </IconBadge>
                 <Text style={styles.quickText}>{a.short}</Text>
               </Pressable>
             ))}
@@ -464,7 +460,6 @@ export function TransactionDetailModal({
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
               icon="note-text-outline"
-              iconBg={theme.colors.idGold}
               field
               label={tx.type === 'expense' || tx.isRefund ? 'Label' : 'Note'}
               sub={tx.note}
@@ -476,7 +471,6 @@ export function TransactionDetailModal({
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
               icon="calendar-sync"
-              iconBg={theme.colors.idGold}
               field
               label="From Scheduled"
               sub={from.name}

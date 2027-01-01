@@ -1,5 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FadingText } from '@/components/FadingText';
 import { Text } from '@/components/Text';
+import { FACT_LABEL, FACT_VALUE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
@@ -7,27 +9,46 @@ import { themedStyles } from '@/theme/themedStyles';
 export interface FigureFact {
   label: string;
   value: string;
+  /** The value's colour, where it says something (owed to you, overspent). */
   color?: string;
+  /** A quiet line under the value: a date, how many people. */
+  sub?: string;
+  /** The line says something by its colour: late (red, as late is everywhere) or better than before (green). */
+  subTone?: 'late' | 'good';
+  /** Its line is longer than the others' (a comparison): a little more of the width. */
+  wide?: boolean;
 }
 
-/** Two to four small facts under a figure, in columns parted by fine rules; one to a line at large text. */
-export function FigureFacts({ facts }: { facts: FigureFact[] }) {
+/**
+ * Two to four small figures in even columns, under a page's large one or on a tile of their own: the one way the app
+ * sets a few facts side by side. At large text they stand one to a line, the name at the left and its figure at the right.
+ */
+export function FigureFacts({ facts, style }: { facts: FigureFact[]; style?: StyleProp<ViewStyle> }) {
   const stacked = useStacked();
   return (
-    <View style={[styles.row, stacked && styles.stacked]}>
-      {facts.map((fact, index) => (
-        <View
-          key={fact.label}
-          style={[styles.fact, stacked && styles.factStacked, index > 0 && !stacked && styles.divider]}
-        >
+    // Without lines under them the figures stand on one baseline even where a name takes two lines.
+    <View
+      style={[styles.row, facts.some((fact) => fact.sub) && styles.top, stacked && styles.stacked, style]}
+    >
+      {facts.map((fact) => (
+        <View key={fact.label} style={[styles.fact, fact.wide && styles.wide, stacked && styles.factStacked]}>
           <Text style={styles.label}>{fact.label}</Text>
-          <Text
-            style={[styles.value, !!fact.color && { color: fact.color }]}
-            numberOfLines={stacked ? undefined : 1}
-            adjustsFontSizeToFit={!stacked}
-          >
-            {fact.value}
-          </Text>
+          <View style={stacked ? styles.figureStacked : styles.figure}>
+            <FadingText
+              text={fact.value}
+              style={[styles.value, !!fact.color && { color: fact.color }]}
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
+              minimumFontScale={0.6}
+            />
+            {!!fact.sub && (
+              <Text
+                style={[styles.sub, stacked && styles.subStacked, !!fact.subTone && styles[fact.subTone]]}
+              >
+                {fact.sub}
+              </Text>
+            )}
+          </View>
         </View>
       ))}
     </View>
@@ -37,32 +58,33 @@ export function FigureFacts({ facts }: { facts: FigureFact[] }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', alignItems: 'flex-end', marginTop: 16 },
-    stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
-    fact: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4 },
+    top: { alignItems: 'flex-start' },
+    stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
+    fact: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4, gap: 1 },
+    wide: { flex: 1.25 },
     factStacked: {
       flex: 0,
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
-      gap: 4,
+      alignItems: 'baseline',
+      columnGap: 12,
       paddingHorizontal: 0,
     },
-    divider: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
-    label: {
-      fontFamily: theme.font.bodyMedium,
+    label: FACT_LABEL,
+    figure: { alignSelf: 'stretch', alignItems: 'center' },
+    figureStacked: { flexShrink: 1, alignItems: 'flex-end' },
+    value: FACT_VALUE,
+    sub: {
+      fontFamily: theme.font.body,
       fontSize: 11,
-      lineHeight: 15,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
+      lineHeight: 16,
       textAlign: 'center',
+      fontVariant: ['tabular-nums'],
       color: theme.colors.textSecondary,
     },
-    value: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 21,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
+    subStacked: { textAlign: 'right' },
+    late: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    good: { color: theme.colors.incomeText },
   })
 );

@@ -1,8 +1,9 @@
 import { haptics } from '@/lib/haptics';
 import { useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Text } from '@/components/Text';
 import { createCategory, updateCategory } from '@/db/ledger';
 import { Category, CategoryKind } from '@/types';
@@ -23,7 +24,7 @@ import {
 } from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
-import { styles } from './categories.styles';
+import { choiceColumns, styles } from './categories.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { withPressed } from '@/lib/pressed';
 import { useConfirmClose } from '@/hooks/useConfirmClose';
@@ -175,17 +176,25 @@ export function AddCategoryModal({
   // The first icons, with the picked one in the last place when it is further down the list (or not on it).
   const previewIcons = CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT);
   if (!previewIcons.includes(icon)) previewIcons[previewIcons.length - 1] = icon;
+  // An even share of the tile's width for each choice.
+  const columns = choiceColumns(useWindowDimensions().width);
+  const cell = [styles.choiceCell, { width: `${100 / columns}%` as const }];
   const iconCell = (iconName: string) => (
-    <Pressable
-      key={iconName}
-      onPress={() => setIcon(iconName)}
-      accessibilityRole="button"
-      accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
-      accessibilityState={{ selected: icon === iconName }}
-      style={withPressed([styles.iconChoice, icon === iconName && styles.iconChoiceActive])}
-    >
-      <CategoryGlyph name={iconName} color={theme.colors.ink} size={22} />
-    </Pressable>
+    <View key={iconName} style={cell}>
+      <Pressable
+        onPress={() => setIcon(iconName)}
+        accessibilityRole="button"
+        accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
+        accessibilityState={{ selected: icon === iconName }}
+        style={withPressed([styles.iconChoice, icon === iconName && styles.iconChoiceActive])}
+      >
+        <CategoryGlyph
+          name={iconName}
+          color={icon === iconName ? theme.colors.onPicked : theme.colors.link}
+          size={22}
+        />
+      </Pressable>
+    </View>
   );
   return (
     <ModalSheet
@@ -206,10 +215,10 @@ export function AddCategoryModal({
       }
     >
       {!isSystem && !category && <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />}
-      {/* The picked colour and icon live here, beside the name, instead of a separate preview card. */}
+      {/* The category as every list will show it, beside its name, instead of a separate preview card. */}
       <View style={styles.identityRow}>
-        <View testID="preview" style={[styles.identityDisc, { backgroundColor: color }]}>
-          <CategoryGlyph name={icon} color={theme.colors.onFlat} size={20} />
+        <View testID="preview" style={styles.identityDisc}>
+          <CategoryIcon name={icon} color={color} square={44} />
         </View>
         <View style={styles.identityName}>
           <FormInput
@@ -274,47 +283,50 @@ export function AddCategoryModal({
       )}
       <View style={styles.appearance}>
         <Text style={styles.pickerLabel}>Colour</Text>
-        <View style={styles.colorRow}>
+        <View style={[styles.choices, styles.choiceGrid]}>
           {CATEGORY_COLOR_PALETTE.map((c, i) => (
-            <Pressable
-              key={c}
-              onPress={() => setColor(c)}
-              accessibilityRole="button"
-              accessibilityLabel={`Colour ${i + 1} of ${CATEGORY_COLOR_PALETTE.length}`}
-              accessibilityValue={{ text: CATEGORY_COLOR_NAMES[i] }}
-              accessibilityState={{ selected: color === c }}
-              style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
-            >
-              <View style={[styles.colorSwatchFill, { backgroundColor: c }]}>
-                {color === c && <Feather name="check" size={17} color={theme.colors.onFlat} />}
-              </View>
-            </Pressable>
+            <View key={c} style={cell}>
+              <Pressable
+                onPress={() => setColor(c)}
+                accessibilityRole="button"
+                accessibilityLabel={`Colour ${i + 1} of ${CATEGORY_COLOR_PALETTE.length}`}
+                accessibilityValue={{ text: CATEGORY_COLOR_NAMES[i] }}
+                accessibilityState={{ selected: color === c }}
+                style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
+              >
+                <View style={[styles.colorSwatchFill, { backgroundColor: c }]}>
+                  {color === c && <Feather name="check" size={17} color={theme.colors.onFlat} />}
+                </View>
+              </Pressable>
+            </View>
           ))}
         </View>
         <Text style={styles.pickerLabel}>Icon</Text>
-        <View style={styles.iconGrid}>
-          {(showAllIcons ? CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT) : previewIcons).map(iconCell)}
+        <View style={styles.choices}>
+          <View style={styles.choiceGrid}>
+            {(showAllIcons ? CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT) : previewIcons).map(iconCell)}
+          </View>
+          <Collapsible open={showAllIcons}>
+            {() => (
+              <View style={[styles.choiceGrid, styles.choiceGridMore]}>
+                {CATEGORY_ICON_CHOICES.slice(PREVIEW_ICON_COUNT).map(iconCell)}
+              </View>
+            )}
+          </Collapsible>
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              setShowAllIcons((v) => !v);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={showAllIcons ? 'Show less, icons' : 'Browse all icons'}
+            accessibilityState={{ expanded: showAllIcons }}
+            style={withPressed(styles.moreIcons)}
+          >
+            <Text style={styles.moreIconsText}>{showAllIcons ? 'Show less' : 'Browse all icons'}</Text>
+            <FoldChevron open={showAllIcons} size={15} color={theme.colors.textSecondary} />
+          </Pressable>
         </View>
-        <Collapsible open={showAllIcons}>
-          {() => (
-            <View style={[styles.iconGrid, styles.iconGridMore]}>
-              {CATEGORY_ICON_CHOICES.slice(PREVIEW_ICON_COUNT).map(iconCell)}
-            </View>
-          )}
-        </Collapsible>
-        <Pressable
-          onPress={() => {
-            haptics.tap();
-            setShowAllIcons((v) => !v);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={showAllIcons ? 'Show less, icons' : 'Browse all icons'}
-          accessibilityState={{ expanded: showAllIcons }}
-          style={withPressed(styles.moreIcons)}
-        >
-          <Text style={styles.moreIconsText}>{showAllIcons ? 'Show less' : 'Browse all icons'}</Text>
-          <FoldChevron open={showAllIcons} size={15} color={theme.colors.textSecondary} />
-        </Pressable>
       </View>
       <SwitchRow
         title="Treat as sensitive"

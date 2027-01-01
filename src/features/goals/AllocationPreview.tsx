@@ -28,7 +28,7 @@ export function AllocationPreview({
   onLimit?: (amount: number) => void;
 }) {
   const summary = allocations.get(id);
-  if (!summary) return <Text style={s.error}>Account unavailable. Choose another account.</Text>;
+  if (!summary) return <Text style={s.problem}>Account unavailable. Choose another account.</Text>;
   const own = item?.account === id ? item.reserved : 0;
   const { follower } = summary;
   const delta = proposed - own + (purchase?.outflow ?? 0);

@@ -6,8 +6,8 @@ import { haptics } from '@/lib/haptics';
 import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
+import { tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { chartColor } from '@/lib/categoryTone';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -20,10 +20,9 @@ function signedMoney(minor: number, plus = true, masked = false, currency?: stri
   return `${minor < 0 ? '−' : plus && minor > 0 ? '+' : ''}${formatMoney(Math.abs(minor), currency)}`;
 }
 
-function SumLine({ color, label, text }: { color: string; label: string; text: string }) {
+function SumLine({ label, text }: { label: string; text: string }) {
   return (
     <View style={styles.sumLine}>
-      <View style={[styles.sumKey, { backgroundColor: chartColor(color) }]} />
       <Text style={styles.sumLabel}>{label}</Text>
       <Text style={styles.sumValue}>{text}</Text>
     </View>
@@ -94,24 +93,10 @@ export function TrackedCard({
         {() => (
           <View>
             <View style={styles.sumLines}>
-              <SumLine
-                color={secondary}
-                label={accountsLabel}
-                text={signedMoney(accountsMinor, true, masked, currency)}
-              />
-              {showLoans && (
-                <SumLine
-                  color={theme.colors.idGoldDeep}
-                  label="Loans"
-                  text={signedMoney(loansMinor, true, false, currency)}
-                />
-              )}
+              <SumLine label={accountsLabel} text={signedMoney(accountsMinor, true, masked, currency)} />
+              {showLoans && <SumLine label="Loans" text={signedMoney(loansMinor, true, false, currency)} />}
               {showPeople && (
-                <SumLine
-                  color={theme.colors.idCoralDeep}
-                  label="Friends & family"
-                  text={signedMoney(peopleMinor, true, false, currency)}
-                />
+                <SumLine label="Friends & family" text={signedMoney(peopleMinor, true, false, currency)} />
               )}
               <View style={styles.sumTotal}>
                 <Text style={styles.sumTotalLabel}>Tracked balance</Text>
@@ -125,7 +110,7 @@ export function TrackedCard({
                 accessibilityRole="button"
                 accessibilityLabel="Loans count only as money owed. Open loans to add the value of something one paid for"
               >
-                <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.warnInk} />
+                <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.link} />
                 <Text style={styles.hintText}>
                   Loans count only as money owed. If one paid for something you own, like a home, add its
                   value on the loan.
@@ -155,11 +140,7 @@ export function TrackedCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
+    card: tile(),
     head: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -192,7 +173,6 @@ const styles = themedStyles(() =>
     // The sum: each part, then a rule and the total.
     sumLines: { paddingTop: 4, paddingBottom: 12, gap: 8 },
     sumLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    sumKey: { width: 6, height: 6, borderRadius: 3 },
     sumLabel: {
       flexGrow: 1,
       flexBasis: 100,

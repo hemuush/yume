@@ -234,7 +234,11 @@ export function useHeroTurn({
     transform: [{ translateX: tx.value + dragX.value }],
     opacity: opacity.value,
   }));
-  // The second card turns its page with the first (one animated style can't drive two views).
+  // The figures under the ring and the week's bars turn their page with it (one animated style can't drive two views).
+  const figuresSlideStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value + dragX.value }],
+    opacity: opacity.value,
+  }));
   const rhythmSlideStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value + dragX.value }],
     opacity: opacity.value,
@@ -281,5 +285,5 @@ export function useHeroTurn({
     });
   });
 
-  return { displayed, slideStyle, rhythmSlideStyle, panHandlers: pan.panHandlers };
+  return { displayed, slideStyle, figuresSlideStyle, rhythmSlideStyle, panHandlers: pan.panHandlers };
 }

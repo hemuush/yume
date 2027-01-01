@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW, SECTION_GAP } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { ROW_GAP, ROW_TEXT } from './rowMetrics';
 
 /**
  * The app's one visual system: every card, section heading and list row is built from these so no block gets
@@ -11,51 +12,60 @@ export const SCREEN = {
   /** Space above each section heading (and between a hero card and the block under it). */
   sectionGap: SECTION_GAP.top,
   gutter: 24,
-  /** The side padding a row has inside its section: none, rows start on the gutter like their heading. */
+  /** The side padding a row has inside its section: none, the tile it stands on has its own (`tilePad`). */
   rowInset: 0,
+  /** The side padding inside a tile, so an icon and its words stand clear of the rounded corner. */
+  tilePad: 14,
   rowMinHeight: 52,
-  /** The room a date takes at the start of its row. */
-  mark: 40,
 } as const;
 
 /**
- * A group set off on the page: no fill, no rounded box, just a 1 dp rule above and below. Spread it into a style
- * (inside a `themedStyles` factory) and give the content the screen gutter by its padding and margin.
+ * What a list or a group stands on: a white tile with round corners, a step lighter than the page, with no outline.
+ * Spread it into a style (inside a `themedStyles` factory) and give it the screen gutter as its side margin.
  */
-export const flatSection = () =>
+export const tile = () =>
   ({
-    backgroundColor: 'transparent',
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: theme.colors.borderSoft,
+    borderRadius: theme.radius.xl,
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: SCREEN.tilePad,
+    // So the first and the last row's pressed tint stays clear of the corners.
+    paddingVertical: 4,
   }) as const;
 
 export const screenStyles = themedStyles(() =>
   StyleSheet.create({
-    // No card boxes: a section is its rows on the page, on the same gutter as its heading.
-    card: { marginHorizontal: SCREEN.gutter - SCREEN.rowInset },
-    // A section inside a sheet, which already has its own side padding.
+    card: { ...tile(), marginHorizontal: SCREEN.gutter },
+    // A tile inside a sheet, which already has its own side padding.
     cardInSheet: { marginHorizontal: 0, marginBottom: 12 },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       paddingVertical: theme.space.row,
       paddingHorizontal: SCREEN.rowInset,
       minHeight: SCREEN.rowMinHeight,
     },
     divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    // The rule between two rows of one list: it starts where the words do, past the 30 icon and the gap (8, drawn as 7:
-    // `themedStyles` tightens it). Drawn as the
-    // row's own child; `divider` is the full-width rule.
+    // The rule between two rows of one list: it starts where the words do. Drawn as the row's own child; `divider` is the
+    // full-width rule.
     rowRule: {
       position: 'absolute',
       top: 0,
-      left: 37,
+      left: ROW_TEXT,
       right: 0,
       height: 1,
       backgroundColor: theme.colors.borderSoft,
     },
+    // A small action inside a row or on a tile ("Set ₹3,000", "Continue"): a pale sky pill. It is 36 tall; its button adds
+    // the rest of the 48 as `hitSlop`.
+    pill: {
+      minHeight: 36,
+      justifyContent: 'center',
+      paddingHorizontal: 14,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.primaryTint,
+    },
+    pillText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     mid: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,
@@ -79,7 +89,7 @@ export const screenStyles = themedStyles(() =>
     },
     income: { color: theme.colors.incomeText },
     expense: { color: theme.colors.expenseText },
-    // A day named inside a list card, above its rows ("TODAY", with what the day spent at the right): Home's Recent
+    // A day named inside a list card, above its rows ("Today", with what the day spent at the right): Home's Recent
     // activity and Activity's days. After the first, a hairline above it divides it from the day before.
     dayHead: {
       flexDirection: 'row',

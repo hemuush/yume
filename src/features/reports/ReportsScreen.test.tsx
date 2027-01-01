@@ -402,7 +402,8 @@ describe('Reports screen', () => {
       const tree = await render();
       const compare = byLabel(tree, 'Compare spending');
       const flatten = require('react-native').StyleSheet.flatten;
-      expect(flatten(compare.props.style).minHeight).toBeGreaterThanOrEqual(44);
+      // Drawn 36 tall, as every small pill; the rest of the touch target lies around it.
+      expect(flatten(compare.props.style).minHeight + 2 * compare.props.hitSlop).toBeGreaterThanOrEqual(44);
       expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
       await pressText(tree, 'Money flow');
       expect(texts(tree)).toContain('Food');

@@ -212,11 +212,12 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 12,
       maxWidth: 420,
-      // It floats over a page, so it needs the page's own colour behind its words, and an outline to read as one thing.
-      backgroundColor: theme.colors.background,
+      // It floats over the page like the tab bar: white, with its soft shade.
+      backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.xl2,
       borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      borderColor: theme.colors.floatEdge,
+      boxShadow: theme.colors.floatShade,
       paddingVertical: 12,
       paddingHorizontal: 16,
     },

@@ -5,6 +5,8 @@ import { Animated, View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
 import { ChartTouch } from '@/features/reports/ChartTouch';
 import { haptics } from '@/lib/haptics';
+import { DASHED_LINE, DashedKey } from '@/components/DashedLine';
+import { tile } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
@@ -14,8 +16,8 @@ import { dayMonthYear } from '@/lib/dateLabels';
 import type { SeriesPoint } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 
-const HEIGHT = 104;
-const PAD = 6;
+const HEIGHT = 112;
+const PAD = 8;
 
 /**
  * Worth against money put in, one point per value update. The gap between the lines is the gain. With
@@ -44,7 +46,7 @@ export function PortfolioChart({
   const [changed, setChanged] = useState(false);
   if (!changed && range !== opened) setChanged(true);
   return (
-    <View>
+    <View style={styles.tile}>
       {points.length < 2 ? (
         <View style={styles.emptyBox}>
           <Text style={styles.empty}>Nothing changed in this range.</Text>
@@ -59,10 +61,7 @@ export function PortfolioChart({
           <View style={[styles.swatch, { backgroundColor: color }]} />
           <Text style={styles.axisText}>Worth</Text>
         </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.swatch, styles.dashed]} />
-          <Text style={styles.axisText}>Put in</Text>
-        </View>
+        <DashedKey>Put in</DashedKey>
         <View style={[styles.controls, stacked && styles.controlsStacked]}>{controls}</View>
       </View>
     </View>
@@ -155,15 +154,15 @@ function Lines({
             <Polyline
               points={line((p) => p.putInMinor)}
               fill="none"
-              stroke={theme.colors.textSecondary}
-              strokeWidth={1}
-              strokeDasharray="2 5"
+              stroke={theme.colors.textMuted}
+              strokeWidth={DASHED_LINE}
+              strokeDasharray="3 4"
             />
             <Polyline
               points={line((p) => p.valueMinor)}
               fill="none"
               stroke={color}
-              strokeWidth={1.8}
+              strokeWidth={3}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -177,7 +176,14 @@ function Lines({
                 strokeWidth={1}
               />
             )}
-            <Circle cx={x(dot.date)} cy={y(dot.valueMinor)} r={4.5} fill={theme.colors.today} />
+            <Circle
+              cx={x(dot.date)}
+              cy={y(dot.valueMinor)}
+              r={6}
+              fill={theme.colors.coral}
+              stroke={theme.colors.surface}
+              strokeWidth={2}
+            />
           </Svg>
         </ChartTouch>
       )}
@@ -202,6 +208,7 @@ function Lines({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    tile: { ...tile(), paddingVertical: 14 },
     // As tall as the chart and its dates.
     emptyBox: { minHeight: HEIGHT + 20, justifyContent: 'center', paddingHorizontal: PAD },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
@@ -225,13 +232,12 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 10,
-      rowGap: 6,
-      marginTop: 8,
+      rowGap: 10,
+      marginTop: 12,
     },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     controls: { marginStart: 'auto' },
     controlsStacked: { width: '100%' },
-    swatch: { width: 14, height: 2, borderRadius: 1 },
-    dashed: { height: 0, borderTopWidth: 1, borderStyle: 'dashed', borderColor: theme.colors.textSecondary },
+    swatch: { width: 17, height: 3, borderRadius: 1.5 },
   })
 );

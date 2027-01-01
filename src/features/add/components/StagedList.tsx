@@ -69,51 +69,51 @@ export function StagedList({
           })}
         </View>
       </View>
-      {rows.map((r, i) => {
-        const incomeLike = r.kind === 'transaction' ? r.type === 'income' : r.sign === -1;
-        const expenseLike = r.kind === 'transaction' ? r.type === 'expense' : r.sign === 1;
-        return (
-          <MovingRow key={r.id} style={styles.stagedRow}>
-            {i > 0 && <View style={styles.stagedRule} />}
-            <CategoryIcon
-              name={r.kind === 'transaction' ? r.categoryIcon : 'account-multiple'}
-              color={r.kind === 'friend' || r.type === 'transfer' ? secondary : r.categoryColor}
-              size={19}
-              square={20}
-            />
-            <View style={styles.stagedMid}>
-              <Text style={styles.stagedLabel} numberOfLines={stacked ? undefined : 1}>
-                {r.kind === 'transaction'
-                  ? r.label
-                  : `${r.personName} ${r.sign === 1 ? 'owes more' : 'repaid'}`}
-                {!!r.note && <Text style={styles.stagedNote}> · {r.note}</Text>}
+      <View style={styles.stagedRows}>
+        {rows.map((r, i) => {
+          const incomeLike = r.kind === 'transaction' ? r.type === 'income' : r.sign === -1;
+          const expenseLike = r.kind === 'transaction' ? r.type === 'expense' : r.sign === 1;
+          return (
+            <MovingRow key={r.id} style={styles.stagedRow}>
+              {i > 0 && <View style={styles.stagedRule} />}
+              <CategoryIcon
+                name={r.kind === 'transaction' ? r.categoryIcon : 'account-multiple'}
+                color={r.kind === 'friend' || r.type === 'transfer' ? secondary : r.categoryColor}
+              />
+              <View style={styles.stagedMid}>
+                <Text style={styles.stagedLabel} numberOfLines={stacked ? undefined : 1}>
+                  {r.kind === 'transaction'
+                    ? r.label
+                    : `${r.personName} ${r.sign === 1 ? 'owes more' : 'repaid'}`}
+                  {!!r.note && <Text style={styles.stagedNote}> · {r.note}</Text>}
+                </Text>
+                <Text style={styles.stagedSub}>
+                  {r.kind === 'transaction' && r.parentName ? `${inParent(r.parentName)} · ` : ''}
+                  {dateChipLabel(r.date)}
+                  {r.kind === 'friend' ? ` · ${r.accountName ?? 'balance only'}` : ''}
+                </Text>
+              </View>
+              <Text style={[styles.stagedValue, incomeLike && styles.income]}>
+                {incomeLike ? '+' : expenseLike ? '−' : ''}
+                {formatMaskableMoney(r.amountMinor, {
+                  currency: currencyOf(r),
+                  masked: masked(r),
+                  exact: true,
+                })}
               </Text>
-              <Text style={styles.stagedSub}>
-                {r.kind === 'transaction' && r.parentName ? `${inParent(r.parentName)} · ` : ''}
-                {dateChipLabel(r.date)}
-                {r.kind === 'friend' ? ` · ${r.accountName ?? 'balance only'}` : ''}
-              </Text>
-            </View>
-            <Text style={[styles.stagedValue, incomeLike && styles.income]}>
-              {incomeLike ? '+' : expenseLike ? '−' : ''}
-              {formatMaskableMoney(r.amountMinor, {
-                currency: currencyOf(r),
-                masked: masked(r),
-                exact: true,
-              })}
-            </Text>
-            <Pressable
-              onPress={() => onRemove(r.id)}
-              hitSlop={4}
-              style={withPressedTint(accent, styles.removeBtn)}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove ${r.kind === 'transaction' ? r.label : r.personName} from the list`}
-            >
-              <Feather name="x" size={16} color={theme.colors.textSecondary} />
-            </Pressable>
-          </MovingRow>
-        );
-      })}
+              <Pressable
+                onPress={() => onRemove(r.id)}
+                hitSlop={4}
+                style={withPressedTint(accent, styles.removeBtn)}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${r.kind === 'transaction' ? r.label : r.personName} from the list`}
+              >
+                <Feather name="x" size={16} color={theme.colors.textSecondary} />
+              </Pressable>
+            </MovingRow>
+          );
+        })}
+      </View>
     </Appear>
   );
 }

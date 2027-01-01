@@ -24,6 +24,7 @@ import { openCardBills } from '@/lib/cardCycle';
 import { isSavingsEntry, privateComparison } from '@/lib/privateSummary';
 import { savingsRatePct } from '@/lib/savingsRate';
 import { dueDateLabel } from '@/lib/dueDate';
+import { emiName } from '@/lib/emiName';
 import { accountIcon, savingsAccountIdsOf } from '@/lib/account';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { advanceOccurrence, runDates } from '@/lib/recurrence';
@@ -277,7 +278,7 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
   const latestDue = new Map(dueEmis.map((emi) => [emi.loanId, emi]));
   for (const nextDue of [...latestDue.values(), ...(nextEmi ? [nextEmi] : [])]) {
     candidates.push({
-      title: `${nextDue.counterparty} EMI`,
+      title: emiName(nextDue.counterparty),
       subtitle: dueDateLabel(nextDue.dueDate),
       amountMinor: nextDue.emiAmountMinor,
       sign: '-',

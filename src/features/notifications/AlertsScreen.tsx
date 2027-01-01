@@ -28,6 +28,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
@@ -60,10 +61,10 @@ const GROUP_TITLE: Record<NeedsYouTone, string> = {
 /** The chips under the figure: how many are wanted at each urgency. */
 const CHIP_WORD: Record<NeedsYouTone, string> = { urgent: 'now', warn: 'soon', info: 'later' };
 /** Read while drawing, so they follow the colour mode. */
-const CHIP_COLOR: Record<NeedsYouTone, () => string> = {
-  urgent: () => theme.colors.expenseText,
-  warn: () => theme.colors.warnInk,
-  info: () => theme.colors.textSecondary,
+const CHIP: Record<NeedsYouTone, () => { fill: string; ink: string }> = {
+  urgent: () => ({ fill: theme.colors.expenseTint, ink: theme.colors.expenseText }),
+  warn: () => ({ fill: theme.colors.goldTint, ink: theme.colors.warnInk }),
+  info: () => ({ fill: theme.colors.primaryTint, ink: theme.colors.link }),
 };
 
 /**
@@ -253,7 +254,6 @@ export default function NeedsYouScreen() {
             <HeaderSummary
               figure={String(shown.length)}
               rest={shown.length === 1 ? 'thing needs you' : 'things need you'}
-              dot={theme.colors.slice.due}
             />
           ) : undefined
         }
@@ -329,9 +329,9 @@ export default function NeedsYouScreen() {
                   {TONES.map((t) => {
                     const count = shown.filter((i) => i.tone === t).length;
                     return count > 0 ? (
-                      <View key={t} style={[styles.chip, { borderColor: CHIP_COLOR[t]() }]}>
+                      <View key={t} style={[styles.chip, { backgroundColor: CHIP[t]().fill }]}>
                         <Text
-                          style={[styles.chipText, { color: CHIP_COLOR[t]() }]}
+                          style={[styles.chipText, { color: CHIP[t]().ink }]}
                         >{`${count} ${CHIP_WORD[t]}`}</Text>
                       </View>
                     ) : null;
@@ -411,13 +411,12 @@ const styles = themedStyles(() =>
 
     chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 },
     chip: {
-      minHeight: 36,
+      minHeight: 30,
       justifyContent: 'center',
-      paddingHorizontal: 14,
+      paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
     },
-    chipText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18 },
+    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18 },
     // Suu, then its lines.
     suu: {
       flexDirection: 'row',
@@ -441,10 +440,6 @@ const styles = themedStyles(() =>
       marginTop: 8,
       paddingHorizontal: 16,
     },
-    dismissedToggleText: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    dismissedToggleText: LINK,
   })
 );

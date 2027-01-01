@@ -4,7 +4,10 @@ import Feather from '@expo/vector-icons/Feather';
 import { ChartTouch } from './ChartTouch';
 import { View, StyleSheet } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
+import { DASHED_LINE, DashedKey } from '@/components/DashedLine';
+import { tile } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -46,14 +49,14 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
 }
 /** The chart's width until it has been measured. */
 const W = 300;
-const PAD = 6;
+const PAD = 8;
 function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string, width: number) {
   const now = running(series.current, range, today);
   const past = series.previous?.length ? running(series.previous, prior, today) : [];
   const values = [...now, ...past].map((r) => r.total);
   const peak = Math.max(1, ...values);
   const x = (i: number) => PAD + ((width - 2 * PAD) * i) / Math.max(1, Math.max(now.length, past.length) - 1);
-  const y = (n: number) => 106 - (98 * n) / peak;
+  const y = (n: number) => 106 - (96 * n) / peak;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
   return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
 }
@@ -91,7 +94,7 @@ export const RunningSpend = memo(function RunningSpend({
   const canOpen = daily && !!onOpenDay && row.date <= today;
   const ticks = Array.from(new Set([0, Math.floor(end / 2), end]));
   return (
-    <>
+    <View style={s.tile}>
       <View style={[s.head, s.lead]}>
         <View style={{ flexShrink: 1 }}>
           <Text style={s.label}>Running total</Text>
@@ -139,16 +142,18 @@ export const RunningSpend = memo(function RunningSpend({
             {previous ? (
               <Path
                 d={previous}
-                stroke={theme.colors.textSecondary}
-                strokeDasharray="2 5"
-                strokeWidth={1}
+                stroke={theme.colors.textMuted}
+                strokeDasharray="3 4"
+                strokeWidth={DASHED_LINE}
+                strokeLinecap="round"
                 fill="none"
               />
             ) : null}
             <Path
               d={current}
-              stroke={theme.colors.ink}
-              strokeWidth={1.8}
+              stroke={theme.colors.data}
+              strokeWidth={3}
+              strokeLinecap="round"
               strokeLinejoin="round"
               fill="none"
             />
@@ -160,7 +165,14 @@ export const RunningSpend = memo(function RunningSpend({
               stroke={theme.colors.today}
               strokeDasharray="2 4"
             />
-            <Circle cx={x(i)} cy={y(row.total)} r={4.5} fill={theme.colors.today} />
+            <Circle
+              cx={x(i)}
+              cy={y(row.total)}
+              r={6}
+              fill={theme.colors.coral}
+              stroke={theme.colors.surface}
+              strokeWidth={2}
+            />
           </Svg>
         </View>
       </ChartTouch>
@@ -173,15 +185,16 @@ export const RunningSpend = memo(function RunningSpend({
         ))}
       </View>
       {past.length > 0 && (
-        <Text style={s.label}>
-          ┄ Previous period{past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}
-        </Text>
+        <DashedKey>
+          {`Previous period${past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}`}
+        </DashedKey>
       )}
-    </>
+    </View>
   );
 });
 const s = themedStyles(() =>
   StyleSheet.create({
+    tile: { ...tile(), paddingBottom: 12 },
     head: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -215,6 +228,6 @@ const s = themedStyles(() =>
       alignItems: 'center',
       gap: 6,
     },
-    dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    dateLabel: LINK,
   })
 );

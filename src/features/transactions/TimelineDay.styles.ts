@@ -1,22 +1,17 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN, screenStyles as h } from '@/components/screenStyles';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, screenStyles as h, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Activity's days: the day named in small spaced capitals with what it spent beside it, then one bare row per entry (a
- * thin category icon in its own slot, name and "category · account" beneath, amount alone at the right) with a fine rule
- * between rows that starts under the name. No card, fill or shadow; only a held line is lifted off the page.
+ * Activity's days: the day named on the page with what it spent beside it, then a white tile with one row per entry (the
+ * category's badge, name and "category · account" beneath, amount alone at the right) and a fine rule between rows that
+ * starts under the name. Only a held line is lifted off the tile.
  */
 
-/** The category icon's slot. */
-export const MARK = 20;
-/** The icon itself. */
-export const GLYPH = 19;
-/** Between the icon and the text. */
-const GAP = 16;
-/** How far a row's pressed tint reaches past the text into the margin. */
+/** How far a row's pressed tint reaches past the text into the tile's own padding. */
 const BLEED = 8;
 /** A row's least height. */
 export const ROW_H = 52;
@@ -26,6 +21,7 @@ export const styles = themedStyles(() =>
     day: { marginTop: 12 },
     // Nothing is clipped, so a held line's shadow is whole.
     lane: { marginHorizontal: SCREEN.gutter, overflow: 'visible' },
+    rows: tile(),
     dayHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -33,13 +29,12 @@ export const styles = themedStyles(() =>
       columnGap: 10,
       rowGap: 3,
       paddingTop: 12,
-      paddingBottom: 4,
-      marginHorizontal: -BLEED,
-      paddingHorizontal: BLEED,
+      paddingBottom: 9,
     },
     dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-    // The chart’s picked day or week: a short accent rule under its heading, taking no room, so the list answers the tap.
-    headRule: { position: 'absolute', left: BLEED, bottom: 0 },
+    // The chart’s picked day or week: the logo's dot in the page's margin, level with the day's name and taking no room, so
+    // the list answers the tap.
+    headDot: { position: 'absolute', left: -11, bottom: 15 },
     dayLabel: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayTotal: {
       maxWidth: '100%',
@@ -51,22 +46,23 @@ export const styles = themedStyles(() =>
     },
     // Between two lines of the day: from under the name to the row’s end.
     separator: {
-      marginLeft: MARK + GAP,
+      marginLeft: ROW_TEXT,
       height: 1,
       backgroundColor: theme.colors.divider,
     },
-    lead: { width: MARK, alignItems: 'center', justifyContent: 'center' },
-    // While selecting, in the icon's slot; its height keeps the line as tall as with the icon.
+    // As tall as the badge, so a line keeps its height while a tick stands in for it.
+    lead: { width: ROW_ICON, height: ROW_ICON, alignItems: 'center', justifyContent: 'center' },
+    // While selecting, in the badge's place.
     tick: {
-      width: MARK,
-      height: MARK,
-      borderRadius: MARK / 2,
-      borderWidth: 1,
-      borderColor: theme.colors.textSecondary,
+      width: 22,
+      height: 22,
+      borderRadius: 11,
+      borderWidth: 1.5,
+      borderColor: theme.colors.controlOff,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tickOn: { borderColor: theme.colors.ink, backgroundColor: theme.colors.ink },
+    tickOn: { borderColor: theme.colors.picked, backgroundColor: theme.colors.picked },
     line: {
       ...h.row,
       minHeight: ROW_H,
@@ -75,13 +71,14 @@ export const styles = themedStyles(() =>
       paddingHorizontal: BLEED,
       // Not `gap`, which themedStyles tightens: the text starts exactly where the separator does.
       gap: undefined,
-      columnGap: GAP,
+      columnGap: ROW_GAP,
       // The pressed tint is a rounded tile that reaches a little past the text.
       borderRadius: theme.radius.md,
     },
     // Large text: the amount wraps under the name.
     wrapLine: { flexWrap: 'wrap', rowGap: 6 },
     wideMid: { flexGrow: 1, flexBasis: '70%' },
+    amountUnder: { marginLeft: ROW_TEXT },
     mid: h.mid,
     stackMid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     stackChip: {
@@ -111,14 +108,14 @@ export const styles = themedStyles(() =>
     subLine: {
       ...h.row,
       gap: undefined,
-      columnGap: GAP,
+      columnGap: ROW_GAP,
       paddingVertical: 6,
       marginHorizontal: -BLEED,
       paddingHorizontal: BLEED,
       minHeight: 44,
       borderRadius: theme.radius.md,
     },
-    subLead: { width: MARK, alignItems: 'center', justifyContent: 'center' },
+    subLead: { width: ROW_ICON, alignItems: 'center', justifyContent: 'center' },
     subDot: { width: 6, height: 6, borderRadius: 3 },
   })
 );

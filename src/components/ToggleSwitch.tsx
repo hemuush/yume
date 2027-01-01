@@ -14,6 +14,13 @@ interface Props {
   accessibilityLabel: string;
 }
 
+/** The track, the knob inside it, and how much smaller the knob is while the switch is off. */
+const TRACK = { width: 42, height: 24 } as const;
+const KNOB = 18;
+const EDGE = 1.5;
+const TRAVEL = TRACK.width - TRACK.height;
+const KNOB_OFF = 0.72;
+
 export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: Props) {
   const [anim] = useState(() => new Animated.Value(value ? 1 : 0));
   const previous = useRef(value);
@@ -39,7 +46,11 @@ export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: 
     return () => slide.stop();
   }, [value, anim, reduce]);
 
-  const knobX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, I18nManager.isRTL ? -12 : 12] });
+  const knobX = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, I18nManager.isRTL ? -TRAVEL : TRAVEL],
+  });
+  const knobSize = anim.interpolate({ inputRange: [0, 1], outputRange: [KNOB_OFF, 1] });
 
   return (
     <Pressable
@@ -49,8 +60,8 @@ export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: 
         onChange(!value);
       }}
       disabled={disabled}
-      // The track is 20dp tall; the slop lifts the touch target to 48dp without changing how it looks.
-      hitSlop={{ top: 14, bottom: 14, left: 8, right: 8 }}
+      // The track is 24dp tall; the slop lifts the touch target to 48dp without changing how it looks.
+      hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
       accessibilityRole="switch"
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ checked: value, disabled: !!disabled }}
@@ -64,8 +75,8 @@ export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: 
           style={[
             styles.knob,
             {
-              backgroundColor: value ? theme.colors.background : theme.colors.textSecondary,
-              transform: [{ translateX: knobX }],
+              backgroundColor: value ? theme.colors.surface : theme.colors.controlOff,
+              transform: [{ translateX: knobX }, { scale: knobSize }],
             },
           ]}
         />
@@ -76,17 +87,23 @@ export function ToggleSwitch({ value, onChange, disabled, accessibilityLabel }: 
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // An outline while off, filled while on.
+    // An edge and a small knob while off; filled, with a full white knob, while on.
     track: {
-      width: 32,
-      height: 20,
-      borderRadius: 10,
-      borderWidth: 1,
-      borderColor: theme.colors.textSecondary,
+      width: TRACK.width,
+      height: TRACK.height,
+      borderRadius: TRACK.height / 2,
+      borderWidth: EDGE,
+      borderColor: theme.colors.controlOff,
       justifyContent: 'center',
     },
-    trackOn: { backgroundColor: theme.colors.today, borderColor: theme.colors.today },
-    knob: { position: 'absolute', left: 2.8, width: 12, height: 12, borderRadius: 6 },
+    trackOn: { backgroundColor: theme.colors.data, borderColor: theme.colors.data },
+    knob: {
+      position: 'absolute',
+      left: (TRACK.height - KNOB) / 2 - EDGE,
+      width: KNOB,
+      height: KNOB,
+      borderRadius: KNOB / 2,
+    },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

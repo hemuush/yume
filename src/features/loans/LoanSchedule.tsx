@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { allocateRoundedMinor } from '@/lib/round';
@@ -18,6 +19,7 @@ import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { SheetLink } from '@/components/SheetActions';
+import { tile } from '@/components/screenStyles';
 import { FoldChevron } from '@/components/FoldChevron';
 
 const YEAR_BATCH = 5;
@@ -71,7 +73,7 @@ export function LoanSchedule({
     const isNext = p.id === nextId;
     const overdue = isOverdueInstallment(p, todayIso);
     return (
-      <View key={p.id} style={[shared.scheduleRow, styles.row]}>
+      <View key={p.id} style={[shared.scheduleRow, styles.row, styles.rule]}>
         <Marker status={p.status} isNext={isNext} />
         <View style={styles.content}>
           <View style={[styles.payment, stacked && styles.paymentStacked]}>
@@ -128,7 +130,7 @@ export function LoanSchedule({
         const paidFirst =
           foldable && y.payments.slice(0, donePayments.length).every((p) => !isUnpaidInstallment(p));
         return (
-          <View key={y.year}>
+          <View key={y.year} style={styles.yearTile}>
             <Pressable
               onPressIn={() => setWarmYear(y.year)}
               onPress={() => {
@@ -147,7 +149,7 @@ export function LoanSchedule({
             </Pressable>
             <Collapsible open={open} warm={warmYear === y.year} estimate={y.payments.length * 48}>
               {() => (
-                <View>
+                <View style={styles.payments}>
                   {folded && (
                     <Pressable
                       accessibilityRole="button"
@@ -155,7 +157,7 @@ export function LoanSchedule({
                         haptics.tap();
                         setShowPaid((v) => ({ ...v, [y.year]: true }));
                       }}
-                      style={withPressed(styles.paidFold)}
+                      style={withPressed([styles.paidFold, styles.rule])}
                     >
                       <Text style={styles.paidFoldText}>
                         {donePayments.length} {direction === 'lent' ? 'received' : 'paid'} · Show
@@ -185,26 +187,22 @@ export function LoanSchedule({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    yearTile: { ...tile(), marginBottom: 10 },
     yearHead: {
-      minHeight: 44,
+      minHeight: 48,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
+      columnGap: 8,
       paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
     },
-    year: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    payments: { paddingBottom: 4 },
+    rule: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
+    year: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     yearSub: { flex: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    paidFold: {
-      minHeight: 44,
-      justifyContent: 'center',
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
-    },
-    paidFoldText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
-    row: { gap: 12 },
+    paidFold: { minHeight: 48, justifyContent: 'center' },
+    paidFoldText: LINK,
+    row: { columnGap: 12 },
     content: { flex: 1, minWidth: 0 },
     payment: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     paymentStacked: { flexDirection: 'column', alignItems: 'stretch' },
@@ -213,10 +211,10 @@ const styles = themedStyles(() =>
     descriptionStacked: { flex: 0 },
     amount: { alignItems: 'flex-end', flexShrink: 1 },
     amountStacked: { alignItems: 'flex-start' },
-    marker: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    markerPaid: {},
-    markerNext: { borderWidth: 2, borderColor: theme.colors.today },
-    markerFuture: { borderWidth: 1, borderColor: theme.colors.borderSoft },
+    marker: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    markerPaid: { backgroundColor: theme.colors.incomeTint },
+    markerNext: { backgroundColor: theme.colors.coral },
+    markerFuture: { backgroundColor: theme.colors.track },
     overdueTag: { color: theme.colors.expenseText },
     nextTag: { color: theme.colors.textPrimary },
   })

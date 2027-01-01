@@ -6,7 +6,7 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * The thing being set up (an account, a backup) at the top of its sheet, flat on the page: its icon, its name in small capitals
+ * The thing being set up (an account, a backup) at the top of its sheet, flat on the page: its icon, its name in quiet words
  * over one large figure (an account's balance), then what the figure is and a line under it. With no figure the name is
  * the large line. Whatever is typed into a field below is not repeated here.
  */
@@ -37,7 +37,7 @@ export function DraftCard({
 }) {
   const mark = (
     <View style={styles.icon}>
-      <CategoryIcon name={icon} color={hue} size={22} square={24} />
+      <CategoryIcon name={icon} color={hue} />
     </View>
   );
   if (per === undefined)

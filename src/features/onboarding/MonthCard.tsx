@@ -3,7 +3,9 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { AmountField } from '@/components/AmountField';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { screenStyles as h } from '@/components/screenStyles';
+import { HEADER } from '@/components/headerMetrics';
+import { ROW_GAP } from '@/components/rowMetrics';
+import { screenStyles as h, tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed } from '@/lib/pressed';
@@ -13,8 +15,8 @@ import { ordinalDay } from './starterMonth';
 
 /** The two rows of the month card: an amount and the day of the month it lands. */
 const MONTH_ROWS = [
-  { key: 'pay', label: 'Take-home pay', dayWord: 'Paid on the', icon: 'briefcase', tone: 'primary' },
-  { key: 'rent', label: 'Rent', dayWord: 'Due on the', icon: 'home', tone: 'expense' },
+  { key: 'pay', label: 'Take-home pay', dayWord: 'Paid on the', icon: 'briefcase' },
+  { key: 'rent', label: 'Rent', dayWord: 'Due on the', icon: 'home' },
 ] as const;
 export type MonthRowKey = (typeof MONTH_ROWS)[number]['key'];
 
@@ -57,12 +59,7 @@ export function MonthCard({
       {MONTH_ROWS.map((row, i) => (
         <View key={row.key} style={styles.row}>
           {i > 0 && <View style={h.rowRule} />}
-          <CategoryIcon
-            name={row.icon}
-            color={row.tone === 'primary' ? theme.colors.primary : theme.colors.expenseText}
-            size={19}
-            square={30}
-          />
+          <CategoryIcon name={row.icon} />
           <View style={styles.mid}>
             <View style={[styles.line, stacked && styles.lineStacked]}>
               <Text style={[styles.label, stacked && styles.labelStacked]}>{row.label}</Text>
@@ -92,8 +89,14 @@ export function MonthCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {},
-    row: { flexDirection: 'row', alignItems: 'flex-start', paddingTop: 4, paddingBottom: 12, gap: 8 },
+    card: tile(),
+    row: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      paddingTop: 10,
+      paddingBottom: 12,
+      columnGap: ROW_GAP,
+    },
     mid: { flex: 1, minWidth: 0 },
     line: { flexDirection: 'row', alignItems: 'center' },
     // Large text: the amount goes under its name, where all of it fits.
@@ -111,19 +114,19 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     step: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      width: HEADER.disc,
+      height: HEADER.disc,
+      borderRadius: HEADER.disc / 2,
       alignItems: 'center',
       justifyContent: 'center',
+      backgroundColor: theme.colors.background,
     },
     amount: {
       width: 104,
       minHeight: 44,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      paddingHorizontal: 12,
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.colors.background,
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,

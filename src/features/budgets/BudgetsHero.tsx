@@ -6,7 +6,7 @@ import { FigureBlock } from '@/features/shared/FigureBlock';
 import { ProgressRule } from '@/features/shared/ProgressRule';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
-import { stateColor, type BudgetRowState } from './budgetRowState';
+import { stateBar, stateColor, type BudgetRowState } from './budgetRowState';
 import type { BudgetsHeroFigures } from './budgetsOverview';
 
 /**
@@ -26,7 +26,6 @@ export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
         ? 'Ahead of pace'
         : 'On track';
   const usedPct = h.limitMinor > 0 ? Math.min(100, (h.spentMinor / h.limitMinor) * 100) : 0;
-  const bar = over ? 'over' : usedPct > h.expectedPct + 10 ? 'ahead' : 'ok';
   const figure = formatMoneyExact(over ? h.overMinor : h.leftMinor);
   // Nothing is left to spread once over; on the last day there are no days to spread it over.
   const perDay = h.perDayMinor != null ? formatMoney(h.perDayMinor) : h.leftMinor <= 0 ? formatMoney(0) : '—';
@@ -52,7 +51,7 @@ export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
           animKey="budgets-hero"
           size="figure"
           pct={usedPct}
-          color={stateColor(bar)}
+          color={stateBar(over ? 'over' : 'ok')}
           today={h.expectedPct}
         />
         <View style={styles.foot}>

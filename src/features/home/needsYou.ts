@@ -2,6 +2,7 @@ import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { dayMonth } from '@/lib/dateLabels';
 import { categorySentence } from '@/lib/categoryLabel';
 import { toLocalIsoDate, wholeDaysBetween } from '@/lib/date';
+import { emiName } from '@/lib/emiName';
 import { budgetPace } from '@/lib/pace';
 import { openCardBills, type CarriedBill } from '@/lib/cardCycle';
 import { hasRecentOffPhoneCopy } from '@/lib/offPhoneCopy';
@@ -139,7 +140,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
   for (const [loanId, emis] of byLoan) {
     const due = emis.filter((emi) => emi.dueDate <= input.today);
     const next = emis.find((emi) => emi.dueDate > input.today);
-    const base = { title: `${emis[0].counterparty} EMI`, action: 'loans' as const, loanId };
+    const base = { title: emiName(emis[0].counterparty), action: 'loans' as const, loanId };
     const latest = due.at(-1);
     if (latest) {
       const late = wholeDaysBetween(latest.dueDate, input.today);

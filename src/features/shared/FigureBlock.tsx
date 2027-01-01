@@ -19,7 +19,7 @@ function figureColor(tone: FigureTone): string {
 export { FIGURE as figureStyle };
 
 /**
- * What a Plans screen or sheet leads with: small capitals, one large figure and a line under it, centred. On a page
+ * What a Plans screen or sheet leads with: a quiet label, one large figure and a line under it, centred. On a page
  * the soft light sits behind it; a sheet (`inSheet`) has none, and no side margin of its own. `children` follow
  * (a progress line, facts).
  */

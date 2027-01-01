@@ -1,8 +1,8 @@
 import { Text } from '@/components/Text';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet } from 'react-native';
-import { AccentRule } from '@/components/AccentRule';
 import { theme } from '@/constants/theme';
+import { capsules } from '@/test-support/capsules';
 import { ActivityWeekStrip, stripDaysOf, weekAverageMinor } from './ActivityWeekStrip';
 import type { SpendBar } from './spendChart';
 
@@ -129,33 +129,50 @@ describe('ActivityWeekStrip', () => {
     act(() => hidden.unmount());
   });
 
-  it('draws today’s column in the accent, and every column alike while amounts are hidden', () => {
-    const columns = (r: ReactTestRenderer) =>
-      r.root
-        .findAll((n) => typeof n.type === 'string')
-        .map((n) => StyleSheet.flatten(n.props.style) ?? {})
-        .filter((f) => f.width === 3);
-    const r = render({ selected: null });
-    expect(columns(r).map((c) => c.backgroundColor)).toEqual([
-      theme.colors.ink,
-      theme.colors.ink,
-      theme.colors.today,
-    ]);
-    expect(columns(r)[1].height).toBeGreaterThan(columns(r)[2].height as number);
+  const filled = (r: ReactTestRenderer) => capsules(r.root).map((bar) => bar.filled);
+
+  it('fills a capsule a day by what the day cost, and alike for every past day while amounts are hidden', () => {
+    const r = render();
+    const [tue, wed, thu, today, ...toCome] = filled(r);
+    // Wednesday cost the most, Thursday nothing.
+    expect(wed).toBe(72);
+    expect(today).toBeGreaterThan(tue);
+    expect(tue).toBeGreaterThan(thu);
+    expect([thu, ...toCome]).toEqual([0, 0, 0, 0]);
     act(() => r.unmount());
-    const hidden = render({ selected: null, hideAmounts: true });
-    expect(new Set(columns(hidden).map((c) => c.height)).size).toBe(1);
-    act(() => hidden.unmount());
+    const hidden = filled(render({ hideAmounts: true }));
+    expect(new Set(hidden.slice(0, 4)).size).toBe(1);
+    expect(hidden[0]).toBeGreaterThan(0);
+    expect(hidden.slice(4)).toEqual([0, 0, 0]);
   });
 
-  it('puts the accent rule under the picked day only', () => {
-    const r = render({ selected: '2026-12-09' });
-    expect(r.root.findAllByType(AccentRule)).toHaveLength(1);
-    expect(days(r)[1].findAllByType(AccentRule)).toHaveLength(1);
-    act(() => r.unmount());
-    const none = render({ selected: null });
-    expect(none.root.findAllByType(AccentRule)).toHaveLength(0);
-    act(() => none.unmount());
+  it('draws one day in coral with a bold name: the picked one, and today while none is picked', () => {
+    const marked = (selected: string | null) => {
+      const r = render({ selected });
+      const coral = capsules(r.root).flatMap((bar, i) => (bar.colour === theme.colors.coral ? [i] : []));
+      const bold = days(r).flatMap((day, i) =>
+        StyleSheet.flatten(day.findAllByType(Text).at(-1)!.props.style).fontFamily === theme.font.bodyBold
+          ? [i]
+          : []
+      );
+      act(() => r.unmount());
+      return { coral, bold };
+    };
+    expect(marked('2026-12-09')).toEqual({ coral: [1], bold: [1] });
+    expect(marked(null)).toEqual({ coral: [3], bold: [3] });
+  });
+
+  it('draws the average as a dashed line across the capsules, and none while amounts are hidden', () => {
+    const line = (hideAmounts: boolean) => {
+      const r = render({ hideAmounts });
+      const found = r.root.findAll((n) => n.props.testID === 'week-average' && typeof n.type === 'string');
+      const top = found[0] && StyleSheet.flatten(found[0].props.style).top;
+      act(() => r.unmount());
+      return top;
+    };
+    // Half of the biggest day, under the 20 dp the amounts take: a capsule is never filled less than its own round.
+    expect(line(false)).toBeCloseTo(20 + 72 - (14 + 0.5 * (72 - 14)) - 0.75);
+    expect(line(true)).toBeUndefined();
   });
 
   it('averages the days that have happened, and nothing with one day or with amounts hidden', () => {

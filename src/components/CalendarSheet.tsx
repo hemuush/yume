@@ -3,7 +3,7 @@ import { SwipeView } from '@/components/SwipeView';
 import { View, Pressable, Animated, StyleSheet, ScrollView, ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SECTION_TITLE } from '@/constants/textStyles';
@@ -17,6 +17,7 @@ import { longDate, longMonthYear, shortMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 import { FoldChevron } from '@/components/FoldChevron';
+import { tile } from '@/components/screenStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -113,7 +114,13 @@ export function CalendarSheet({
             ]
               .filter((q) => !outOfRange(q.iso))
               .map((q) => (
-                <Chip key={q.label} label={q.label} active={value === q.iso} onPress={() => pick(q.iso)} />
+                <Chip
+                  key={q.label}
+                  onTile
+                  label={q.label}
+                  active={value === q.iso}
+                  onPress={() => pick(q.iso)}
+                />
               ))}
           </View>
         )}
@@ -130,7 +137,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Previous year' : 'Previous month'}
             accessibilityState={{ disabled: cannotGoBack }}
           >
-            <Feather name="chevron-left" size={20} color={theme.colors.ink} />
+            <Feather name="chevron-left" size={20} color={theme.colors.link} />
           </AnimatedPressable>
           <Pressable
             onPress={() => {
@@ -142,7 +149,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
           >
             <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
-            <FoldChevron open={pickingMonth} size={14} color={theme.colors.ink} />
+            <FoldChevron open={pickingMonth} size={14} color={theme.colors.link} />
           </Pressable>
           <AnimatedPressable
             onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
@@ -155,7 +162,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Next year' : 'Next month'}
             accessibilityState={{ disabled: cannotGoForward }}
           >
-            <Feather name="chevron-right" size={20} color={theme.colors.ink} />
+            <Feather name="chevron-right" size={20} color={theme.colors.link} />
           </AnimatedPressable>
         </View>
 
@@ -186,6 +193,7 @@ export function CalendarSheet({
                 {years.map((year) => (
                   <Chip
                     key={year}
+                    onTile
                     label={String(year)}
                     active={year === y}
                     onPress={() => setViewMonth(`${year}-${viewMonth.slice(5)}`)}
@@ -307,7 +315,7 @@ function DayCell({
         >
           {Number(iso.slice(8))}
         </Text>
-        {isToday && <AccentRule style={styles.todayRule} onInk={selected} />}
+        {isToday && <AccentDot style={styles.todayDot} onPicked={selected} />}
       </Animated.View>
     </Pressable>
   );
@@ -315,8 +323,8 @@ function DayCell({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    calendar: { width: '100%', maxWidth: 420, alignSelf: 'center' },
-    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+    calendar: { ...tile(), width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 12 },
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 4 },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -355,10 +363,10 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: FIRST_FILL,
     },
-    // The picked day or month: an ink disc, as in Activity's calendar.
-    picked: { backgroundColor: theme.colors.ink },
-    onPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.background },
-    todayRule: { position: 'absolute', bottom: 5, width: 12 },
+    // The picked day or month: a sky disc, as in Activity's calendar.
+    picked: { backgroundColor: theme.colors.picked },
+    onPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.onPicked },
+    todayDot: { position: 'absolute', bottom: 3 },
     dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     dayTextToday: { fontFamily: theme.font.bodyBold },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },

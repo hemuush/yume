@@ -1,6 +1,5 @@
 import type { LoanProgress } from '@/db/loans';
 import type { Loan } from '@/types';
-import { loanHues } from './loanIdentity';
 import { debtShares, nextPayment, summarizeLoans } from './loanTotals';
 import { buildTimeline } from './timelineLayout';
 
@@ -14,7 +13,6 @@ export function buildLoansModel(loans: Loan[], progress: Record<string, LoanProg
   return {
     activeLoans,
     closedLoans,
-    hues: loanHues(loans),
     totals: summarizeLoans(loans, progress),
     shares: debtShares(loans),
     next: nextPayment(loans, progress),

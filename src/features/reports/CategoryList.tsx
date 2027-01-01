@@ -91,104 +91,102 @@ export function CategoryList({
       <View>
         {heading}
         <CategoryBar breakdown={breakdown} selectedId={selectedId} />
-        {shown.map((row, i) => {
-          const change = changes.get(row.categoryId);
-          const masked = hideAmounts && row.isSensitive;
-          const diff = change && !change.isNew ? change.diffMinor : 0;
-          const changeText = !change
-            ? null
-            : change.isNew
-              ? 'new'
-              : diff === 0
-                ? null
-                : `${diff > 0 ? '↑' : '↓'} ${formatMaskableMoney(Math.abs(diff), { masked })}`;
-          const changeSpoken = !change
-            ? null
-            : change.isNew
-              ? 'new'
-              : diff !== 0 &&
-                `${formatMaskableMoney(Math.abs(diff), { masked })} ${diff > 0 ? 'more' : 'less'}`;
-          const share = spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
+        <View style={styles.tile}>
+          {shown.map((row, i) => {
+            const change = changes.get(row.categoryId);
+            const masked = hideAmounts && row.isSensitive;
+            const diff = change && !change.isNew ? change.diffMinor : 0;
+            const changeText = !change
+              ? null
+              : change.isNew
+                ? 'new'
+                : diff === 0
+                  ? null
+                  : `${diff > 0 ? '↑' : '↓'} ${formatMaskableMoney(Math.abs(diff), { masked })}`;
+            const changeSpoken = !change
+              ? null
+              : change.isNew
+                ? 'new'
+                : diff !== 0 &&
+                  `${formatMaskableMoney(Math.abs(diff), { masked })} ${diff > 0 ? 'more' : 'less'}`;
+            const share =
+              spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
 
-          return (
-            <Pressable
-              key={row.categoryId}
-              onPress={() => onSelect(row)}
-              style={withPressedTint(accent, [
-                styles.catRow,
-                selectedId === row.categoryId && { backgroundColor: softTint(accent, 0.16) },
-              ])}
-              accessibilityRole="button"
-              accessibilityLabel={`${row.name}. Open breakdown`}
-              // The label stands in for the row's text, so the figures are read out here.
-              accessibilityValue={{
-                text: [formatMaskableMoney(rounded[i], { masked }), sharePct(share / 100), changeSpoken]
-                  .filter(Boolean)
-                  .join(', '),
-              }}
-              accessibilityState={{ selected: selectedId === row.categoryId }}
-            >
-              {i > 0 && <View style={styles.rowRule} />}
-              <CategoryIcon
-                name={iconOf?.(row.categoryId) ?? fallbackIcon}
-                color={row.color}
-                size={19}
-                square={30}
-              />
-              <View style={styles.catMain}>
-                <View style={styles.catTop}>
-                  <Text style={styles.catName} numberOfLines={stacked ? 2 : 1}>
-                    {row.name}
-                  </Text>
-                  <Amount
-                    minor={rounded[i]}
-                    sensitive={row.isSensitive}
-                    style={styles.catAmt}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
-                  />
-                </View>
-                <View style={styles.catStats}>
-                  <Text style={styles.stripSub}>{sharePct(share / 100)}</Text>
-                  {changeText != null && (
-                    <Text
-                      style={[
-                        styles.catDelta,
-                        {
-                          color:
-                            (change!.isNew || diff > 0) === (kind === 'expense')
-                              ? theme.colors.expenseText
-                              : theme.colors.incomeText,
-                        },
-                      ]}
-                    >
-                      {changeText}
+            return (
+              <Pressable
+                key={row.categoryId}
+                onPress={() => onSelect(row)}
+                style={withPressedTint(accent, [
+                  styles.catRow,
+                  selectedId === row.categoryId && { backgroundColor: softTint(accent, 0.16) },
+                ])}
+                accessibilityRole="button"
+                accessibilityLabel={`${row.name}. Open breakdown`}
+                // The label stands in for the row's text, so the figures are read out here.
+                accessibilityValue={{
+                  text: [formatMaskableMoney(rounded[i], { masked }), sharePct(share / 100), changeSpoken]
+                    .filter(Boolean)
+                    .join(', '),
+                }}
+                accessibilityState={{ selected: selectedId === row.categoryId }}
+              >
+                {i > 0 && <View style={styles.rowRule} />}
+                <CategoryIcon name={iconOf?.(row.categoryId) ?? fallbackIcon} color={row.color} />
+                <View style={styles.catMain}>
+                  <View style={styles.catTop}>
+                    <Text style={styles.catName} numberOfLines={stacked ? 2 : 1}>
+                      {row.name}
                     </Text>
-                  )}
+                    <Amount
+                      minor={rounded[i]}
+                      sensitive={row.isSensitive}
+                      style={styles.catAmt}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                    />
+                  </View>
+                  <View style={styles.catStats}>
+                    <Text style={styles.quiet}>{sharePct(share / 100)}</Text>
+                    {changeText != null && (
+                      <Text
+                        style={[
+                          styles.catDelta,
+                          {
+                            color:
+                              (change!.isNew || diff > 0) === (kind === 'expense')
+                                ? theme.colors.expenseText
+                                : theme.colors.incomeText,
+                          },
+                        ]}
+                      >
+                        {changeText}
+                      </Text>
+                    )}
+                  </View>
                 </View>
-              </View>
-              <Feather name="chevron-right" size={14} color={theme.colors.textMuted} />
+                <Feather name="chevron-right" size={14} color={theme.colors.textMuted} />
+              </Pressable>
+            );
+          })}
+          {breakdown.length > COLLAPSED_COUNT && (
+            <Pressable
+              onPress={() => {
+                haptics.tap();
+                onToggleExpanded();
+              }}
+              accessibilityState={{ expanded }}
+              style={withPressedTint(accent, styles.catMore)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                expanded ? `Show less, ${groupLabel}` : `See all ${breakdown.length} ${groupLabel}`
+              }
+            >
+              <Text style={styles.catMoreText}>{expanded ? 'Show less' : `See all ${breakdown.length}`}</Text>
+              <FoldChevron open={expanded} size={14} color={theme.colors.textMuted} />
             </Pressable>
-          );
-        })}
-        {breakdown.length > COLLAPSED_COUNT && (
-          <Pressable
-            onPress={() => {
-              haptics.tap();
-              onToggleExpanded();
-            }}
-            accessibilityState={{ expanded }}
-            style={withPressedTint(accent, styles.catMore)}
-            accessibilityRole="button"
-            accessibilityLabel={
-              expanded ? `Show less, ${groupLabel}` : `See all ${breakdown.length} ${groupLabel}`
-            }
-          >
-            <Text style={styles.catMoreText}>{expanded ? 'Show less' : `See all ${breakdown.length}`}</Text>
-            <FoldChevron open={expanded} size={14} color={theme.colors.textMuted} />
-          </Pressable>
-        )}
+          )}
+        </View>
       </View>
       <ModalSheet
         visible={!!selected}

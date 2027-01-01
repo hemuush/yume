@@ -46,7 +46,7 @@ it('promotes the entry label, shows a date badge and keeps expense amounts neutr
   const tree = render(tx, open);
   expect(texts(tree)).toContain('Prepayment — Personal Loan');
   expect(texts(tree)).toContain('11');
-  expect(texts(tree)).toContain('OCT');
+  expect(texts(tree)).toContain('Oct');
   const amount = tree.root
     .findAllByType(Text)
     .find((n) => Array.isArray(n.props.children) && n.props.children[0] === '−')!;

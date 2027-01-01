@@ -1,22 +1,22 @@
-import { dayAtPoint, dialTicks, daysInMonthOf } from './dialTicks';
+import { dayAtPoint, dialDays, daysInMonthOf } from './dialDays';
 
-describe('dialTicks', () => {
-  it('has one tick per day of the month', () => {
-    expect(dialTicks([], '2026-12-14')).toHaveLength(31);
-    expect(dialTicks([], '2026-02-10')).toHaveLength(28);
+describe('dialDays', () => {
+  it('has one bead per day of the month', () => {
+    expect(dialDays([], '2026-12-14')).toHaveLength(31);
+    expect(dialDays([], '2026-02-10')).toHaveLength(28);
     expect(daysInMonthOf('2024-02-29')).toBe(29);
   });
 
-  it('marks days to come as short future stubs and today as its own state', () => {
-    const ticks = dialTicks([], '2026-12-14');
-    expect(ticks[13].state).toBe('today');
-    expect(ticks[12].state).toBe('past');
-    expect(ticks[14].state).toBe('future');
-    expect(ticks[14].length).toBeLessThan(ticks[12].length);
+  it('marks days to come as small dots and today as its own state', () => {
+    const days = dialDays([], '2026-12-14');
+    expect(days[13].state).toBe('today');
+    expect(days[12].state).toBe('past');
+    expect(days[14].state).toBe('future');
+    expect(days[14].radius).toBeLessThan(days[12].radius);
   });
 
   it('sizes a day by its spending against the biggest day, ignoring other months', () => {
-    const ticks = dialTicks(
+    const days = dialDays(
       [
         { date: '2026-12-03', totalMinor: 100 },
         { date: '2026-12-04', totalMinor: 400 },
@@ -24,14 +24,14 @@ describe('dialTicks', () => {
       ],
       '2026-12-14'
     );
-    expect(ticks[3].length).toBeGreaterThan(ticks[2].length);
-    expect(ticks[3].length).toBe(22);
-    expect(ticks[0].length).toBe(6);
+    expect(days[3].radius).toBeGreaterThan(days[2].radius);
+    expect(days[3].radius).toBe(8);
+    expect(days[0].radius).toBe(2.4);
   });
 
-  it('uses the minimum length for every past day when nothing was spent', () => {
-    const ticks = dialTicks([], '2026-12-14');
-    expect(ticks.slice(0, 13).every((t) => t.length === 6)).toBe(true);
+  it('uses the smallest bead for every past day when nothing was spent', () => {
+    const days = dialDays([], '2026-12-14');
+    expect(days.slice(0, 13).every((d) => d.radius === 2.4)).toBe(true);
   });
 });
 
@@ -42,7 +42,7 @@ describe('dayAtPoint', () => {
     return dayAtPoint(Math.cos(angle) * radius, Math.sin(angle) * radius, 200, 31, 27);
   };
 
-  it('reads each elapsed day where its tick sits, the 1st at the top', () => {
+  it('reads each elapsed day where its bead sits, the 1st at the top', () => {
     expect(dayAtPoint(0, -80, 200, 31, 27)).toBe(1);
     for (let day = 1; day <= 27; day++) expect(at(day)).toBe(day);
   });

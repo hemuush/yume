@@ -4,6 +4,7 @@ import { View, StyleSheet, TextInputProps, type TextInputInstance } from 'react-
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FieldError } from './FieldError';
+import { fieldStyles } from './fieldStyles';
 import { FIELD_LABEL } from '@/constants/textStyles';
 import { shade } from '@/lib/color';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
@@ -13,11 +14,11 @@ const SELECTION = themedValue(() => ({ light: shade(theme.colors.primary, 78, -3
 
 interface Props extends TextInputProps {
   label: string;
-  /** Why what is in this field is refused: a red rule under it, and the words below. */
+  /** Why what is in this field is refused: a red edge, and the words below. */
   error?: string | null;
 }
 
-/** A labelled text field: the words on the page with one fine rule under them, inked while it is being typed in. */
+/** A labelled text field: its name, then the box it is typed in. */
 export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput(
   { label, error, style, onFocus, onBlur, ...rest },
   ref
@@ -29,7 +30,13 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
       <TextInput
         ref={ref}
         accessibilityLabel={label}
-        style={[styles.input, focused && styles.inputFocused, !!error && styles.inputWrong, style]}
+        style={[
+          fieldStyles.box,
+          styles.input,
+          focused && fieldStyles.focused,
+          !!error && fieldStyles.wrong,
+          style,
+        ]}
         {...(getScheme() === 'light' && { selectionColor: SELECTION.light })}
         cursorColor={theme.colors.action}
         placeholderTextColor={theme.colors.textMuted}
@@ -53,16 +60,11 @@ const styles = themedStyles(() =>
     wrap: { marginBottom: 12 },
     label: FIELD_LABEL,
     input: {
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
-      paddingHorizontal: 0,
+      marginTop: 6,
       paddingVertical: 8,
-      minHeight: 44,
       fontSize: theme.typeSize.title,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
     },
-    inputFocused: { borderBottomColor: theme.colors.action },
-    inputWrong: { borderBottomColor: theme.colors.expenseText },
   })
 );

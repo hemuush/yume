@@ -57,7 +57,7 @@ export function ActivityPeriodBar({
         value={scope}
         onChange={onScope}
         intrinsic={!stackPeriod}
-        style={stackPeriod ? { alignSelf: 'stretch' } : styles.scopeTabs}
+        style={stackPeriod && { alignSelf: 'stretch' }}
       />
       {/* It clips what slides inside it: a drag moves the arrows and the name together and never draws over the
           Week | Month switch beside it. */}

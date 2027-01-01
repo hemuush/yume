@@ -1,4 +1,6 @@
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
+import { Capsule, capsuleFill } from '@/components/Capsule';
+import { DASHED_LINE, DashedLine } from '@/components/DashedLine';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { compactMoney } from '@/lib/compactMoney';
@@ -9,8 +11,8 @@ import { themedStyles } from '@/theme/themedStyles';
 const TRACK = 72;
 
 /**
- * Monthly totals as thin labelled columns: value above each, the period's own (last) month in the accent and
- * earlier ones in ink, "—" for an empty month, and a line at the usual month when there is one.
+ * Monthly totals as capsules, each with its amount above and its month below: the period's own (last) month is in the
+ * logo's coral, earlier ones in blue, "—" for an empty month, and a dashed line at the usual month when there is one.
  */
 export function MonthBars({
   months,
@@ -19,52 +21,38 @@ export function MonthBars({
   months: { month: string; totalMinor: number }[];
   usualMinor: number | null;
 }) {
-  const { fontScale } = useWindowDimensions();
-  const labelRoom = Math.ceil(24 * Math.max(1, fontScale));
   const peak = Math.max(1, usualMinor ?? 0, ...months.map((m) => m.totalMinor));
   const last = months.length - 1;
   return (
     <View>
-      <View style={[styles.plot, { height: TRACK + labelRoom }]}>
-        <View style={styles.cols}>
-          {months.map((m, i) => {
-            const height = m.totalMinor > 0 ? Math.max(3, (m.totalMinor / peak) * TRACK) : 3;
-            return (
-              <View
-                key={m.month}
-                style={styles.col}
-                accessible
-                accessibilityLabel={`${shortMonth(`${m.month}-01`)}: ${formatMoneyDisplay(m.totalMinor)}`}
-              >
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  // Six share the card's width: larger, an amount would break in the middle.
-                  maxFontSizeMultiplier={1.1}
-                  style={[styles.value, i === last && styles.lastText, { bottom: height + 6 }]}
-                >
-                  {m.totalMinor !== 0 ? compactMoney(m.totalMinor) : '—'}
-                </Text>
-                <View
-                  style={[
-                    styles.bar,
-                    {
-                      height,
-                      backgroundColor:
-                        m.totalMinor > 0
-                          ? i === last
-                            ? theme.colors.today
-                            : theme.colors.ink
-                          : theme.colors.borderSoft,
-                    },
-                  ]}
-                />
-              </View>
-            );
-          })}
-        </View>
+      <View style={styles.cols}>
+        {months.map((m, i) => (
+          <View
+            key={m.month}
+            style={styles.col}
+            accessible
+            accessibilityLabel={`${shortMonth(`${m.month}-01`)}: ${formatMoneyDisplay(m.totalMinor)}`}
+          >
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              // Six share the card's width: larger, an amount would break in the middle.
+              maxFontSizeMultiplier={1.1}
+              style={[styles.value, i === last && styles.lastText]}
+            >
+              {m.totalMinor !== 0 ? compactMoney(m.totalMinor) : '—'}
+            </Text>
+            <Capsule share={Math.max(0, m.totalMinor) / peak} height={TRACK} on={i === last} />
+          </View>
+        ))}
         {usualMinor != null && usualMinor > 0 && (
-          <View pointerEvents="none" style={[styles.usual, { bottom: (usualMinor / peak) * TRACK }]} />
+          <View
+            testID="usual-month"
+            pointerEvents="none"
+            style={[styles.usual, { bottom: capsuleFill(usualMinor / peak, TRACK) - DASHED_LINE / 2 }]}
+          >
+            <DashedLine />
+          </View>
         )}
       </View>
       {/* Each bar above already says its month. */}
@@ -81,21 +69,20 @@ export function MonthBars({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    plot: { position: 'relative' },
-    cols: { flexDirection: 'row', gap: 8, height: '100%' },
-    labels: { flexDirection: 'row', gap: 8 },
-    col: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'flex-end' },
+    cols: { flexDirection: 'row', gap: 8 },
+    labels: { flexDirection: 'row', gap: 8, marginTop: 6 },
+    col: { flex: 1, minWidth: 0, alignItems: 'center' },
     value: {
-      position: 'absolute',
       maxWidth: '100%',
-      fontFamily: theme.font.bodyMedium,
+      marginBottom: 6,
+      fontFamily: theme.font.body,
       fontVariant: ['tabular-nums'],
       fontSize: 11,
+      lineHeight: 15,
       color: theme.colors.textSecondary,
     },
-    bar: { width: 3 },
     label: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 11,
       flex: 1,
       textAlign: 'center',
@@ -104,6 +91,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
     },
     lastText: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyBold },
-    usual: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: theme.colors.inkOff },
+    usual: { position: 'absolute', left: 0, right: 0, height: DASHED_LINE },
   })
 );

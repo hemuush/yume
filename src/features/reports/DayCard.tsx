@@ -58,8 +58,6 @@ export function DayCard({
               <CategoryIcon
                 name={cat?.icon ?? (tx.type === 'transfer' ? 'swap-horizontal' : 'tag')}
                 color={cat?.color}
-                size={19}
-                square={30}
               />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>

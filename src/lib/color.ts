@@ -82,6 +82,35 @@ function darkLightness(lightness: number): number {
   return Math.min(92, Math.max(8, 100 - lightness));
 }
 
+/**
+ * The lightest shade of a hue that still reads on `on` at `ratio`. Every hue then weighs the same: one fixed lightness
+ * leaves a blue near black beside a muddy yellow. `mostSaturated` calms a neon hue.
+ */
+export function readableShade(hex: string, on: string, ratio: number, mostSaturated = 100): string {
+  const [h, s] = hexToHsl(hex);
+  const calm = Math.min(s, mostSaturated);
+  let lightness = 70;
+  while (lightness > 0 && contrastRatio(hslToHex(h, calm, lightness), on) < ratio) lightness -= 1;
+  return hslToHex(h, calm, lightness);
+}
+
+/**
+ * A hue as a badge on a dark ground: a deep disc at one lightness and at most `mostSaturated`, so no colour is a brighter
+ * or a darker spot than another, and the mark on it, the deepest shade from 74 up that reads at `ratio`.
+ */
+export function darkBadge(
+  hex: string,
+  lightness: number,
+  mostSaturated: number,
+  ratio: number
+): { fill: string; glyph: string } {
+  const [h, s] = hexToHsl(hex);
+  const fill = hslToHex(h, Math.min(s, mostSaturated), lightness);
+  let light = 74;
+  while (light < 100 && contrastRatio(hslToHex(h, s, light), fill) < ratio) light += 1;
+  return { fill, glyph: hslToHex(h, s, light) };
+}
+
 /** #RGB/#RRGGBB to an 'rgba(r, g, b, alpha)' string at the given alpha. */
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');
@@ -112,5 +141,6 @@ export function contrastRatio(a: string, b: string): number {
  * A background nobody can see, for a rounded view that gets its real background only on some state (a picked day, a
  * ticked box, a pressed tint). On Android a view whose first background arrives after it was drawn shows square
  * corners; with this under it, the rounded background is there from the first draw and later colours keep the radius.
+ * Halfway between the light page and the dark one, so neither shows it: black leaves a faint box on a near-white page.
  */
-export const FIRST_FILL = 'rgba(0, 0, 0, 0.01)';
+export const FIRST_FILL = 'rgba(128, 128, 128, 0.01)';

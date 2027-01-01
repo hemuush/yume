@@ -21,7 +21,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { LinearGradient } from 'expo-linear-gradient';
 import { hexToRgba } from '@/lib/color';
 import type { Tabs } from 'expo-router';
-import { AccentRule } from '@/components/AccentRule';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { HomeIcon, ActivityIcon, YouIcon } from '@/components/icons/TabIcons';
@@ -126,8 +125,8 @@ function Tab({
 
 /**
  * The floating tab bar: a centred pill holding the three tabs (Home, Activity, You; fixed positions), each an icon over
- * its name. The chosen one is in bold ink with a short rule above it. On Activity and You a round Add button stands
- * beside the pill; Home has its own Add expense. It steps aside while the keyboard is up.
+ * its name. A pale sky pill glides to the chosen one, whose name and icon are in ink. On Activity and You a round Add
+ * button stands beside the pill; Home has its own Add expense. It steps aside while the keyboard is up.
  */
 export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets }: TabBarProps) {
   useSchemeVersion();
@@ -203,7 +202,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
               testID={`tab-fill-${shownLabel}`}
               style={[styles.indicator, { width: `${100 / visible.length}%` }, indicatorStyle]}
             >
-              <AccentRule />
+              <View style={[styles.indicatorFill, { borderRadius: inner / 2 }]} />
             </Animated.View>
           )}
           {visible.map((route, index) => {
@@ -271,16 +270,19 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingHorizontal: 6,
       backgroundColor: theme.colors.surface,
+      // It floats over the page, so it alone casts a shade; on the dark page, where a shade does not show, an edge.
       borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      borderColor: theme.colors.floatEdge,
+      boxShadow: theme.colors.floatShade,
     },
     tabs: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     pillStacked: { flex: 1 },
-    // One tab wide, so moving it by its own width lands on the next; the rule sits at the pill's top edge.
-    indicator: { position: 'absolute', start: 0, top: 5, alignItems: 'center' },
+    // One tab wide, so moving it by its own width lands on the next.
+    indicator: { position: 'absolute', start: 0, top: 0, bottom: 0 },
+    indicatorFill: { flex: 1, marginVertical: 3.5, backgroundColor: theme.colors.home.selected },
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: { justifyContent: 'center' },
-    face: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2, paddingTop: 4 },
+    face: { alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
     faceOn: { ...StyleSheet.absoluteFill },
     label: {
       fontFamily: theme.font.body,
@@ -289,7 +291,7 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       color: theme.colors.inkSoft,
     },
-    labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
+    labelOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.ink },
     add: {
       width: ADD_SIZE,
       height: ADD_SIZE,

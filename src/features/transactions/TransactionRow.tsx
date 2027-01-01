@@ -4,6 +4,8 @@ import { Text } from '@/components/Text';
 import { Category, Transaction } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
+import { DateTile } from '@/components/DateTile';
+import { ROW_TEXT } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { styles } from './transactions.styles';
@@ -11,7 +13,7 @@ import { screenStyles as h } from '@/components/screenStyles';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { dayMonthYear, shortMonth } from '@/lib/dateLabels';
+import { dayMonthYear } from '@/lib/dateLabels';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -75,15 +77,10 @@ export function TransactionRow({
       onPressIn={onPressIn}
       onPressOut={onPressOut}
     >
-      {divider && <View style={[h.rowRule, local.rule]} />}
+      {divider && <View style={h.rowRule} />}
       {contextCategoryId ? (
-        <View
-          style={local.dateBadge}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Text style={local.dateDay}>{Number(tx.date.slice(8, 10))}</Text>
-          <Text style={local.dateMonth}>{shortMonth(tx.date).toUpperCase()}</Text>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <DateTile iso={tx.date} />
         </View>
       ) : (
         <CategoryIcon
@@ -111,7 +108,12 @@ export function TransactionRow({
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[h.amount, { maxWidth: '100%', flexShrink: 1 }, tx.type === 'income' && h.income]}
+        style={[
+          h.amount,
+          { maxWidth: '100%', flexShrink: 1 },
+          stacked && local.amountUnder,
+          tx.type === 'income' && h.income,
+        ]}
       >
         {tx.type === 'expense' ? '−' : tx.type === 'income' ? '+' : ''}
         <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive} exact />
@@ -122,23 +124,9 @@ export function TransactionRow({
 
 const local = themedStyles(() =>
   StyleSheet.create({
-    // Past the 40 date and its gap.
-    rule: { left: 47 },
     stacked: { flexWrap: 'wrap', rowGap: 6 },
     wideMid: { flexGrow: 1, flexBasis: '65%' },
-    dateBadge: {
-      minWidth: 40,
-      minHeight: 44,
-      padding: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    dateDay: {
-      fontFamily: theme.font.bodyBold,
-      fontVariant: ['tabular-nums'],
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
-    dateMonth: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textSecondary },
+    // Under the name, in the name's own column.
+    amountUnder: { marginLeft: ROW_TEXT },
   })
 );

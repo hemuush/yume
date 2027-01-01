@@ -22,7 +22,7 @@ export function ReportsHeader({
     pushOnce({ pathname: '/export', params: { from: start, to: end } });
   };
   const stepper = (
-    <View style={inline ? { width: 174 } : undefined}>
+    <View style={inline && BESIDE}>
       <PeriodStepper
         cursor={cursor}
         onChange={onChange}
@@ -56,3 +56,6 @@ export function ReportsHeader({
     </SkyHeader>
   );
 }
+
+// Narrow enough to leave "Reports" whole beside it on a 380 dp phone.
+const BESIDE = { width: 146 };

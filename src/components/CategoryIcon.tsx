@@ -1,41 +1,27 @@
-import { View, StyleSheet } from 'react-native';
-import { theme } from '@/constants/theme';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH, ROW_ICON } from '@/components/rowMetrics';
 import { categoryTone } from '@/lib/categoryTone';
-import { themedStyles } from '@/theme/themedStyles';
 
 interface Props {
   name: string;
   color?: string;
-  size?: number;
+  /** The badge's width; the icon in it is half as wide. */
   square?: number;
 }
 
-// A category's icon as a thin line in a deep shade of its own colour (see categoryTone), with no tile behind it, so
-// categories read apart in a list without boxes. An emoji keeps the phone's own colours. A colour that is not a hex
-// value is drawn in the ink.
-export function CategoryIcon({ name, color, size = 16, square = 34 }: Props) {
+// A category's icon on its round badge: a pale wash of its own colour with the icon in a deep shade of it (see
+// categoryTone), so categories read apart in a list. An emoji keeps the phone's own colours. A colour that is not a hex
+// value gets the plain badge.
+export function CategoryIcon({ name, color, square = ROW_ICON }: Props) {
   const tone = categoryTone(color);
   return (
-    <View
-      style={[
-        styles.chip,
-        {
-          width: square,
-          height: square,
-        },
-      ]}
-    >
-      <CategoryGlyph name={name} size={size} color={tone ? tone.glyph : theme.colors.ink} />
-    </View>
+    <IconBadge size={square} fill={tone?.fill}>
+      <CategoryGlyph
+        name={name}
+        size={Math.round((square * ROW_GLYPH) / ROW_ICON)}
+        color={tone ? tone.glyph : badgeInk()}
+      />
+    </IconBadge>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    chip: {
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-  })
-);

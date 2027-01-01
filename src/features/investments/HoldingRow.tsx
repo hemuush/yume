@@ -1,8 +1,10 @@
 import { memo } from 'react';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
+import { HomeMark } from '@/features/home/HomeMark';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
 import { theme } from '@/constants/theme';
+import { accountIcon } from '@/lib/account';
 import { formatMaskableMoney } from '@/lib/money';
 import { sharePct } from '@/lib/format';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -10,18 +12,6 @@ import { ageLabel, estimatedValue, INVESTMENT_KIND_LABEL } from '@/lib/investmen
 import type { Holding } from '@/lib/portfolio';
 import type { Account } from '@/types';
 import { GainBadge } from './GainPill';
-
-const KIND_ICON: Record<
-  NonNullable<Holding['kind']>,
-  'bar-chart-2' | 'trending-up' | 'hexagon' | 'briefcase' | 'shield'
-> = {
-  mutual_fund: 'bar-chart-2',
-  stocks: 'trending-up',
-  gold: 'hexagon',
-  fixed_deposit: 'briefcase',
-  ppf_epf: 'shield',
-  other: 'briefcase',
-};
 
 /**
  * One holding in a list: its name, kind and how old its value is, the estimate and maturity for a deposit,
@@ -64,7 +54,7 @@ export const HoldingRow = memo(function HoldingRow({
     .join(' · ');
   return (
     <PlanMoneyRow
-      icon={<Feather name={KIND_ICON[holding.kind ?? 'other']} size={18} color={theme.colors.income} />}
+      icon={<HomeMark name={accountIcon(holding.account.type, holding.account.investment ?? true)} />}
       title={holding.name}
       subtitle={<Text style={[planRowText.subtitle, holding.stale && planRowText.warn]}>{sub}</Text>}
       value={

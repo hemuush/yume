@@ -206,7 +206,7 @@ describe('Investment account type', () => {
     mockListAccounts.mockResolvedValue([bank]);
     const { tree } = await render();
     const draft = () => tree.root.findAllByProps({ testID: 'draft' })[0].props;
-    expect(draft()).toMatchObject({ kicker: 'Bank', title: 'New account' });
+    expect(draft()).toMatchObject({ kicker: 'Bank', title: 'Your account' });
     await act(async () => byProps(tree, { label: 'Investment' }).props.onPress());
     expect(draft().kicker).toBe('Investment');
     await act(async () => byProps(tree, { label: 'Mutual fund' }).props.onPress());

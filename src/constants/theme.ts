@@ -57,8 +57,8 @@ export const theme = {
   },
   font: {
     body: 'Archivo_400Regular',
-    bodyMedium: 'Archivo_600SemiBold',
-    bodyBold: 'Archivo_700Bold',
+    bodyMedium: 'Archivo_500Medium',
+    bodyBold: 'Archivo_600SemiBold',
     // Fredoka preserves Yume's character in the wordmark, greeting and screen headers.
     // Functional labels and monetary figures use Archivo; the wordmark and greeting retain Fredoka.
     roundedMedium: 'Fredoka_500Medium',

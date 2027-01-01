@@ -1,6 +1,7 @@
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { withPressed } from '@/lib/pressed';
@@ -93,7 +94,7 @@ function RoundFooterButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Feather name={icon} size={18} color={danger ? theme.colors.expenseText : theme.colors.ink} />
+      <Feather name={icon} size={18} color={danger ? theme.colors.expenseText : theme.colors.link} />
     </AnimatedPressable>
   );
 }
@@ -105,12 +106,11 @@ const styles = themedStyles(() =>
       width: 48,
       height: 48,
       borderRadius: 24,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    roundBtnDanger: { borderColor: theme.colors.expenseText },
+    roundBtnDanger: { backgroundColor: theme.colors.expenseTint },
     disabled: { opacity: theme.opacity.disabled },
     link: {
       alignSelf: 'center',
@@ -120,12 +120,7 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
     },
     // Centred, as a label that wraps on a narrow phone or at large text would else hang left under a centred link.
-    linkText: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      textAlign: 'center',
-      color: theme.colors.link,
-    },
+    linkText: { ...LINK, textAlign: 'center' },
     linkDanger: { color: theme.colors.expenseText },
   })
 );

@@ -8,7 +8,7 @@ jest.setTimeout(120000);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
 import { AddDetailRow } from './AddDetailRow';
-import { DetailBar } from './AddFields';
+import { DetailBar, DetailChip } from './AddFields';
 import type { EntryType } from './addEntry';
 
 const mounted: ReactTestRenderer[] = [];
@@ -82,10 +82,11 @@ describe('AddDetailRow', () => {
           .findByType(DetailBar)
           .findAllByType(View)
           // The rows of chips, not the chips (an icon beside a word) themselves.
-          .filter((node) => {
-            const flat = StyleSheet.flatten(node.props.style);
-            return flat?.flexDirection === 'row' && flat.borderWidth === undefined;
-          });
+          .filter(
+            (node) =>
+              StyleSheet.flatten(node.props.style)?.flexDirection === 'row' &&
+              node.findAllByType(DetailChip).length > 1
+          );
         expect(rows).toHaveLength(rowCount);
         expect(chip(tree, 'Split this payment')).toBeDefined();
       }

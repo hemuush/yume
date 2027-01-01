@@ -3,7 +3,7 @@
  * after something changes (an expense added, an EMI paid) it glides from what it showed to the new value.
  */
 import { I18nManager, StyleSheet } from 'react-native';
-import { act, create } from 'react-test-renderer';
+import { act, create, type ReactTestInstance } from 'react-test-renderer';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -19,6 +19,13 @@ import { PlanMoneyRow } from './PlanMoneyRow';
 
 beforeEach(() => mockTiming.mockClear());
 
+/** The nearest box around a fill. */
+function track(fill: ReactTestInstance): ReactTestInstance {
+  let box = fill.parent!;
+  while (typeof box.type !== 'string') box = box.parent!;
+  return box;
+}
+
 const row = (progress: number, animKey: string) => (
   <PlanMoneyRow
     icon={null}
@@ -30,11 +37,13 @@ const row = (progress: number, animKey: string) => (
   />
 );
 
+// The fill is as long as its track and slides in from the leading edge, so its round end is never squashed: what is not
+// filled yet lies outside the track, which clips it.
 it.each([
-  [-1, 0],
-  [40, 0.4],
-  [120, 1],
-])('keeps the track fixed at %i percent and clamps the visible fill', (pct, scaleX) => {
+  [-1, 100],
+  [40, 60],
+  [120, 0],
+])('fills a bar at %i percent to its end, never less than none or past the track', (pct, outside) => {
   let tree!: ReturnType<typeof create>;
   act(() => {
     tree = create(row(pct, 'plan:test:scale:' + pct));
@@ -45,9 +54,9 @@ it.each([
   );
   expect(StyleSheet.flatten(fill.props.style)).toMatchObject({
     width: '100%',
-    transformOrigin: I18nManager.isRTL ? 'right' : 'left',
-    transform: [{ scaleX }],
+    transform: [{ translateX: `${outside === 0 ? 0 : I18nManager.isRTL ? outside : -outside}%` }],
   });
+  expect(StyleSheet.flatten(track(fill).props.style).overflow).toBe('hidden');
   act(() => tree.unmount());
 });
 

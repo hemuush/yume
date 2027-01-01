@@ -1,10 +1,10 @@
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
 /**
- * The block a screen leads with and the block that holds its rows, both flat on the page, shared so every screen's
+ * The block a screen leads with, flat on the page, and the white tile that holds its rows: shared so every screen's
  * start on the same gutter.
  */
 
@@ -19,9 +19,9 @@ export function SummaryCard({
   return <View style={[styles.frame, styles.card, style]}>{children}</View>;
 }
 
-/** One block holding related rows, separated by their own dividers. */
+/** One white tile holding related rows, separated by their own dividers. */
 export function ListCard({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.frame, style]}>{children}</View>;
+  return <View style={[screenStyles.card, style]}>{children}</View>;
 }
 
 /** A short line of supporting text inside the card. */

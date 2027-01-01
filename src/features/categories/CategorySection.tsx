@@ -87,7 +87,7 @@ export function CategoryTile({
             count ? (selected ? 'Hide subcategories.' : 'Show subcategories.') : 'Edit category.'
           }
         >
-          <CategoryIcon name={category.icon} color={category.color} square={30} size={19} />
+          <CategoryIcon name={category.icon} color={category.color} />
           <View style={styles.tileText}>
             <Text style={styles.tileName}>{category.name}</Text>
             {line && <Text style={styles.tileCount}>{line}</Text>}
@@ -130,7 +130,7 @@ export function CategoryTile({
         }
       >
         {/* A subcategory has no icon of its own to show here: it would only repeat its parent’s. */}
-        {!nested && <CategoryIcon name={category.icon} color={category.color} square={30} size={19} />}
+        {!nested && <CategoryIcon name={category.icon} color={category.color} />}
         <View style={styles.tileText}>
           <Text style={styles.tileName}>{category.name}</Text>
           {/* One quiet line under the name: what it holds, then how often it is used. */}
@@ -169,7 +169,7 @@ const ACTIONS_ESTIMATE = 68;
 /** A panel has opened or closed by then: Collapsible's wait for its first measure, its glide, and a little over. */
 const PANEL_SETTLED = 150 + DURATIONS.standard + 50;
 
-/** One card of rows with a hairline between: what a search found, or the archive. */
+/** One tile of rows with a hairline between: what a search found, or the archive. */
 export function CategoryRows<T extends { id: string }>({
   items,
   searching = false,
@@ -199,7 +199,7 @@ export function CategoryRows<T extends { id: string }>({
 }
 
 /**
- * The categories one to a line, fine rules between. With use counts they run most used first, and the ones
+ * The categories one to a line on a white tile, a hairline between. With use counts they run most used first, and the ones
  * never used fold into one row below. A parent opens its subcategories in a panel under its row; a childless one
  * opens its editor.
  */
@@ -286,9 +286,9 @@ export function CategorySection({
     );
   };
 
-  const grid = (list: Category[]) => {
+  const rows = (list: Category[]) => {
     return (
-      <View style={styles.grid}>
+      <View>
         {list.map((cat, i) => (
           <MovingRow key={cat.id} moving={!gliding}>
             <MemoCategoryTile
@@ -311,9 +311,9 @@ export function CategorySection({
 
   return (
     <>
-      {grid(shown)}
+      <View style={styles.grid}>{rows(shown)}</View>
       {unused.length > 0 && (
-        <>
+        <View style={[styles.grid, styles.unusedTile]}>
           <Pressable
             onPressIn={() => setWarmUnused(true)}
             onPress={() => {
@@ -328,9 +328,9 @@ export function CategorySection({
             <FoldChevron open={showUnused} size={18} color={theme.colors.textSecondary} />
           </Pressable>
           <Collapsible open={showUnused} warm={warmUnused} estimate={unused.length * 56}>
-            {() => grid(unused)}
+            {() => rows(unused)}
           </Collapsible>
-        </>
+        </View>
       )}
     </>
   );

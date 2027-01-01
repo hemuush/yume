@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { tile } from '@/components/screenStyles';
 import { BackupSummary } from '@/lib/backup';
 import { EYEBROW } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
@@ -66,14 +67,16 @@ export function RestorePreviewSheet({
       }
     >
       {/* The backup: when it was made and what is in it, then what is on the phone now. */}
-      <View style={styles.row}>
-        <Text style={styles.label}>Restore</Text>
-        <Text style={styles.title}>{made ? `Backup from ${made}` : 'Backup date unknown'}</Text>
-        <Text style={styles.value}>{describe(preview.backup)}</Text>
-      </View>
-      <View style={styles.row}>
-        <Text style={styles.label}>On your phone now</Text>
-        <Text style={styles.value}>{describe(preview.current)}</Text>
+      <View style={styles.card}>
+        <View style={styles.row}>
+          <Text style={styles.label}>Restore</Text>
+          <Text style={styles.title}>{made ? `Backup from ${made}` : 'Backup date unknown'}</Text>
+          <Text style={styles.value}>{describe(preview.backup)}</Text>
+        </View>
+        <View style={[styles.row, styles.rule]}>
+          <Text style={styles.label}>On your phone now</Text>
+          <Text style={styles.value}>{describe(preview.current)}</Text>
+        </View>
       </View>
       <View style={styles.note}>
         <Feather
@@ -95,16 +98,12 @@ export function RestorePreviewSheet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: {
-      paddingTop: 12,
-      paddingBottom: 14,
-      gap: 4,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
-    },
+    card: tile(),
+    row: { paddingTop: 12, paddingBottom: 14, gap: 4 },
+    rule: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     label: { ...EYEBROW, lineHeight: 16, color: theme.colors.textSecondary },
     title: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 17,
       lineHeight: 24,
       color: theme.colors.textPrimary,

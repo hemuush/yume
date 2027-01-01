@@ -1,6 +1,5 @@
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { PLAN_DAYS } from '@/features/plan/planOverview';
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { memo, useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import { RecurringSheets } from '@/features/recurring/RecurringSheets';
@@ -12,7 +11,6 @@ import { useRecurringData } from '@/features/recurring/useRecurringData';
 import { useRecurringModel } from '@/features/recurring/useRecurringModel';
 import { useRuleActions } from '@/features/recurring/useRuleActions';
 import { ListCard } from '@/components/SummaryCard';
-import { styles } from '@/features/recurring/recurring.styles';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { parentNameOf } from '@/lib/categoryLabel';
 
@@ -110,25 +108,19 @@ export default function RecurringWorkspace({
       {hiddenSoon.length > 0 && (
         <>
           <SectionHead title="Amounts hidden" />
-          <ListCard style={[styles.list, planWorkspaceCard]}>
-            {hiddenSoon.map((rule, index) => ruleRow(rule, index))}
-          </ListCard>
+          <ListCard>{hiddenSoon.map((rule, index) => ruleRow(rule, index))}</ListCard>
         </>
       )}
       {outsideSchedule.length > 0 && (
         <>
           <SectionHead title="Later" />
-          <ListCard style={[styles.list, planWorkspaceCard]}>
-            {outsideSchedule.map((rule, index) => ruleRow(rule, index))}
-          </ListCard>
+          <ListCard>{outsideSchedule.map((rule, index) => ruleRow(rule, index))}</ListCard>
         </>
       )}
       {paused.length > 0 && (
         <>
           <SectionHead title="Paused" />
-          <ListCard style={[styles.list, planWorkspaceCard]}>
-            {paused.map((rule, index) => ruleRow(rule, index, true))}
-          </ListCard>
+          <ListCard>{paused.map((rule, index) => ruleRow(rule, index, true))}</ListCard>
         </>
       )}
       <Suggestions

@@ -19,10 +19,11 @@ import { formatMoneyDisplay } from '@/lib/money';
 import { toLocalIsoDate, parseLocalIsoDate, isIsoDate } from '@/lib/date';
 import { ReportWindow, windowRange, windowLabel } from '@/lib/period';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
-import { SCREEN, flatSection } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -36,7 +37,6 @@ import { longMonthYear } from '@/lib/dateLabels';
 import { useReturnOrPush } from '@/hooks/useReturnOrPush';
 import { timesLabel } from '@/features/reports/visits';
 import { MonthBars } from '@/features/reports/MonthBars';
-import { compactMoney } from '@/lib/compactMoney';
 import { SplitBreakdown } from '@/features/reports/SplitBreakdown';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
@@ -233,7 +233,6 @@ export default function CategoryScreen() {
             <HeaderSummary
               figure={formatMoneyDisplay(overview.totalMinor)}
               rest={category?.kind === 'income' ? 'received' : 'spent'}
-              dot={category?.kind === 'income' ? theme.colors.slice.saved : theme.colors.slice.spent}
             />
           ) : undefined
         }
@@ -289,7 +288,7 @@ export default function CategoryScreen() {
 
               <Section
                 title="Last 6 months"
-                subtitle={usual != null && usual > 0 ? `usually ${compactMoney(usual)}` : undefined}
+                subtitle={usual != null && usual > 0 ? `Usually ${formatMoneyDisplay(usual)}` : undefined}
               >
                 <ListCard style={styles.chartCard}>
                   <MonthBars months={overview.months} usualMinor={usual} />
@@ -419,7 +418,7 @@ const styles = themedStyles(() =>
     chartCard: { paddingTop: 4 },
     heroAction: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     noLimit: {
-      ...flatSection(),
+      ...tile(),
       marginHorizontal: SCREEN.gutter,
       flexDirection: 'row',
       alignItems: 'center',
@@ -434,12 +433,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     activityLink: { minHeight: 44, maxWidth: '55%', flexDirection: 'row', alignItems: 'center', gap: 6 },
-    activityLinkText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    activityLinkText: { ...LINK, flexShrink: 1 },
     empty: {
       fontFamily: theme.font.body,
       fontSize: 13,

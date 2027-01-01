@@ -1,11 +1,11 @@
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { SolidFade } from '@/components/SolidFade';
-import Feather from '@expo/vector-icons/Feather';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { initialOf } from '@/lib/initial';
-import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
+import { AddButton } from '@/components/AddButton';
+import { HeaderIconButton } from '@/components/AppHeader';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './profile.styles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -24,7 +24,7 @@ interface Props {
 }
 
 /**
- * Whose Yume this is: an initial in a thin ring, the name and since when, with an explicit edit action and an inline name form.
+ * Whose Yume this is: an initial on a sky disc, the name and since when, with an edit button and an inline name form.
  */
 export function ProfileIdentity({
   name,
@@ -56,17 +56,12 @@ export function ProfileIdentity({
           </Text>
           {memberSince !== null && <Text style={local.sub}>Member since {memberSince}</Text>}
         </View>
-        {!editing && (
-          <Pressable
-            onPress={onStartEdit}
-            accessibilityRole="button"
-            accessibilityLabel={name ? 'Edit profile name' : 'Add your name'}
-            style={withPressed(local.editPill)}
-          >
-            <Feather name="edit-2" size={17} color={theme.colors.textSecondary} />
-            {!name && <Text style={local.editText}>Add</Text>}
-          </Pressable>
-        )}
+        {!editing &&
+          (name ? (
+            <HeaderIconButton icon="edit-2" label="Edit profile name" onPress={onStartEdit} />
+          ) : (
+            <AddButton label="Add" accessibilityLabel="Add your name" onPress={onStartEdit} />
+          ))}
       </View>
       {editing && (
         <SolidFade style={local.editForm}>
@@ -110,22 +105,20 @@ export function ProfileIdentity({
 
 const local = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      marginVertical: 0,
-    },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    // Over the soft light of the figure below, which reaches up to here.
+    card: { marginHorizontal: SCREEN.gutter, zIndex: 1 },
+    row: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
+    // The logo's sky, as everything chosen: this is you.
     avatar: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      borderWidth: 1,
-      borderColor: theme.colors.ink,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: theme.colors.picked,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarInitial: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    avatarInitial: { fontFamily: theme.font.bodyMedium, fontSize: 17, color: theme.colors.onPicked },
     text: { flex: 1, minWidth: 0, justifyContent: 'center' },
     textStacked: { flexBasis: '65%' },
     name: {
@@ -135,15 +128,6 @@ const local = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    editPill: {
-      minHeight: theme.accessibility.minTouchTarget,
-      minWidth: theme.accessibility.minTouchTarget,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: 6,
-    },
-    editText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     editForm: { marginTop: 8, gap: 6 },
     inputLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     editActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

@@ -9,11 +9,12 @@ import { dayMonthYear } from '@/lib/dateLabels';
 import { haptics } from '@/lib/haptics';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { Chip } from './Chip';
+import { fieldStyles } from './fieldStyles';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * A form's date: an underlined field that opens CalendarSheet instead of three typed boxes. `pastFacing` fields get
+ * A form's date: a field that opens CalendarSheet instead of three typed boxes. `pastFacing` fields get
  * Today/Yesterday chips under it; future-facing ones (first EMI, goal deadline) don't. Value is YYYY-MM-DD.
  */
 export function DateField({
@@ -50,12 +51,12 @@ export function DateField({
           haptics.tap();
           setOpen(true);
         }}
-        style={withPressed(styles.field)}
+        style={withPressed([fieldStyles.box, styles.field])}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${dayMonthYear(value)}. Change`}
       >
         <Text style={styles.value}>{dayMonthYear(value)}</Text>
-        <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+        <Feather name="calendar" size={16} color={theme.colors.link} />
       </Pressable>
       {quick.length > 0 && (
         <View style={styles.quick}>
@@ -96,10 +97,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      minHeight: 44,
+      marginTop: 6,
       paddingVertical: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
     },
     value: {
       flexShrink: 1,

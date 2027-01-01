@@ -1,6 +1,7 @@
-/** The flat blocks screens hold their rows in. */
+/** The white tiles screens hold their rows in. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
+import { theme } from '@/constants/theme';
 import { SCREEN } from './screenStyles';
 import { ListCard } from './SummaryCard';
 
@@ -16,7 +17,7 @@ function render(ui: React.ReactElement) {
 }
 
 describe('SummaryCard pieces', () => {
-  it('holds list rows flat on the screen gutter', () => {
+  it('holds list rows on a white tile at the screen gutter', () => {
     const tree = render(
       <ListCard>
         <Text>Row</Text>
@@ -26,7 +27,7 @@ describe('SummaryCard pieces', () => {
     const card = tree.root.findByType(ListCard).findAll((n) => typeof n.type === 'string')[0];
     expect(StyleSheet.flatten(card.props.style)).toMatchObject({
       marginHorizontal: SCREEN.gutter,
-      backgroundColor: 'transparent',
+      backgroundColor: theme.colors.surface,
     });
   });
 });

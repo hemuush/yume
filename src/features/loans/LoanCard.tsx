@@ -1,31 +1,27 @@
 import { View, StyleSheet } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
-import type { McIconName } from '@/components/iconName';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { ROW_GAP } from '@/components/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
-import { loanGlyph, loanIcon } from './loanIdentity';
+import { loanIcon } from './loanIdentity';
 
 /** One paid-off loan in the Closed list: its icon, name and "Paid off". Open loans are drawn by LoanTile. */
 export function LoanCard({
   loan,
-  hue,
   onPress,
   divider = false,
 }: {
   loan: Loan;
-  /** The loan's identity colour (loanHues). */
-  hue: string;
   onPress: () => void;
   divider?: boolean;
 }) {
   return (
     <View style={styles.card}>
-      {divider && <View style={[h.rowRule, styles.rule]} />}
+      {divider && <View style={h.rowRule} />}
       <ScaleButton
         onPress={onPress}
         accessibilityRole="button"
@@ -33,12 +29,7 @@ export function LoanCard({
         accessibilityHint="Opens loan details"
         style={styles.details}
       >
-        <MaterialCommunityIcons
-          accessible={false}
-          name={loanIcon(loan) as McIconName}
-          size={ROW_ICON}
-          color={loanGlyph(hue)}
-        />
+        <CategoryIcon name={loanIcon(loan)} />
         <View style={styles.copy}>
           <Text style={styles.name}>{loan.counterparty}</Text>
           <Text style={styles.sub}>Paid off</Text>
@@ -50,8 +41,7 @@ export function LoanCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { paddingVertical: theme.space.row },
-    rule: { left: ROW_TEXT },
+    card: { paddingVertical: 6 },
     details: { minHeight: 48, flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     copy: { flex: 1, minWidth: 0 },
     name: {

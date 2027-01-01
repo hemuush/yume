@@ -4,7 +4,6 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { SCREEN } from '@/components/screenStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
-import { homeInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -18,10 +17,10 @@ interface MoneyShare {
   minor: number;
 }
 
-/** The bar's parts from the ink down to a quiet line, biggest first: one divided line, not four colours. */
+/** The bar's parts, biggest first: one blue stepping down to a pale one, not four colours. */
 const SHARE_COLORS = () => {
-  const { ink, textSecondary, otherSlice } = theme.colors;
-  return [ink, textSecondary, otherSlice, homeInk.rest];
+  const { first, second, third, rest } = theme.colors.shares;
+  return [first, second, third, rest];
 };
 
 /** A part too small to round to 1% still holds money. */
@@ -108,7 +107,7 @@ export function CashHero({
         <Text style={styles.sub}>{sub}</Text>
       </View>
       {!masked && shares.length > 1 && <ShareBar shares={shares} />}
-      {children}
+      <View style={styles.under}>{children}</View>
     </View>
   );
 }
@@ -119,15 +118,17 @@ const styles = themedStyles(() =>
     label: FIGURE_LABEL,
     figure: { ...FIGURE, marginTop: 4 },
     sub: FIGURE_SUB,
-    shares: { gap: 10, marginTop: 20, marginBottom: 16 },
-    bar: { flexDirection: 'row', gap: 4, height: 3 },
+    shares: { gap: 10, marginTop: 20 },
+    // The same air under the figure whether or not the share bar is drawn between them.
+    under: { marginTop: 16 },
+    bar: { flexDirection: 'row', gap: 3, height: 10 },
     // A sliver stays visible however small its share.
-    barPart: { flexBasis: 6, borderRadius: 1.5 },
+    barPart: { flexBasis: 10, borderRadius: 5 },
     // Two even columns, so the percentages line up.
     legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4 },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, width: '47%' },
     legendItemWide: { width: '100%' },
-    dot: { width: 6, height: 6, borderRadius: 3 },
+    dot: { width: 8, height: 8, borderRadius: 4 },
     legendName: {
       flexShrink: 1,
       fontFamily: theme.font.body,

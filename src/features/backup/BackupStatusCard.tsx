@@ -5,10 +5,11 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ListCard } from '@/components/SummaryCard';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { homeInk } from '@/theme/ink';
 import { withPressed } from '@/lib/pressed';
+import { FigureFacts } from '@/features/shared/FigureFacts';
 import { themedStyles } from '@/theme/themedStyles';
 import type { BackupFrequency } from '@/db/settings';
 import { BackupShield } from './BackupShield';
@@ -60,17 +61,12 @@ export function BackupStatusCard({
         {elsewhere && <Text style={styles.line}>{elsewhere}</Text>}
       </View>
       {figures && (
-        <View style={styles.figures}>
-          {[
-            { value: String(figures.entries), label: figures.entries === 1 ? 'entry' : 'entries' },
-            { value: figures.size, label: 'size' },
-          ].map((figure, i) => (
-            <View key={figure.label} accessible style={[styles.figure, i > 0 && styles.figureLine]}>
-              <Text style={styles.figureLabel}>{figure.label}</Text>
-              <Text style={styles.figureValue}>{figure.value}</Text>
-            </View>
-          ))}
-        </View>
+        <FigureFacts
+          facts={[
+            { value: String(figures.entries), label: figures.entries === 1 ? 'Entry' : 'Entries' },
+            { value: figures.size, label: 'Size' },
+          ]}
+        />
       )}
       <PrimaryButton
         title={actionTitle}
@@ -107,6 +103,8 @@ export function AutomaticBackupCard({
   return (
     <ListCard>
       <ChoiceRow
+        onTile
+        style={styles.frequency}
         label="Backup frequency"
         options={FREQUENCIES}
         value={frequency}
@@ -150,26 +148,16 @@ const styles = themedStyles(() =>
     },
     line: { ...FIGURE_SUB },
     lineFailed: { color: theme.colors.expenseText },
-    figures: { alignSelf: 'stretch', flexDirection: 'row', marginTop: 20 },
-    figure: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
-    figureLabel: { ...EYEBROW, letterSpacing: 1.6, color: homeInk.secondary },
-    figureLine: { borderLeftWidth: 1, borderLeftColor: homeInk.divider },
-    figureValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      lineHeight: 24,
-      textAlign: 'center',
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
     action: { alignSelf: 'stretch', marginTop: 20 },
+    frequency: { marginTop: 8 },
     automaticFoot: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 8,
-      minHeight: 44,
+      columnGap: 8,
+      marginTop: 10,
+      marginBottom: 8,
     },
     forget: {
       maxWidth: '100%',

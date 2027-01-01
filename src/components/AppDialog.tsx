@@ -98,6 +98,8 @@ export function AppDialogHost() {
   const buttons = [...dialog.buttons].sort(
     (a, b) => Number(b.style === 'cancel') - Number(a.style === 'cancel')
   );
+  // One coral answer at most: the last of them, so on the right or on top. Another answer beside it is as quiet as Cancel.
+  const main = buttons.filter((b) => !b.style || b.style === 'default' || buttons.length === 1).at(-1);
   const close = () => {
     // Consume synchronously: queued taps and callbacks from replaced dialogs must not act twice.
     if (current.current !== dialog) return false;
@@ -126,14 +128,8 @@ export function AppDialogHost() {
             <PrimaryButton
               key={i}
               title={b.text}
-              // Quiet beside another button; the only one ("OK") is the main one, however it is closed.
-              variant={
-                b.style === 'destructive'
-                  ? 'danger'
-                  : b.style === 'cancel' && buttons.length > 1
-                    ? 'secondary'
-                    : 'primary'
-              }
+              // The only one ("OK") is the main one, however it is closed.
+              variant={b.style === 'destructive' ? 'danger' : b === main ? 'primary' : 'secondary'}
               onPress={() => press(b)}
               style={stacked ? undefined : styles.button}
             />

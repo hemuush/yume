@@ -9,8 +9,10 @@ import { Amount } from '@/components/Amount';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { expenseLabelTotals } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { DateRange } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { styles as shared } from './reports.styles';
@@ -113,21 +115,25 @@ export function ExpenseLabelsReport({
             : 'By label'}
         </Text>
       )}
-      {matching.slice(0, limit).map((row, i) => (
-        <View key={row.label} style={s.row}>
-          {i > 0 && <View style={shared.rowRule} />}
-          <View style={s.icon}>
-            <Feather name="file-text" size={18} color={theme.colors.warnInk} />
-          </View>
-          <View style={s.names}>
-            <Text style={s.name}>{row.label || 'No label'}</Text>
-            <Text style={s.sub}>
-              {row.count === 0 ? 'Refunds only' : `${row.count} ${row.count === 1 ? 'entry' : 'entries'}`}
-            </Text>
-          </View>
-          <Amount minor={row.totalMinor} style={s.amount} />
+      {status === 'ready' && matching.length > 0 && (
+        <View style={shared.tile}>
+          {matching.slice(0, limit).map((row, i) => (
+            <View key={row.label} style={s.row}>
+              {i > 0 && <View style={shared.rowRule} />}
+              <IconBadge>
+                <Feather name="tag" size={ROW_GLYPH} color={badgeInk()} />
+              </IconBadge>
+              <View style={s.names}>
+                <Text style={s.name}>{row.label || 'No label'}</Text>
+                <Text style={s.sub}>
+                  {row.count === 0 ? 'Refunds only' : `${row.count} ${row.count === 1 ? 'entry' : 'entries'}`}
+                </Text>
+              </View>
+              <Amount minor={row.totalMinor} style={s.amount} />
+            </View>
+          ))}
         </View>
-      ))}
+      )}
       {matching.length > limit && (
         <Pressable
           accessibilityRole="button"
@@ -159,11 +165,10 @@ const s = themedStyles(() =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },
-    icon: { width: 30, alignItems: 'center' },
     names: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 100 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
@@ -174,7 +179,7 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     more: { minHeight: 44, justifyContent: 'center' },
-    moreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    moreText: LINK,
     status: {
       fontFamily: theme.font.body,
       fontSize: 17,
@@ -182,6 +187,6 @@ const s = themedStyles(() =>
       color: theme.colors.textSecondary,
       paddingVertical: 4,
     },
-    caption: { ...SECTION_TITLE, marginTop: 22, marginBottom: 4 },
+    caption: { ...SECTION_TITLE, marginTop: 22, marginBottom: 10 },
   })
 );

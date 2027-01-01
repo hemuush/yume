@@ -4,19 +4,24 @@ import { View, StyleSheet, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
-import { AccentRule } from '@/components/AccentRule';
-import { homeInk } from '@/theme/ink';
+import { DayBead } from '@/components/DayBead';
+import { DayFace } from '@/components/DayFace';
+import { tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { parseLocalIsoDate } from '@/lib/date';
 import { weekdayDayMonth, longWeekdayDayMonth } from '@/lib/dateLabels';
 import { formatMoneyDisplay as money } from '@/lib/money';
 import type { DailyExpensePoint } from '@/db/reports';
+import { heatShare } from '@/features/transactions/ActivityCalendar';
 import type { DateRange } from '@/types';
 
 const weekdays = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-// Use the signed daily series. A net refund is a separate mark, never extra spending.
+/**
+ * The month's spending as a calendar, drawn like Activity's: a bead under each day as large as what it came to. It reads
+ * the signed daily series: a net refund is a mark of its own, never extra spending.
+ */
 export const SpendingCalendar = memo(function SpendingCalendar({
   range,
   today,
@@ -83,11 +88,7 @@ export const SpendingCalendar = memo(function SpendingCalendar({
         {days.map((d, i) => {
           if (!d) return <View key={i} style={s.slot} />;
           const future = d.iso > today;
-          const high = d === peak;
           const refund = d.amount < 0;
-          const chosen = d.iso === selected;
-          const ink = chosen ? c.background : refund ? c.incomeText : c.ink;
-          const share = peak ? Math.max(0, d.amount) / peak.amount : 0;
           return (
             <Pressable
               key={d.iso}
@@ -108,42 +109,23 @@ export const SpendingCalendar = memo(function SpendingCalendar({
               }
               onPress={future ? undefined : () => onOpen(d.iso)}
             >
-              <View style={[s.tile, chosen && { backgroundColor: c.ink }]}>
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={[
-                    s.day,
-                    future && { color: homeInk.rest },
-                    (high || d.iso === today) && { fontFamily: theme.font.bodyBold },
-                    chosen && { fontFamily: theme.font.bodyBold, color: ink },
-                  ]}
-                >
-                  {d.day}
-                </Text>
-                <View style={s.bar}>
-                  {!future &&
-                    (refund ? (
-                      <Feather name="corner-up-left" size={10} color={ink} />
-                    ) : share > 0 ? (
-                      <View
-                        style={{
-                          backgroundColor: ink,
-                          height: 2,
-                          width: 6 + 12 * share,
-                        }}
-                      />
-                    ) : null)}
-                </View>
-                {d.iso === today && !chosen && <AccentRule style={s.today} />}
-              </View>
+              <DayFace day={d.day} today={d.iso === today} picked={d.iso === selected} faint={future}>
+                {refund && !future ? (
+                  <Feather name="corner-up-left" size={10} color={c.incomeText} />
+                ) : (
+                  <DayBead
+                    share={future ? 0 : heatShare(d.amount, peak?.amount ?? 0)}
+                    today={d.iso === today}
+                  />
+                )}
+              </DayFace>
             </Pressable>
           );
         })}
       </View>
       {refunds && (
         <View style={s.caption}>
-          <Feather name="bar-chart-2" size={14} color={c.link} />
+          <DayBead share={0.6} />
           <Text style={s.label}>Daily spending</Text>
           <Feather name="corner-up-left" size={13} color={c.incomeText} />
           <Text style={s.label}>Net refund</Text>
@@ -154,15 +136,17 @@ export const SpendingCalendar = memo(function SpendingCalendar({
 });
 const s = themedStyles(() =>
   StyleSheet.create({
-    card: { marginBottom: 12 },
+    card: { ...tile(), marginBottom: 12, paddingBottom: 10 },
     top: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
+      columnGap: 8,
       minHeight: 52,
-      paddingVertical: 8,
-      marginBottom: 8,
+      paddingVertical: 10,
+      marginBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
     },
     title: {
       fontSize: 15,
@@ -173,23 +157,7 @@ const s = themedStyles(() =>
     label: { color: theme.colors.textSecondary, fontSize: 11, lineHeight: 16, fontFamily: theme.font.body },
     grid: { flexDirection: 'row', flexWrap: 'wrap' },
     weekday: { fontFamily: theme.font.bodyBold, width: '14.2857%', textAlign: 'center', paddingBottom: 4 },
-    slot: { width: '14.2857%', minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    tile: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingTop: 6,
-    },
-    day: {
-      fontSize: 13,
-      fontFamily: theme.font.body,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    today: { position: 'absolute', bottom: 0, width: 12 },
-    bar: { height: 10, justifyContent: 'center', alignItems: 'center' },
+    slot: { width: '14.2857%', minHeight: 48, alignItems: 'center', justifyContent: 'center' },
     caption: {
       marginTop: 6,
       flexDirection: 'row',

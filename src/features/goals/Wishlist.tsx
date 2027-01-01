@@ -10,15 +10,17 @@ import { ChoiceRow } from '@/components/ChoiceRow';
 import { EmptyState } from '@/components/EmptyState';
 import { FigureBlock } from '@/features/shared/FigureBlock';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
-import { FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { FIGURE_SUB, LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -103,6 +105,11 @@ export function Wishlist({
   // The label and Arrange share a line only while both fit across the narrowest phone.
   const beside = !stacked && fontScale <= 1;
   const rows = filter === 'all' ? active : groups[filter];
+  const shown = sections.filter(
+    ([kind]) =>
+      (filter === 'all' ? kind !== 'purchased' && kind !== 'removed' : filter === kind) &&
+      groups[kind].length > 0
+  );
   const close = () => {
     setSelected(null);
     closeAdd();
@@ -110,10 +117,12 @@ export function Wishlist({
   return (
     <View style={s.page}>
       {loadError && (
-        <View style={s.stale}>
-          <Text style={s.staleText}>Couldn’t refresh your wishlist: {loadError}</Text>
-          <PrimaryButton compact variant="secondary" title="Retry" onPress={() => void reload()} />
-        </View>
+        <ErrorNotice
+          title="Couldn’t refresh your wishlist"
+          detail={loadError}
+          onRetry={() => void reload()}
+          titleRole="alert"
+        />
       )}
       {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
         <View>
@@ -145,7 +154,12 @@ export function Wishlist({
               </Text>
             )}
             {saved > 0 && !data.underfunded.size && (
-              <ProgressRule animKey="wishlist-total" pct={(100 * saved) / total} style={s.heroRule} />
+              <ProgressRule
+                animKey="wishlist-total"
+                size="figure"
+                pct={(100 * saved) / total}
+                style={s.heroRule}
+              />
             )}
           </FigureBlock>
         </View>
@@ -181,12 +195,10 @@ export function Wishlist({
             />
           </EmptyState>
         )}
-        {sections.map(([kind, title]) => {
-          if (filter === 'all' ? kind === 'purchased' || kind === 'removed' : filter !== kind) return null;
+        {shown.map(([kind, title], place) => {
           const group = groups[kind];
-          if (!group.length) return null;
           return (
-            <View key={kind} style={s.section}>
+            <View key={kind} style={place > 0 ? [s.section, s.sectionNext] : s.section}>
               <Text accessibilityRole="header" style={s.heading}>
                 {title}
               </Text>
@@ -194,6 +206,7 @@ export function Wishlist({
                 {group.map((w, i) => {
                   const hasAccount = !!w.account && data.allocations.has(w.account);
                   const short = data.underfunded.has(w.id);
+                  const badge = short ? 'warn' : kind === 'ready' || w.purchase ? 'good' : 'plain';
                   const info = w.purchase
                     ? w.bought
                       ? dayMonthYear(w.bought)
@@ -224,7 +237,7 @@ export function Wishlist({
                       onPress={() => setSelected(w)}
                     >
                       <View style={s.row}>
-                        <View style={s.badge}>
+                        <IconBadge tone={badge}>
                           <Feather
                             name={
                               w.purchase
@@ -235,10 +248,10 @@ export function Wishlist({
                                     ? 'lock'
                                     : 'heart'
                             }
-                            color={theme.colors.textPrimary}
-                            size={18}
+                            color={badgeInk(badge)}
+                            size={ROW_GLYPH}
                           />
-                        </View>
+                        </IconBadge>
                         <View style={s.main}>
                           <View style={s.line}>
                             <Text numberOfLines={2} style={s.title}>
@@ -301,23 +314,18 @@ const s = themedStyles(() =>
       justifyContent: 'center',
     },
     sortBeside: { top: 6 },
-    sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    sortText: LINK,
     loading: { margin: SCREEN.gutter },
-    stale: {
-      gap: 8,
-      paddingLeft: 12,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.colors.expenseText,
-    },
-    staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
     hero: { marginHorizontal: 0 },
     heroBelow: { paddingTop: 44 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    heroRule: { marginTop: 24, marginBottom: 6, marginHorizontal: 24 },
+    heroRule: { marginTop: 24, marginBottom: 6 },
     short: { ...FIGURE_SUB, marginTop: 6, color: theme.colors.warnInk },
-    section: { gap: 6, marginBottom: 18 },
+    // The page's own gap makes up the rest of the space over the first one.
+    section: { gap: SECTION_GAP.bottom, marginTop: SECTION_GAP.top - 12 },
+    sectionNext: { marginTop: SECTION_GAP.top },
     heading: SECTION_TITLE,
-    list: {},
+    list: tile(),
     wish: { minHeight: 54 },
     row: {
       flexDirection: 'row',
@@ -326,13 +334,12 @@ const s = themedStyles(() =>
       paddingVertical: theme.space.row,
       minHeight: 52,
     },
-    rule: { marginLeft: ROW_TEXT },
+    rule: { marginLeft: ROW_TEXT, marginBottom: 14 },
     plainRule: {
       height: 1,
       marginLeft: ROW_TEXT,
       backgroundColor: theme.colors.borderSoft,
     },
-    badge: { width: ROW_ICON, alignItems: 'center' },
     main: { flex: 1, minWidth: 0 },
     line: {
       flexDirection: 'row',

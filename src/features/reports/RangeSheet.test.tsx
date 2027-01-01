@@ -60,10 +60,11 @@ const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
 
 describe('RangeSheet', () => {
-  it('draws the picked ends as round days with no ink edge', async () => {
+  it('draws the picked ends as round days on the sky, with nothing around them', async () => {
     const tree = await render();
     const circle = StyleSheet.flatten(day(tree, today).findAllByType(View)[1].props.style);
-    expect(circle.borderColor).toBe(circle.backgroundColor);
+    expect(circle.backgroundColor).toBe(theme.colors.picked);
+    expect(circle.borderWidth).toBeUndefined();
     expect(circle.borderRadius).toBe(theme.radius.pill);
     act(() => tree.unmount());
   });

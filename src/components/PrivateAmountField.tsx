@@ -2,7 +2,7 @@ import { useState, type ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
 import { SettingsRow } from '@/components/SettingsRow';
-import { theme } from '@/constants/theme';
+import { fieldStyles } from '@/components/fieldStyles';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -23,7 +23,7 @@ export function PrivateAmountField({
   const [shown, setShown] = useState(false);
   if (!sensitive || !guarded || shown) return <AmountField label={label} {...field} />;
   return (
-    <View style={styles.field}>
+    <View style={[fieldStyles.box, styles.field]}>
       <SettingsRow
         compact
         icon="eye-off-outline"
@@ -40,7 +40,6 @@ export function PrivateAmountField({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The same rule under it as the field it stands in for.
-    field: { marginBottom: 12, borderBottomWidth: 1, borderBottomColor: theme.colors.borderSoft },
+    field: { marginBottom: 12 },
   })
 );

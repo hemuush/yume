@@ -13,7 +13,6 @@ import { inParent } from '@/lib/categoryLabel';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { gluePiece } from '@/lib/keepTogether';
 import { useAccent } from '@/theme/AccentContext';
-import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 
@@ -67,8 +66,6 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
         <CategoryIcon
           name={isTransfer ? 'swap-horizontal' : (category?.icon ?? 'tag')}
           color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
-          square={30}
-          size={17}
         />
       </DaysLeftRing>
       <View style={[h.mid, stacked && styles.midStacked]}>
@@ -94,9 +91,9 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
           accessibilityRole="button"
           accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}${entry.blockedReason ? `. ${entry.blockedReason}, so pick another` : ''}`}
           accessibilityState={{ disabled, busy: restoring }}
-          style={styles.restore}
+          style={[h.pill, styles.restore]}
         >
-          <Text style={styles.restoreText}>
+          <Text style={h.pillText}>
             {restoring ? 'Restoring…' : entry.blockedReason ? 'Restore to…' : 'Restore'}
           </Text>
         </ScaleButton>
@@ -119,16 +116,6 @@ const styles = themedStyles(() =>
     },
     // The second line under an entry's title sits right under the first.
     subNext: { marginTop: 0 },
-    restore: {
-      minHeight: 36,
-      justifyContent: 'center',
-      minWidth: 64,
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
+    restore: { minWidth: 64, alignItems: 'center' },
   })
 );

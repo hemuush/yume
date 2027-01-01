@@ -114,7 +114,8 @@ export function DraggableLine({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    tile: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.home.background },
+    // The colour of the tile it stands on.
+    tile: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface },
     lifted: {
       // Not zIndex on Android: changing it moves the native view among its siblings, which cancels the touch holding it.
       // Elevation draws the line on top without moving it.

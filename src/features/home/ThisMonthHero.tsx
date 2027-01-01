@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize, useSideDialSize } from './MonthDial';
-import { daysInMonthOf } from './dialTicks';
+import { daysInMonthOf } from './dialDays';
 import { SoftLight } from '@/components/SoftLight';
 import { SolidFade } from '@/components/SolidFade';
 import { ActionSheet } from '@/components/ActionSheet';
@@ -58,9 +58,9 @@ function FocusCaption({ text, before }: { text: string | null; before: SpentBefo
 }
 
 /**
- * The top of Home: the month as a ring around what is left, its figures and links under it, then the entry shortcuts
- * and today's line. Swipe it sideways
- * to step the period. `displayed` lags `periodKey` so the old figures slide out first (see useHeroTurn).
+ * The top of Home: the month as a ring around what is left, a tile with its figures, its links and the sum they open,
+ * then the entry shortcuts and today's goal. Swipe it sideways to step the period. `displayed` lags `periodKey` so the
+ * old figures slide out first (see useHeroTurn).
  */
 export function ThisMonthHero({
   periodKey,
@@ -124,7 +124,7 @@ export function ThisMonthHero({
   const stacked = useStacked();
   const balanceDialSize = useBalanceDialSize();
   const sideDialSize = useSideDialSize() ?? undefined;
-  const { displayed, slideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
+  const { displayed, slideStyle, figuresSlideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
     todaySpentMinor,
     billDays,
@@ -326,6 +326,8 @@ export function ThisMonthHero({
   const balanceInDial = dial && !stacked;
   // Where there is room, the month's figures stand in a column to the left of the ring.
   const beside = balanceInDial && sideDialSize != null && legend.length > 0;
+  const legendBelow = !beside && legend.length > 0;
+  const hasLinks = dial || !!onSeeInsights || slices.hasIncome;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
   const monthProgress = isCurrentMonth
@@ -344,18 +346,25 @@ export function ThisMonthHero({
   const spentOnDay = (iso: string) =>
     (displayed.spendingTrend?.daily ?? []).reduce((sum, d) => (d.date === iso ? sum + d.totalMinor : sum), 0);
   const daySpent = dayIso ? spentOnDay(dayIso) : 0;
-  const dayLabel = (day: number) => {
+  const dayRow = (day: number) => {
     const iso = `${displayed.spendingTrend?.today.slice(0, 8)}${String(day).padStart(2, '0')}`;
     const label = weekdayDayMonth(iso);
-    const bill = displayed.billDays?.includes(day) ? ', bill due' : '';
-    return hideAmounts ? `${label}${bill}` : `${label}, ${formatMoney(spentOnDay(iso))} spent${bill}`;
+    const bill = displayed.billDays?.includes(day);
+    const amount = hideAmounts ? undefined : formatMoney(spentOnDay(iso));
+    return {
+      label,
+      amount,
+      detail: bill ? 'Bill due' : undefined,
+      spoken: [label, amount && `${amount} spent`, bill && 'bill due'].filter(Boolean).join(', '),
+    };
   };
   const ringCaption = dayIso
     ? daySpent > 0
       ? 'spent that day · tap to go back'
       : 'nothing spent · tap to go back'
     : perDayMinor != null
-      ? `≈ ${formatMoney(perDayMinor)} a day · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
+      ? // The smaller ring beside the figures is too narrow for both halves on one line.
+        `≈ ${formatMoney(perDayMinor)} a day${beside ? '\n' : ' · '}${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
       : headCaption;
   // Inside the ring the figure says its own line; outside it, this one follows it.
   const captionLine = (
@@ -373,7 +382,7 @@ export function ThisMonthHero({
       ringCaption={ringCaption}
       day={dayIso ? { name: weekdayDayMonth(dayIso), spentMinor: daySpent } : null}
       withDial={dial}
-      inRing={balanceInDial}
+      ringSize={balanceInDial ? (beside ? sideDialSize : balanceDialSize) : undefined}
       hasSum={slices.hasIncome}
       sumOpen={showWorking}
       onWarm={() => setWarmWorking(true)}
@@ -429,11 +438,20 @@ export function ThisMonthHero({
       <View
         style={[
           styles.light,
-          beside && styles.lightBeside,
-          { height: dial ? (stacked ? MONTH_DIAL_SIZE : beside ? sideDialSize : balanceDialSize) : 130 },
+          beside && !showingWeek && styles.lightBeside,
+          {
+            height:
+              dial && !showingWeek
+                ? stacked
+                  ? MONTH_DIAL_SIZE
+                  : beside
+                    ? sideDialSize
+                    : balanceDialSize
+                : 130,
+          },
         ]}
       >
-        <SoftLight size={dial ? 460 : 380} />
+        <SoftLight size={dial && !showingWeek ? 460 : 380} />
       </View>
       <View style={styles.card}>
         <View style={styles.bar}>
@@ -512,7 +530,6 @@ export function ThisMonthHero({
                         }}
                       />
                     </View>
-                    {!beside && legend.length > 0 && <HeroLegend items={legend} />}
                   </>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>
@@ -521,13 +538,6 @@ export function ThisMonthHero({
                   </View>
                 )}
               </View>
-              {!dial && legend.length > 0 && <HeroLegend items={legend} />}
-              {/* Keyed by period: a new month arrives without the old month’s line closing in it. */}
-              <FocusCaption
-                key={displayed.periodKey}
-                text={focused && `${focused.label} · ${focused.caption}`}
-                before={spentBefore}
-              />
             </ReanimatedAnimated.View>
           </View>
 
@@ -539,38 +549,49 @@ export function ThisMonthHero({
               importantForAccessibility={showingWeek ? 'auto' : 'no-hide-descendants'}
             >
               <ReanimatedAnimated.View style={rhythmSlideStyle} {...panHandlers}>
-                {weekMode && (
-                  <Text style={styles.weekTitle}>{formatMoney(weekTotalMinor)} spent in 7 days</Text>
-                )}
-                <Bars
-                  daily={displayed.spendingTrend.daily}
-                  today={displayed.spendingTrend.today}
-                  periodMode={displayed.spendingTrend.mode}
-                  goalMinor={shownToday?.goalMinor ?? null}
-                  todaySpentMinor={shownToday?.spentMinor ?? null}
-                />
-              </ReanimatedAnimated.View>
-              <View style={styles.footer}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={toggleSpending}
-                  style={withPressed(styles.howLink)}
-                >
-                  <Feather name="arrow-left" size={14} color={theme.colors.link} />
-                  <Text style={styles.howLinkText}>Overview</Text>
-                </Pressable>
-                {onSeeInsights && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={weekMode ? 'Insights, last 7 days' : 'Insights, spending by week'}
-                    onPress={() => onSeeInsights(displayed.periodKey)}
-                    style={withPressed(styles.insightsLink)}
+                <View style={styles.weekFigure} accessible>
+                  <Text style={styles.balanceLabel}>{weekMode ? 'Spent in 7 days' : 'Spent'}</Text>
+                  <Text
+                    style={styles.headValue}
+                    numberOfLines={stacked ? undefined : 1}
+                    adjustsFontSizeToFit={!stacked}
+                    minimumFontScale={0.5}
                   >
-                    <Text style={styles.insightsText}>Insights</Text>
-                    <Feather name="arrow-up-right" size={14} color={theme.colors.link} />
-                  </Pressable>
-                )}
-              </View>
+                    {formatMoney(weekMode ? weekTotalMinor : displayed.spentMinor)}
+                  </Text>
+                </View>
+                <View style={styles.weekTile}>
+                  <Bars
+                    daily={displayed.spendingTrend.daily}
+                    today={displayed.spendingTrend.today}
+                    periodMode={displayed.spendingTrend.mode}
+                    goalMinor={shownToday?.goalMinor ?? null}
+                    todaySpentMinor={shownToday?.spentMinor ?? null}
+                  />
+                  <View style={styles.panelRule} />
+                  <View style={styles.footer}>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={toggleSpending}
+                      style={withPressed(styles.howLink)}
+                    >
+                      <Feather name="arrow-left" size={14} color={theme.colors.link} />
+                      <Text style={styles.howLinkText}>Overview</Text>
+                    </Pressable>
+                    {onSeeInsights && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={weekMode ? 'Insights, last 7 days' : 'Insights, spending by week'}
+                        onPress={() => onSeeInsights(displayed.periodKey)}
+                        style={withPressed(styles.insightsLink)}
+                      >
+                        <Text style={styles.insightsText}>Insights</Text>
+                        <Feather name="arrow-up-right" size={14} color={theme.colors.link} />
+                      </Pressable>
+                    )}
+                  </View>
+                </View>
+              </ReanimatedAnimated.View>
             </View>
           )}
           {/* Fades in whichever view a switch brings in, as a sheet of the page’s colour lifting off it. */}
@@ -582,30 +603,48 @@ export function ThisMonthHero({
             style={StyleSheet.absoluteFill}
           />
         </View>
-        {!showingWeek && (
-          <HeroLinks
-            spendingLabel={displayed.spendingTrend ? (weekMode ? 'Last 7 days' : 'By week') : null}
-            onSpending={toggleSpending}
-            pickedDay={dayIso && pickedDay != null ? { day: pickedDay, name: weekdayDayMonth(dayIso) } : null}
-            pickerOpen={dayPickerOpen}
-            onChooseDay={dial ? () => setDayPickerOpen(true) : undefined}
-            onInsights={onSeeInsights ? () => onSeeInsights(displayed.periodKey) : undefined}
-            sum={
-              slices.hasIncome
-                ? { open: showWorking, onWarm: () => setWarmWorking(true), onToggle: toggleWorking }
-                : null
-            }
-          />
-        )}
-        {!showingWeek && slices.hasIncome && (
-          <HeroSum
-            content={displayed}
-            freeMinor={freeMinor}
-            dueMinor={hasDue ? billsMinor : 0}
-            hideAmounts={hideAmounts}
-            open={showWorking}
-            warm={warmWorking}
-          />
+        {!showingWeek && (legend.length > 0 || hasLinks) && (
+          <View style={styles.panel}>
+            {/* The tile stays where it is; only the month’s own figures turn with the ring. */}
+            <ReanimatedAnimated.View
+              style={[legendBelow && styles.panelFigures, figuresSlideStyle]}
+              {...panHandlers}
+            >
+              {legendBelow && <HeroLegend items={legend} />}
+              {/* Keyed by period: a new month arrives without the old month’s line closing in it. */}
+              <FocusCaption
+                key={displayed.periodKey}
+                text={focused && `${focused.label} · ${focused.caption}`}
+                before={spentBefore}
+              />
+            </ReanimatedAnimated.View>
+            {legendBelow && hasLinks && <View style={styles.panelRule} />}
+            <HeroLinks
+              spendingLabel={displayed.spendingTrend ? (weekMode ? 'Last 7 days' : 'By week') : null}
+              onSpending={toggleSpending}
+              pickedDay={
+                dayIso && pickedDay != null ? { day: pickedDay, name: weekdayDayMonth(dayIso) } : null
+              }
+              pickerOpen={dayPickerOpen}
+              onChooseDay={dial ? () => setDayPickerOpen(true) : undefined}
+              onInsights={onSeeInsights ? () => onSeeInsights(displayed.periodKey) : undefined}
+              sum={
+                slices.hasIncome
+                  ? { open: showWorking, onWarm: () => setWarmWorking(true), onToggle: toggleWorking }
+                  : null
+              }
+            />
+            {slices.hasIncome && (
+              <HeroSum
+                content={displayed}
+                freeMinor={freeMinor}
+                dueMinor={hasDue ? billsMinor : 0}
+                hideAmounts={hideAmounts}
+                open={showWorking}
+                warm={warmWorking}
+              />
+            )}
+          </View>
         )}
       </View>
       <EntryButtons />
@@ -632,8 +671,8 @@ export function ThisMonthHero({
               const day = dayOf - index;
               return {
                 key: String(day),
-                label: dayLabel(day),
-                icon: pickedDay === day ? ('check' as const) : undefined,
+                ...dayRow(day),
+                picked: pickedDay === day,
                 onPress: () => {
                   stopLinger();
                   setSelDay({ month: dialMonth, day });

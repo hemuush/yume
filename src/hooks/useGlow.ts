@@ -3,12 +3,12 @@ import { Animated } from 'react-native';
 import { EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
 
-/** How long the gold holds before it starts to fade. */
+/** How long the glow holds before it starts to fade. */
 const HOLD_MS = 450;
 const FADE_MS = 900;
 
-/** The opacity of a gold wash that shows, holds and fades. Null while there is none. */
-export function useGoldGlow() {
+/** The opacity of a wash that shows, holds and fades. Null while there is none. */
+export function useGlow() {
   const reduce = useReduceMotion();
   // Made only when a glow starts: nearly every row on a long list never glows, so none pays for one on mount.
   const [glow, setGlow] = useState<Animated.Value | null>(null);

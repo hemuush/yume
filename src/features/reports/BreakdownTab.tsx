@@ -14,11 +14,11 @@ import { roundedMinor } from '@/lib/round';
 import { formatMoney } from '@/lib/money';
 import type { Category, DateRange, Transaction } from '@/types';
 import { CategoryList } from './CategoryList';
-import { ComparisonNote, FlowSwitch, ExpenseLabelsButton } from './ReportControls';
+import { ComparisonNote, ExpenseLabelsButton } from './ReportControls';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
 import { accountRows } from './reportsInsights';
 import { categoryChanges, filterSpend, type SpendFilter } from './whatChanged';
-import { SpendFilterChips } from './SpendFilterChips';
+import { BreakdownChips } from './SpendFilterChips';
 import { CategoryDetail } from './CategoryDetail';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
@@ -199,20 +199,28 @@ export const BreakdownTab = memo(function BreakdownTab({
       {heading}
       <View style={styles.sumCard}>
         <View style={styles.sumHead}>
-          <FlowSwitch flow={flow} onFlow={onFlow} />
+          <View style={styles.groupTrack}>
+            <SegmentedControl<CategoryGroup>
+              options={[
+                { label: 'Categories', value: 'category' },
+                { label: 'Accounts', value: 'account' },
+              ]}
+              value={group}
+              onChange={onGroup}
+              compact
+            />
+          </View>
           <ExpenseLabelsButton flow={flow} onLabels={onOpenLabels} />
         </View>
-        <SegmentedControl<CategoryGroup>
-          options={[
-            { label: 'Categories', value: 'category' },
-            { label: 'Accounts', value: 'account' },
-          ]}
-          value={group}
-          onChange={onGroup}
+        <BreakdownChips
+          flow={flow}
+          filter={filter}
+          byAccount={byAccount}
+          onFlow={onFlow}
+          onFilter={onFilter}
         />
-        {!income && !byAccount && <SpendFilterChips value={filter} onChange={onFilter} />}
         {refundedMinor > 0 && (!byAccount || accountItems !== null) && (
-          <Text style={styles.stripSub}>
+          <Text style={styles.quiet}>
             {excess > 0
               ? `${formatMoney(refundedMinor)} net refunds from other ${byAccount ? 'accounts' : 'categories'}. Refunds exceeded spending by ${formatMoney(excess)}.`
               : `${formatMoney(visibleTotal)} shown less ${formatMoney(refundedMinor)} net refunds from other ${byAccount ? 'accounts' : 'categories'}`}

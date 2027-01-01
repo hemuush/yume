@@ -1,19 +1,19 @@
 import { View, StyleSheet } from 'react-native';
-import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { CategoryIcon } from '@/components/CategoryIcon';
 import { ScaleButton } from '@/components/ScaleButton';
+import { screenStyles } from '@/components/screenStyles';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonth } from '@/lib/dateLabels';
 import { dueDateLabel } from '@/lib/dueDate';
 import { Text } from '@/components/Text';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
-import { HOME_MARK, homeRow } from './homeRow';
+import { HomeMark } from './HomeMark';
+import { homeRow } from './homeRow';
 
 /**
- * One Upcoming row (loan EMI, card bill or a recurring rule's next occurrence): its line icon, the title over when it is
- * due, the amount at the right, and an outlined Pay or Review where there is something to do. The whole row is the button.
+ * One Upcoming row (loan EMI, card bill or a recurring rule's next occurrence): its badge, the title over when it is
+ * due, the amount at the right, and a soft Pay or Review where there is something to do. The whole row is the button.
  */
 export function UpcomingRow({
   title,
@@ -51,7 +51,7 @@ export function UpcomingRow({
   /** A second line under the date: what else the same loan or rule still owes. */
   extra?: string;
   /** What kind of payment it is; a calendar when nothing better is known. */
-  icon?: { name: string; color?: string };
+  icon?: string;
 }) {
   const stacked = useStacked();
   const inline = payInline && !!actionLabel;
@@ -86,7 +86,7 @@ export function UpcomingRow({
         .join(', ')}
       style={homeRow.row}
     >
-      <CategoryIcon name={icon?.name ?? 'calendar-clock'} color={icon?.color} size={20} square={HOME_MARK} />
+      <HomeMark name={icon ?? 'calendar-clock'} tone={urgent ? 'bad' : soon ? 'warn' : 'plain'} />
       <View style={homeRow.copy}>
         <Text style={homeRow.title}>{title}</Text>
         <Text style={homeRow.sub}>
@@ -98,8 +98,8 @@ export function UpcomingRow({
       </View>
       {!stacked && amount}
       {actionLabel ? (
-        <View style={styles.action}>
-          <Text style={styles.actionText}>{actionLabel}</Text>
+        <View style={screenStyles.pill}>
+          <Text style={screenStyles.pillText}>{actionLabel}</Text>
         </View>
       ) : null}
     </ScaleButton>
@@ -113,16 +113,5 @@ const styles = themedStyles(() =>
     figureStacked: { maxWidth: '100%', alignItems: 'flex-start' },
     amount: { maxWidth: '100%' },
     amountStacked: { textAlign: 'left' },
-    action: {
-      minWidth: 54,
-      minHeight: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 13,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    actionText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
   })
 );

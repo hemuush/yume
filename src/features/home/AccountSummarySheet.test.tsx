@@ -652,13 +652,14 @@ it('shows a shortfall only on the affected account and respects privacy', async 
     amountMinor: 100000,
     canTransfer: true,
   };
-  const tree = await render({ shortfall });
-  expect(button(tree, 'Review schedule')).toBeDefined();
-  expect(
-    button(await render({ shortfall: { ...shortfall, accountId: 'another' } }), 'Review schedule')
-  ).toBeUndefined();
+  const offers = async (gap: typeof shortfall) =>
+    (await render({ shortfall: gap })).root
+      .findAllByType(Text)
+      .some((t) => t.props.children === 'Review schedule');
+  expect(await offers(shortfall)).toBe(true);
+  expect(await offers({ ...shortfall, accountId: 'another' })).toBe(false);
   mockHide = true;
-  expect(button(await render({ shortfall }), 'Review schedule')).toBeUndefined();
+  expect(await offers(shortfall)).toBe(false);
 });
 
 it('names an archived savings account in Latest, and still treats the entry as savings', async () => {

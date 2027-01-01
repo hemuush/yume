@@ -16,7 +16,7 @@ import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import { useFieldError } from '@/hooks/useFieldError';
 import { FieldError } from '@/components/FieldError';
 import { FormError } from '@/components/FormError';
@@ -132,7 +132,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         importantForAccessibility={saving || saved ? 'no-hide-descendants' : 'auto'}
       >
         <DraftFigure
-          title={name.trim() || 'New goal'}
+          title={name.trim() || 'Your goal'}
           kicker={
             hasTargetDate
               ? `Savings goal · ${noBreak(`by ${dayMonthYear(targetDateValue)}`)}`
@@ -164,14 +164,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           placeholder="e.g. 40000"
         />
 
-        <View style={styles.toggleRow}>
-          <Text style={styles.toggleLabel}>By a specific date</Text>
-          <ToggleSwitch
-            accessibilityLabel="By a specific date"
-            value={hasTargetDate}
-            onChange={setHasTargetDate}
-          />
-        </View>
+        <SwitchRow title="By a specific date" value={hasTargetDate} onChange={setHasTargetDate} />
         {hasTargetDate && (
           <DateField
             label="Target date"

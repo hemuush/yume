@@ -6,10 +6,14 @@ import { formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { styles } from './hero.styles';
 
-/** The figure shrinks a step as it grows, so a long amount stays inside the ring. */
-function ringFontSize(amount: string): number {
-  if (amount.length <= 9) return 46;
-  return amount.length <= 12 ? 40 : 34;
+/** The ring the sizes below are drawn for. */
+const FULL_RING = 300;
+
+/** The figure shrinks a step as it grows, and with a smaller ring, so a long amount stays clear of the ring. */
+function ringFigure(amount: string, ringSize: number) {
+  const full = amount.length <= 9 ? 46 : amount.length <= 12 ? 40 : 34;
+  const fontSize = Math.round(full * Math.min(1, ringSize / FULL_RING));
+  return { fontSize, lineHeight: Math.round(fontSize * 1.22) };
 }
 
 /**
@@ -25,7 +29,7 @@ export function HeroFigure({
   ringCaption,
   day,
   withDial,
-  inRing,
+  ringSize,
   hasSum,
   sumOpen,
   onWarm,
@@ -45,7 +49,8 @@ export function HeroFigure({
   ringCaption: string;
   day: { name: string; spentMinor: number } | null;
   withDial: boolean;
-  inRing: boolean;
+  /** How wide the ring around the figure is; left out where the figure stands on its own. */
+  ringSize?: number;
   /** There is income, so there is a sum to open. */
   hasSum: boolean;
   sumOpen: boolean;
@@ -57,7 +62,8 @@ export function HeroFigure({
 }) {
   const stacked = useStacked();
   const amount = formatMoneyDisplay(day ? day.spentMinor : (amountMinor ?? 0));
-  const ringText = inRing && { fontSize: ringFontSize(amount) };
+  const inRing = ringSize != null;
+  const ringText = inRing && ringFigure(amount, ringSize);
   const opensSum = hasSum && !day;
   return (
     <Pressable

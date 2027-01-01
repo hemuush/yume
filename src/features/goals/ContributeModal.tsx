@@ -16,7 +16,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { InsightRow } from '@/components/InsightCard';
+import { InsightRow, InsightTile } from '@/components/InsightCard';
 import { SheetTabs } from '@/components/SheetTabs';
 import { GoalLetterReveal } from './GoalLetterReveal';
 import { GoalDraftHero } from './GoalDraftHero';
@@ -356,13 +356,15 @@ function ContributionForm({
           />
           {goal.reservesAccount && (
             <>
-              <InsightRow
-                label="Available to reserve"
-                detail="Money stays in this account"
-                value={
-                  summary ? formatMaskableMoney(summary.availableMinor, { masked: hideAmounts }) : undefined
-                }
-              />
+              <InsightTile>
+                <InsightRow
+                  label="Available to reserve"
+                  detail="Money stays in this account"
+                  value={
+                    summary ? formatMaskableMoney(summary.availableMinor, { masked: hideAmounts }) : undefined
+                  }
+                />
+              </InsightTile>
               {summary?.follower && impact && (
                 <Text style={styles.modalHint}>
                   {summary.follower.name} ·{' '}

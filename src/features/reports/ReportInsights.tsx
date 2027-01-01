@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_ICON } from '@/components/rowMetrics';
+import { LINK, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
@@ -9,17 +12,10 @@ import { useAccent } from '@/theme/AccentContext';
 import { MoonPhase } from './MoonPhase';
 import type { StoryAction, StoryCard } from './reportsInsights';
 import { styles as shared } from './reports.styles';
-import { themedStyles, themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
 import { FoldChevron } from '@/components/FoldChevron';
 
-/** The slot each read's mark sits in, as wide as a row's icon. */
-const MARK = 30;
-
-const TONE_INK = themedValue(() => ({
-  coral: theme.colors.warnInk,
-  sky: theme.colors.link,
-  lavender: theme.colors.accentInk,
-}));
+const TONE: Record<StoryCard['tone'], BadgeTone> = { coral: 'warn', sky: 'plain', lavender: 'plain' };
 
 // "Already spoken for" leads with a moon instead.
 const ICON: Record<string, React.ComponentProps<typeof Feather>['name']> = {
@@ -51,23 +47,25 @@ export function ReportInsights({
       <Text style={shared.blockTitle} accessibilityRole="header">
         {title}
       </Text>
-      <View>
+      <View style={shared.tile}>
         {shown.map((card, index) => {
           const label = [card.kicker, card.big, card.detail, card.foot, card.cta].filter(Boolean).join('. ');
           const body = (
             <>
               {index > 0 && <View style={shared.rowRule} />}
-              <View style={s.mark}>
-                {card.moonFraction != null ? (
+              {card.moonFraction != null ? (
+                <View style={s.mark}>
                   <MoonPhase size={24} litFraction={card.moonFraction} accent={accent} />
-                ) : (
+                </View>
+              ) : (
+                <IconBadge tone={TONE[card.tone]}>
                   <Feather
                     name={ICON[card.key.replace(/^pattern-/, '')] ?? 'info'}
-                    size={18}
-                    color={TONE_INK[card.tone]}
+                    size={ROW_GLYPH}
+                    color={badgeInk(TONE[card.tone])}
                   />
-                )}
-              </View>
+                </IconBadge>
+              )}
               <View style={s.content}>
                 <Text style={s.kicker}>{card.kicker}</Text>
                 <Text style={s.big}>{card.big}</Text>
@@ -117,14 +115,14 @@ export function ReportInsights({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginTop: 16, marginBottom: 8 },
-    tile: { paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    block: { marginTop: SECTION_GAP.top },
+    tile: { paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', columnGap: ROW_GAP },
     content: { flex: 1, gap: 2 },
     more: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-    moreText: { fontSize: 13, fontFamily: theme.font.bodyMedium, color: theme.colors.link },
+    moreText: LINK,
     mark: {
-      width: MARK,
-      height: MARK,
+      width: ROW_ICON,
+      height: ROW_ICON,
       alignItems: 'center',
       justifyContent: 'center',
     },

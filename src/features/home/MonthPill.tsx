@@ -24,7 +24,7 @@ export function MonthPill({
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
-  /** Home's month card: the period as a plain centred line ("December 2026 · Day 9 of 31"), no chip, no chevron. */
+  /** Home’s month: the period as a plain centred line ("December · Day 9 of 31"), no chip, no chevron. */
   line?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -88,6 +88,7 @@ export function PeriodButton({
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
+      hitSlop={line ? undefined : (HEADER.actionSize - HEADER.disc) / 2}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[
@@ -141,23 +142,23 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      minHeight: HEADER.actionSize,
-      paddingHorizontal: 12,
+      // As tall as the header's discs; `hitSlop` gives it the rest of its touch area.
+      minHeight: HEADER.disc,
+      paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
       maxWidth: 140,
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.ink, flexShrink: 1 },
-    iconOnly: { width: HEADER.actionSize, justifyContent: 'center', paddingHorizontal: 0 },
+    iconOnly: { width: HEADER.disc, justifyContent: 'center', paddingHorizontal: 0 },
     pillLine: {
       flex: 1,
+      minHeight: HEADER.actionSize,
       justifyContent: 'center',
-      maxWidth: undefined,
+      maxWidth: '100%',
       paddingHorizontal: 0,
-      borderWidth: 0,
+      backgroundColor: 'transparent',
     },
-    // Spaced capitals like the other labels, a little closer so the year fits between the arrows.
-    pillTextLine: { ...FIGURE_LABEL, letterSpacing: 1.6, color: theme.colors.ink },
+    pillTextLine: { ...FIGURE_LABEL, color: theme.colors.ink },
   })
 );

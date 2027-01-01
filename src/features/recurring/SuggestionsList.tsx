@@ -2,13 +2,12 @@ import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { ListCard } from '@/components/SummaryCard';
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
+import { screenStyles } from '@/components/screenStyles';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { MovingRow } from '@/components/MovingRow';
 import { SubscriptionSuggestion } from '@/db/subscriptions';
 import { formatMoney } from '@/lib/money';
 import { theme } from '@/constants/theme';
-import { ROW_ICON } from '@/features/shared/rowMetrics';
 import { styles } from './recurring.styles';
 import { SectionHead } from './SectionHead';
 import { dayMonth } from '@/lib/dateLabels';
@@ -33,12 +32,12 @@ export function SuggestionsList({
   return (
     <>
       <SectionHead title="Not set up yet" />
-      <ListCard style={[styles.list, planWorkspaceCard]}>
+      <ListCard>
         {suggestions.map((s, i) => (
           <MovingRow key={s.key} style={styles.suggestion}>
             {i > 0 && <RowRule />}
             <View style={styles.suggestionHead}>
-              <CategoryIcon name={s.icon} color={s.color} square={ROW_ICON} size={18} />
+              <CategoryIcon name={s.icon} color={s.color} />
               <View style={styles.ruleCopy}>
                 <Text style={styles.rowTitle}>{categorySentence(s.categoryName, s.parentName)}</Text>
                 <Text style={styles.rowSub}>
@@ -50,13 +49,13 @@ export function SuggestionsList({
             </View>
             <View style={styles.suggestionActions}>
               <Pressable
-                style={withPressed(styles.make)}
+                style={withPressed(screenStyles.pill)}
                 hitSlop={{ top: 6, bottom: 6 }}
                 onPress={() => onMakeRecurring(s)}
                 accessibilityRole="button"
                 accessibilityLabel={`Schedule ${categorySentence(s.categoryName, s.parentName)}`}
               >
-                <Text style={styles.makeText}>Schedule it</Text>
+                <Text style={screenStyles.pillText}>Schedule it</Text>
               </Pressable>
               <Pressable
                 style={withPressed(styles.hide)}

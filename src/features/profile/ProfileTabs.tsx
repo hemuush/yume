@@ -8,10 +8,10 @@ const TABS: { label: string; value: ProfileTab }[] = [
   { label: 'Settings', value: 'settings' },
 ];
 
-/** You | Settings as the app's text tabs: one short rule glides to the tapped side. */
+/** You | Settings as the app's tabs. Drawn over what follows them, so the light of the figure below does not tint them. */
 export function ProfileTabs({ value, onChange }: { value: ProfileTab; onChange: (tab: ProfileTab) => void }) {
   return (
-    <View style={{ marginHorizontal: SCREEN.gutter, marginTop: 8, marginBottom: 0 }}>
+    <View style={{ marginHorizontal: SCREEN.gutter, marginTop: 8, marginBottom: 0, zIndex: 1 }}>
       <SegmentedControl compact options={TABS} value={value} onChange={onChange} />
     </View>
   );

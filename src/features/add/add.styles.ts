@@ -1,15 +1,13 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
-import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { fieldStyles } from '@/components/fieldStyles';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK, SECTION_TITLE } from '@/constants/textStyles';
+import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** The slot of a row's thin icon, and the space after it: rows here start their text where Activity's do. */
-const MARK = 20;
-const MARK_GAP = 16;
-
-// Shared by the Add screen (app/add-transaction.tsx) and its fields (AddFields.tsx). Everything stands on the bare page:
-// fine rules and space divide it, never a box.
+// Shared by the Add screen (app/add-transaction.tsx) and its fields (AddFields.tsx).
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
@@ -18,9 +16,8 @@ export const styles = themedStyles(() =>
     bodyScroll: { paddingHorizontal: SCREEN.gutter, paddingTop: 4, paddingBottom: 28 },
     section: { marginBottom: 8 },
     categorySection: { paddingTop: 4 },
-    categoryHint: { marginBottom: 4 },
-    selectedControl: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-    // A friend entry's people: outlined initials, filled with ink for the picked one.
+    selectedControl: { backgroundColor: theme.colors.picked },
+    // A friend entry's people: white discs of initials, filled with the sky for the picked one.
     people: { gap: 8, paddingRight: 4 },
     person: { width: 60, alignItems: 'center', gap: 6, paddingVertical: 2 },
     avatar: {
@@ -29,25 +26,23 @@ export const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    avatarText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
-    avatarTextOn: { color: theme.colors.background },
+    avatarText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.link },
+    avatarTextOn: { color: theme.colors.onPicked },
     personName: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     personNameOn: { fontFamily: theme.font.bodyBold },
-    transfer: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
+    transfer: { ...tile(), flexDirection: 'row', alignItems: 'center', columnGap: 10 },
     transferRows: { flex: 1, minWidth: 0 },
-    transferDivider: { height: 1, backgroundColor: theme.colors.divider, marginStart: MARK + MARK_GAP },
+    transferDivider: { height: 1, backgroundColor: theme.colors.divider, marginStart: ROW_TEXT },
     transferCard: {
-      minHeight: 48,
+      minHeight: 56,
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: MARK_GAP,
+      columnGap: ROW_GAP,
       paddingVertical: theme.space.row,
       borderRadius: theme.radius.md,
     },
-    transferIcon: { width: MARK, height: MARK, alignItems: 'center', justifyContent: 'center' },
     transferMid: { flex: 1, minWidth: 0 },
     transferSub: {
       fontFamily: theme.font.body,
@@ -68,20 +63,19 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.primaryTint,
     },
-    pickList: {},
+    pickList: tile(),
     pickRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: MARK_GAP,
-      minHeight: 48,
+      columnGap: ROW_GAP,
+      minHeight: 56,
       paddingVertical: theme.space.row,
       borderRadius: theme.radius.md,
     },
     pickRowStacked: { flexWrap: 'wrap', rowGap: 4 },
-    pickDivider: { height: 1, backgroundColor: theme.colors.divider, marginStart: MARK + MARK_GAP },
+    pickDivider: { height: 1, backgroundColor: theme.colors.divider, marginStart: ROW_TEXT },
     pickSub: {
       fontFamily: theme.font.body,
       fontSize: 11,
@@ -99,13 +93,7 @@ export const styles = themedStyles(() =>
     },
     // Held on every row, so the balances line up whichever is picked.
     pickTick: { width: 18, marginLeft: -6, alignItems: 'center' },
-    label: {
-      ...EYEBROW,
-      letterSpacing: 2,
-      color: theme.colors.textSecondary,
-      marginTop: 6,
-      marginBottom: 10,
-    },
+    label: GROUP_LABEL,
     hint: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -130,7 +118,7 @@ export const styles = themedStyles(() =>
       rowGap: 4,
       marginBottom: 4,
     },
-    queueHint: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    queueHint: LINK,
     formHint: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -182,12 +170,11 @@ export const styles = themedStyles(() =>
     },
     noAccountBtn: { alignSelf: 'stretch', marginTop: 18 },
     noteInput: {
-      minHeight: 48,
+      ...fieldStyles.box,
+      ...fieldStyles.focused,
       marginBottom: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.link,
       paddingVertical: 10,
-      fontSize: 17,
+      fontSize: 15,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
     },
@@ -201,22 +188,22 @@ export const styles = themedStyles(() =>
       gap: 6,
       paddingHorizontal: 16,
       flex: 1,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.primaryTint,
       borderRadius: theme.radius.pill,
       minHeight: 48,
       paddingVertical: 8,
     },
-    addToListText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    addToListText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.link },
 
-    // The entries queued with Add to list: a heading and ruled rows.
+    // The entries queued with Add to list: a heading and a tile of rows.
     staged: { marginBottom: 12 },
+    stagedRows: tile(),
     stagedHeadRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'baseline',
       columnGap: 10,
-      marginBottom: 4,
+      marginBottom: 10,
     },
     stagedHead: { ...SECTION_TITLE },
     stagedHeadTotal: {
@@ -226,11 +213,11 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
       color: theme.colors.textSecondary,
     },
-    stagedRow: { flexDirection: 'row', alignItems: 'center', columnGap: MARK_GAP, paddingVertical: 4 },
+    stagedRow: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, paddingVertical: 8 },
     stagedRule: {
       position: 'absolute',
       top: 0,
-      start: MARK + MARK_GAP,
+      start: ROW_TEXT,
       end: 0,
       height: 1,
       backgroundColor: theme.colors.divider,
@@ -260,19 +247,19 @@ export const styles = themedStyles(() =>
     removeBtn: {
       width: 44,
       marginRight: -14,
-      marginLeft: -MARK_GAP + 4,
+      marginLeft: -ROW_GAP,
       minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',
     },
 
-    // An amber rule beside it, because the entry can't be edited here.
+    // On amber, because the entry can't be edited here.
     linkedNote: {
       marginBottom: 12,
-      paddingLeft: 12,
-      paddingVertical: 6,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.colors.dueInk,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: theme.radius.lg,
+      backgroundColor: theme.colors.goldTint,
     },
     linkedText: {
       fontFamily: theme.font.body,
@@ -292,21 +279,8 @@ export const styles = themedStyles(() =>
     keypadSpacing: { marginBottom: 6 },
     saveBtn: { flex: 1 },
     actionRow: { flexDirection: 'row', gap: 8 },
-    repeatBtn: {
-      minHeight: 44,
-      justifyContent: 'center',
-      borderRadius: theme.radius.md,
-      paddingHorizontal: 4,
-    },
-    repeatBtnText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    draftCard: {
-      marginBottom: 12,
-      paddingBottom: 14,
-      gap: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
-    },
-    draftTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    draftCard: { ...tile(), marginBottom: 14, paddingVertical: 14, gap: 8 },
+    draftTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     draftText: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -319,10 +293,10 @@ export const styles = themedStyles(() =>
       alignItems: 'flex-start',
       gap: 8,
       marginBottom: 16,
-      paddingLeft: 12,
-      paddingVertical: 6,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.colors.dueInk,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: theme.radius.lg,
+      backgroundColor: theme.colors.goldTint,
     },
     repeatNoteText: {
       flex: 1,
@@ -331,7 +305,7 @@ export const styles = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.dueInk,
     },
-    // Outlined chips in at most two rows: a long name shortens in its chip instead of adding a row over the page.
+    // White chips in at most two rows: a long name shortens in its chip instead of adding a row over the page.
     detailBar: { gap: 8, marginBottom: 6 },
     detailControls: { flexDirection: 'row', columnGap: 8 },
     detailChip: {
@@ -342,18 +316,18 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       columnGap: 6,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
+    detailChipWhole: { flexShrink: 0 },
     detailChipText: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    detailChipTextOn: { color: theme.colors.background },
+    detailChipTextOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.onPicked },
     detailChipDisabled: { opacity: theme.opacity.disabled },
     error: { marginBottom: 8 },
     income: { color: theme.colors.incomeText },

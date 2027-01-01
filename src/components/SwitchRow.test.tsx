@@ -25,6 +25,23 @@ describe('SwitchRow', () => {
     expect(onChange).toHaveBeenCalledWith(false);
     act(() => tree.unmount());
   });
+
+  it('can be a title alone, with fuller words for a screen reader', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <SwitchRow
+          title="Expected by a date"
+          accessibilityLabel="Expected refund date"
+          value={false}
+          onChange={jest.fn()}
+        />
+      );
+    });
+    expect(tree.root.findAllByType(Text).map((t) => t.props.children)).toEqual(['Expected by a date']);
+    expect(tree.root.findByType(ToggleSwitch).props.accessibilityLabel).toBe('Expected refund date');
+    act(() => tree.unmount());
+  });
 });
 
 it('animates only a changed switch and stops on reduced motion', () => {

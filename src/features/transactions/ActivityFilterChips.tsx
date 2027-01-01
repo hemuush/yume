@@ -4,6 +4,8 @@ import { View, Pressable, ScrollView, useWindowDimensions, type ScrollViewInstan
 import { HeaderIconButton } from '@/components/AppHeader';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import type { SearchTotals } from '@/db/ledger';
 import { formatMoney } from '@/lib/money';
@@ -101,7 +103,7 @@ export function ActivityFilterChips({
           accessibilityLabel={`Remove the ${categoryName(id)} filter`}
         >
           <Text style={styles.chipText}>{categoryName(id)}</Text>
-          <Feather name="x" size={13} color={theme.colors.textSecondary} />
+          <Feather name="x" size={13} color={theme.colors.onPicked} />
         </Pressable>
       ))}
       {accountIds.map((id) => (
@@ -113,9 +115,9 @@ export function ActivityFilterChips({
           accessibilityRole="button"
           accessibilityLabel={`Remove the ${accountName(id)} filter`}
         >
-          <Feather name="credit-card" size={13} color={theme.colors.textSecondary} />
+          <Feather name="credit-card" size={13} color={theme.colors.onPicked} />
           <Text style={styles.chipText}>{accountName(id)}</Text>
-          <Feather name="x" size={13} color={theme.colors.textSecondary} />
+          <Feather name="x" size={13} color={theme.colors.onPicked} />
         </Pressable>
       ))}
       {!!expenseLabel && (
@@ -127,7 +129,7 @@ export function ActivityFilterChips({
           accessibilityLabel={`Remove the ${expenseLabel} label filter`}
         >
           <Text style={styles.chipText}>Label: {expenseLabel}</Text>
-          <Feather name="x" size={13} color={theme.colors.textSecondary} />
+          <Feather name="x" size={13} color={theme.colors.onPicked} />
         </Pressable>
       )}
     </>
@@ -136,11 +138,11 @@ export function ActivityFilterChips({
     <Pressable
       onPress={onClearAll}
       hitSlop={CHIP_SLOP}
-      style={withPressedTint(accent, styles.chip)}
+      style={withPressedTint(accent, [styles.chip, styles.clearChip])}
       accessibilityRole="button"
       accessibilityLabel="Clear all Activity filters"
     >
-      <Text style={styles.chipText}>Clear all</Text>
+      <Text style={styles.clearChipText}>Clear all</Text>
     </Pressable>
   );
   const filterButton = onOpenFilters && (
@@ -270,9 +272,9 @@ export function SearchStatus({
                     accessibilityRole="button"
                     accessibilityLabel={`Search again for ${q}`}
                   >
-                    <View style={styles.recentIcon}>
-                      <Feather name="clock" size={15} color={theme.colors.textMuted} />
-                    </View>
+                    <IconBadge>
+                      <Feather name="clock" size={ROW_GLYPH} color={badgeInk()} />
+                    </IconBadge>
                     <Text style={styles.recentText}>{q}</Text>
                     <Feather name="arrow-up-left" size={15} color={theme.colors.textMuted} />
                   </Pressable>

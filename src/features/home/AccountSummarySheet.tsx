@@ -5,14 +5,16 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { getAccountFlow, listTransactions, AccountFlow } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { AccountFigure } from './AccountFigure';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetFlow } from '@/components/SheetFlow';
 import { ErrorNotice } from '@/components/ErrorBanner';
 import { Skeleton } from '@/components/Skeleton';
-import { SCREEN } from '@/components/screenStyles';
-import { HOME_MARK, homeRow } from './homeRow';
+import { SCREEN, tile } from '@/components/screenStyles';
+import { homeRow } from './homeRow';
+import { ROW_ICON } from '@/components/rowMetrics';
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { AccountShortfallNote } from '@/features/plan/ShortfallNotice';
 import { AccountReservations } from '@/features/goals/AccountReservations';
@@ -435,7 +437,7 @@ function LatestSkeleton() {
     <View style={styles.latest}>
       {[0, 1, 2].map((i) => (
         <View key={i} style={[homeRow.row, styles.latestLoading]}>
-          <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
+          <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
           <View style={[homeRow.copy, styles.latestLines]}>
             <Skeleton width={130} height={13} radius={4} />
             <Skeleton width={80} height={10} radius={4} />
@@ -451,7 +453,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     footerBtn: { flexGrow: 1, flexBasis: 140 },
-    latest: { marginTop: 4 },
+    latest: { ...tile(), marginTop: 10 },
     latestLoading: { minHeight: SCREEN.rowMinHeight },
     latestLines: { gap: 6 },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
@@ -465,6 +467,6 @@ const styles = themedStyles(() =>
       marginTop: 8,
       paddingVertical: 8,
     },
-    seeAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    seeAllText: LINK,
   })
 );

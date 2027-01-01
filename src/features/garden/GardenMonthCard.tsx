@@ -1,7 +1,8 @@
 import { withPressed } from '@/lib/pressed';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { SCREEN } from '@/components/screenStyles';
+import { AccentDot } from '@/components/AccentDot';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { longMonthYear, longMonth } from '@/lib/dateLabels';
@@ -16,7 +17,7 @@ const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /**
  * The garden's month as a garden: each day shows the plant it grew, from the streak it ended on (a missed day is
- * back to a seed), with today outlined, days before the first expense blank and days still to come faint. The
+ * back to a seed), with the accent dot under today, days before the first expense blank and days still to come faint. The
  * seven columns share the card's width.
  */
 export function GardenMonthCard({ month, today }: { month: GardenMonth; today: string }) {
@@ -49,11 +50,7 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
               d ? (
                 <Pressable
                   key={d.date}
-                  style={withPressed([
-                    styles.cell,
-                    d.today && styles.today,
-                    d.state === 'future' && styles.faint,
-                  ])}
+                  style={withPressed([styles.cell, d.state === 'future' && styles.faint])}
                   accessible
                   accessibilityRole="button"
                   disabled={d.state === 'future'}
@@ -83,6 +80,7 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
                     )}
                   </View>
                   <Text style={[styles.day, d.today && styles.dayToday]}>{d.day}</Text>
+                  {d.today && <AccentDot style={styles.today} />}
                 </Pressable>
               ) : (
                 <View key={`blank-${i}`} style={styles.cell} />
@@ -112,7 +110,7 @@ const styles = themedStyles(() =>
     chip: { maxWidth: '100%' },
     chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     chipTextOk: { color: theme.colors.incomeText },
-    card: { marginHorizontal: SCREEN.gutter },
+    card: { ...tile(), marginHorizontal: SCREEN.gutter, paddingTop: 12, paddingBottom: 8 },
     row: { flexDirection: 'row' },
     weekday: {
       flex: 1,
@@ -128,12 +126,11 @@ const styles = themedStyles(() =>
       minWidth: 0,
       alignItems: 'center',
       justifyContent: 'flex-end',
-      paddingBottom: 2,
-      borderBottomWidth: 2,
-      borderBottomColor: 'transparent',
+      // Room under the number for today's dot.
+      paddingBottom: 9,
     },
     plant: { height: 28, justifyContent: 'flex-end', alignItems: 'center' },
-    today: { borderBottomColor: theme.colors.today },
+    today: { position: 'absolute', bottom: 1 },
     faint: { opacity: 0.4 },
     day: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 13, color: theme.colors.textSecondary },
     dayToday: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },

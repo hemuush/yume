@@ -15,7 +15,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SoftLight } from '@/components/SoftLight';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { chartColor } from '@/lib/categoryTone';
 import { SCREEN, screenStyles as h } from '@/components/screenStyles';
@@ -183,7 +183,7 @@ export function SplitScreen() {
       <SkyHeader
         collapse={collapse}
         listInset={headerHeight}
-        summary={<HeaderSummary figure={money(totalMinor)} rest="to split" dot={theme.colors.slice.spent} />}
+        summary={<HeaderSummary figure={money(totalMinor)} rest="to split" />}
         title="Split payment"
         backdropColor={theme.colors.home.background}
         showBack
@@ -247,8 +247,6 @@ export function SplitScreen() {
                   <CategoryIcon
                     name={cat?.icon ?? 'tag-outline'}
                     color={cat?.color ?? theme.colors.inkHairline}
-                    square={20}
-                    size={19}
                   />
                   <View style={h.mid}>
                     <Text style={[h.title, !cat && styles.placeholder]} numberOfLines={2}>
@@ -368,8 +366,8 @@ export function SplitScreen() {
   );
 }
 
-/** A category's chart colour, deep enough for a thin line; a part with no category yet is a quiet grey. */
-const toneOf = (colour?: string) => (colour ? chartColor(colour) : theme.colors.borderSoft);
+/** A category's chart colour; a part with no category yet is the empty track. */
+const toneOf = (colour?: string) => (colour ? chartColor(colour) : theme.colors.track);
 
 const styles = themedStyles(() =>
   StyleSheet.create({
@@ -378,8 +376,8 @@ const styles = themedStyles(() =>
     kicker: { ...FIGURE_LABEL },
     figure: { ...FIGURE },
     meta: { ...FIGURE_SUB },
-    bar: { flexDirection: 'row', gap: 3, height: 4, marginTop: 14, marginHorizontal: 24 },
-    piece: { minWidth: 4, borderRadius: 2 },
+    bar: { alignSelf: 'stretch', flexDirection: 'row', columnGap: 3, height: 8, marginTop: 14 },
+    piece: { minWidth: 8, borderRadius: 4 },
     stays: { ...FIGURE_SUB, marginTop: 12 },
     partRow: { paddingVertical: 8, gap: 4 },
     // Starts under the category's name, past its icon.
@@ -412,9 +410,14 @@ const styles = themedStyles(() =>
       paddingHorizontal: 10,
       paddingVertical: 6,
     },
-    // An amount that can be typed; the one being typed into has an ink edge.
-    boxEdge: { borderRadius: 10, borderWidth: 1, borderColor: theme.colors.borderSoft },
-    boxLive: { borderColor: theme.colors.ink },
+    // An amount that can be typed is a soft field on the tile; the one being typed into has a blue edge.
+    boxEdge: {
+      borderRadius: theme.radius.md,
+      borderWidth: 1.5,
+      borderColor: 'transparent',
+      backgroundColor: theme.colors.background,
+    },
+    boxLive: { borderColor: theme.colors.action },
     boxRow: { flexDirection: 'row', alignItems: 'center' },
     boxText: {
       fontFamily: theme.font.bodyBold,
@@ -427,7 +430,7 @@ const styles = themedStyles(() =>
     // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
     remove: { width: 32, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
     addRow: { minHeight: 44, gap: 6, justifyContent: 'center' },
-    addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    addText: LINK,
     status: {
       fontFamily: theme.font.body,
       fontSize: 13,

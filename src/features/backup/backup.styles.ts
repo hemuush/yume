@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { ROW_GAP } from '@/components/rowMetrics';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -16,12 +17,11 @@ export const styles = themedStyles(() =>
     fileRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },
     tileDimmed: { opacity: theme.opacity.disabled },
-    fileIcon: { width: 30, alignItems: 'center', justifyContent: 'center' },
     fileCopy: { flex: 1, minWidth: 0 },
     fileLabel: {
       fontFamily: theme.font.bodyMedium,
@@ -37,7 +37,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       paddingRight: SCREEN.gutter,
     },
-    seeAll: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    seeAll: LINK,
     timeline: { overflow: 'hidden' },
     linkAction: { minHeight: 48, justifyContent: 'center' },
   })

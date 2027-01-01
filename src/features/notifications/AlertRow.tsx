@@ -51,7 +51,6 @@ export const AlertRow = memo(function AlertRow({
   return (
     <SettingsRow
       compact
-      tone={rowKey === 'suuCheckins' ? 'mint' : 'lavender'}
       icon={row.icon}
       label={row.label}
       sub={row.sub}

@@ -5,10 +5,11 @@ import { withPressed } from '@/lib/pressed';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
+import { fieldStyles } from '@/components/fieldStyles';
 import { listExpenseLabels } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, LINK } from '@/constants/textStyles';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -33,6 +34,7 @@ export function ExpenseLabelSheet({
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
+  const [typing, setTyping] = useState(false);
   const { hideAmounts } = usePrivacy();
   useEffect(() => {
     if (visible) {
@@ -93,7 +95,9 @@ export function ExpenseLabelSheet({
         autoCorrect={false}
         returnKeyType="done"
         onSubmitEditing={() => pick(typed)}
-        style={s.input}
+        onFocus={() => setTyping(true)}
+        onBlur={() => setTyping(false)}
+        style={[fieldStyles.box, typing && fieldStyles.focused, s.input]}
       />
       {failed && (
         <>
@@ -130,17 +134,13 @@ export function ExpenseLabelSheet({
 const s = themedStyles(() =>
   StyleSheet.create({
     input: {
-      minHeight: 48,
       paddingVertical: 10,
       fontFamily: theme.font.body,
-      fontSize: 17,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      fontSize: 15,
       color: theme.colors.textPrimary,
     },
     heading: {
       ...EYEBROW,
-      letterSpacing: 2,
       color: theme.colors.textSecondary,
       marginTop: 16,
       marginBottom: 10,
@@ -154,6 +154,6 @@ const s = themedStyles(() =>
       color: theme.colors.expenseText,
     },
     action: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
-    link: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    link: LINK,
   })
 );

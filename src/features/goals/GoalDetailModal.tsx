@@ -21,7 +21,7 @@ import { GoalDraftHero } from './GoalDraftHero';
 import { FormInput } from '@/components/FormInput';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import { ContributeModal } from './ContributeModal';
 import { GoalAccountField } from './GoalAccountField';
 import { useUndoToast } from '@/components/UndoToast';
@@ -220,14 +220,7 @@ function GoalDetailForm({
             placeholder="e.g. 40000"
           />
 
-          <View style={styles.toggleRow}>
-            <Text style={styles.toggleLabel}>By a specific date</Text>
-            <ToggleSwitch
-              accessibilityLabel="By a specific date"
-              value={hasTargetDate}
-              onChange={setHasTargetDate}
-            />
-          </View>
+          <SwitchRow title="By a specific date" value={hasTargetDate} onChange={setHasTargetDate} />
           {hasTargetDate && (
             <DateField
               label="Target date"

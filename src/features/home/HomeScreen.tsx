@@ -26,7 +26,12 @@ import { HomeHeader } from './HomeHeader';
 import { ThisMonthHero } from './ThisMonthHero';
 import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
-import { ThisMonthHeroSkeleton, HomeRowsSkeleton, HomeSectionSkeleton } from './HomeSkeleton';
+import {
+  AccountsSkeleton,
+  HomeSectionSkeleton,
+  ThisMonthHeroSkeleton,
+  UpcomingSkeleton,
+} from './HomeSkeleton';
 import { MonthPill } from './MonthPill';
 import { HomeAccounts } from './HomeAccounts';
 import { HomeComingUp } from './HomeComingUp';
@@ -314,10 +319,7 @@ export default function DashboardScreen() {
         const parentId = c?.parentId;
         return c && categorySentence(c.name, parentId ? cat(parentId)?.name : undefined);
       },
-      categoryIcon: (id) => {
-        const c = cat(id);
-        return c && { name: c.icon, color: c.color };
-      },
+      categoryIcon: (id) => cat(id)?.icon,
     });
   }, [
     loans,
@@ -416,12 +418,12 @@ export default function DashboardScreen() {
           <>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-                <HomeRowsSkeleton rows={1} />
+                <UpcomingSkeleton />
               </HomeSectionSkeleton>
             </View>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
-                <HomeRowsSkeleton />
+                <AccountsSkeleton />
               </HomeSectionSkeleton>
             </View>
             <View style={styles.shortcuts}>
@@ -434,7 +436,7 @@ export default function DashboardScreen() {
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
           <View style={styles.group}>
             <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-              <HomeRowsSkeleton rows={1} />
+              <UpcomingSkeleton />
             </HomeSectionSkeleton>
           </View>
         )}
@@ -504,8 +506,8 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
-    // Blocks that belong together sit 8 apart; a new group starts 20 down (the section's 12 and these 8).
-    group: { marginTop: 8 },
-    shortcuts: { marginTop: 20 },
+    // Every group starts the same 24 down: a section's own 12 and these 14 (drawn as 12), or the shortcuts' 28.
+    group: { marginTop: 14 },
+    shortcuts: { marginTop: 28 },
   })
 );

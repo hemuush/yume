@@ -2,13 +2,15 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { DateTile } from './DateTile';
 
-// Rows give the tile 40 dp. The four letters en-IN writes for September ("SEPT") need 32 dp of the 28 there were, so every
-// tile of that month broke into "SEP" over "T" at the normal text size.
-it('keeps the month to three letters, with room for them at larger text', async () => {
+// A row gives the tile 36 dp. The month is written as everywhere else, and September's four letters ("Sept" in en-IN)
+// must not break into "Sep" over "t": at 0.6 of the font size each, they fit at the largest size the tile lets them grow to.
+it('writes the month as the rest of the app does, with room for its four letters at larger text', async () => {
   await render(<DateTile iso="2026-09-05" />);
-  const month = screen.getByText('SEP');
-  expect(screen.getByText('05')).toBeTruthy();
-  expect(month.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
-  const tile = StyleSheet.flatten(month.parent!.props.style);
-  expect(40 - 2 * tile.paddingHorizontal).toBeGreaterThanOrEqual(35);
+  const month = screen.getByText('Sept');
+  expect(screen.getByText('5')).toBeTruthy();
+  const { maxFontSizeMultiplier, style } = month.props;
+  const { minWidth, paddingHorizontal = 0 } = StyleSheet.flatten(month.parent!.props.style);
+  expect(4 * 0.6 * StyleSheet.flatten(style).fontSize * maxFontSizeMultiplier).toBeLessThanOrEqual(
+    minWidth - 2 * paddingHorizontal
+  );
 });

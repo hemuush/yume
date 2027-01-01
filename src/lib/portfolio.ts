@@ -152,8 +152,9 @@ export interface SeriesPoint {
 }
 
 /**
- * Worth against money put in, at each date a value was entered and at today. A holding counts from the day it
- * was opened; with no update yet it is worth what was put in, and after one it is that value plus what moved since.
+ * Worth against money put in, at each date a value was entered and at today. A holding counts from the day it was added
+ * here, or from the first value or transfer dated before that; with no update yet it is worth what was put in, and after
+ * one it is that value plus what moved since.
  */
 export function buildSeries(
   portfolio: Portfolio,
@@ -173,7 +174,7 @@ export function buildSeries(
   const step = (e: (typeof events)[number]) => (e.kind === 'valuation' ? 1 : e.afterValue ? 2 : 0);
   events.sort((a, b) => a.date.localeCompare(b.date) || step(a) - step(b));
   const balances = new Map(
-    holdings.map((h) => [h.id, { moved: 0, adjustment: h.account.openingBalanceMinor, hasFlow: false }])
+    holdings.map((h) => [h.id, { moved: 0, adjustment: h.account.openingBalanceMinor, seen: false }])
   );
   let cursor = 0;
   const at = (date: string): SeriesPoint => {
@@ -181,19 +182,17 @@ export function buildSeries(
     while (cursor < events.length && events[cursor].date <= date) {
       const event = events[cursor++];
       const balance = balances.get(event.accountId)!;
-      if (event.kind === 'flow') {
-        balance.moved += event.amountMinor;
-        balance.hasFlow = true;
-      } else {
-        balance.adjustment = event.valueMinor - balance.moved;
-      }
+      // Money moved, or a value entered for a day before the holding was added here: it was already there.
+      balance.seen = true;
+      if (event.kind === 'flow') balance.moved += event.amountMinor;
+      else balance.adjustment = event.valueMinor - balance.moved;
     }
     let value = 0;
     let putIn = 0;
     for (const h of holdings) {
       const opened = createdLocalDate(h.account.createdAt);
       const balance = balances.get(h.id)!;
-      if (opened > date && !balance.hasFlow) continue;
+      if (opened > date && !balance.seen) continue;
       putIn += h.account.openingBalanceMinor + balance.moved;
       value += balance.moved + balance.adjustment;
     }

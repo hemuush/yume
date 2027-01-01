@@ -463,9 +463,9 @@ export function RuleModal({
               ? `${accountName(effectiveAccountId) ?? '—'} → ${accountName(effectiveToAccountId) ?? '…'}`
               : cat
                 ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById))
-                : editing
-                  ? 'Scheduled entry'
-                  : 'New scheduled entry')
+                : type === 'income'
+                  ? 'Scheduled income'
+                  : 'Scheduled expense')
           }
         />
         {editing && editing.type === 'expense' && editing.frequency === 'yearly' && (
@@ -557,6 +557,7 @@ export function RuleModal({
                   {open === 'category' && (
                     <View style={styles.rowPanelGrid}>
                       <CategoryPicker
+                        onTile
                         categories={filteredCategories}
                         selectedId={categoryId}
                         onSelect={(id) => {

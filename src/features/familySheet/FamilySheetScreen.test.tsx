@@ -58,7 +58,7 @@ jest.mock('react-native-svg', () => {
     default: Svg,
     Rect: () => null,
     ...Object.fromEntries(
-      ['Defs', 'Ellipse', 'Line', 'RadialGradient', 'Stop'].map((name) => [name, () => null])
+      ['Circle', 'Defs', 'Ellipse', 'Line', 'RadialGradient', 'Stop'].map((name) => [name, () => null])
     ),
     Text: ({ children }: { children?: unknown }) => <Words>{children as never}</Words>,
   };

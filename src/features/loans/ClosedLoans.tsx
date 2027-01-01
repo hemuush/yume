@@ -7,24 +7,21 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
 import { LoanCard } from './LoanCard';
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { styles } from './loans.styles';
 import { FoldChevron } from '@/components/FoldChevron';
 
 /** Paid-off loans, folded under a "Closed" heading. Whether they show is its own state, so opening it redraws only this. */
 export const ClosedLoans = memo(function ClosedLoans({
   loans,
-  hues,
   onOpen,
 }: {
   loans: Loan[];
-  hues: Record<string, string>;
   onOpen: (loan: Loan) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [warm, setWarm] = useState(false);
   return (
-    <>
+    <View style={styles.closed}>
       <Pressable
         onPressIn={() => setWarm(true)}
         onPress={() => {
@@ -40,19 +37,13 @@ export const ClosedLoans = memo(function ClosedLoans({
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={loans.length * 64}>
         {() => (
-          <View style={planWorkspaceCard}>
-            {loans.map((loan, index) => (
-              <LoanCard
-                divider={index > 0}
-                key={loan.id}
-                loan={loan}
-                hue={hues[loan.id]}
-                onPress={() => onOpen(loan)}
-              />
+          <View>
+            {loans.map((loan, i) => (
+              <LoanCard divider={i > 0} key={loan.id} loan={loan} onPress={() => onOpen(loan)} />
             ))}
           </View>
         )}
       </Collapsible>
-    </>
+    </View>
   );
 });

@@ -116,17 +116,20 @@ it('gives the income comparison more room in the supporting row at 360 dp', () =
       />
     );
   });
-  const columnOf = (label: string) =>
-    tree.root
-      .findAllByType(View)
-      .find(
-        (n) =>
-          n.findAllByType(Text).some((t) => t.props.children === label) &&
-          StyleSheet.flatten(n.props.style)?.flexBasis === 0 &&
-          !n.findAllByType(View).some((m) => m !== n && StyleSheet.flatten(m.props.style)?.flexBasis === 0)
-      )!;
-  const grow = (label: string) => StyleSheet.flatten(columnOf(label).props.style).flexGrow as number;
-  expect(grow('Income')).toBeGreaterThan(grow('Shortfall'));
+  const share = (label: string) =>
+    Math.max(
+      ...tree.root
+        .findAllByType(View)
+        .filter((n) => {
+          const words = n.findAllByType(Text).map((t) => t.props.children);
+          return (
+            words.includes(label) && ['Income', 'Shortfall'].filter((l) => words.includes(l)).length === 1
+          );
+        })
+        .map((n) => (StyleSheet.flatten(n.props.style)?.flex as number) ?? 0)
+    );
+  expect(share('Shortfall')).toBeGreaterThan(0);
+  expect(share('Income')).toBeGreaterThan(share('Shortfall'));
   act(() => tree.unmount());
 });
 

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
-import Svg, { Path, Line, Circle } from 'react-native-svg';
+import Svg, { Path, Line } from 'react-native-svg';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { SummaryCard } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatSlotTime } from '@/lib/notificationTimes';
@@ -14,7 +15,7 @@ const END = 24 * 60;
 const HEIGHT = 112;
 const BASE = 92;
 const RISE = 54;
-const MARK = 15;
+const MARK = 17;
 /** Half the Noon label's box, so it centres on noon's place on the arc (not the middle of the row). */
 const NOON_HALF = 30;
 /** The drawing's labels sit in fixed places, so they grow only a little; the cards say the same times in full size. */
@@ -35,8 +36,8 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
   let arc = '';
   if (width > 0) for (let m = START; m <= END; m += 20) arc += `${m === START ? 'M' : 'L'}${x(m)},${y(m)}`;
   const marks = [
-    { key: 'morning', ...morning, icon: 'sun' as const, color: theme.colors.warnInk },
-    { key: 'evening', ...evening, icon: 'moon' as const, color: theme.colors.link },
+    { key: 'morning', ...morning, icon: 'sun' as const, tone: 'warn' as const },
+    { key: 'evening', ...evening, icon: 'moon' as const, tone: 'plain' as const },
   ].filter((s) => s.on);
   const caption = marks.length
     ? marks
@@ -56,7 +57,7 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
           <>
             <Svg width={width} height={HEIGHT}>
               <Line x1={4} x2={width - 4} y1={BASE + 8} y2={BASE + 8} stroke={theme.colors.inkLine} />
-              <Path d={arc} fill="none" stroke={theme.colors.inkOff} strokeWidth={1} />
+              <Path d={arc} fill="none" stroke={theme.colors.inkOff} strokeWidth={2} strokeLinecap="round" />
               {marks.map((s) => (
                 <Line
                   key={s.key}
@@ -64,30 +65,20 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
                   x2={x(s.minutes)}
                   y1={y(s.minutes)}
                   y2={BASE + 8}
-                  stroke={s.color}
-                  strokeDasharray="2 3"
-                />
-              ))}
-              {marks.map((s) => (
-                <Circle
-                  key={s.key}
-                  cx={x(s.minutes)}
-                  cy={y(s.minutes)}
-                  r={MARK}
-                  fill={theme.colors.background}
-                  stroke={s.color}
-                  strokeWidth={1.4}
+                  stroke={theme.colors.inkOff}
+                  strokeDasharray="2 4"
                 />
               ))}
             </Svg>
             {marks.map((s) => (
-              <View
+              <IconBadge
                 key={s.key}
+                tone={s.tone}
+                size={MARK * 2}
                 style={[styles.icon, { left: x(s.minutes) - MARK, top: y(s.minutes) - MARK }]}
-                pointerEvents="none"
               >
-                <Feather name={s.icon} size={16} color={s.color} />
-              </View>
+                <Feather name={s.icon} size={16} color={badgeInk(s.tone)} />
+              </IconBadge>
             ))}
             {marks.map((s) => (
               <Text
@@ -132,13 +123,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: { gap: 8 },
     plot: { height: HEIGHT },
-    icon: {
-      position: 'absolute',
-      width: MARK * 2,
-      height: MARK * 2,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    icon: { position: 'absolute' },
     time: {
       position: 'absolute',
       width: 80,

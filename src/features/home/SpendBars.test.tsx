@@ -13,6 +13,8 @@ jest.mock('@/theme/AccentContext', () => ({
 }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 
+import { CAPSULE } from '@/components/Capsule';
+import { capsules } from '@/test-support/capsules';
 import { SpendBars } from './SpendBars';
 
 // Jest's default font scale is 2: the tests run at the phone's normal size unless one says otherwise.
@@ -40,32 +42,15 @@ function render(daily: { date: string; totalMinor: number }[], today: string) {
   });
   return r;
 }
-// A capsule's fill is the view that grows from its bottom edge.
-const fills = (r: ReactTestRenderer) =>
-  r.root.findAll(
-    (n) => String(n.type) === 'View' && StyleSheet.flatten(n.props.style)?.transformOrigin === 'bottom'
-  );
-const heights = (r: ReactTestRenderer) =>
-  fills(r).map((n) => {
-    const style = StyleSheet.flatten(n.props.style);
-    expect(style.height).toBe(FULL);
-    return style.height * style.transform[0].scaleY;
-  });
-// One capsule fills the track; a smaller day keeps its square-root share of it.
-const FULL = 60;
-const smaller = (ratio: number) => 14 + Math.sqrt(ratio) * (FULL - 14);
+const heights = (r: ReactTestRenderer) => capsules(r.root).map((bar) => bar.filled);
+// One capsule is filled to the top; a smaller day keeps its square-root share of it.
+const FULL = 72;
+const smaller = (ratio: number) => CAPSULE + Math.sqrt(ratio) * (FULL - CAPSULE);
 
-it('draws the columns in ink and the picked one in today’s colour, without changing spending heights', () => {
+it('draws the columns in the data colour and the picked one in coral, without changing spending heights', () => {
   const tree = render([{ date: '2026-10-17', totalMinor: 10000 }], '2026-10-17');
-  const colours = fills(tree).map((n) => {
-    const inner = n.findAll(
-      (c) => String(c.type) === 'View' && StyleSheet.flatten(c.props.style)?.backgroundColor !== undefined
-    )[0];
-    return StyleSheet.flatten(inner.props.style).backgroundColor;
-  });
-  expect(colours).toHaveLength(7);
-  expect(colours.filter((c) => c === theme.colors.ink)).toHaveLength(6);
-  expect(colours.filter((c) => c === theme.colors.today)).toHaveLength(1);
+  const colours = capsules(tree.root).map((bar) => bar.colour);
+  expect(colours).toEqual([...Array(6).fill(theme.colors.data), theme.colors.coral]);
   expect(heights(tree)).toEqual([0, 0, 0, 0, 0, 0, FULL]);
 });
 
@@ -233,21 +218,21 @@ describe('against a daily goal', () => {
     const r = goalBars(27000);
     expect(text(r)).toContain('Daily goal ₹500');
   });
-  it('keeps the goal’s tick inside the capsule when no day went past it', () => {
-    const ticks = goalBars(27000).root.findAll((n) => {
-      const style = StyleSheet.flatten(n.props.style);
-      return (
-        String(n.type) === 'View' &&
-        style?.position === 'absolute' &&
-        style?.bottom != null &&
-        !!style.borderTopWidth
+  it('draws the goal as one dashed line across the capsules, inside their height whether or not a day went past it', () => {
+    const line = (todaySpentMinor: number) => {
+      const found = goalBars(todaySpentMinor).root.findAll(
+        (n) => n.props.testID === 'goal-line' && typeof n.type === 'string'
       );
-    });
-    expect(ticks).toHaveLength(7);
-    for (const tick of ticks) {
-      const style = StyleSheet.flatten(tick.props.style);
-      expect(style.bottom + style.borderTopWidth).toBeLessThanOrEqual(FULL);
+      expect(found).toHaveLength(1);
+      return StyleSheet.flatten(found[0].props.style);
+    };
+    for (const spent of [0, 27000, 50000, 270000]) {
+      const { top, height } = line(spent);
+      expect(top).toBeGreaterThanOrEqual(0);
+      expect(top + height).toBeLessThanOrEqual(FULL);
     }
+    // The further a day went past the goal, the lower the goal stands on it.
+    expect(line(270000).top).toBeGreaterThan(line(60000).top);
   });
   it('opens how the allowance works from today’s row, without refilling it from refunds', () => {
     const r = goalBars(27000);

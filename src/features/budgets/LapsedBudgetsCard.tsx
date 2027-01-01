@@ -10,11 +10,11 @@ import { formatMoney } from '@/lib/money';
 import { theme } from '@/constants/theme';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { categorySentence } from '@/lib/categoryLabel';
-import { ROW_ICON } from '@/features/shared/rowMetrics';
+import { screenStyles } from '@/components/screenStyles';
 import { styles } from './budgets.styles';
 import { FoldChevron } from '@/components/FoldChevron';
 
-/** The outline is 36 high; the slop makes the target 48. */
+/** The pill is 36 high; the slop makes the target 48. */
 const CONTINUE_SLOP = { top: 6, bottom: 6 };
 
 /**
@@ -44,7 +44,7 @@ export function LapsedBudgetsCard({
 
   const continueButton = (
     <Pressable
-      style={withPressed(styles.continueBtn)}
+      style={withPressed(screenStyles.pill)}
       hitSlop={CONTINUE_SLOP}
       onPress={onContinueAll}
       disabled={busy}
@@ -52,7 +52,7 @@ export function LapsedBudgetsCard({
       accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
       accessibilityState={{ disabled: busy, busy: continuingAll }}
     >
-      <Text style={styles.continueBtnText}>
+      <Text style={screenStyles.pillText}>
         {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
       </Text>
     </Pressable>
@@ -93,11 +93,11 @@ export function LapsedBudgetsCard({
         {() =>
           items.map((item) => (
             <View key={item.categoryId} style={styles.lapsedRow}>
-              <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={ROW_ICON} size={18} />
+              <CategoryIcon name={item.categoryIcon} color={item.categoryColor} />
               <Text style={styles.lapsedName}>{categorySentence(item.categoryName, item.parentName)}</Text>
               <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)} a month</Text>
               <Pressable
-                style={withPressed(styles.continueBtn)}
+                style={withPressed(screenStyles.pill)}
                 hitSlop={CONTINUE_SLOP}
                 onPress={() => onContinue(item)}
                 disabled={busy}
@@ -105,7 +105,7 @@ export function LapsedBudgetsCard({
                 accessibilityLabel={`Continue ${categorySentence(item.categoryName, item.parentName)} budget`}
                 accessibilityState={{ disabled: busy, busy: continuingId === item.categoryId }}
               >
-                <Text style={styles.continueBtnText}>
+                <Text style={screenStyles.pillText}>
                   {continuingId === item.categoryId ? 'Continuing…' : 'Continue'}
                 </Text>
               </Pressable>

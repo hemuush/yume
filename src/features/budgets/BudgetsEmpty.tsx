@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
@@ -10,17 +11,11 @@ import { listBudgetSuggestions, type BudgetSuggestion } from '@/db/budgetSuggest
 import type { LapsedBudget } from '@/db/budgets';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
-import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
-import { SoftLight } from '@/components/SoftLight';
+import { ROW_GAP } from '@/components/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** How full the two example rows are drawn, and where their line for today sits. */
-const EXAMPLES = [62, 38];
-const EXAMPLE_TODAY = 87;
-
 /**
- * Budgets with nothing set and nothing to carry over: a picture of how a row fills, the categories that cost most
+ * Budgets with nothing set and nothing to carry over: the empty page every screen has, then the categories that cost most
  * last month with a limit to start each from, and the form for any other.
  */
 export function BudgetsEmpty({
@@ -53,45 +48,25 @@ export function BudgetsEmpty({
   }, [periodMonth, hideAmounts]);
   return (
     <View>
-      <View style={[styles.card, styles.intro]}>
-        <SoftLight />
-        <Text accessibilityRole="header" style={styles.title}>
-          No budgets yet
-        </Text>
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {EXAMPLES.map((pct) => (
-            <ProgressRule
-              key={pct}
-              animKey={`budget-example:${pct}`}
-              pct={pct}
-              today={EXAMPLE_TODAY}
-              style={styles.example}
-            />
-          ))}
-        </View>
-        <Text style={styles.hint}>Set a limit and its row fills as you spend.</Text>
-      </View>
+      <EmptyState scene="plan" title="No budgets yet" subtitle="Set a limit and its bar fills as you spend.">
+        {suggestions.length === 0 && <PrimaryButton title="Add a budget" onPress={onAdd} />}
+      </EmptyState>
       {suggestions.length > 0 && (
         <>
           <Text style={styles.heading} accessibilityRole="header">
             Start from last month
           </Text>
-          <View style={styles.card}>
+          <View style={h.card}>
             {suggestions.map((item, index) => (
               <View key={item.categoryId} style={styles.row}>
-                {index > 0 && <View style={[h.rowRule, styles.rule]} />}
-                <CategoryIcon
-                  name={item.categoryIcon}
-                  color={item.categoryColor}
-                  square={ROW_ICON}
-                  size={18}
-                />
+                {index > 0 && <View style={h.rowRule} />}
+                <CategoryIcon name={item.categoryIcon} color={item.categoryColor} />
                 <View style={styles.names}>
                   <Text style={styles.name}>{item.categoryName}</Text>
                   <Text style={styles.spent}>{`${formatMoneyExact(item.spentMinor)} last month`}</Text>
                 </View>
                 <Pressable
-                  style={withPressed(styles.set)}
+                  style={withPressed(h.pill)}
                   hitSlop={8}
                   disabled={continuingId !== null}
                   onPress={() => onStart(item)}
@@ -102,39 +77,22 @@ export function BudgetsEmpty({
                     busy: continuingId === item.categoryId,
                   }}
                 >
-                  <Text style={styles.setText}>{`Set ${formatMoney(item.limitAmountMinor)}`}</Text>
+                  <Text style={h.pillText}>{`Set ${formatMoney(item.limitAmountMinor)}`}</Text>
                 </Pressable>
               </View>
             ))}
           </View>
+          <View style={styles.add}>
+            <PrimaryButton title="Add a budget" onPress={onAdd} />
+          </View>
         </>
       )}
-      <View style={styles.add}>
-        <PrimaryButton title="Add a budget" onPress={onAdd} />
-      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter },
-    intro: { marginTop: theme.layout.screenTopGap, paddingVertical: 28, paddingHorizontal: 24, gap: 8 },
-    title: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      lineHeight: 24,
-      textAlign: 'center',
-      color: theme.colors.textPrimary,
-    },
-    example: { marginVertical: 12 },
-    hint: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
-    },
     heading: {
       ...SECTION_TITLE,
       marginHorizontal: SCREEN.gutter,
@@ -142,7 +100,6 @@ const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     row: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minHeight: 54 },
-    rule: { left: ROW_TEXT },
     names: { flex: 1, minWidth: 0, paddingVertical: theme.space.row },
     name: {
       fontFamily: theme.font.bodyMedium,
@@ -151,15 +108,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     spent: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    set: {
-      minHeight: 36,
-      justifyContent: 'center',
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    setText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     add: { marginHorizontal: SCREEN.gutter, marginTop: 20 },
   })
 );

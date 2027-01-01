@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
 import { SwipeView } from '@/components/SwipeView';
 import { Text } from '@/components/Text';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ModalSheet } from '@/components/ModalSheet';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { getSpendByMonth } from '@/db/reports';
 import { compactMoney } from '@/lib/compactMoney';
@@ -202,7 +203,7 @@ export function PeriodPicker({
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={`${y}`}
                   >
-                    <Text style={[styles.yearText, on && styles.onInk]}>{y}</Text>
+                    <Text style={[styles.yearText, on && styles.onPicked]}>{y}</Text>
                   </Pressable>
                 );
               })}
@@ -235,17 +236,17 @@ export function PeriodPicker({
                     accessibilityValue={total ? { text: `${compactMoney(total)} spent` } : undefined}
                     accessibilityState={{ selected: isSelected, disabled: off }}
                   >
-                    <Text style={[styles.cellText, isSelected && styles.onInk]}>
+                    <Text style={[styles.cellText, isSelected && styles.onPicked]}>
                       {shortMonth(iso(year, m))}
                     </Text>
                     <Text
-                      style={[styles.cellSub, isSelected && styles.onInk]}
+                      style={[styles.cellSub, isSelected && styles.onPicked]}
                       numberOfLines={1}
                       maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
                     >
                       {future || !spend ? ' ' : total ? compactMoney(total) : '—'}
                     </Text>
-                    {now && <AccentRule style={styles.now} onInk={isSelected} />}
+                    {now && <AccentDot style={styles.now} onPicked={isSelected} />}
                   </Pressable>
                 );
               })}
@@ -270,8 +271,8 @@ export function PeriodPicker({
                         accessibilityLabel={`Week ${i + 1} of ${weeks.ranges.length}, ${label}${now ? ', this week' : ''}`}
                         accessibilityState={{ selected: on, disabled: future }}
                       >
-                        <Text style={[styles.weekText, on && styles.onInk]}>{label}</Text>
-                        {now && <AccentRule style={styles.now} onInk={on} />}
+                        <Text style={[styles.weekText, on && styles.onPicked]}>{label}</Text>
+                        {now && <AccentDot style={styles.now} onPicked={on} />}
                       </Pressable>
                     );
                   })}
@@ -294,9 +295,9 @@ export function PeriodPicker({
                   accessibilityValue={total ? { text: `${compactMoney(total)} spent` } : undefined}
                   accessibilityState={{ selected: on }}
                 >
-                  <Text style={[styles.yearCellText, on && styles.onInk]}>{y}</Text>
+                  <Text style={[styles.yearCellText, on && styles.onPicked]}>{y}</Text>
                   <Text
-                    style={[styles.cellSub, on && styles.onInk]}
+                    style={[styles.cellSub, on && styles.onPicked]}
                     numberOfLines={1}
                     maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
                   >
@@ -323,8 +324,8 @@ export function PeriodPicker({
 const styles = themedStyles(() =>
   StyleSheet.create({
     body: { gap: 14, paddingBottom: 4 },
-    selected: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-    onInk: { color: theme.colors.background },
+    selected: { backgroundColor: theme.colors.picked },
+    onPicked: { color: theme.colors.onPicked },
     years: { gap: YEAR_GAP, paddingVertical: 1 },
     yearChip: {
       minHeight: 44,
@@ -332,14 +333,13 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
       borderRadius: theme.radius.pill,
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    yearText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
-    // Words on the page; only the chosen one is filled.
+    yearText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: 7 },
+    // White pads; the chosen one is filled with the sky.
     cell: {
-      width: '24%',
+      width: '23%',
       flexGrow: 1,
       minHeight: 50,
       // Keeps the rule under the month clear of the amount when large text makes the cell taller.
@@ -347,6 +347,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
+      backgroundColor: theme.colors.surface,
     },
     off: { opacity: theme.opacity.limit },
     cellText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
@@ -356,7 +357,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 1,
     },
-    now: { position: 'absolute', bottom: 3, alignSelf: 'center' },
+    now: { position: 'absolute', bottom: 4, alignSelf: 'center' },
     yearCell: {
       width: '31%',
       flexGrow: 1,
@@ -365,6 +366,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
+      backgroundColor: theme.colors.surface,
     },
     yearCellText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     weeks: { gap: 8 },
@@ -377,20 +379,18 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       justifyContent: 'center',
       alignItems: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    weekText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    weekText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
-    retryText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    retryText: LINK,
     current: {
       minHeight: 48,
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.primaryTint,
     },
-    currentText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    currentText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.link },
   })
 );

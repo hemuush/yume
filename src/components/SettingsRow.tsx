@@ -9,21 +9,17 @@ import { screenStyles as h } from '@/components/screenStyles';
 import type { McIconName } from '@/components/iconName';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
+import { badgeInk, IconBadge } from './IconBadge';
+import { ROW_GLYPH } from './rowMetrics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** The icon slot and the gap after it: labels start 36 in, as in every list of the app. */
-const ICON = 20;
-const GAP = 16;
-
 /**
- * One settings row: a thin line icon on the gutter, a label with an optional line under it, then a value, a switch
- * (`right`) or a chevron. A fine rule between rows starts where the labels do.
+ * One settings row: an icon on its badge, a label with an optional line under it, then a value, a switch (`right`) or a
+ * chevron. A fine rule between rows starts where the labels do.
  */
 export function SettingsRow({
   icon,
-  iconBg,
-  tone,
   label,
   sub,
   subColor,
@@ -38,10 +34,6 @@ export function SettingsRow({
   compact = false,
 }: {
   icon: string;
-  /** Set where the row says something to notice: its icon is drawn in amber. */
-  iconBg?: string;
-  /** A group's colour: the icon's line is drawn in it. `iconBg` wins over it. */
-  tone?: 'sky' | 'mint' | 'lavender' | 'coral';
   label: string;
   sub?: string;
   /** Overrides the sub text colour — used for a "never backed up" nudge, otherwise left at the default muted tone. */
@@ -59,20 +51,10 @@ export function SettingsRow({
   dimmed?: boolean;
   /** Muted field label above a prominent value (sub). */
   field?: boolean;
-  /** The denser row Settings uses: 48 dp tall, with a smaller value. */
+  /** The denser row Settings uses, with a smaller value. */
   compact?: boolean;
 }) {
   const placeValueBelow = useStacked();
-  const tint = iconBg
-    ? theme.colors.warnInk
-    : tone
-      ? {
-          sky: theme.colors.link,
-          mint: theme.colors.incomeText,
-          lavender: theme.colors.accentInk,
-          coral: theme.colors.expenseText,
-        }[tone]
-      : theme.colors.textPrimary;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron =
     expanded === undefined ? (
@@ -82,10 +64,10 @@ export function SettingsRow({
     );
   const content = (
     <>
-      {divider && <View style={styles.rule} />}
-      <View style={styles.icon}>
-        <MaterialCommunityIcons name={icon as McIconName} size={ICON} color={tint} />
-      </View>
+      {divider && <View style={h.rowRule} />}
+      <IconBadge>
+        <MaterialCommunityIcons name={icon as McIconName} size={ROW_GLYPH} color={badgeInk()} />
+      </IconBadge>
       <View style={h.mid}>
         <Text
           style={[
@@ -116,15 +98,11 @@ export function SettingsRow({
   );
 
   if (!onPress) {
-    return (
-      <View style={[h.row, styles.row, compact && styles.compactRow, dimmed && styles.dimmed]}>
-        {content}
-      </View>
-    );
+    return <View style={[h.row, compact && styles.compactRow, dimmed && styles.dimmed]}>{content}</View>;
   }
   return (
     <AnimatedPressable
-      style={[h.row, styles.row, compact && styles.compactRow, animatedStyle, dimmed && styles.dimmed]}
+      style={[h.row, compact && styles.compactRow, animatedStyle, dimmed && styles.dimmed]}
       onPress={onPress}
       onPressIn={() => {
         onPressIn();
@@ -155,18 +133,8 @@ const styles = themedStyles(() =>
       maxWidth: '40%',
       textAlign: 'right',
     },
-    row: { columnGap: GAP },
-    icon: { width: ICON, alignItems: 'center' },
-    rule: {
-      position: 'absolute',
-      top: 0,
-      left: ICON + GAP,
-      right: 0,
-      height: 1,
-      backgroundColor: theme.colors.borderSoft,
-    },
     dimmed: { opacity: theme.opacity.disabled },
-    compactRow: { minHeight: 48 },
+    compactRow: { paddingVertical: 8 },
     compactValue: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
   })
 );

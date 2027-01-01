@@ -32,8 +32,16 @@ export function cardUsage(
   };
 }
 
-/** The usage bar's colour, the same wherever a card is drawn: green, amber once the share is high, red over the limit. */
-export function cardUsageColor(usage: Pick<CardUsage, 'availableMinor' | 'high'>): string {
-  if (usage.availableMinor < 0) return theme.colors.expense;
-  return usage.high ? theme.colors.slice.due : theme.colors.slice.saved;
+/**
+ * The usage bar's colour, the same wherever a card is drawn and as a budget's: the one blue until the limit is passed, then
+ * red. That a share is high is said in words (`usageInk`).
+ */
+export function cardUsageColor(usage: Pick<CardUsage, 'availableMinor'>): string {
+  return usage.availableMinor < 0 ? theme.colors.expenseText : theme.colors.data;
+}
+
+/** The colour of the words that say the share: amber once it is high, red over the limit, else the words' own. */
+export function usageInk(usage: Pick<CardUsage, 'availableMinor' | 'high'>): string | undefined {
+  if (usage.availableMinor < 0) return theme.colors.expenseText;
+  return usage.high ? theme.colors.warnInk : undefined;
 }

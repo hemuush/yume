@@ -8,7 +8,6 @@ import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { formatMaskableMoney } from '@/lib/money';
 import { useAccent } from '@/theme/AccentContext';
-import { ROW_ICON } from '@/features/shared/rowMetrics';
 import { styles } from './recurring.styles';
 import { ruleCadenceLabel } from './recurring.helpers';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
@@ -102,8 +101,6 @@ export function RuleRow({
                 : (category?.icon ?? 'repeat')
           }
           color={transfer ? secondary : category?.color}
-          square={ROW_ICON}
-          size={18}
         />
         <View style={styles.ruleCopy}>
           <Text style={styles.rowTitle}>{title}</Text>

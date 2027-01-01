@@ -1,36 +1,12 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { useState } from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { SegmentedControl } from '@/components/SegmentedControl';
 import { themedStyles } from '@/theme/themedStyles';
-
-/** Spending or income: a small pill switch at the start of the breakdown card's heading row. */
-export function FlowSwitch({
-  flow,
-  onFlow,
-}: {
-  flow: 'expense' | 'income';
-  onFlow: (value: 'expense' | 'income') => void;
-}) {
-  const { fontScale } = useWindowDimensions();
-  return (
-    <View style={[s.flow, { minWidth: Math.round(172 * Math.min(1.3, Math.max(1, fontScale))) }]}>
-      <SegmentedControl
-        options={[
-          { label: 'Spending', value: 'expense' as const },
-          { label: 'Income', value: 'income' as const },
-        ]}
-        value={flow}
-        onChange={onFlow}
-        compact
-      />
-    </View>
-  );
-}
 
 export function ExpenseLabelsButton({
   flow,
@@ -45,6 +21,7 @@ export function ExpenseLabelsButton({
       accessibilityRole="button"
       accessibilityLabel="Explore expense labels"
       onPress={onLabels}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={s.group}
     >
       <Feather name="tag" size={15} color={theme.colors.link} />
@@ -93,18 +70,16 @@ export function ComparisonNote({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    flow: { flexShrink: 1 },
     group: {
-      minHeight: 44,
+      minHeight: 40,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      columnGap: 6,
       paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    groupText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    groupText: LINK,
     comparison: {
       minHeight: 36,
       flexDirection: 'row',

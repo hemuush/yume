@@ -630,32 +630,42 @@ describe('days as a heading above their rows', () => {
       act(() => tree.unmount());
     }));
 
-  it('draws the date and its entries on the bare page, on the gutter, with room for a lifted row', () =>
+  it('draws the date on the bare page and its entries on a white tile, on the gutter, with room for a lifted row', () =>
     withWidth(() => {
       const tree = day();
       const lane = tree.root.find(
         (n) => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.marginHorizontal === 24
       );
-      // No card: no fill, edge or corner. It does not clip, so a lifted line’s shadow is not cut off.
+      // The lane itself has no fill. It does not clip, so a lifted line’s shadow is not cut off.
       const flat = StyleSheet.flatten(lane.props.style);
       expect(flat.overflow).toBe('visible');
       expect(flat.backgroundColor).toBeUndefined();
-      expect(flat.borderWidth).toBeUndefined();
+      const tiles = lane.findAll(
+        (n) =>
+          typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.borderRadius === theme.radius.xl
+      );
+      expect(tiles).toHaveLength(1);
+      const tile = StyleSheet.flatten(tiles[0].props.style);
+      expect(tile.backgroundColor).toBe(theme.colors.surface);
+      expect(tile.borderWidth).toBeUndefined();
+      expect(tile.overflow).not.toBe('hidden');
+      // The day's name stands over the tile, not on it.
       expect(lane.findAll((n) => n.props.accessibilityRole === 'header').length).toBeGreaterThan(0);
+      expect(tiles[0].findAll((n) => n.props.accessibilityRole === 'header')).toHaveLength(0);
       act(() => tree.unmount());
     }));
 
-  it('gives a row its thin icon in a slot of its own and a 48 dp least height', () =>
+  it('gives a row its icon on a 36 dp round badge and a 48 dp least height', () =>
     withWidth(() => {
       const tree = day();
       const styles = tree.root
         .findAll((n) => typeof n.type === 'string')
         .map((n) => StyleSheet.flatten(n.props.style) ?? {});
-      expect(styles.some((s) => s.width === 20 && s.alignItems === 'center' && s.height === undefined)).toBe(
-        true
-      );
-      expect(styles.some((s) => s.width === 20 && s.height === 20)).toBe(true);
-      expect(styles.some((s) => s.minHeight === 48 && s.columnGap === 16)).toBe(true);
+      const badges = styles.filter((s) => s.width === 36 && s.height === 36 && s.borderRadius === 18);
+      expect(badges).toHaveLength(2);
+      // Each in a pale wash of its own category's colour.
+      for (const badge of badges) expect(badge.backgroundColor).toBeTruthy();
+      expect(styles.filter((s) => s.minHeight === 48 && s.columnGap === 12)).toHaveLength(2);
       act(() => tree.unmount());
     }));
 
@@ -670,24 +680,24 @@ describe('days as a heading above their rows', () => {
       act(() => tree.unmount());
     }));
 
-  it('puts a short accent rule under the picked day of the chart, with no fill, and leaves the others plain', () =>
+  it('puts the logo’s dot beside the picked day of the chart, with no fill, and leaves the others plain', () =>
     withWidth(() => {
       const heading = (selected: boolean) => {
         const tree = day({ selected });
         const head = tree.root.find(
           (n) => typeof n.type === 'string' && n.props.accessibilityRole === 'header'
         );
-        const rules = head.findAll(
+        const dots = head.findAll(
           (n) =>
             typeof n.type === 'string' &&
             StyleSheet.flatten(n.props.style)?.backgroundColor === theme.colors.today
         );
         const fill = StyleSheet.flatten(head.props.style).backgroundColor;
         act(() => tree.unmount());
-        return { rules: rules.length, fill };
+        return { dots: dots.length, fill };
       };
-      expect(heading(true)).toEqual({ rules: 1, fill: undefined });
-      expect(heading(false)).toEqual({ rules: 0, fill: undefined });
+      expect(heading(true)).toEqual({ dots: 1, fill: undefined });
+      expect(heading(false)).toEqual({ dots: 0, fill: undefined });
     }));
 
   it('says a day of only transfers by how many there were, and draws spending and money in as signed figures', () =>
@@ -797,8 +807,8 @@ describe('days as a heading above their rows', () => {
           !!flat &&
           flat.height === 1 &&
           flat.backgroundColor === theme.colors.divider &&
-          // Under the name: past the icon's slot and the gap after it.
-          flat.marginLeft === 36
+          // Under the name: past the badge and the gap after it.
+          flat.marginLeft === 48
         );
       });
       expect(separators.length).toBeGreaterThan(0);

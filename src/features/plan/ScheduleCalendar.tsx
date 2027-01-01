@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { AccentRule } from '@/components/AccentRule';
+import { BillMark } from '@/components/DayBead';
+import { DayFace } from '@/components/DayFace';
 import { ModalSheet } from '@/components/ModalSheet';
+import { screenStyles, tile } from '@/components/screenStyles';
 import { SwipeView } from '@/components/SwipeView';
 import { Text } from '@/components/Text';
 import { SECTION_TITLE } from '@/constants/textStyles';
@@ -55,7 +57,7 @@ function marksByDate(days: RunwayDay[], paid: PaidDay[], mode: 'outgoing' | 'inc
 }
 
 /**
- * Scheduled's month: every date with what was paid (a tick), what is coming (a dot) and what is late (a red dot).
+ * Scheduled's month: every date with what was paid (a tick), what is coming (an open circle) and what is late (a red dot).
  * Tapping a date says what it holds; one with something still due can be shown on the page.
  */
 export function ScheduleCalendar({
@@ -181,19 +183,15 @@ export function ScheduleCalendar({
                     accessibilityState={{ selected: chosen }}
                     accessibilityLabel={`${longDate(iso)}${iso === today ? ', today' : ''}, ${say(mark)}`}
                   >
-                    <View style={[s.day, chosen && s.picked]}>
-                      <Text style={[s.dayText, chosen && s.onPicked]}>{Number(iso.slice(8))}</Text>
-                      {iso === today && <AccentRule style={s.todayRule} onInk={chosen} />}
-                    </View>
-                    <View style={s.mark}>
+                    <DayFace day={Number(iso.slice(8))} today={iso === today} picked={chosen}>
                       {mark.lateMinor > 0 ? (
-                        <View style={[s.dot, s.late]} />
+                        <BillMark late />
                       ) : mark.comingMinor > 0 ? (
-                        <View style={s.dot} />
+                        <BillMark />
                       ) : mark.paidMinor > 0 ? (
-                        <Feather name="check" size={11} color={theme.colors.incomeText} />
+                        <Feather name="check" size={12} color={theme.colors.incomeText} />
                       ) : null}
-                    </View>
+                    </DayFace>
                   </Pressable>
                 );
               })}
@@ -206,12 +204,12 @@ export function ScheduleCalendar({
             <Text style={s.keyText}>{mode === 'income' ? 'Received' : 'Paid'}</Text>
           </View>
           <View style={s.keyItem}>
-            <View style={s.dot} />
+            <BillMark />
             <Text style={s.keyText}>Coming</Text>
           </View>
           {mode === 'outgoing' && (
             <View style={s.keyItem}>
-              <View style={[s.dot, s.late]} />
+              <BillMark late />
               <Text style={s.keyText}>Late</Text>
             </View>
           )}
@@ -228,10 +226,11 @@ export function ScheduleCalendar({
                 onShow(listed!);
                 onClose();
               }}
-              style={withPressed(s.show)}
+              style={withPressed([screenStyles.pill, s.show])}
+              hitSlop={6}
               accessibilityRole="button"
             >
-              <Text style={s.showText}>Show this day</Text>
+              <Text style={screenStyles.pillText}>Show this day</Text>
             </Pressable>
           )}
         </View>
@@ -242,7 +241,7 @@ export function ScheduleCalendar({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    calendar: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+    calendar: { ...tile(), width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 14 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
     nav: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     atLimit: { opacity: theme.opacity.limit },
@@ -257,23 +256,16 @@ const s = themedStyles(() =>
       marginBottom: 4,
     },
     cell: { alignItems: 'center', minHeight: 48, paddingVertical: 2 },
-    day: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    picked: { backgroundColor: theme.colors.action },
-    dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
-    onPicked: { color: theme.colors.onInk },
-    todayRule: { position: 'absolute', bottom: 3 },
-    mark: { height: 12, alignItems: 'center', justifyContent: 'center' },
-    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.ink },
-    late: { backgroundColor: theme.colors.expense },
     key: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, marginTop: 8 },
     keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     keyText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     detail: {
-      marginTop: 12,
-      paddingTop: 12,
+      marginTop: 14,
+      paddingTop: 14,
+      alignItems: 'center',
+      rowGap: 12,
       borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
-      alignItems: 'center',
     },
     detailText: {
       fontFamily: theme.font.bodyMedium,
@@ -283,7 +275,6 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    show: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 },
-    showText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    show: { alignSelf: 'center' },
   })
 );

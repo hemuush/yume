@@ -1,8 +1,9 @@
 import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { ScaleButton } from '@/components/ScaleButton';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
@@ -12,23 +13,17 @@ function Stat({
   label,
   icon,
   stacked,
-  first,
   onPress,
 }: {
   value: number;
   label: string;
   icon: React.ComponentProps<typeof Feather>['name'];
   stacked: boolean;
-  first?: boolean;
   onPress: () => void;
 }) {
   return (
     <ScaleButton
-      style={[
-        styles.stat,
-        !first && (stacked ? styles.dividerAbove : styles.dividerBefore),
-        stacked && styles.statStacked,
-      ]}
+      style={[styles.stat, stacked && styles.statStacked]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${value} ${label}`}
@@ -46,8 +41,8 @@ function Stat({
 }
 
 /**
- * Three shortcuts side by side with a fine rule between: the count, its name under it, each opening its screen.
- * `children` are further rows under them.
+ * Three shortcuts side by side, a tile each: the count, its name under it, each opening its screen. `children` are
+ * further rows, on a tile of their own under them.
  */
 export function LinkTiles({
   entries,
@@ -71,7 +66,6 @@ export function LinkTiles({
     <View style={styles.card}>
       <View style={[styles.strip, stacked && styles.stripStacked]}>
         <Stat
-          first
           icon="list"
           value={entries}
           label={entries === 1 ? 'Entry' : 'Entries'}
@@ -93,20 +87,36 @@ export function LinkTiles({
           onPress={onFriends}
         />
       </View>
-      {children}
+      {children && <View style={styles.rows}>{children}</View>}
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter },
-    strip: { flexDirection: 'row', paddingBottom: 12 },
-    stripStacked: { flexDirection: 'column', paddingBottom: 0 },
-    stat: { flex: 1, minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    dividerBefore: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
-    dividerAbove: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    statStacked: { flex: 0, minHeight: 48, flexDirection: 'row', justifyContent: 'flex-start', gap: 10 },
+    card: { marginHorizontal: SCREEN.gutter, rowGap: 12 },
+    strip: { flexDirection: 'row', columnGap: 10 },
+    stripStacked: { flexDirection: 'column', rowGap: 10 },
+    rows: tile(),
+    stat: {
+      ...tile(),
+      flex: 1,
+      minWidth: 0,
+      minHeight: 64,
+      paddingHorizontal: 8,
+      paddingVertical: 10,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+    },
+    statStacked: {
+      flex: 0,
+      minHeight: 48,
+      paddingHorizontal: SCREEN.tilePad,
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      gap: 10,
+    },
     top: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     value: {
       fontFamily: theme.font.body,
@@ -116,6 +126,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     destination: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
-    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    label: { ...LINK, flexShrink: 1 },
   })
 );

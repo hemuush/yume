@@ -6,7 +6,7 @@ import { DateField } from '@/components/DateField';
 import { FormInput } from '@/components/FormInput';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import type { Account, LoanDirection, LoanRateType } from '@/types';
 import { CountStepper, OptionCards, type Option } from './AddLoanParts';
 import { styles } from './loans.styles';
@@ -81,7 +81,7 @@ export function LoanBasicsStep({ setup }: { setup: LoanSetup }) {
           />
         </View>
         <View style={styles.pairCell}>
-          <Text style={styles.fieldLabel}>Rate type</Text>
+          <Text style={styles.pairLabel}>Rate type</Text>
           <SheetTabs options={RATE_TYPES} value={rateType} onChange={setup.setRateType} />
         </View>
       </View>
@@ -113,21 +113,16 @@ export function LoanBasicsStep({ setup }: { setup: LoanSetup }) {
 
       {direction === 'borrowed' && (
         <>
-          <View style={styles.assetRow}>
-            <View style={styles.assetCopy}>
-              <Text style={styles.assetTitle}>Track what it paid for</Text>
-              <Text style={styles.assetHint}>
-                {trackAsset
-                  ? 'Its value counts toward your net worth.'
-                  : 'A home or car, to count its value too.'}
-              </Text>
-            </View>
-            <ToggleSwitch
-              accessibilityLabel="Track what it paid for"
-              value={trackAsset}
-              onChange={setup.setTrackAsset}
-            />
-          </View>
+          <SwitchRow
+            title="Track what it paid for"
+            hint={
+              trackAsset
+                ? 'Its value counts toward your net worth.'
+                : 'A home or car, to count its value too.'
+            }
+            value={trackAsset}
+            onChange={setup.setTrackAsset}
+          />
           {trackAsset && (
             <View style={styles.pairRow}>
               <View style={styles.pairCell}>

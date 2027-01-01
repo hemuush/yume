@@ -58,7 +58,7 @@ export function TransferAccounts({
           accessibilityHint="Reverses the transfer direction"
         >
           <HalfTurn turns={swaps}>
-            <MaterialCommunityIcons name="swap-vertical" size={20} color={theme.colors.textPrimary} />
+            <MaterialCommunityIcons name="swap-vertical" size={20} color={theme.colors.link} />
           </HalfTurn>
         </Pressable>
       )}

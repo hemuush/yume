@@ -1,5 +1,5 @@
 import { theme } from '@/constants/theme';
-import { cardUsage, cardUsageColor } from './cardUsage';
+import { cardUsage, cardUsageColor, usageInk } from './cardUsage';
 import { buildCardCycle, minimumDue } from './cardCycle';
 
 const card = (balance: number, limit: number | null) => ({
@@ -33,12 +33,17 @@ describe('cardUsage', () => {
   });
 });
 
-describe('cardUsageColor', () => {
-  it('is green, amber past the healthy share and red over the limit', () => {
-    const color = (balance: number) => cardUsageColor(cardUsage(card(balance, 100_000_00))!);
-    expect(color(-10_000_00)).toBe(theme.colors.slice.saved);
-    expect(color(-31_000_00)).toBe(theme.colors.slice.due);
-    expect(color(-110_000_00)).toBe(theme.colors.expense);
+describe('the colours of a card’s use', () => {
+  const of = (balance: number) => cardUsage(card(balance, 100_000_00))!;
+  it('draws the bar in the one blue until the limit is passed, then in red', () => {
+    expect(cardUsageColor(of(-10_000_00))).toBe(theme.colors.data);
+    expect(cardUsageColor(of(-31_000_00))).toBe(theme.colors.data);
+    expect(cardUsageColor(of(-110_000_00))).toBe(theme.colors.expenseText);
+  });
+  it('says a high share in amber words, and one over the limit in red', () => {
+    expect(usageInk(of(-10_000_00))).toBeUndefined();
+    expect(usageInk(of(-31_000_00))).toBe(theme.colors.warnInk);
+    expect(usageInk(of(-110_000_00))).toBe(theme.colors.expenseText);
   });
 });
 

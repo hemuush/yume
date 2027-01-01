@@ -16,7 +16,9 @@ export function WorkingRow({
   return (
     <View style={[styles.workingRow, total && styles.workingTotal]}>
       <Text style={[styles.workingLabel, total && styles.workingLabelTotal]}>{label}</Text>
-      <Text style={[styles.workingValue, due && styles.workingValueDue]}>{value}</Text>
+      <Text style={[styles.workingValue, total && styles.workingValueTotal, due && styles.workingValueDue]}>
+        {value}
+      </Text>
     </View>
   );
 }

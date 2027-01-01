@@ -144,8 +144,8 @@ describe('Reports & exports', () => {
         tree.root.find((n) => n.props.accessibilityLabel === name && typeof n.props.onPress === 'function')
           .props.style
       ).backgroundColor;
-    expect(chip('Sep 2026')).toBe(theme.colors.ink);
-    expect(chip('Dec 2025')).toBeUndefined();
+    expect(chip('Sep 2026')).toBe(theme.colors.picked);
+    expect(chip('Dec 2025')).not.toBe(theme.colors.picked);
     expect(texts(tree)).toContain('Entries');
     expect(texts(tree)).toContain('312');
     expect(createButton(tree).props.title).toBe('Create PDF');

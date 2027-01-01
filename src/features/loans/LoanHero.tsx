@@ -34,7 +34,7 @@ export function LoanHero({
   return (
     <FigureBlock inSheet label={title} figure={outstanding} sub={kicker}>
       <View style={styles.progress}>
-        <ProgressRule animKey={barKey} pct={fraction * 100} />
+        <ProgressRule animKey={barKey} size="figure" pct={fraction * 100} />
         <View style={styles.line}>
           <Text style={styles.caption}>
             {'figure' in paid ? (

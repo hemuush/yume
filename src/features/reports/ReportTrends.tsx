@@ -3,6 +3,7 @@ import { SolidFade } from '@/components/SolidFade';
 import { View, StyleSheet } from 'react-native';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { EmptyState } from '@/components/EmptyState';
+import { REPORT_LIGHT } from '@/components/SoftLight';
 import { TrendChart, MIN_TREND_POINTS } from './TrendChart';
 import { CashFlowCard } from './CashFlowCard';
 import { themedStyles } from '@/theme/themedStyles';
@@ -50,6 +51,7 @@ export function ReportTrends({ cashFlow, metric, onMetric, inProgress, ...props 
         scene="chart"
         title="Not enough history yet"
         subtitle="Charts need a few months of entries."
+        lightHeight={REPORT_LIGHT}
       />
     );
   return (

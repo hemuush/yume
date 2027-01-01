@@ -41,11 +41,14 @@ export function DetailChip({
   label,
   active,
   disabled,
+  whole,
   onPress,
   accessibilityLabel,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
+  /** A short fixed word ("Today", "Label") stays whole: the chip with the long name beside it gives the room. */
+  whole?: boolean;
   /** A chip that's a switch: on, it's filled and announced as checked. */
   active?: boolean;
   /** Can't be used with what's already chosen (Split alongside Money back): dimmed, in the same place. */
@@ -64,6 +67,7 @@ export function DetailChip({
       hitSlop={{ top: 4, bottom: 4 }}
       style={withPressedTint(accent, [
         styles.detailChip,
+        whole && styles.detailChipWhole,
         active && styles.selectedControl,
         disabled && styles.detailChipDisabled,
       ])}
@@ -73,7 +77,7 @@ export function DetailChip({
       }
       accessibilityLabel={accessibilityLabel}
     >
-      <Feather name={icon} size={16} color={active ? theme.colors.background : theme.colors.ink} />
+      <Feather name={icon} size={16} color={active ? theme.colors.onPicked : theme.colors.link} />
       <Text
         maxFontSizeMultiplier={DOCK_FONT_SCALE}
         style={[styles.detailChipText, active && styles.detailChipTextOn]}
@@ -161,7 +165,7 @@ export function FriendFields({
             accessibilityLabel="Add a person"
           >
             <View style={styles.avatar}>
-              <Feather name="plus" size={18} color={theme.colors.ink} />
+              <Feather name="plus" size={18} color={theme.colors.link} />
             </View>
             <Text style={styles.personName}>Add</Text>
           </Pressable>

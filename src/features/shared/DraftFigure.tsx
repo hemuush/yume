@@ -6,8 +6,8 @@ import { themedStyles } from '@/theme/themedStyles';
 import { FigureBlock, figureStyle } from './FigureBlock';
 
 /**
- * The thing being set up or paid (a loan, a budget, a person's balance) at the top of its sheet: its name in small
- * capitals, the one worked-out figure, then what the figure is and a line of detail. Whatever is typed into a field
+ * The thing being set up or paid (a loan, a budget, a person's balance) at the top of its sheet: its name in quiet words,
+ * the one worked-out figure, then what the figure is and a line of detail. Whatever is typed into a field
  * below is not repeated here. Without `per` there is no figure: the name leads instead.
  */
 export function DraftFigure({
@@ -80,7 +80,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     waiting: { color: theme.colors.textMuted },
-    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 5 },
+    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 3 },
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
   })
 );

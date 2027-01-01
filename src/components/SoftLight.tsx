@@ -6,7 +6,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 /** How strong the light is at its middle, where the figure stands. */
 export const SOFT_LIGHT_PEAK = 0.55;
-/** Reports' figures sit just under its tabs, where the scroll starts. */
+/** How tall the light is behind what sits just under Reports' tabs, where the scroll starts and would cut a full one. */
 export const REPORT_LIGHT = 130;
 
 /**

@@ -1,12 +1,12 @@
-/** Tick lengths in the dial's 330-unit space: a day with nothing spent still shows, and the biggest day is the longest. */
-const MIN_LENGTH = 6;
-const MAX_LENGTH = 22;
-const FUTURE_LENGTH = 4;
+/** Bead radii in the ring's 330-unit space: a day with nothing spent still shows, and the biggest day is the largest. */
+const MIN_RADIUS = 2.4;
+const MAX_RADIUS = 8;
+const FUTURE_RADIUS = 2.2;
 
-interface DialTick {
+interface DialDay {
   day: number;
   state: 'past' | 'today' | 'future';
-  length: number;
+  radius: number;
 }
 
 export function daysInMonthOf(iso: string): number {
@@ -15,11 +15,11 @@ export function daysInMonthOf(iso: string): number {
 }
 
 /**
- * One tick per day of the month `today` is in. Days up to and including today are sized by that day's spending against
- * the month's biggest day, by its square root, so one large purchase does not flatten the rest into nothing; later days
- * are short stubs.
+ * One bead per day of the month `today` is in. Days up to and including today are sized by that day's spending against
+ * the month's biggest day, by its square root, so one large purchase does not shrink the rest to nothing; later days are
+ * small dots.
  */
-export function dialTicks(daily: { date: string; totalMinor: number }[], today: string): DialTick[] {
+export function dialDays(daily: { date: string; totalMinor: number }[], today: string): DialDay[] {
   const month = today.slice(0, 7);
   const todayDay = Number(today.slice(8, 10));
   const spent = new Map<number, number>();
@@ -31,12 +31,12 @@ export function dialTicks(daily: { date: string; totalMinor: number }[], today: 
   const biggest = Math.max(0, ...spent.values());
   return Array.from({ length: daysInMonthOf(today) }, (_, i) => {
     const day = i + 1;
-    if (day > todayDay) return { day, state: 'future', length: FUTURE_LENGTH };
+    if (day > todayDay) return { day, state: 'future', radius: FUTURE_RADIUS };
     const share = biggest > 0 ? (spent.get(day) ?? 0) / biggest : 0;
     return {
       day,
       state: day === todayDay ? 'today' : 'past',
-      length: MIN_LENGTH + Math.sqrt(share) * (MAX_LENGTH - MIN_LENGTH),
+      radius: MIN_RADIUS + Math.sqrt(share) * (MAX_RADIUS - MIN_RADIUS),
     };
   });
 }

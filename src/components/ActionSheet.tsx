@@ -10,12 +10,11 @@ import { withPressed } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 
 import { themedStyles } from '@/theme/themedStyles';
+import { badgeInk, IconBadge } from './IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from './rowMetrics';
+import { tile } from './screenStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-/** The icon slot and the gap after it: labels start 36 in, as in every list of the app. */
-const ROW_ICON = 20;
-const ROW_GAP = 16;
 
 export interface ActionSheetItem {
   key: string;
@@ -27,6 +26,10 @@ export interface ActionSheetItem {
   detail?: string;
   /** A figure at the end of the row, already formatted. */
   amount?: string;
+  /** The one of a list of choices that is on: a tick follows its name. */
+  picked?: boolean;
+  /** What is read out for the row, where its parts alone do not say enough. */
+  spoken?: string;
   destructive?: boolean;
   /** A pin at the end of the row, pressed on its own: it leaves the sheet open. */
   pin?: { pinned: boolean; label: string; onPress: () => void };
@@ -34,7 +37,7 @@ export interface ActionSheetItem {
 }
 
 /**
- * A sheet of ruled icon rows for a menu of actions (risky ones in red); a plain yes/no confirm uses `showAlert`.
+ * A sheet of icon rows on one tile, ruled apart, for a menu of actions (risky ones in red); a plain yes/no confirm uses `showAlert`.
  * Built on `ModalSheet` (✕, backdrop, Android back close it); no Cancel row, no cap on action count.
  */
 export function ActionSheet({
@@ -60,7 +63,7 @@ export function ActionSheet({
 /** Also used inside a detail sheet, avoiding a second modal for a short menu. */
 export function ActionList({ items, onClose }: { items: ActionSheetItem[]; onClose: () => void }) {
   return (
-    <View>
+    <View style={styles.list}>
       {items.map((item, index) => (
         <ActionSheetRow key={item.key} item={item} divider={index > 0} onClose={onClose} />
       ))}
@@ -93,21 +96,24 @@ function ActionSheetRow({
       onPressOut={onPressOut}
       style={[styles.row, pin && styles.rowBesidePin, animatedStyle]}
       accessibilityRole="button"
+      accessibilityLabel={item.spoken}
+      accessibilityState={item.picked != null ? { selected: item.picked } : undefined}
     >
       {divider && !pin && <View style={[styles.rule, icon && styles.ruleAfterIcon]} />}
       {item.glyph ? (
-        <CategoryIcon name={item.glyph.name} color={item.glyph.color} size={ROW_ICON} square={ROW_ICON} />
+        <CategoryIcon name={item.glyph.name} color={item.glyph.color} />
       ) : (
         item.icon && (
-          <Feather
-            name={item.icon}
-            size={ROW_ICON}
-            color={item.destructive ? theme.colors.expenseText : theme.colors.textPrimary}
-          />
+          <IconBadge tone={item.destructive ? 'bad' : 'plain'}>
+            <Feather name={item.icon} size={ROW_GLYPH} color={badgeInk(item.destructive ? 'bad' : 'plain')} />
+          </IconBadge>
         )
       )}
       <View style={styles.words}>
-        <Text style={[styles.rowLabel, item.destructive && styles.rowLabelDestructive]}>{item.label}</Text>
+        <View style={styles.name}>
+          <Text style={[styles.rowLabel, item.destructive && styles.rowLabelDestructive]}>{item.label}</Text>
+          {item.picked && <Feather name="check" size={16} color={theme.colors.link} />}
+        </View>
         {!!item.detail && <Text style={styles.detail}>{item.detail}</Text>}
         {stacked && !!item.amount && <Text style={styles.amount}>{item.amount}</Text>}
       </View>
@@ -134,8 +140,8 @@ function ActionSheetRow({
       >
         <MaterialCommunityIcons
           name={pin.pinned ? 'pin' : 'pin-outline'}
-          size={ROW_ICON}
-          color={pin.pinned ? theme.colors.today : theme.colors.textMuted}
+          size={20}
+          color={pin.pinned ? theme.colors.link : theme.colors.textMuted}
         />
       </Pressable>
     </View>
@@ -144,16 +150,18 @@ function ActionSheetRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    list: tile(),
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 52,
-      paddingVertical: theme.space.row,
+      paddingVertical: 9,
     },
     pinned: { flexDirection: 'row', alignItems: 'center' },
     rowBesidePin: { flex: 1, minWidth: 0 },
-    pin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    // Its icon ends where the other rows' figures do.
+    pin: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
     rule: {
       position: 'absolute',
       top: 0,
@@ -162,9 +170,11 @@ const styles = themedStyles(() =>
       height: 1,
       backgroundColor: theme.colors.borderSoft,
     },
-    ruleAfterIcon: { left: ROW_ICON + ROW_GAP },
+    ruleAfterIcon: { left: ROW_TEXT },
     words: { flex: 1, minWidth: 0 },
+    name: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
     rowLabel: {
+      flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: theme.typeSize.row,
       lineHeight: 20,

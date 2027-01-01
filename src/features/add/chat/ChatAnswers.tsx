@@ -5,7 +5,9 @@ import { AmountPad } from '@/components/AmountPad';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { Chip } from '@/components/Chip';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -113,7 +115,9 @@ function TypeStep({ chat }: { chat: Chat }) {
             style={withPressed([s.typeCard, stacked && s.fullWidth])}
           >
             <View style={s.typeTitle}>
-              <Feather name={t.icon} size={18} color={theme.colors.ink} />
+              <IconBadge>
+                <Feather name={t.icon} size={ROW_GLYPH} color={badgeInk()} />
+              </IconBadge>
               <Text style={s.typeLabel}>{t.label}</Text>
             </View>
             <Text style={s.typeHint}>{t.hint}</Text>
@@ -137,35 +141,37 @@ function UsualStep({ chat }: StepProps) {
     });
   return (
     <View style={s.pickCard}>
-      {chat.usual.map((u, i) => (
-        <Pressable
-          key={`${u.categoryId}:${u.amountMinor}:${u.accountId}`}
-          accessibilityRole="button"
-          accessibilityLabel={[
-            u.categoryName,
-            usualMoney(u),
-            lookups.accounts.find((a) => a.id === u.accountId)?.name,
-            u.note,
-          ]
-            .filter(Boolean)
-            .join(', ')}
-          onPress={() => chat.pickUsual(u)}
-          style={withPressed(s.usualRow)}
-        >
-          {i > 0 && <View style={s.usualRule} />}
-          <CategoryIcon name={u.categoryIcon} color={u.categoryColor} square={20} size={19} />
-          <View style={s.usualMid}>
-            <Text style={s.usualName} numberOfLines={stacked ? undefined : 1}>
-              {u.parentName ? `${u.parentName} › ${u.categoryName}` : u.categoryName}
-            </Text>
-            <Text style={s.typeHint} numberOfLines={stacked ? undefined : 1}>
-              {lookups.accounts.find((a) => a.id === u.accountId)?.name ?? ''}
-              {u.note ? ` · ${u.note}` : ''}
-            </Text>
-          </View>
-          <Text style={s.value}>{usualMoney(u)}</Text>
-        </Pressable>
-      ))}
+      <View style={s.usualList}>
+        {chat.usual.map((u, i) => (
+          <Pressable
+            key={`${u.categoryId}:${u.amountMinor}:${u.accountId}`}
+            accessibilityRole="button"
+            accessibilityLabel={[
+              u.categoryName,
+              usualMoney(u),
+              lookups.accounts.find((a) => a.id === u.accountId)?.name,
+              u.note,
+            ]
+              .filter(Boolean)
+              .join(', ')}
+            onPress={() => chat.pickUsual(u)}
+            style={withPressed(s.usualRow)}
+          >
+            {i > 0 && <View style={s.usualRule} />}
+            <CategoryIcon name={u.categoryIcon} color={u.categoryColor} />
+            <View style={s.usualMid}>
+              <Text style={s.usualName} numberOfLines={stacked ? undefined : 1}>
+                {u.parentName ? `${u.parentName} › ${u.categoryName}` : u.categoryName}
+              </Text>
+              <Text style={s.typeHint} numberOfLines={stacked ? undefined : 1}>
+                {lookups.accounts.find((a) => a.id === u.accountId)?.name ?? ''}
+                {u.note ? ` · ${u.note}` : ''}
+              </Text>
+            </View>
+            <Text style={s.value}>{usualMoney(u)}</Text>
+          </Pressable>
+        ))}
+      </View>
       <PrimaryButton
         title="Something else"
         variant="secondary"
@@ -271,7 +277,9 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
           onPress={() => chat.answer('account', '')}
           style={withPressed(s.noneRow)}
         >
-          <Feather name="slash" size={18} color={theme.colors.textSecondary} style={s.noneIcon} />
+          <IconBadge>
+            <Feather name="slash" size={ROW_GLYPH} color={badgeInk()} />
+          </IconBadge>
           <Text style={s.noneText}>Not tied to an account</Text>
         </Pressable>
       )}
@@ -340,8 +348,8 @@ function DirectionStep({ chat, entry }: StepProps) {
           onPress={() => chat.answer('direction', d.value)}
           style={withPressed([s.bigCard, entry.friendSign === d.value && s.bigCardOn])}
         >
-          <Text style={[s.bigLabel, entry.friendSign === d.value && s.onInk]}>{d.label}</Text>
-          <Text style={[s.typeHint, entry.friendSign === d.value && s.onInk]}>{d.hint}</Text>
+          <Text style={[s.bigLabel, entry.friendSign === d.value && s.onPicked]}>{d.label}</Text>
+          <Text style={[s.typeHint, entry.friendSign === d.value && s.onPicked]}>{d.hint}</Text>
         </Pressable>
       ))}
     </View>
@@ -364,8 +372,8 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         onPress={() => chat.answer('date', today)}
         style={withPressed([card, entry.date === today && s.bigCardOn])}
       >
-        <Text style={[s.bigLabel, entry.date === today && s.onInk]}>Today</Text>
-        <Text style={[s.typeHint, entry.date === today && s.onInk]}>{dayMonth(today)}</Text>
+        <Text style={[s.bigLabel, entry.date === today && s.onPicked]}>Today</Text>
+        <Text style={[s.typeHint, entry.date === today && s.onPicked]}>{dayMonth(today)}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -374,8 +382,8 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         onPress={() => chat.answer('date', yesterday)}
         style={withPressed([card, entry.date === yesterday && s.bigCardOn])}
       >
-        <Text style={[s.bigLabel, entry.date === yesterday && s.onInk]}>Yesterday</Text>
-        <Text style={[s.typeHint, entry.date === yesterday && s.onInk]}>{dayMonth(yesterday)}</Text>
+        <Text style={[s.bigLabel, entry.date === yesterday && s.onPicked]}>Yesterday</Text>
+        <Text style={[s.typeHint, entry.date === yesterday && s.onPicked]}>{dayMonth(yesterday)}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -384,12 +392,8 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         onPress={onPickDate}
         style={withPressed([card, otherDay && s.bigCardOn])}
       >
-        <Feather
-          name="calendar"
-          size={18}
-          color={otherDay ? theme.colors.background : theme.colors.textPrimary}
-        />
-        <Text style={[s.bigLabel, otherDay && s.onInk]}>
+        <Feather name="calendar" size={18} color={otherDay ? theme.colors.onPicked : theme.colors.link} />
+        <Text style={[s.bigLabel, otherDay && s.onPicked]}>
           {otherDay ? dayMonthMaybeYear(entry.date) : 'Pick a date'}
         </Text>
       </Pressable>
@@ -407,7 +411,7 @@ function SplitMoreStep({ chat }: { chat: Chat }) {
           onPress={chat.addSplitPart}
           style={withPressed(s.bigCard)}
         >
-          <Feather name="plus" size={18} color={theme.colors.textPrimary} />
+          <Feather name="plus" size={18} color={theme.colors.link} />
           <Text style={s.bigLabel}>Add another part</Text>
         </Pressable>
       )}
@@ -417,7 +421,7 @@ function SplitMoreStep({ chat }: { chat: Chat }) {
         onPress={chat.finishSplit}
         style={withPressed([s.bigCard, s.bigCardOn])}
       >
-        <Text style={[s.bigLabel, s.onInk]}>Done</Text>
+        <Text style={[s.bigLabel, s.onPicked]}>Done</Text>
       </Pressable>
     </View>
   );

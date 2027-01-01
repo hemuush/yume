@@ -1,8 +1,11 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text, StyleSheet } from 'react-native';
+import { capsuleFill } from '@/components/Capsule';
+import { theme } from '@/constants/theme';
+import { capsules } from '@/test-support/capsules';
 import { MonthBars } from './MonthBars';
 import { compactMoney } from '@/lib/compactMoney';
-it('keeps each amount above its own bar rather than at the common chart top', () => {
+it('draws a month a column: its amount over its own capsule, the last one in coral, and a line at the usual month', () => {
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(
@@ -15,9 +18,18 @@ it('keeps each amount above its own bar rather than at the common chart top', ()
       />
     );
   });
-  const value = (text: string) => tree.root.findAllByType(Text).find((n) => n.props.children === text)!;
-  expect(StyleSheet.flatten(value('₹100').props.style).bottom).toBe(24);
-  expect(StyleSheet.flatten(value('₹400').props.style).bottom).toBe(78);
+  const column = (label: string) =>
+    tree.root.find((n) => typeof n.type === 'string' && n.props.accessibilityLabel === label);
+  const amount = (label: string) => column(label).findByType(Text).props.children;
+  expect(amount('Sept: ₹100')).toBe('₹100');
+  expect(amount('Oct: ₹400')).toBe('₹400');
+  expect(capsules(column('Sept: ₹100'))).toEqual([
+    { filled: capsuleFill(0.25, 72), height: 72, colour: theme.colors.data },
+  ]);
+  expect(capsules(column('Oct: ₹400'))).toEqual([{ filled: 72, height: 72, colour: theme.colors.coral }]);
+  const line = tree.root.find((n) => typeof n.type === 'string' && n.props.testID === 'usual-month');
+  const { bottom, height } = StyleSheet.flatten(line.props.style);
+  expect(bottom + height / 2).toBe(capsuleFill(0.5, 72));
   act(() => tree.unmount());
 });
 it('retains the sign on large net-refund totals', () => {

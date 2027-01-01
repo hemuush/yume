@@ -20,11 +20,13 @@ function TrackRow({
   row: r,
   cat,
   inProgress,
+  divider,
   onOpen,
 }: {
   row: CategoryAgainstUsual;
   cat: Category | undefined;
   inProgress: boolean;
+  divider: boolean;
   onOpen: (categoryId: string) => void;
 }) {
   const { accent } = useAccent();
@@ -39,7 +41,8 @@ function TrackRow({
       accessibilityRole="button"
       accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${r.pct}% of your usual ${usual}. Open`}
     >
-      <CategoryIcon size={19} square={30} name={cat?.icon ?? 'shape-outline'} color={cat?.color ?? r.color} />
+      {divider && <View style={styles.rowRule} />}
+      <CategoryIcon name={cat?.icon ?? 'shape-outline'} color={cat?.color ?? r.color} />
       <View style={styles.trackMid}>
         <View style={styles.trackTop}>
           <Text style={styles.trackName} numberOfLines={2}>
@@ -53,15 +56,7 @@ function TrackRow({
         {/* The bar is this month; the mark on it is the usual one. */}
         <View style={styles.trackBar}>
           <View style={styles.trackRail}>
-            <View
-              style={[
-                styles.trackFill,
-                {
-                  width: `${(r.nowMinor / scale) * 100}%`,
-                  backgroundColor: r.pct > 105 ? theme.colors.warnInk : theme.colors.ink,
-                },
-              ]}
-            />
+            <View style={[styles.trackFill, { width: `${(r.nowMinor / scale) * 100}%` }]} />
           </View>
           <View style={[styles.trackMark, { left: `${(r.usualMinor / scale) * 100}%` }]} />
         </View>
@@ -101,13 +96,14 @@ export function CategoryTracks({
         </Text>
         <Text style={styles.storyPos}>Last {months} months</Text>
       </View>
-      <View>
-        {shown.map((r) => (
+      <View style={styles.tile}>
+        {shown.map((r, i) => (
           <TrackRow
             key={r.categoryId}
             row={r}
             cat={catById.get(r.categoryId)}
             inProgress={inProgress}
+            divider={i > 0}
             onOpen={onOpen}
           />
         ))}

@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from './Text';
+import { HeaderDisc } from './HeaderDisc';
 import { MainTabTitle } from './MainTabTitle';
 import { HEADER } from './headerMetrics';
 import { theme } from '@/constants/theme';
@@ -160,7 +161,11 @@ export function SkyHeader({
   return (
     <ReanimatedAnimated.View
       style={[
-        collapse && (listInset === undefined ? styles.over : { zIndex: 10, marginBottom: -listInset }),
+        collapse
+          ? listInset === undefined
+            ? styles.over
+            : { zIndex: 10, marginBottom: -listInset }
+          : styles.flat,
         rootStyle,
       ]}
       onLayout={collapse ? onRootLayout : undefined}
@@ -190,9 +195,10 @@ export function SkyHeader({
               accessibilityRole="button"
               accessibilityLabel={closeIcon ? 'Close' : 'Back'}
             >
+              <HeaderDisc />
               <Feather
                 name={closeIcon ? 'x' : 'chevron-left'}
-                size={closeIcon ? 19 : 22}
+                size={closeIcon ? 18 : 20}
                 color={theme.colors.ink}
               />
             </Pressable>
@@ -266,6 +272,8 @@ export function SkyHeader({
 const styles = themedStyles(() =>
   StyleSheet.create({
     over: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+    // Over what follows it: the soft light of a figure reaches up here and would tint the buttons and tabs.
+    flat: { zIndex: 1 },
     band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap },
     titleRow: {
       flexDirection: 'row',
@@ -301,10 +309,10 @@ const styles = themedStyles(() =>
     },
     below: { gap: 6, paddingTop: 6, paddingBottom: 2 },
     backBtn: {
-      // A bare chevron on the gutter: the target stays 44 wide and reaches into the margin, not into the page.
+      // Its disc starts on the gutter; the rest of the 44 wide target reaches into the margin.
       width: HEADER.actionSize,
       height: HEADER.actionSize,
-      marginLeft: -12,
+      marginLeft: (HEADER.disc - HEADER.actionSize) / 2,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -312,10 +320,19 @@ const styles = themedStyles(() =>
 );
 
 /**
- * The line a collapsed SkyHeader shows beside its title: a dot in the screen's colour, the figure in
- * bold, then a few words ("₹23,249 due in 14 days"). With no figure, just the words ("Backed up today").
+ * The line a collapsed SkyHeader shows beside its title: a dot, the figure in bold, then a few words ("₹23,249 due in 14
+ * days"). With no figure, just the words ("Backed up today"). The dot is the app's blue on every screen; `dot` is for a
+ * state that needs a colour of its own, such as a month over its budget.
  */
-export function HeaderSummary({ figure, rest, dot }: { figure?: string; rest: string; dot: string }) {
+export function HeaderSummary({
+  figure,
+  rest,
+  dot = theme.colors.data,
+}: {
+  figure?: string;
+  rest: string;
+  dot?: string;
+}) {
   return (
     <View style={summaryStyles.row}>
       <View style={[summaryStyles.dot, { backgroundColor: dot }]} />

@@ -26,7 +26,7 @@ const tone = (color: string, i: number) => hexToRgba(chartColor(color), TONES[Ma
 const colorOf = (item: SplitItem, color: string, i: number) =>
   item.color ? chartColor(item.color) : tone(color, i);
 
-/** A row per place, its share then its amount; the rule under it is that share drawn. */
+/** A row per place, its share then its amount; the bar under it is that share drawn. */
 export function SplitBreakdown({
   items,
   totalMinor,
@@ -59,7 +59,7 @@ export function SplitBreakdown({
                 <Text style={styles.share}>{shareOf > 0 ? sharePct(s.minor / shareOf) : ''}</Text>
                 <Text style={styles.amount}>{formatMoney(s.minor)}</Text>
               </View>
-              {/* The rule under a row is its share. */}
+              {/* The bar under a row is its share. */}
               <View style={styles.track}>
                 <View
                   style={[
@@ -85,7 +85,7 @@ const styles = themedStyles(() =>
       minHeight: 50,
       paddingVertical: theme.space.row,
     },
-    dot: { width: 6, height: 6, borderRadius: 3 },
+    dot: { width: 8, height: 8, borderRadius: 4 },
     names: { flex: 1, minWidth: 0 },
     name: {
       fontFamily: theme.font.bodyMedium,
@@ -95,8 +95,8 @@ const styles = themedStyles(() =>
     },
     visits: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     share: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    track: { height: 2, backgroundColor: theme.colors.borderSoft },
-    fill: { height: 2, backgroundColor: theme.colors.ink },
+    track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.track },
+    fill: { height: 6, borderRadius: 3, backgroundColor: theme.colors.data },
     amount: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

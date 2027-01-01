@@ -3,16 +3,16 @@ import { theme } from '@/constants/theme';
 import { GrowFill } from './GrowFill';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
-/** How tall the pace mark is; it stands centred on the line whatever the line's height. */
-const MARKER = 10;
+/** How tall the pace mark is; it stands centred on the bar whatever the bar's height. */
+const MARKER = 12;
 
 export type LimitMeterTone = 'ok' | 'near' | 'over';
 
-// One ink for every bar, red only once the limit is passed: how close it is shows in the words beside it, and the pace
+// One colour for every bar, red only once the limit is passed: how close it is shows in the words beside it, and the pace
 // mark shows where an even pace would be today.
 const TONE_FILL = themedValue<Record<LimitMeterTone, string>>(() => ({
-  ok: theme.colors.ink,
-  near: theme.colors.ink,
+  ok: theme.colors.data,
+  near: theme.colors.data,
   over: theme.colors.expense,
 }));
 
@@ -25,8 +25,8 @@ export function LimitMeter({
   tone,
   marker,
   animKey,
-  trackColor = theme.colors.borderSoft,
-  height = 2,
+  trackColor = theme.colors.track,
+  height = 6,
 }: {
   pct: number;
   tone: LimitMeterTone;
@@ -44,11 +44,13 @@ export function LimitMeter({
   const fillStyle = [styles.fill, { backgroundColor: TONE_FILL[tone] }];
   return (
     <View style={[styles.track, { height, backgroundColor: trackColor }]}>
-      {animKey ? (
-        <GrowFill animKey={animKey} pct={clamped} style={fillStyle} />
-      ) : (
-        <View style={[fillStyle, { width: `${clamped}%` }]} />
-      )}
+      <View style={styles.clip}>
+        {animKey ? (
+          <GrowFill animKey={animKey} pct={clamped} style={fillStyle} />
+        ) : (
+          <View style={[fillStyle, { width: `${clamped}%` }]} />
+        )}
+      </View>
       {/* Where the fill would be today if the limit were spent evenly (budget pace): the today mark. */}
       {marker != null && (
         <View
@@ -64,10 +66,11 @@ export function LimitMeter({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // A fine rule with the used part drawn over it.
     track: {
       borderRadius: theme.radius.pill,
     },
+    // The fill slides in under this; the mark over it stands out on both sides.
+    clip: { ...StyleSheet.absoluteFill, borderRadius: theme.radius.pill, overflow: 'hidden' },
     fill: { height: '100%', borderRadius: theme.radius.pill, overflow: 'hidden' },
     marker: {
       position: 'absolute',

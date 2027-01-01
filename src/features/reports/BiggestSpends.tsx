@@ -87,46 +87,47 @@ export function BiggestSpends({
             </Text>
           </View>
         )}
-        {shown.map((e, i) => {
-          const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
-          const catName = cat?.name ?? 'Expense';
-          const note = e.note && e.note !== catName ? e.note : null;
-          const day = weekdayDayMonth(e.date);
-          const sub = joinSub([day, note ? catName : inParent(parentNameOf(e.categoryId, catById))]);
-          return (
-            <Pressable
-              key={e.id}
-              onPress={() => onOpenDay(e.date)}
-              style={withPressedTint(accent, [
-                styles.dayRow,
-                compact.row,
-                openIso === e.date && { backgroundColor: softTint(accent, 0.16) },
-              ])}
-              accessibilityRole="button"
-              accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
-              accessibilityValue={{
-                text: formatMaskableMoney(e.amountMinor, {
-                  masked: hideAmounts && !!cat?.isSensitive,
-                  exact: true,
-                }),
-              }}
-            >
-              {i > 0 && <View style={styles.rowRule} />}
-              <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
-              <View style={styles.dayMid}>
-                <Text style={styles.dayName} numberOfLines={2}>
-                  {note ?? catName}
+        <View style={styles.tile}>
+          {shown.map((e, i) => {
+            const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
+            const catName = cat?.name ?? 'Expense';
+            const note = e.note && e.note !== catName ? e.note : null;
+            const day = weekdayDayMonth(e.date);
+            const sub = joinSub([day, note ? catName : inParent(parentNameOf(e.categoryId, catById))]);
+            return (
+              <Pressable
+                key={e.id}
+                onPress={() => onOpenDay(e.date)}
+                style={withPressedTint(accent, [
+                  styles.dayRow,
+                  openIso === e.date && { backgroundColor: softTint(accent, 0.16) },
+                ])}
+                accessibilityRole="button"
+                accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
+                accessibilityValue={{
+                  text: formatMaskableMoney(e.amountMinor, {
+                    masked: hideAmounts && !!cat?.isSensitive,
+                    exact: true,
+                  }),
+                }}
+              >
+                {i > 0 && <View style={styles.rowRule} />}
+                <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} />
+                <View style={styles.dayMid}>
+                  <Text style={styles.dayName} numberOfLines={2}>
+                    {note ?? catName}
+                  </Text>
+                  <Text style={[styles.daySub, compact.sub]} numberOfLines={2}>
+                    {sub}
+                  </Text>
+                </View>
+                <Text style={styles.dayAmt}>
+                  −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} exact />
                 </Text>
-                <Text style={[styles.daySub, compact.sub]} numberOfLines={2}>
-                  {sub}
-                </Text>
-              </View>
-              <Text style={styles.dayAmt}>
-                −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} exact />
-              </Text>
-            </Pressable>
-          );
-        })}
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -135,9 +136,8 @@ export function BiggestSpends({
 // This list only: the day sheet's rows keep the shared, roomier size.
 const compact = themedStyles(() =>
   StyleSheet.create({
-    row: { gap: 8 },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, marginTop: 0 },
-    summary: { paddingBottom: 4 },
+    summary: { paddingBottom: 8 },
     foot: { color: theme.colors.textSecondary, fontFamily: theme.font.body, fontSize: 13, lineHeight: 19 },
   })
 );

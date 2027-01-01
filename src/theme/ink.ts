@@ -14,8 +14,13 @@ const LIGHT = {
   divider: '#1822361C',
   faint: '#18223666',
   chip: PALETTES.light.home.selected,
-  tick: '#2F61A4',
-  rest: '#A5B9D3',
+  // The month ring. A day gone by, on the sky part of it; a day to come and the open bead of a bill, on the rest; and
+  // the white rim around today's bead and the picked one.
+  tick: '#245797',
+  rest: '#B9CFEE',
+  bill: '#2F61A4',
+  rim: '#FFFFFF',
+  ringStart: '#D6E6FE',
   today: '#C14B39',
 };
 const DARK = {
@@ -30,8 +35,12 @@ const DARK = {
   divider: PALETTES.dark.inkHairline,
   faint: '#F5F6F866',
   chip: PALETTES.dark.home.selected,
-  tick: PALETTES.dark.primary,
-  rest: '#496587',
+  // The gone part of the ring is the logo's sky in both modes, so what is drawn on it is the same too.
+  tick: '#245797',
+  rest: '#4A628A',
+  bill: PALETTES.dark.data,
+  rim: '#FFFFFF',
+  ringStart: '#7DA9E8',
   today: PALETTES.dark.coral,
 };
 /** Both modes' roles, for the contrast test. */

@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -18,7 +19,7 @@ export const styles = themedStyles(() =>
     personRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: 12,
+      columnGap: ROW_GAP,
       paddingVertical: theme.space.row,
       minHeight: 54,
     },
@@ -47,17 +48,16 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
       color: theme.colors.textSecondary,
     },
-    // Initials in a thin ring: no filled disc.
+    // Initials on the badge every list row starts with.
     tileAvatar: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      borderWidth: 1,
-      borderColor: theme.colors.textSecondary,
+      width: ROW_ICON,
+      height: ROW_ICON,
+      borderRadius: ROW_ICON / 2,
+      backgroundColor: theme.colors.primaryTint,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.textPrimary },
+    tileInitial: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
     tileName: {
       flexShrink: 1,
       minWidth: 0,
@@ -84,11 +84,11 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    // The rule between two people starts under the name, past the ring.
+    // The rule between two people starts under the name, past the badge.
     personRule: {
       position: 'absolute',
       top: 0,
-      start: 34 + 12,
+      start: ROW_TEXT,
       end: 0,
       height: 1,
       backgroundColor: theme.colors.divider,
@@ -134,8 +134,6 @@ export const styles = themedStyles(() =>
     },
     // Between the name field and its Save button.
     nameError: { marginBottom: 8 },
-    // A linked loan's thin icon; its words start where every icon row's do.
-    loanIcon: { width: 20, marginRight: 8, alignItems: 'center', flexShrink: 0 },
     // The "Settle ₹X" chip under the amount.
     settleRow: { flexDirection: 'row', marginBottom: theme.space.group },
   })

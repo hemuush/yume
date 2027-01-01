@@ -13,7 +13,7 @@ import { styles } from './people.styles';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
- * One person with an open balance on Friends & Family, as a row: initials in a thin ring, name with their last
+ * One person with an open balance on Friends & Family, as a row: initials on a badge, name with their last
  * entry, and at the right the balance with which way it goes. Tapping opens the person’s sheet, where Settle up lives.
  */
 export const PersonTile = memo(function PersonTile({

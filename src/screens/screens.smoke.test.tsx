@@ -1219,7 +1219,7 @@ it('renders Home financial content while secondary housekeeping is still pending
   try {
     const { HomeSkeleton } = require('@/features/home/HomeSkeleton');
     expect(tree.root.findAllByType(HomeSkeleton)).toHaveLength(0);
-    expect(textOf(tree)).toContain('Your accounts');
+    expect(textOf(tree)).toContain('Add your first account');
     expectHealthy('Home before housekeeping', tree);
   } finally {
     await act(async () => {

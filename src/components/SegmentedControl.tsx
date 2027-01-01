@@ -7,7 +7,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { Text } from '@/components/Text';
-import { AccentRule } from './AccentRule';
+import { pickStyles } from './pickStyles';
 import { theme } from '@/constants/theme';
 import { FIRST_FILL } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
@@ -21,8 +21,11 @@ import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** The track's inner padding. */
-const PAD = 4;
+/** How far the picked pill stands inside the track, all the way round. */
+const PAD = 3;
+/** The pills are drawn lower than a finger needs; this is the reach above and below them. */
+const SLOP = { top: 5, bottom: 5 } as const;
+const COMPACT_SLOP = { top: 7, bottom: 7 } as const;
 
 interface Props<T extends string> {
   options: { label: string; value: T }[];
@@ -32,13 +35,13 @@ interface Props<T extends string> {
   /** In a header, which has its own space below: no gap under the switch. */
   onBand?: boolean;
   disabled?: boolean;
-  /** A smaller switch inside a card's heading row: 36 tall, with the touch area kept at 44. */
+  /** A lower switch, for a heading's row or under a screen's title. */
   compact?: boolean;
 }
 
 /**
- * A row of words with one short rule under the chosen one: it is measured from the track, moves with the native
- * driver and glides to the tapped choice. Reduce motion: it jumps.
+ * A row of words in one pill, the chosen one on a smaller sky pill: that pill is measured from the track, moves with the
+ * native driver and glides to the tapped choice. Reduce motion: it jumps.
  */
 export function SegmentedControl<T extends string>(props: Props<T>) {
   const { width, fontScale } = useWindowDimensions();
@@ -55,14 +58,17 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
   const { options, value, onChange, onBand, compact = false, disabled = false } = props;
   return (
     <View
-      style={[styles.wrap, (onBand || compact) && styles.wrapFlush, disabled && styles.disabled]}
+      style={[
+        pickStyles.track,
+        styles.wrap,
+        (onBand || compact) && styles.wrapFlush,
+        disabled && styles.disabled,
+      ]}
       onLayout={onLayout}
       accessibilityRole="tablist"
     >
       {indicator && (
-        <Animated.View pointerEvents="none" style={[styles.indicator, indicator]}>
-          <AccentRule />
-        </Animated.View>
+        <Animated.View pointerEvents="none" style={[pickStyles.picked, styles.indicator, indicator]} />
       )}
       {options.map((opt) => (
         <Segment
@@ -93,7 +99,13 @@ function StackedSwitch<T extends string>({
   return (
     <View
       onLayout={measure}
-      style={[styles.stackTrack, (onBand || compact) && styles.wrapFlush, disabled && styles.disabled]}
+      style={[
+        pickStyles.track,
+        pickStyles.trackTall,
+        styles.stackTrack,
+        (onBand || compact) && styles.wrapFlush,
+        disabled && styles.disabled,
+      ]}
       accessibilityRole="tablist"
     >
       {Array.from({ length: Math.ceil(options.length / 2) }, (_, i) => options.slice(i * 2, i * 2 + 2)).map(
@@ -112,10 +124,9 @@ function StackedSwitch<T extends string>({
                     haptics.tap();
                     onChange(opt.value);
                   }}
-                  style={withPressedTint(accent, styles.stackTab)}
+                  style={withPressedTint(accent, [styles.stackTab, active && pickStyles.picked])}
                 >
-                  <Text style={[styles.stackLabel, active && styles.segmentTextActive]}>{opt.label}</Text>
-                  {active && <AccentRule style={styles.under} />}
+                  <Text style={[pickStyles.word, active && pickStyles.wordPicked]}>{opt.label}</Text>
                 </Pressable>
               );
             })}
@@ -137,7 +148,7 @@ function Segment({
   active: boolean;
   label: string;
   onPress: () => void;
-  /** Draws its own rule until the track has been measured. */
+  /** Draws its own pill until the track has been measured. */
   filled: boolean;
   disabled: boolean;
   compact: boolean;
@@ -145,7 +156,7 @@ function Segment({
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   return (
     <AnimatedPressable
-      style={[styles.segment, compact && styles.segmentCompact, animatedStyle]}
+      style={[styles.segment, compact && styles.segmentCompact, filled && pickStyles.picked, animatedStyle]}
       onPress={() => {
         // A light tick when the choice actually changes — every switch in the app gets it here.
         if (active || disabled) return;
@@ -153,14 +164,13 @@ function Segment({
         onPress();
       }}
       disabled={disabled}
-      hitSlop={compact ? { top: 4, bottom: 4 } : undefined}
+      hitSlop={compact ? COMPACT_SLOP : SLOP}
       accessibilityRole="tab"
       accessibilityState={{ selected: active, disabled }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
     >
-      <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
-      {filled && <AccentRule style={styles.under} />}
+      <Text style={[pickStyles.word, active && pickStyles.wordPicked]}>{label}</Text>
     </AnimatedPressable>
   );
 }
@@ -172,39 +182,21 @@ const styles = themedStyles(() =>
       padding: PAD,
       marginBottom: theme.space.group,
     },
-    // Moves with the chosen segment; it draws only the rule, at its foot.
-    indicator: {
-      position: 'absolute',
-      top: PAD,
-      bottom: PAD,
-      start: PAD,
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      paddingBottom: 4,
-    },
-    under: { position: 'absolute', bottom: 4, alignSelf: 'center' },
+    // Moves with the chosen segment.
+    indicator: { position: 'absolute', top: PAD, bottom: PAD, start: PAD },
     segment: {
       flex: 1,
-      minHeight: 44,
-      paddingVertical: 6,
-      // Little side padding: a label such as "Money plan" in the
-      // heavier selected weight must stay on one line in a quarter of a 360 dp phone.
+      minHeight: 38,
+      paddingVertical: 4,
+      // Little side padding: a label such as "Money plan" must stay on one line in a quarter of a 360 dp phone.
       paddingHorizontal: 2,
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: FIRST_FILL,
     },
-    segmentText: {
-      fontSize: 13,
-      fontFamily: theme.font.body,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-      flexShrink: 1,
-    },
     wrapFlush: { marginBottom: 0 },
-    segmentCompact: { minHeight: 36, paddingVertical: 4, paddingHorizontal: 3 },
-    segmentTextActive: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyMedium },
+    segmentCompact: { minHeight: 34, paddingHorizontal: 3 },
     stackTrack: {
       padding: PAD,
       gap: 4,
@@ -220,12 +212,6 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingVertical: 6,
       paddingHorizontal: 4,
-    },
-    stackLabel: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
     },
     disabled: { opacity: theme.opacity.disabled },
   })

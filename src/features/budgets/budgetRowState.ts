@@ -11,10 +11,14 @@ export function budgetState(progress: BudgetProgress, today: string): BudgetRowS
   return current && budgetPace(progress.percentUsed / 100, today).state === 'ahead' ? 'ahead' : 'ok';
 }
 
-/** The solid colour of a budget's bar in each state. Read while drawing, so it follows the colour mode. */
-export function stateColor(state: BudgetRowState): string {
-  if (state === 'over') return theme.colors.expenseText;
-  return state === 'ahead' ? theme.colors.warnInk : theme.colors.ink;
+/** The colour of the words that say a budget's state. Read while drawing, so it follows the colour mode. */
+export function stateColor(state: Exclude<BudgetRowState, 'ok'>): string {
+  return state === 'over' ? theme.colors.expenseText : theme.colors.warnInk;
+}
+
+/** Its bar: the one blue until the limit is passed, as in `LimitMeter`. Being ahead of pace is said in words. */
+export function stateBar(state: BudgetRowState): string {
+  return state === 'over' ? theme.colors.expenseText : theme.colors.data;
 }
 
 /** Over first (the largest overage leading), then ahead of pace (the fullest leading), then the rest. */

@@ -6,7 +6,6 @@
 import fs from 'fs';
 import path from 'path';
 import { theme } from '@/constants/theme';
-import { accountHue } from '@/lib/account';
 import { PALETTES } from '@/theme/palette';
 import { contrastRatio as contrast } from '@/lib/color';
 
@@ -36,14 +35,14 @@ describe('text contrast', () => {
   }
 
   it('keeps the warning line of a settings row on a text colour, not the pale coral', () => {
-    expect(contrast(c.idCoralDeep, c.surface)).toBeLessThan(4.5);
+    expect(contrast(c.coral, c.surface)).toBeLessThan(4.5);
     const src = path.join(__dirname, '..');
     const lines = fs
       .readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx'))
       .flatMap((name) => fs.readFileSync(path.join(src, name), 'utf8').match(/subColor=\{[^}]*\}/g) ?? []);
     expect(lines.length).toBeGreaterThan(0);
-    expect(lines.filter((line) => line.includes('idCoralDeep'))).toEqual([]);
+    expect(lines.filter((line) => /\bcoral\b/.test(line))).toEqual([]);
   });
 });
 
@@ -53,21 +52,24 @@ describe('graphic contrast', () => {
   });
 });
 
-describe('account marks', () => {
-  // Account marks keep their colour in dark mode, so what is on them stays dark there too.
-  it.each(['light', 'dark'] as const)('the marks on Add read on their discs in %s', (mode) => {
+describe('round badges', () => {
+  // The app's own badges and the small pills share these tints, so words have to read on them too.
+  it.each(['light', 'dark'] as const)('the ink of each tone reads on its own tint in %s', (mode) => {
     const p = PALETTES[mode];
-    for (const disc of (['bank', 'cash', 'wallet', 'credit_card', 'savings'] as const).map((t) =>
-      accountHue(t, p.primary)
-    ))
-      expect(contrast(p.onFlat, disc)).toBeGreaterThanOrEqual(4.5);
+    for (const [ink, tint] of [
+      [p.link, p.primaryTint],
+      [p.incomeText, p.incomeTint],
+      [p.warnInk, p.goldTint],
+      [p.expenseText, p.expenseTint],
+    ])
+      expect(contrast(ink, tint)).toBeGreaterThanOrEqual(4.5);
   });
 });
 
 /** Both colour tables, not only the one the app starts in: text must read on every ground in light and in dark. */
 describe.each(['light', 'dark'] as const)('%s palette text contrast', (mode) => {
   const p = PALETTES[mode];
-  const grounds = { page: p.background, card: p.surface, surfaceAlt: p.surfaceAlt, tray: p.tray };
+  const grounds = { page: p.background, card: p.surface, surfaceAlt: p.surfaceAlt, control: p.home.control };
   const texts = {
     textPrimary: p.textPrimary,
     textSecondary: p.textSecondary,
@@ -85,8 +87,9 @@ describe.each(['light', 'dark'] as const)('%s palette text contrast', (mode) => 
     }
   }
 
-  it('reads the text on an ink fill (a picked chip) and on the coral Add button', () => {
+  it('reads the text on an ink fill, on what is picked and on the coral Add button', () => {
     expect(contrast(p.onInk, p.ink)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(p.onPicked, p.picked)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(p.onCoral, p.coral)).toBeGreaterThanOrEqual(4.5);
   });
 
