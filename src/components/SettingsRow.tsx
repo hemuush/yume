@@ -14,13 +14,6 @@ import { ROW_GLYPH } from './rowMetrics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const TONES: Record<'sky' | 'mint' | 'lavender' | 'coral', BadgeTone> = {
-  sky: 'plain',
-  mint: 'good',
-  lavender: 'lavender',
-  coral: 'bad',
-};
-
 /**
  * One settings row: an icon on its badge, a label with an optional line under it, then a value, a switch (`right`) or a
  * chevron. A fine rule between rows starts where the labels do.
@@ -28,7 +21,6 @@ const TONES: Record<'sky' | 'mint' | 'lavender' | 'coral', BadgeTone> = {
 export function SettingsRow({
   icon,
   iconBg,
-  tone,
   label,
   sub,
   subColor,
@@ -45,8 +37,6 @@ export function SettingsRow({
   icon: string;
   /** Set where the row says something to notice: its badge is amber. */
   iconBg?: string;
-  /** A group's colour: the badge and its icon are drawn in it. `iconBg` wins over it. */
-  tone?: 'sky' | 'mint' | 'lavender' | 'coral';
   label: string;
   sub?: string;
   /** Overrides the sub text colour — used for a "never backed up" nudge, otherwise left at the default muted tone. */
@@ -68,7 +58,7 @@ export function SettingsRow({
   compact?: boolean;
 }) {
   const placeValueBelow = useStacked();
-  const badge: BadgeTone = iconBg ? 'warn' : tone ? TONES[tone] : 'plain';
+  const badge: BadgeTone = iconBg ? 'warn' : 'plain';
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron =
     expanded === undefined ? (

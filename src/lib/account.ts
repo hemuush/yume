@@ -1,5 +1,4 @@
 import { INVESTMENT_KIND_LABEL } from './investment';
-import { theme } from '@/constants/theme';
 import type { Account, InvestmentKind } from '@/types';
 import { getCachedCurrency } from '@/db/settings';
 
@@ -67,20 +66,4 @@ export function onlyDestinationOf(
   if (!from) return null;
   const others = accounts.filter((a) => a.id !== fromId && !a.archived && a.currency === from.currency);
   return others.length === 1 ? others[0].id : null;
-}
-
-/** The colour family an account is tinted in, by type: the same on its Home card, its sheets, You, the pickers and the widget. */
-export function accountHue(type: Account['type'], accent: string): string {
-  switch (type) {
-    case 'cash':
-      return theme.colors.flatLime;
-    case 'wallet':
-      return theme.colors.secondary;
-    case 'credit_card':
-      return theme.colors.idGoldDeep;
-    case 'savings':
-      return theme.colors.idCoralDeep;
-    default:
-      return accent;
-  }
 }

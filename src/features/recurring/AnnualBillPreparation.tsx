@@ -24,7 +24,7 @@ import { plural } from '@/lib/plural';
 import { styles } from './recurring.styles';
 import { FigureFacts } from '@/features/shared/FigureFacts';
 import { SheetSection } from '@/features/shared/SheetSection';
-import { InsightRow, InsightDisclosure } from '@/components/InsightCard';
+import { InsightRow, InsightDisclosure, InsightTile } from '@/components/InsightCard';
 
 /** A yearly bill's own card: what to put aside for it each month, and the goal that holds it. */
 export function AnnualBillPreparation({
@@ -136,11 +136,13 @@ export function AnnualBillPreparation({
                   ? 'Fully set aside.'
                   : `${money(plan.perMonthMinor)} a month for ${plural(plan.months, 'month')}.`}
           </Text>
-          <InsightRow
-            label={goal.name}
-            detail={goal.archived ? 'Goal · archived' : 'Goal'}
-            onPress={() => onNavigate(() => pushOnce(`/savings-goals?goal=${goal.id}`))}
-          />
+          <InsightTile>
+            <InsightRow
+              label={goal.name}
+              detail={goal.archived ? 'Goal · archived' : 'Goal'}
+              onPress={() => onNavigate(() => pushOnce(`/savings-goals?goal=${goal.id}`))}
+            />
+          </InsightTile>
           {outOfStep && rule.active && !goal.archived && (
             <>
               <Text style={styles.modalHint}>

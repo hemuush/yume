@@ -93,7 +93,7 @@ function RoundFooterButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Feather name={icon} size={18} color={danger ? theme.colors.expenseText : theme.colors.ink} />
+      <Feather name={icon} size={18} color={danger ? theme.colors.expenseText : theme.colors.link} />
     </AnimatedPressable>
   );
 }
@@ -105,12 +105,11 @@ const styles = themedStyles(() =>
       width: 48,
       height: 48,
       borderRadius: 24,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    roundBtnDanger: { borderColor: theme.colors.expenseText },
+    roundBtnDanger: { backgroundColor: theme.colors.expenseTint },
     disabled: { opacity: theme.opacity.disabled },
     link: {
       alignSelf: 'center',

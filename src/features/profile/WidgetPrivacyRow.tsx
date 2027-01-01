@@ -41,7 +41,6 @@ export const WidgetPrivacyRow = memo(function WidgetPrivacyRow({
     <SettingsRow
       compact
       icon="widgets-outline"
-      tone="sky"
       label="Hide widget details"
       sub="Quick Add stays available"
       right={

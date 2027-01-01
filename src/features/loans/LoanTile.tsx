@@ -26,13 +26,11 @@ import { loanIcon } from './loanIdentity';
  */
 export function LoanTile({
   loan,
-  hue,
   progress,
   onPress,
   onPay,
 }: {
   loan: Loan;
-  hue: string;
   progress: LoanProgress | undefined;
   onPress: () => void;
   onPay: () => void;
@@ -90,7 +88,7 @@ export function LoanTile({
           accessibilityHint="Opens loan details"
           style={withPressed(styles.body)}
         >
-          <CategoryIcon name={loanIcon(loan)} color={hue} />
+          <CategoryIcon name={loanIcon(loan)} />
           <View style={styles.copy}>
             <View style={styles.line}>
               <Text style={styles.name}>{loan.counterparty}</Text>

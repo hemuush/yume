@@ -6,24 +6,14 @@ import { LoanTile } from './LoanTile';
 /** One open loan in the list. It compares its props by identity, so a reload redraws only the loans that changed. */
 export const LoanListItem = memo(function LoanListItem({
   loan,
-  hue,
   progress,
   onOpen,
   onPay,
 }: {
   loan: Loan;
-  hue: string;
   progress: LoanProgress | undefined;
   onOpen: (loan: Loan) => void;
   onPay: (loan: Loan) => void;
 }) {
-  return (
-    <LoanTile
-      loan={loan}
-      hue={hue}
-      progress={progress}
-      onPress={() => onOpen(loan)}
-      onPay={() => onPay(loan)}
-    />
-  );
+  return <LoanTile loan={loan} progress={progress} onPress={() => onOpen(loan)} onPay={() => onPay(loan)} />;
 });

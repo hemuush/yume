@@ -11,7 +11,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { FigureFacts } from '@/features/shared/FigureFacts';
 import { SheetSection } from '@/features/shared/SheetSection';
-import { InsightRow } from '@/components/InsightCard';
+import { InsightRow, InsightTile } from '@/components/InsightCard';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Account-level earmarks; totals include archived and completed goals. */
@@ -73,20 +73,23 @@ export function AccountReservations({
       {summary.shortfallMinor > 0 && (
         <Text style={styles.warning}>Balance is {money(summary.shortfallMinor)} below reservations.</Text>
       )}
-      {summary.goals.map((goal) => (
-        <InsightRow
-          key={goal.id}
-          label={goal.name}
-          detail={
-            goal.wish
-              ? 'Reserved for wishlist'
-              : goal.archived
-                ? 'Archived · still reserved'
-                : 'Reserved for goal'
-          }
-          value={money(goal.reservedMinor)}
-        />
-      ))}
+      <InsightTile>
+        {summary.goals.map((goal, i) => (
+          <InsightRow
+            key={goal.id}
+            divider={i > 0}
+            label={goal.name}
+            detail={
+              goal.wish
+                ? 'Reserved for wishlist'
+                : goal.archived
+                  ? 'Archived · still reserved'
+                  : 'Reserved for goal'
+            }
+            value={money(goal.reservedMinor)}
+          />
+        ))}
+      </InsightTile>
       <PrimaryButton
         compact
         variant="secondary"

@@ -4,11 +4,8 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { ROW_ICON } from './rowMetrics';
 
-/**
- * A badge's colour: the pale sky of a plain one, mint, amber or coral where the row says good, look here or careful, and
- * lavender for a group of settings.
- */
-export type BadgeTone = 'plain' | 'good' | 'warn' | 'bad' | 'lavender';
+/** A badge's colour: the pale sky of a plain one; mint, amber or coral where the row says good, look here or careful. */
+export type BadgeTone = 'plain' | 'good' | 'warn' | 'bad';
 
 /** The colour of the icon drawn on a badge of this tone. */
 export function badgeInk(tone: BadgeTone = 'plain'): string {
@@ -17,7 +14,6 @@ export function badgeInk(tone: BadgeTone = 'plain'): string {
     good: theme.colors.incomeText,
     warn: theme.colors.warnInk,
     bad: theme.colors.expenseText,
-    lavender: theme.colors.accentInk,
   }[tone];
 }
 
@@ -57,6 +53,5 @@ const styles = themedStyles(() =>
     good: { backgroundColor: theme.colors.incomeTint },
     warn: { backgroundColor: theme.colors.goldTint },
     bad: { backgroundColor: theme.colors.expenseTint },
-    lavender: { backgroundColor: theme.colors.accentTint },
   })
 );

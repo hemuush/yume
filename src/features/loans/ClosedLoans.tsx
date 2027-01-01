@@ -13,11 +13,9 @@ import { FoldChevron } from '@/components/FoldChevron';
 /** Paid-off loans, folded under a "Closed" heading. Whether they show is its own state, so opening it redraws only this. */
 export const ClosedLoans = memo(function ClosedLoans({
   loans,
-  hues,
   onOpen,
 }: {
   loans: Loan[];
-  hues: Record<string, string>;
   onOpen: (loan: Loan) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,8 +38,8 @@ export const ClosedLoans = memo(function ClosedLoans({
       <Collapsible open={open} warm={warm} estimate={loans.length * 64}>
         {() => (
           <View>
-            {loans.map((loan) => (
-              <LoanCard divider key={loan.id} loan={loan} hue={hues[loan.id]} onPress={() => onOpen(loan)} />
+            {loans.map((loan, i) => (
+              <LoanCard divider={i > 0} key={loan.id} loan={loan} onPress={() => onOpen(loan)} />
             ))}
           </View>
         )}

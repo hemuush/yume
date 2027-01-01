@@ -12,6 +12,7 @@ import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { badgeInk, IconBadge } from './IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from './rowMetrics';
+import { tile } from './screenStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -32,7 +33,7 @@ export interface ActionSheetItem {
 }
 
 /**
- * A sheet of icon rows, ruled apart, for a menu of actions (risky ones in red); a plain yes/no confirm uses `showAlert`.
+ * A sheet of icon rows on one tile, ruled apart, for a menu of actions (risky ones in red); a plain yes/no confirm uses `showAlert`.
  * Built on `ModalSheet` (✕, backdrop, Android back close it); no Cancel row, no cap on action count.
  */
 export function ActionSheet({
@@ -58,7 +59,7 @@ export function ActionSheet({
 /** Also used inside a detail sheet, avoiding a second modal for a short menu. */
 export function ActionList({ items, onClose }: { items: ActionSheetItem[]; onClose: () => void }) {
   return (
-    <View>
+    <View style={styles.list}>
       {items.map((item, index) => (
         <ActionSheetRow key={item.key} item={item} divider={index > 0} onClose={onClose} />
       ))}
@@ -140,6 +141,7 @@ function ActionSheetRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    list: tile(),
     row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -149,7 +151,8 @@ const styles = themedStyles(() =>
     },
     pinned: { flexDirection: 'row', alignItems: 'center' },
     rowBesidePin: { flex: 1, minWidth: 0 },
-    pin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    // Its icon ends where the other rows' figures do.
+    pin: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
     rule: {
       position: 'absolute',
       top: 0,

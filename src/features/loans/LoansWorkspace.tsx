@@ -66,7 +66,7 @@ export default function LoansWorkspace() {
     if (!selected) showAlert('Loan unavailable', 'It may have been deleted.');
   }, [loaded, loadError, payLoanId, detailLoanId, loans, sheets]);
 
-  const { activeLoans, closedLoans, hues, totals, shares, next, timeline } = useMemo(
+  const { activeLoans, closedLoans, totals, shares, next, timeline } = useMemo(
     () => buildLoansModel(loans, progress, today ? parseLocalIsoDate(today) : new Date()),
     [loans, progress, today]
   );
@@ -126,7 +126,6 @@ export default function LoansWorkspace() {
                       <MovingRow key={loan.id}>
                         <LoanListItem
                           loan={loan}
-                          hue={hues[loan.id]}
                           progress={progress[loan.id]}
                           onOpen={sheets.openLoan}
                           onPay={sheets.payLoan}
@@ -137,7 +136,7 @@ export default function LoansWorkspace() {
                 </View>
               )
           )}
-          {closedLoans.length > 0 && <ClosedLoans loans={closedLoans} hues={hues} onOpen={sheets.openLoan} />}
+          {closedLoans.length > 0 && <ClosedLoans loans={closedLoans} onOpen={sheets.openLoan} />}
         </>
       )}
     </LoadFade>

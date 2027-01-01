@@ -12,13 +12,10 @@ import { loanIcon } from './loanIdentity';
 /** One paid-off loan in the Closed list: its icon, name and "Paid off". Open loans are drawn by LoanTile. */
 export function LoanCard({
   loan,
-  hue,
   onPress,
   divider = false,
 }: {
   loan: Loan;
-  /** The loan's identity colour (loanHues). */
-  hue: string;
   onPress: () => void;
   divider?: boolean;
 }) {
@@ -32,7 +29,7 @@ export function LoanCard({
         accessibilityHint="Opens loan details"
         style={styles.details}
       >
-        <CategoryIcon name={loanIcon(loan)} color={hue} />
+        <CategoryIcon name={loanIcon(loan)} />
         <View style={styles.copy}>
           <Text style={styles.name}>{loan.counterparty}</Text>
           <Text style={styles.sub}>Paid off</Text>

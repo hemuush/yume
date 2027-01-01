@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
-import { accountHue, accountIcon } from '@/lib/account';
+import { accountIcon } from '@/lib/account';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -40,10 +40,7 @@ export function TransferCard({
         }
       }
     >
-      <CategoryIcon
-        name={account ? accountIcon(account.type, account.investment) : 'bank-outline'}
-        color={account && accountHue(account.type, accent)}
-      />
+      <CategoryIcon name={account ? accountIcon(account.type, account.investment) : 'bank-outline'} />
       <View style={styles.transferMid}>
         <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
           {account ? account.name : 'Pick an account'}

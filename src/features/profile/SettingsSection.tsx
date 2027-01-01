@@ -232,14 +232,12 @@ export function SettingsSection() {
             : `${alertsOn} of ${ALERT_KEYS.length} on`,
         alert: notifBlocked,
         icon: 'bell-outline',
-        tone: 'lavender',
         onPress: () => pushOnce('/notification-settings'),
       },
       {
         label: 'Backup & restore',
         sub: 'Save or bring back',
         icon: 'folder-outline',
-        tone: 'good',
         onPress: () => pushOnce('/backup'),
       },
       {
@@ -248,7 +246,6 @@ export function SettingsSection() {
           ? 'Kept for 30 days'
           : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
         icon: 'delete-restore',
-        tone: 'bad',
         onPress: () => pushOnce('/recently-deleted'),
       },
       {
@@ -261,7 +258,6 @@ export function SettingsSection() {
               : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
         alert: !!tidyCount,
         icon: 'broom',
-        tone: 'warn',
         onPress: () => pushOnce('/tidy-up'),
       },
     ],
@@ -307,7 +303,6 @@ export function SettingsSection() {
           <SettingsRow
             compact
             icon="fingerprint"
-            tone="sky"
             label="App lock"
             sub="Fingerprint, face or PIN"
             right={<ToggleSwitch accessibilityLabel="App lock" value={lockEnabled} onChange={onToggleLock} />}
@@ -315,7 +310,6 @@ export function SettingsSection() {
           <SettingsRow
             compact
             icon="eye-off-outline"
-            tone="sky"
             label="Hide amounts"
             sub="Savings and investments"
             right={

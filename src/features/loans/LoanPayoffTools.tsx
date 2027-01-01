@@ -18,7 +18,7 @@ export function LoanPayoffTools({ timeline, shares }: { timeline?: Timeline | nu
   if (!complete) return null;
   return (
     <View style={[screenStyles.card, styles.timeline]}>
-      <InsightDisclosure title="Payoff timeline">
+      <InsightDisclosure onTile title="Payoff timeline">
         <View style={styles.lanes}>
           {timeline.rows.map((row) => (
             <View key={row.id} style={styles.lane}>

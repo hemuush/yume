@@ -147,19 +147,11 @@ export const DeliveryCheck = memo(function DeliveryCheck({
                 </Text>
               )}
             {error && (
-              <SettingsRow
-                compact
-                icon="refresh"
-                tone="sky"
-                label="Check again"
-                divider
-                onPress={onCheckAgain}
-              />
+              <SettingsRow compact icon="refresh" label="Check again" divider onPress={onCheckAgain} />
             )}
             <SettingsRow
               compact
               icon="bell-ring-outline"
-              tone="sky"
               label="Test notification"
               sub="Sends one now"
               divider
@@ -169,7 +161,6 @@ export const DeliveryCheck = memo(function DeliveryCheck({
             <SettingsRow
               compact
               icon="timer-outline"
-              tone="sky"
               label="Test scheduled delivery"
               sub="Arrives in about a minute"
               divider
@@ -179,7 +170,6 @@ export const DeliveryCheck = memo(function DeliveryCheck({
             <SettingsRow
               compact
               icon="calendar-refresh-outline"
-              tone="sky"
               label="Rebuild reminders"
               sub="Plans them all again from today"
               divider
@@ -189,7 +179,6 @@ export const DeliveryCheck = memo(function DeliveryCheck({
             <SettingsRow
               compact
               icon="battery-heart-variant"
-              tone="sky"
               label="Battery settings"
               sub="Xiaomi, Oppo, Vivo, Samsung: set Yume to unrestricted"
               divider

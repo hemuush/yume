@@ -14,7 +14,7 @@ import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { FoldChevron } from '@/components/FoldChevron';
 
-const TONE: Record<StoryCard['tone'], BadgeTone> = { coral: 'warn', sky: 'plain', lavender: 'lavender' };
+const TONE: Record<StoryCard['tone'], BadgeTone> = { coral: 'warn', sky: 'plain', lavender: 'plain' };
 
 // "Already spoken for" leads with a moon instead.
 const ICON: Record<string, React.ComponentProps<typeof Feather>['name']> = {

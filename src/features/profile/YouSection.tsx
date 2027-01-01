@@ -241,7 +241,6 @@ export function YouSection({
           <SettingsRow
             compact
             icon="file-account-outline"
-            tone="sky"
             label="Family sheet"
             sub="One page for your family"
             onPress={goFamilySheet}

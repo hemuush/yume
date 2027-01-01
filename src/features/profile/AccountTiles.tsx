@@ -8,7 +8,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { GainPill } from '@/features/investments/GainPill';
 import { theme } from '@/constants/theme';
 import { cardUsage, cardUsageColor } from '@/lib/cardUsage';
-import { accountHue, accountIcon } from '@/lib/account';
+import { accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
 import { formatMoneyDisplay } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
@@ -138,7 +138,7 @@ const AccountTile = memo(function AccountTile({
       <View style={[styles.head, inline && styles.inlineHead]}>
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
-          color={quiet ? theme.colors.textMuted : accountHue(account.type, accent)}
+          color={quiet ? theme.colors.textMuted : undefined}
         />
         <View style={styles.caption}>
           <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>

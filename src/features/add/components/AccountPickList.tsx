@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
-import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
+import { accountIcon, accountTypeLabel } from '@/lib/account';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -51,7 +51,7 @@ export function AccountPickList({
                 }),
               }}
             >
-              <CategoryIcon name={accountIcon(a.type, a.investment)} color={accountHue(a.type, accent)} />
+              <CategoryIcon name={accountIcon(a.type, a.investment)} />
               <View style={styles.transferMid}>
                 <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
                   {a.name}
