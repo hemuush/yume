@@ -38,7 +38,7 @@ export function DayCard({
       ) : txs === null ? (
         <LoadingRows label="Loading this day" style={styles.dayLoading} />
       ) : txs.length === 0 ? (
-        <EmptyState title="Nothing on this day." />
+        <EmptyState title="Nothing on this day" />
       ) : (
         txs.map((tx, i) => {
           const cat = tx.categoryId ? catById.get(tx.categoryId) : undefined;

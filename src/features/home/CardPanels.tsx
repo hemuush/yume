@@ -103,7 +103,7 @@ export function CardBill({
     <>
       {failed && (
         <View style={styles.failed}>
-          <ErrorNotice title="Couldn’t load this card’s bill." onRetry={onRetry} titleRole="alert" />
+          <ErrorNotice title="Couldn’t load this card’s bill" onRetry={onRetry} titleRole="alert" />
         </View>
       )}
       {cycle && (

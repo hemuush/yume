@@ -88,7 +88,7 @@ function LoadingStep({ chat, busy }: { chat: Chat; busy: boolean }) {
         />
       ) : (
         <>
-          <ActivityIndicator size="small" color={theme.colors.link} />
+          <ActivityIndicator size="small" color={theme.colors.ink} />
           <Text style={s.typeHint} accessibilityLiveRegion="polite">
             {busy ? 'Finding recent entries…' : 'Loading accounts…'}
           </Text>

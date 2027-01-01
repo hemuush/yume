@@ -59,7 +59,7 @@ export function SettingsRow({
   dimmed?: boolean;
   /** Muted field label above a prominent value (sub). */
   field?: boolean;
-  /** The denser row Settings uses: a 12 line under the label, 48 dp tall. */
+  /** The denser row Settings uses: 48 dp tall, with a smaller value. */
   compact?: boolean;
 }) {
   const placeValueBelow = useStacked();
@@ -100,7 +100,6 @@ export function SettingsRow({
           <Text
             style={[
               h.sub,
-              compact && styles.compactSub,
               field && { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
               subColor && { color: subColor },
             ]}
@@ -168,7 +167,6 @@ const styles = themedStyles(() =>
     },
     dimmed: { opacity: theme.opacity.disabled },
     compactRow: { minHeight: 48 },
-    compactSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, marginTop: 0 },
     compactValue: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
   })
 );

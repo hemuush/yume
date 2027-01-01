@@ -9,6 +9,6 @@ it('shows the shared empty state for a day with no entries', async () => {
   await act(async () => {
     tree = create(<DayCard txs={[]} catById={new Map()} />);
   });
-  expect(tree.root.findByType(EmptyState).props.title).toBe('Nothing on this day.');
+  expect(tree.root.findByType(EmptyState).props.title).toBe('Nothing on this day');
   act(() => tree.unmount());
 });
