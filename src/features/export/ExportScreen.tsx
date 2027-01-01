@@ -1,4 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
+import { SwipeView } from '@/components/SwipeView';
 import { useCallback, useMemo, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View, ScrollView, StyleSheet } from 'react-native';
@@ -234,13 +235,24 @@ export default function ExportScreen() {
               })}
             </ScrollView>
           )}
-          <View style={styles.stepper}>
+          {/* A sideways drag on the period steps it, like its arrows. */}
+          <SwipeView
+            testID="export-swipe"
+            style={styles.stepper}
+            onStep={(dir) => {
+              const next = dir < 0 ? older : newer;
+              if (next) pick(next);
+            }}
+            canStepForward={!!newer}
+            canStepBack={!!older}
+            off={!stepped || busy}
+          >
             {stepped && stepper(-1, older)}
             <Text style={styles.period} accessibilityLiveRegion="polite">
               {title}
             </Text>
             {stepped && stepper(1, newer)}
-          </View>
+          </SwipeView>
           {askedEmpty && !empty && (
             <Text style={styles.askedEmpty} accessibilityLiveRegion="polite">
               {`Nothing in ${periodLabel(asked)}, so this is the latest with entries.`}

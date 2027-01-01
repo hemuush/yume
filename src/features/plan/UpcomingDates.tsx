@@ -1,7 +1,7 @@
-import { SwipeView } from '@/components/SwipeView';
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
+import { SwipeView } from '@/components/SwipeView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { EmptyState } from '@/components/EmptyState';
