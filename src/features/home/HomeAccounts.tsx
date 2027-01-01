@@ -13,7 +13,7 @@ import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { HOME_CARD } from '@/components/screenStyles';
 import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
 import type { Account } from '@/types';
@@ -61,7 +61,7 @@ export function HomeAccounts({
   };
   if (accounts.length === 0) {
     return (
-      <Section compact title="Your accounts">
+      <Section compact card title="Your accounts">
         <Pressable
           onPress={add}
           style={withPressed([homeRow.row, styles.list])}
@@ -107,6 +107,7 @@ export function HomeAccounts({
   return (
     <Section
       compact
+      card
       title="Your accounts"
       subtitle={inHandLine}
       onSeeAll={onOpenAccounts}
@@ -221,7 +222,7 @@ const AccountRow = memo(function AccountRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    list: { marginHorizontal: SCREEN.gutter },
+    list: { marginHorizontal: HOME_CARD.pad },
     // "+4" and Add account on one line; large text lets Add drop below.
     pair: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
     fold: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8 },

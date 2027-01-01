@@ -5,7 +5,8 @@ import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { HOME_CARD, homeCard } from '@/components/screenStyles';
+import { CARD_TITLE } from '@/components/Section';
 import { themedStyles } from '@/theme/themedStyles';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
@@ -38,6 +39,10 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
 ];
 const ICON = 22;
+/** The round mark an icon sits in. */
+const MARK = 46;
+/** The box's own side padding; its title stands `HOME_CARD.pad` in, like the other boxes'. */
+const SIDE = 8;
 
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
@@ -50,7 +55,7 @@ export const QuickIcons = memo(function QuickIcons({
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
   // Allow for the icon, gap and padding before placing Categories beside it.
-  const labelSpace = (width - 2 * SCREEN.gutter) / columns - ICON - 8 - 6;
+  const labelSpace = (width - 2 * (HOME_CARD.gutter + SIDE)) / columns - MARK - 8 - 6;
   const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
   const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
@@ -61,13 +66,16 @@ export const QuickIcons = memo(function QuickIcons({
       accessibilityElementsHidden={loading}
       importantForAccessibility={loading ? 'no-hide-descendants' : 'auto'}
     >
+      <Text style={styles.title} accessibilityRole="header">
+        Your tools
+      </Text>
       {Array.from({ length: SHORTCUTS.length / columns }, (_, row) => (
         <View key={row} style={styles.row}>
           {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s) => {
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <Skeleton width={ICON} height={ICON} radius={6} />
+                  <Skeleton width={MARK} height={MARK} circle />
                   <Skeleton width={45} height={11} radius={4} />
                 </View>
               );
@@ -113,15 +121,9 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on the page, closed off by one fine rule from what follows.
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      paddingTop: 4,
-      paddingBottom: 8,
-      gap: 4,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
-    },
+    // Eight icons in round marks, boxed under a plain title.
+    card: { ...homeCard(), paddingTop: 14, paddingBottom: 8, paddingHorizontal: SIDE, gap: 6 },
+    title: { ...CARD_TITLE, paddingHorizontal: HOME_CARD.pad - SIDE },
     row: { flexDirection: 'row' },
     item: {
       flex: 1,
@@ -135,11 +137,20 @@ const styles = themedStyles(() =>
     },
     inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
-    mark: { width: ICON, height: ICON },
+    mark: {
+      width: MARK,
+      height: MARK,
+      borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.home.background,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     badge: {
       position: 'absolute',
-      top: -8,
-      right: -11,
+      top: -3,
+      right: -5,
       minWidth: 18,
       minHeight: 18,
       paddingHorizontal: 4,

@@ -67,8 +67,15 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
 
 export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    list: { flexDirection: 'row', justifyContent: 'center', marginTop: 4 },
-    listStacked: { flexDirection: 'column' },
+    list: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      marginTop: 8,
+      paddingVertical: 8,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.borderSoft,
+    },
+    listStacked: { flexDirection: 'column', paddingHorizontal: 16 },
     metric: {
       flex: 1,
       // Two figures stay as wide as three would be, side by side in the middle.

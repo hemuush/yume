@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { Section } from '@/components/Section';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { Section, CARD_TITLE } from '@/components/Section';
 import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
@@ -11,14 +10,14 @@ import { HOME_MARK, homeRow } from './homeRow';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
 import { TodayRowSkeleton } from './TodayRow';
-import { SCREEN } from '@/components/screenStyles';
+import { HOME_CARD } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
  * Matches the balance and breakdown while the overview loads.
  */
 export function ThisMonthHeroSkeleton() {
-  const innerWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
+  const innerWidth = Math.max(0, useContentWidth() - 2 * (HOME_CARD.gutter + HOME_CARD.pad));
   const stacked = useStacked();
   const dialSize = stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE;
   const figure = (
@@ -36,6 +35,8 @@ export function ThisMonthHeroSkeleton() {
           <Skeleton width={Math.min(170, innerWidth)} height={11} radius={4} />
           <View style={styles.stepSlot} />
         </View>
+      </View>
+      <View style={hero.summary}>
         <View style={hero.body}>
           {stacked && figure}
           {/* The ring’s own room, empty: it draws itself in when the figures arrive. */}
@@ -56,7 +57,7 @@ export function ThisMonthHeroSkeleton() {
         </View>
       </View>
       <HeroActionsSkeleton />
-      <View style={hero.card}>
+      <View style={hero.todayBox}>
         <TodayRowSkeleton />
       </View>
     </>
@@ -76,10 +77,11 @@ export function HomeSectionSkeleton({
   return (
     <Section
       compact
+      card
       title={title}
       heading={
         <View style={styles.heading}>
-          <Text style={SECTION_TITLE} accessibilityRole="header">
+          <Text style={CARD_TITLE} accessibilityRole="header">
             {title}
           </Text>
           <View style={styles.headingLine}>
@@ -122,7 +124,7 @@ const styles = themedStyles(() =>
     stepSlot: { width: 44, height: 44 },
     links: { minHeight: 44, alignItems: 'center' },
     figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
-    rows: { marginHorizontal: SCREEN.gutter },
+    rows: { marginHorizontal: HOME_CARD.pad },
     lines: { gap: 6 },
   })
 );

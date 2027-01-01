@@ -6,7 +6,7 @@ import { openAddOfType } from '@/lib/openAdd';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { HOME_CARD } from '@/components/screenStyles';
 import { useStacked } from '@/hooks/useStacked';
 
 const ACTIONS: {
@@ -26,7 +26,7 @@ function useActionLayout() {
   const stacked = useStacked();
   const { width, fontScale } = useWindowDimensions();
   const side = SIDE * Math.max(1, fontScale);
-  const main = width - 2 * SCREEN.gutter - 2 * side - 16;
+  const main = width - 2 * HOME_CARD.gutter - 2 * side - 16;
   // "Add expense" keeps its one line: where the button has no room for both, its plus goes.
   return {
     stacked,
@@ -115,7 +115,7 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: HOME_CARD.gutter, marginTop: HOME_CARD.gap, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
     // One coral pill for spending; Income and Transfer stand beside it as bare marks.
     wrap: { minWidth: 0, borderRadius: theme.radius.pill },

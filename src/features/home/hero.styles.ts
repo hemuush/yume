@@ -2,14 +2,23 @@ import { StyleSheet } from 'react-native';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
-import { flatSection, SCREEN } from '@/components/screenStyles';
+import { flatSection, homeCard, HOME_CARD, SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginHorizontal: SCREEN.gutter },
+    // The box holding the ring, its figures and the month's links.
+    summary: { ...homeCard(), overflow: 'hidden', paddingTop: 12 },
+    // The box holding today's goal line.
+    todayBox: {
+      ...homeCard(),
+      marginTop: HOME_CARD.gap,
+      paddingHorizontal: HOME_CARD.pad,
+      paddingBottom: 10,
+    },
     // The soft light stays still behind the ring while the month's own figures slide.
-    light: { position: 'absolute', top: 38, left: 0, right: 0 },
+    light: { position: 'absolute', top: 0, left: 0, right: 0 },
     dialFigure: { alignItems: 'stretch', gap: 4 },
     dialTop: { alignItems: 'center', justifyContent: 'center' },
     dialTopStacked: { flexDirection: 'column', alignItems: 'stretch' },
@@ -31,6 +40,9 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       alignItems: 'center',
       columnGap: 12,
+      paddingHorizontal: HOME_CARD.pad,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.borderSoft,
     },
     link: { minHeight: 44, minWidth: 44, maxWidth: '100%', justifyContent: 'center' },
     linkText: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: summaryInk.link },
@@ -43,6 +55,7 @@ export const styles = themedStyles(() =>
       columnGap: 12,
       minHeight: 44,
       alignContent: 'center',
+      paddingHorizontal: HOME_CARD.pad,
     },
     hidden: {
       display: 'none',
@@ -51,7 +64,9 @@ export const styles = themedStyles(() =>
       ...FIGURE_LABEL,
       marginTop: 4,
       marginBottom: 4,
+      marginHorizontal: HOME_CARD.pad,
     },
+    bars: { paddingHorizontal: HOME_CARD.pad },
     bar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -70,7 +85,7 @@ export const styles = themedStyles(() =>
     headValue: { ...FIGURE, color: summaryInk.text },
     headValueNeg: { color: summaryInk.negative },
     figureCaption: FIGURE_SUB,
-    headCaption: { ...FIGURE_SUB, flexShrink: 1, paddingVertical: 4 },
+    headCaption: { ...FIGURE_SUB, flexShrink: 1, paddingVertical: 4, paddingHorizontal: HOME_CARD.pad },
 
     figureTop: { alignItems: 'center', paddingVertical: 20 },
     figureTopStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
@@ -88,7 +103,12 @@ export const styles = themedStyles(() =>
     insightsText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.link },
 
     // The sum is rows on the page between two fine rules.
-    working: { ...flatSection(), marginTop: 2, marginBottom: 10, paddingVertical: 6 },
+    working: {
+      ...flatSection(),
+      borderBottomWidth: 0,
+      marginHorizontal: HOME_CARD.pad,
+      paddingVertical: 6,
+    },
     workingRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
