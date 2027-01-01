@@ -17,7 +17,14 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
-import { buildDayLane, LaneLine, laneKey, unstacked, type ValueNote } from './transactions.helpers';
+import {
+  buildDayLane,
+  LaneLine,
+  laneKey,
+  laneOrderIds,
+  unstacked,
+  type ValueNote,
+} from './transactions.helpers';
 import { sameElements } from '@/lib/stableData';
 import { useDayReorder } from './useDayReorder';
 import { GLYPH, MARK, styles } from './TimelineDay.styles';
@@ -179,7 +186,6 @@ function TimelineDayView({
       items,
       date,
       lines,
-      transfers,
       onReorder,
       onDragActive,
     });
@@ -189,6 +195,23 @@ function TimelineDayView({
   const slides = !settling && !shown.some((line) => line.kind === 'stack');
 
   const renderLine = (line: LaneLine, i: number) => {
+    if (line.kind === 'single' && line.tx.type === 'transfer') {
+      const tx = line.tx;
+      return (
+        <MovingRow key={tx.id} moving={slides}>
+          {i > 0 && <View style={styles.separator} />}
+          <TransferLine
+            tx={tx}
+            role={investRole(tx, investmentIds)}
+            amount={money(tx.amountMinor, hidden(tx), tx.accountId)}
+            accountName={accountName}
+            onPress={onPressTx}
+            ticked={ticked}
+            reorder={reorderProps(i)}
+          />
+        </MovingRow>
+      );
+    }
     if (line.kind === 'single') {
       const tx = line.tx;
       const note = tx.note?.trim();
@@ -311,44 +334,60 @@ function TimelineDayView({
               </Pressable>
               {/* The panel opens and closes by animating its own height, so the rows below move with it, frame by frame. */}
               <Collapsible open={open} warm={warm} estimate={line.items.length * SUB_LINE_ESTIMATE}>
-                {() =>
-                  line.items.map((tx) => {
-                    // The category is already named above: the note leads with the account under it, or with no
-                    // note the account is the name.
-                    const note = tx.note?.trim();
-                    const label = note || accountName(tx.accountId);
-                    return (
-                      <View key={tx.id}>
-                        <View style={styles.separator} />
-                        <Pressable
-                          onPress={() => onPressTx(tx)}
-                          style={withPressedTint(accent, [styles.subLine, stacked && styles.wrapLine])}
-                          accessibilityRole="button"
-                          accessibilityLabel={spokenEntry(tx)}
-                        >
-                          <View style={styles.subLead}>
-                            <View
-                              style={[
-                                styles.subDot,
-                                { backgroundColor: cat?.color ?? theme.colors.borderSoft },
-                              ]}
+                {() => (
+                  <StackEntries
+                    items={items}
+                    date={date}
+                    entries={line.items}
+                    // The group keeps its place in the day: only the order inside it changes.
+                    onReorder={
+                      onReorder &&
+                      ((day, ids) =>
+                        onReorder(
+                          day,
+                          shown.flatMap((l) => (laneKey(l) === line.key ? ids : laneOrderIds([l])))
+                        ))
+                    }
+                    onDragActive={onDragActive}
+                    renderEntry={(tx, reorder) => {
+                      // The category is already named above: the note leads with the account under it, or with no
+                      // note the account is the name.
+                      const note = tx.note?.trim();
+                      const label = note || accountName(tx.accountId);
+                      return (
+                        <>
+                          <View style={styles.separator} />
+                          <Pressable
+                            onPress={() => onPressTx(tx)}
+                            {...reorder}
+                            style={withPressedTint(accent, [styles.subLine, stacked && styles.wrapLine])}
+                            accessibilityRole="button"
+                            accessibilityLabel={spokenEntry(tx)}
+                          >
+                            <View style={styles.subLead}>
+                              <View
+                                style={[
+                                  styles.subDot,
+                                  { backgroundColor: cat?.color ?? theme.colors.borderSoft },
+                                ]}
+                              />
+                            </View>
+                            <View style={[styles.mid, stacked && styles.wideMid]}>
+                              <Text style={styles.name}>{label}</Text>
+                              {!!note && <Text style={styles.sub}>{accountName(tx.accountId)}</Text>}
+                            </View>
+                            <Amount
+                              type={tx.type}
+                              minor={tx.amountMinor}
+                              masked={hidden(tx)}
+                              currency={accountCurrency(tx.accountId)}
                             />
-                          </View>
-                          <View style={[styles.mid, stacked && styles.wideMid]}>
-                            <Text style={styles.name}>{label}</Text>
-                            {!!note && <Text style={styles.sub}>{accountName(tx.accountId)}</Text>}
-                          </View>
-                          <Amount
-                            type={tx.type}
-                            minor={tx.amountMinor}
-                            masked={hidden(tx)}
-                            currency={accountCurrency(tx.accountId)}
-                          />
-                        </Pressable>
-                      </View>
-                    );
-                  })
-                }
+                          </Pressable>
+                        </>
+                      );
+                    }}
+                  />
+                )}
               </Collapsible>
             </>
           )}
@@ -378,7 +417,7 @@ function TimelineDayView({
   ].filter(Boolean) as { word: string; amount: string; drawn: string }[];
   // One line alone would only repeat its own amount, so it has no total. A day of only transfers has nothing spent to
   // total: it says how many there were instead.
-  const onlyTransfers = parts.length === 0 && lines.length === 0 && transfers.length > 1;
+  const onlyTransfers = parts.length === 0 && transfers.length === items.length && transfers.length > 1;
   const showTotal = onlyTransfers || (parts.length > 0 && !(lines.length === 1 && transfers.length === 0));
   // Spoken in words ("₹82,000 in"), drawn as signed figures.
   const totalSpoken = onlyTransfers
@@ -430,22 +469,9 @@ function TimelineDayView({
               {renderLine(line, i)}
             </DraggableLine>
           ))}
-          {transfers.map((tx, i) => (
-            <View key={tx.id}>
-              {(lines.length > 0 || i > 0) && <View style={styles.separator} />}
-              <TransferLine
-                tx={tx}
-                role={investRole(tx, investmentIds)}
-                amount={money(tx.amountMinor, hidden(tx), tx.accountId)}
-                accountName={accountName}
-                onPress={onPressTx}
-                ticked={ticked}
-              />
-            </View>
-          ))}
           {notes.map((note, i) => (
             <View key={note.id}>
-              {(lines.length > 0 || transfers.length > 0 || i > 0) && <View style={styles.separator} />}
+              {(lines.length > 0 || i > 0) && <View style={styles.separator} />}
               <ValueNoteLine
                 note={note}
                 name={accountName(note.accountId)}
@@ -458,6 +484,48 @@ function TimelineDayView({
         </View>
       </ReanimatedAnimated.View>
     </LayoutAnimationConfig>
+  );
+}
+
+/**
+ * The entries inside an open group: held and dragged like the day's own lines, but only among themselves.
+ */
+function StackEntries({
+  items,
+  date,
+  entries,
+  onReorder,
+  onDragActive,
+  renderEntry,
+}: {
+  /** The day's entries: a reload of them ends a drag and drops the arrangement shown meanwhile. */
+  items: Transaction[];
+  date: string;
+  entries: Transaction[];
+  onReorder?: (date: string, orderedIds: string[]) => Promise<void>;
+  onDragActive?: (active: boolean) => void;
+  renderEntry: (
+    tx: Transaction,
+    reorder: ReturnType<ReturnType<typeof useDayReorder>['reorderProps']>
+  ) => React.ReactNode;
+}) {
+  const lines = useMemo(() => entries.map((tx) => ({ kind: 'single' as const, tx })), [entries]);
+  const { shown, liftedIndex, shiftOf, reorderProps, rememberHeight, moveTo, drop, cancelDrag } =
+    useDayReorder({ items, date, lines, onReorder, onDragActive });
+  return shown.map((line, i) =>
+    line.kind === 'single' ? (
+      <DraggableLine
+        key={line.tx.id}
+        lifted={liftedIndex === i}
+        shift={shiftOf(i)}
+        onHeight={(h) => rememberHeight(line, h)}
+        onMove={moveTo}
+        onEnd={drop}
+        onCancel={cancelDrag}
+      >
+        {renderEntry(line.tx, reorderProps(i))}
+      </DraggableLine>
+    ) : null
   );
 }
 

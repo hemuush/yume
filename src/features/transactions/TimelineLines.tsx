@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, View, type PressableProps } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
@@ -39,6 +39,7 @@ export function TransferLine({
   accountName,
   onPress,
   ticked,
+  reorder,
 }: {
   tx: Transaction;
   /** What it is to an investor; null between ordinary accounts. */
@@ -49,6 +50,8 @@ export function TransferLine({
   onPress: (tx: Transaction) => void;
   /** While selecting: the ticked entries' ids. */
   ticked?: ReadonlySet<string>;
+  /** Hold to lift, and Move up / Move down (see useDayReorder). */
+  reorder?: Partial<PressableProps>;
 }) {
   const { accent, secondary } = useAccent();
   const stacked = useStacked();
@@ -69,6 +72,7 @@ export function TransferLine({
   return (
     <Pressable
       onPress={() => onPress(tx)}
+      {...reorder}
       style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
       {...tickProps(ticked, tx.id)}
       accessibilityLabel={`${amount} ${spoken}${note ? `, ${note}` : ''}`}

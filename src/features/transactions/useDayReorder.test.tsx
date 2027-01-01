@@ -18,7 +18,6 @@ function setup(ids: string[], extra: Partial<Args> = {}) {
     items,
     date: DATE,
     lines: ids.map(single),
-    transfers: [],
     onReorder: jest.fn().mockResolvedValue(undefined),
     onDragActive: jest.fn(),
     ...extra,

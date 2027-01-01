@@ -1,5 +1,5 @@
 /**
- * Activity's timeline day: transfers become notes, repeats of a category
+ * Activity's timeline day: transfers are lines of their own, repeats of a category
  * stack in the place of the newest of them, and nothing is lost or counted twice.
  */
 import { buildDayLane, dropIndex, laneOrderIds, moveLine } from './transactions.helpers';
@@ -57,14 +57,14 @@ describe('buildDayLane', () => {
   ];
   const { transfers, lines } = buildDayLane(day, '2026-09-25');
 
-  it('takes transfers out as notes', () => {
+  it('also returns the transfers by themselves', () => {
     expect(transfers.map((t) => t.id)).toEqual(['b']);
   });
 
   it('stacks repeats of a category where the newest of them was, and keeps the rest as lines', () => {
     expect(
       lines.map((l) => (l.kind === 'single' ? l.tx.id : `${l.categoryId}×${l.items.length}=${l.totalMinor}`))
-    ).toEqual(['food×2=22800', 'rapido×2=7600', 'e', 'g']);
+    ).toEqual(['food×2=22800', 'rapido×2=7600', 'e', 'g', 'b']);
   });
 
   it('never stacks spending with income of the same category', () => {
@@ -72,10 +72,7 @@ describe('buildDayLane', () => {
   });
 
   it('keeps every entry exactly once', () => {
-    const ids = [
-      ...transfers.map((t) => t.id),
-      ...lines.flatMap((l) => (l.kind === 'single' ? [l.tx.id] : l.items.map((t) => t.id))),
-    ].sort();
+    const ids = laneOrderIds(lines).sort();
     expect(ids).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
   });
 
@@ -111,12 +108,21 @@ describe('buildDayLane', () => {
 
     it('keeps each line where it was dragged, split parts and stacks included', () => {
       const { lines } = buildDayLane(ranked, '2026-09-25');
-      expect(lines.map(name)).toEqual(['rapido', 'p1', 'a', 'p2']);
+      expect(lines.map(name)).toEqual(['rapido', 'p1', 'a', 'p2', 't']);
     });
 
-    it('lists a moved line as ids top to bottom, with transfers last', () => {
-      const { lines, transfers } = buildDayLane(ranked, '2026-09-25');
-      expect(laneOrderIds(moveLine(lines, 2, 0), transfers)).toEqual(['a', 'c', 'f', 'p1', 'p2', 't']);
+    it('lists a moved line as ids top to bottom', () => {
+      const { lines } = buildDayLane(ranked, '2026-09-25');
+      expect(laneOrderIds(moveLine(lines, 2, 0))).toEqual(['a', 'c', 'f', 'p1', 'p2', 't']);
+    });
+
+    it('keeps a transfer where it was dragged, between the other lines', () => {
+      const moved = [
+        tx('a', { dayRank: 0 }),
+        tx('t', { type: 'transfer', categoryId: null, toAccountId: 'hdfc', dayRank: 1 }),
+        tx('c', { categoryId: 'rapido', dayRank: 2 }),
+      ];
+      expect(buildDayLane(moved, '2026-09-25').lines.map(name)).toEqual(['a', 't', 'c']);
     });
 
     it('ignores a move that goes nowhere or off the list', () => {

@@ -248,8 +248,9 @@ export type LaneLine =
 export const laneKey = (line: LaneLine) => (line.kind === 'single' ? line.tx.id : line.key);
 
 /**
- * Day layout (newest first): own-account transfers become notes; 2+ same-category entries stack into one line
- * ("Food & Dining ×5") in the newest's place. Split parts are plain lines of their own and never join a stack.
+ * Day layout (newest first): 2+ same-category entries stack into one line ("Food & Dining ×5") in the newest's
+ * place, and own-account transfers follow as lines of their own until the day is arranged by hand. Split parts are
+ * plain lines of their own and never join a stack. `transfers` is also returned by itself, for the day's heading.
  */
 export function buildDayLane(
   items: Transaction[],
@@ -290,6 +291,7 @@ export function buildDayLane(
     stack.items.push(t);
     stack.totalMinor += t.amountMinor;
   }
+  lines.push(...transfers.map((tx) => ({ kind: 'single' as const, tx })));
   // Once the day has been arranged by hand, every line keeps the place it was dragged to.
   if (items.some((t) => t.dayRank != null)) {
     const place = new Map(items.map((t, i) => [t.id, i]));
@@ -333,12 +335,9 @@ export function dropIndex(heights: number[], from: number, dy: number): number {
   return hit === -1 ? heights.length - 1 : hit;
 }
 
-/** A day's entry ids top to bottom, as saved: each line's entries together, transfers after. */
-export function laneOrderIds(lines: LaneLine[], transfers: Transaction[]): string[] {
-  return [
-    ...lines.flatMap((l) => (l.kind === 'single' ? [l.tx.id] : l.items.map((t) => t.id))),
-    ...transfers.map((t) => t.id),
-  ];
+/** A day's entry ids top to bottom, as saved: each line's entries together. */
+export function laneOrderIds(lines: LaneLine[]): string[] {
+  return lines.flatMap((l) => (l.kind === 'single' ? [l.tx.id] : l.items.map((t) => t.id)));
 }
 
 /** Charts ignore row filters, but retain currency scope and whole-category privacy. */

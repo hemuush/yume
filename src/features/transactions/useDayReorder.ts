@@ -14,14 +14,12 @@ export function useDayReorder({
   items,
   date,
   lines,
-  transfers,
   onReorder,
   onDragActive,
 }: {
   items: Transaction[];
   date: string;
   lines: LaneLine[];
-  transfers: Transaction[];
   /** Saves the day's new order. Omit to turn hand-ordering off (search, filters). */
   onReorder?: (date: string, orderedIds: string[]) => Promise<void>;
   /** True while a line is held and dragged, so the list can stop scrolling under the finger. */
@@ -85,14 +83,14 @@ export function useDayReorder({
         if (seq === reorderSeq.current.value) setSettlingItems(null);
       }, 150);
       try {
-        await onReorder?.(date, laneOrderIds(next, transfers));
+        await onReorder?.(date, laneOrderIds(next));
       } catch {
         if (seq !== reorderSeq.current.value) return;
         haptics.warn();
         setArranged(null);
       }
     },
-    [onReorder, date, transfers, setArranged, items]
+    [onReorder, date, setArranged, items]
   );
   const finishDrag = (save: boolean) => {
     const cur = dragRef.current;
