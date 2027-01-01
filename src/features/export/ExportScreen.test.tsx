@@ -153,11 +153,11 @@ describe('Reports & exports', () => {
 
   it('leaves hidden savings out of the spending it shows', async () => {
     await render();
-    expect(mockMonths).toHaveBeenLastCalledWith('INR', false);
+    expect(mockMonths).toHaveBeenLastCalledWith('INR', false, expect.any(String));
     mockPrivacy.hideAmounts = true;
     try {
       await render();
-      expect(mockMonths).toHaveBeenLastCalledWith('INR', true);
+      expect(mockMonths).toHaveBeenLastCalledWith('INR', true, expect.any(String));
     } finally {
       mockPrivacy.hideAmounts = false;
     }
