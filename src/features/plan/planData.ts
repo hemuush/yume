@@ -10,7 +10,8 @@ import type { listCardCycles } from '@/db/cardCycles';
 import type { getLoanProgress, listPendingLoanPayments } from '@/db/loans';
 import type { Account, Category, Loan, RecurringRule } from '@/types';
 import { buildDueItems, buildLoansSummary, PLAN_DAYS } from './planOverview';
-import { buildRunway, transferFlow, type Runway } from './runway';
+import { buildRunway, isMoneyIn, movesMoney, transferFlow, type Runway } from './runway';
+import type { PaidScheduled } from '@/db/paidScheduled';
 
 /** Everything the Plan page shows, worked out from what was read (see `buildPlanData`). */
 export interface PlanData {
@@ -25,6 +26,10 @@ export interface PlanData {
   /** Payment-sheet balances, by account id. */
   balances: Record<string, number>;
   today: string;
+  /** Still to leave from today to the end of this month, what is overdue included. */
+  leftThisMonthMinor: number;
+  /** What schedules and EMIs have moved so far this month; null when it could not be read or amounts are hidden. */
+  paidThisMonth: { date: string; flow: 'out' | 'in'; amountMinor: number }[] | null;
 }
 
 /** What the Plan page reads. */
@@ -40,6 +45,8 @@ export interface PlanInput {
   loanPayments: Awaited<ReturnType<typeof listPendingLoanPayments>>;
   /** Entries recorded for a later day, which the balances don't hold yet. */
   later?: LaterEntry[];
+  /** This month's recorded scheduled payments. */
+  paid?: PaidScheduled[] | null;
   /** Today's date (ISO). */
   today: string;
 }
@@ -103,13 +110,29 @@ export function buildPlanData(input: PlanInput): PlanData {
   const ruleDetails = rules.filter((r) => !hideAmounts || !isSavingsEntry(r, categoriesById, savingsIds));
   const visibleRules = recurringRulesInCurrency(ruleDetails, accounts, currency);
   // Every run in the 30 days Plan shows: a weekly bill is due twice in it, not once.
-  const dueItems = buildDueItems(
-    loansSummary.rows,
-    visibleRules.map(toRuleInput),
-    cardCycles,
-    until,
-    loanPayments
-  );
+  const dueUpTo = (end: string) =>
+    buildDueItems(loansSummary.rows, visibleRules.map(toRuleInput), cardCycles, end, loanPayments);
+  const dueItems = dueUpTo(until);
+  // A 31-day month seen on its 1st ends a day past the 30 listed.
+  const monthEnd = monthEndOf(today);
+  const leftThisMonthMinor = (monthEnd > until ? dueUpTo(monthEnd) : dueItems)
+    .filter((item) => item.dueDate <= monthEnd && !item.typed && movesMoney(item) && !isMoneyIn(item))
+    .reduce((sum, item) => sum + item.amountMinor, 0);
+  const paidThisMonth =
+    hideAmounts || !input.paid
+      ? null
+      : input.paid.flatMap((entry) => {
+          // A card payment is a transfer that counts: it is listed as the card's bill until it is paid.
+          const flow =
+            entry.type === 'expense'
+              ? ('out' as const)
+              : entry.type === 'income'
+                ? ('in' as const)
+                : accountsById.get(entry.toAccountId ?? '')?.type === 'credit_card'
+                  ? ('out' as const)
+                  : transferFlow(entry, accountsById, currency);
+          return flow ? [{ date: entry.date, flow, amountMinor: entry.amountMinor }] : [];
+        });
   return {
     hideAmounts,
     currency,
@@ -124,6 +147,8 @@ export function buildPlanData(input: PlanInput): PlanData {
       accounts.filter((a) => !(hideAmounts && a.type === 'savings')).map((a) => [a.id, a.currentBalanceMinor])
     ),
     today,
+    leftThisMonthMinor,
+    paidThisMonth,
   };
 }
 
@@ -131,4 +156,9 @@ export function buildPlanData(input: PlanInput): PlanData {
 export function planWindow(now = new Date()) {
   const today = toLocalIsoDate(now);
   return { today, until: addDaysToIsoDate(today, PLAN_DAYS - 1) };
+}
+
+function monthEndOf(today: string): string {
+  const [year, month] = today.split('-').map(Number);
+  return toLocalIsoDate(new Date(year, month, 0));
 }

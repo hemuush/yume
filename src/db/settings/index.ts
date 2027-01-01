@@ -38,6 +38,13 @@ export {
 } from './addEntry';
 export { RECENT_SEARCHES_KEPT, getRecentSearches, setRecentSearches } from './recentSearches';
 export {
+  PINNED_REPEATS_KEPT,
+  type PinnedRepeat,
+  repeatKey,
+  getPinnedRepeats,
+  setRepeatPinned,
+} from './pinnedRepeats';
+export {
   getNeedsYouDismissed,
   setNeedsYouDismissed,
   getHiddenSubscriptionSuggestions,

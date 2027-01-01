@@ -3,8 +3,15 @@ import { useEffect, useRef, useState } from 'react';
 import { openAdd } from '@/lib/openAdd';
 import { ActionSheet, ActionSheetItem } from '@/components/ActionSheet';
 import { useUndoToast } from '@/components/UndoToast';
-import { createTransaction, deleteTransaction, getRepeatEntries, RepeatEntry } from '@/db/ledger';
+import {
+  createTransaction,
+  deleteTransaction,
+  getPinnedEntries,
+  getRepeatEntries,
+  RepeatEntry,
+} from '@/db/ledger';
 import { unsettleOccurrence } from '@/db/dueRule';
+import { getPinnedRepeats, repeatKey, setRepeatPinned } from '@/db/settings';
 import { askIfScheduled } from '@/features/recurring/askIfScheduled';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -27,9 +34,18 @@ export function repeatEntryLabel(entry: RepeatEntry, hideAmounts = false): strin
   return `${what} · ${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && entry.isSensitive, exact: true })}`;
 }
 
+/** The pinned entries, or none when they can't be read: the most repeated still show. */
+async function readPinned(): Promise<RepeatEntry[]> {
+  try {
+    return await getPinnedEntries(await getPinnedRepeats());
+  } catch {
+    return [];
+  }
+}
+
 /**
- * + long-press: most repeated hand-logged entries (getRepeatEntries); one tap saves for today, then Undo.
- * Ends with "Open Add" unless opened from Add (`fromAdd`); there `onLogged` fires so Add can close.
+ * + long-press: pinned entries first, then the most repeated hand-logged entries (getRepeatEntries); one tap saves for today, then Undo.
+ * A row's pin holds it on top. Ends with "Open Add" unless opened from Add (`fromAdd`); there `onLogged` fires so Add can close.
  */
 export function RepeatEntrySheet({
   visible,
@@ -45,19 +61,18 @@ export function RepeatEntrySheet({
   const { show: showUndo } = useUndoToast();
   const { hideAmounts } = usePrivacy();
   const [entries, setEntries] = useState<RepeatEntry[] | null>(null);
+  const [pinned, setPinned] = useState<RepeatEntry[]>([]);
   // A second tap before the sheet finishes closing must not log it twice.
   const saving = useRef(false);
 
   useEffect(() => {
     if (!visible) return;
     let cancelled = false;
-    getRepeatEntries()
-      .then((list) => {
-        if (!cancelled) setEntries(list);
-      })
-      .catch(() => {
-        if (!cancelled) setEntries([]);
-      });
+    Promise.all([readPinned(), getRepeatEntries().catch((): RepeatEntry[] => [])]).then(([held, list]) => {
+      if (cancelled) return;
+      setPinned(held);
+      setEntries(list);
+    });
     return () => {
       cancelled = true;
     };
@@ -97,13 +112,31 @@ export function RepeatEntrySheet({
     }
   };
 
-  const shown = (entries ?? []).filter((entry) => !hideAmounts || !entry.isSensitive);
+  const togglePin = async (entry: RepeatEntry, on: boolean) => {
+    haptics.tap();
+    try {
+      setPinned(await getPinnedEntries(await setRepeatPinned(entry, on)));
+    } catch (e) {
+      showAlert(on ? 'Couldn’t pin it' : 'Couldn’t unpin it', errorMessage(e));
+    }
+  };
+
+  const held = new Set(pinned.map(repeatKey));
+  const shown = [...pinned, ...(entries ?? []).filter((entry) => !held.has(repeatKey(entry)))].filter(
+    (entry) => !hideAmounts || !entry.isSensitive
+  );
   const items: ActionSheetItem[] = [
     ...shown.map((entry) => {
       const note = entry.note.trim();
       const path = categoryPath(entry.categoryName, entry.parentName);
+      const on = held.has(repeatKey(entry));
       return {
-        key: `${entry.type}:${entry.accountId}:${entry.categoryId}:${entry.amountMinor}`,
+        key: repeatKey(entry),
+        pin: {
+          pinned: on,
+          label: `${on ? 'Unpin' : 'Pin'} ${note || path}`,
+          onPress: () => void togglePin(entry, !on),
+        },
         label: note || path,
         detail: note ? path : undefined,
         amount: `${entry.type === 'income' ? '+' : ''}${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && !!entry.isSensitive, exact: true })}`,

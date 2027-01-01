@@ -51,7 +51,8 @@ export interface Runway {
   days: RunwayDay[];
 }
 
-const moves = (it: PlanDueItem) =>
+/** Whether an item changes what can be spent, so belongs on the runway. */
+export const movesMoney = (it: PlanDueItem) =>
   it.kind === 'emi' || it.kind === 'bill' || it.kind === 'income' || it.transfer !== undefined;
 /** Money coming in: income, or a transfer back into spending accounts. */
 export const isMoneyIn = (it: Pick<PlanDueItem, 'kind' | 'transfer'>) =>
@@ -61,7 +62,7 @@ export const isMoneyIn = (it: Pick<PlanDueItem, 'kind' | 'transfer'>) =>
 export function buildRunway(items: PlanDueItem[], today: string, count: number): Runway {
   const days = Array.from({ length: count }, (_, i): RunwayDay => {
     const date = addDaysToIsoDate(today, i);
-    const dayItems = items.filter((it) => moves(it) && (i === 0 ? it.dueDate <= date : it.dueDate === date));
+    const dayItems = items.filter((it) => movesMoney(it) && (i === 0 ? it.dueDate <= date : it.dueDate === date));
     const total = (list: PlanDueItem[]) => list.reduce((sum, it) => sum + (it.typed ? 0 : it.amountMinor), 0);
     return {
       date,

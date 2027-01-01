@@ -62,6 +62,8 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
         selection={selection}
         onSelectionChange={onSelectionChange}
         onAdd={() => openDetail('new-rule', '')}
+        paid={data.paidThisMonth}
+        leftThisMonthMinor={data.leftThisMonthMinor}
       />
       <RecurringWorkspace
         scheduledRuleIds={scheduledRuleIds}

@@ -72,6 +72,9 @@ export const styles = themedStyles(() =>
     figureCaption: FIGURE_SUB,
     headCaption: { ...FIGURE_SUB, flexShrink: 1, paddingVertical: 4 },
 
+    beforeLess: { color: theme.colors.incomeText, paddingTop: 0 },
+    beforeMore: { color: theme.colors.expenseText, paddingTop: 0 },
+
     figureTop: { alignItems: 'center', paddingVertical: 20 },
     figureTopStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     figureValue: { flexShrink: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },

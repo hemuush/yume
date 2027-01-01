@@ -1,10 +1,12 @@
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
+import MaterialCommunityIcons from './MaterialCommunityIcons';
 import { CategoryIcon } from './CategoryIcon';
 import { ModalSheet } from './ModalSheet';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
+import { withPressed } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 
 import { themedStyles } from '@/theme/themedStyles';
@@ -26,6 +28,8 @@ export interface ActionSheetItem {
   /** A figure at the end of the row, already formatted. */
   amount?: string;
   destructive?: boolean;
+  /** A pin at the end of the row, pressed on its own: it leaves the sheet open. */
+  pin?: { pinned: boolean; label: string; onPress: () => void };
   onPress: () => void;
 }
 
@@ -78,7 +82,8 @@ function ActionSheetRow({
   // Large text or a narrow phone: the amount goes under the words, or a long one would leave the label no room.
   const stacked = useStacked();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
-  return (
+  const pin = item.pin;
+  const row = (
     <AnimatedPressable
       onPress={() => {
         onClose();
@@ -86,10 +91,10 @@ function ActionSheetRow({
       }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={[styles.row, animatedStyle]}
+      style={[styles.row, pin && styles.rowBesidePin, animatedStyle]}
       accessibilityRole="button"
     >
-      {divider && <View style={[styles.rule, icon && styles.ruleAfterIcon]} />}
+      {divider && !pin && <View style={[styles.rule, icon && styles.ruleAfterIcon]} />}
       {item.glyph ? (
         <CategoryIcon name={item.glyph.name} color={item.glyph.color} size={ROW_ICON} square={ROW_ICON} />
       ) : (
@@ -115,6 +120,26 @@ function ActionSheetRow({
         : !item.destructive && <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />}
     </AnimatedPressable>
   );
+  if (!pin) return row;
+  return (
+    <View style={styles.pinned}>
+      {divider && <View style={[styles.rule, icon && styles.ruleAfterIcon]} />}
+      {row}
+      <Pressable
+        onPress={pin.onPress}
+        style={withPressed(styles.pin)}
+        accessibilityRole="button"
+        accessibilityLabel={pin.label}
+        accessibilityState={{ selected: pin.pinned }}
+      >
+        <MaterialCommunityIcons
+          name={pin.pinned ? 'pin' : 'pin-outline'}
+          size={ROW_ICON}
+          color={pin.pinned ? theme.colors.today : theme.colors.textMuted}
+        />
+      </Pressable>
+    </View>
+  );
 }
 
 const styles = themedStyles(() =>
@@ -126,6 +151,9 @@ const styles = themedStyles(() =>
       minHeight: 52,
       paddingVertical: theme.space.row,
     },
+    pinned: { flexDirection: 'row', alignItems: 'center' },
+    rowBesidePin: { flex: 1, minWidth: 0 },
+    pin: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     rule: {
       position: 'absolute',
       top: 0,

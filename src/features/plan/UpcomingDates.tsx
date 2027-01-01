@@ -6,11 +6,11 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ShortfallNotice } from './ShortfallNotice';
+import { ScheduleCalendar } from './ScheduleCalendar';
 import type { AccountShortfall } from './accountShortfalls';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { ActionSheet } from '@/components/ActionSheet';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -45,6 +45,8 @@ export function UpcomingDates({
   selection,
   onSelectionChange,
   onAdd,
+  paid,
+  leftThisMonthMinor = 0,
 }: {
   runway: Runway;
   shortfalls?: AccountShortfall[];
@@ -57,6 +59,10 @@ export function UpcomingDates({
   onSelectionChange: (selection: UpcomingSelection) => void;
   /** Opens a new scheduled entry, from the button on an empty list. */
   onAdd?: () => void;
+  /** What schedules and EMIs have moved this month; null or left out where it is not to be said. */
+  paid?: { date: string; flow: 'out' | 'in'; amountMinor: number }[] | null;
+  /** Still to leave before the month ends. */
+  leftThisMonthMinor?: number;
 }) {
   const { accent } = useAccent();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -108,6 +114,13 @@ export function UpcomingDates({
     : mode === 'income'
       ? `Expected in ${PLAN_DAYS} days`
       : `Due in ${PLAN_DAYS} days`;
+  const paidHere = (paid ?? []).filter((entry) => entry.flow === (mode === 'income' ? 'in' : 'out'));
+  const paidMinor = paidHere.reduce((sum, entry) => sum + entry.amountMinor, 0);
+  // The month as a whole, so not beside a single picked date.
+  const monthLine =
+    mode === 'outgoing' && paid && !selected && paidMinor + leftThisMonthMinor > 0
+      ? `This month: ${formatMoney(paidMinor, currency)} paid · ${formatMoney(leftThisMonthMinor, currency)} left`
+      : null;
   const headSub = (
     <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
       {visibleCount === 0
@@ -117,6 +130,7 @@ export function UpcomingDates({
         : overdueMinor > 0
           ? `${formatMoney(overdueMinor, currency)} overdue · ${countLabel}`
           : countLabel}
+      {monthLine && <Text style={s.monthLine}>{`\n${monthLine}`}</Text>}
     </Text>
   );
   return (
@@ -132,7 +146,7 @@ export function UpcomingDates({
         onChange={(value) => onSelectionChange({ ...selection, mode: value })}
       />
       <View>
-        {dates.length > 1 && (
+        {(dates.length > 1 || paidHere.length > 0) && (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Choose scheduled date"
@@ -250,16 +264,15 @@ export function UpcomingDates({
       </View>
       {mode === 'outgoing' && !!shortfalls?.length && <ShortfallNotice gaps={shortfalls} today={today} />}
       {pickerOpen && (
-        <ActionSheet
-          visible
-          title={mode === 'income' ? 'Money in by date' : 'Money out by date'}
+        <ScheduleCalendar
+          mode={mode}
+          days={dates}
+          paid={paidHere}
+          today={today}
+          picked={selected?.date}
+          currency={currency}
+          onShow={pickDate}
           onClose={() => setPickerOpen(false)}
-          items={dates.map((day) => ({
-            key: day.date,
-            icon: day.date === selected?.date ? 'check' : 'calendar',
-            label: `${day.date === today ? 'Today' : weekdayDayMonthMaybeYear(day.date, reference)} · ${formatMoney(amount(day), currency)}`,
-            onPress: () => pickDate(day.date),
-          }))}
         />
       )}
       {dates.length > 0 ? (
@@ -284,6 +297,7 @@ const s = themedStyles(() =>
   StyleSheet.create({
     root: { gap: 6 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
+    monthLine: { fontFamily: theme.font.body, color: theme.colors.textPrimary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     // In the corner, beside the figure's label and drawn above the light; its icon ends on the gutter.
     calendar: {

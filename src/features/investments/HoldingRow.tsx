@@ -78,7 +78,6 @@ export const HoldingRow = memo(function HoldingRow({
             gainMinor={holding.gainMinor}
             investedMinor={holding.investedMinor}
             currency={cur}
-            moneyOnly
           />
         ) : undefined
       }
