@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
@@ -28,15 +28,16 @@ export const styles = themedStyles(() =>
     },
     stepOff: { opacity: theme.opacity.disabled },
     balanceLabel: FIGURE_LABEL,
-    // One soft bar: the month's links share its width, with room between them instead of rules.
+    // What stands under the ring, on one tile: the month's figures, its links, and the sum they open.
+    panel: { ...tile(), marginTop: 10, paddingVertical: 0, overflow: 'hidden' },
+    panelFigures: { paddingTop: 12, paddingBottom: 6 },
+    panelRule: { height: 1, backgroundColor: theme.colors.borderSoft },
+    // The month's links share the tile's width, with room between them instead of rules.
     linkRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
-      paddingHorizontal: 6,
-      marginTop: 10,
+      marginHorizontal: -8,
     },
     link: {
       flexGrow: 1,
@@ -61,11 +62,9 @@ export const styles = themedStyles(() =>
     hidden: {
       display: 'none',
     },
-    weekTitle: {
-      ...FIGURE_LABEL,
-      marginTop: 4,
-      marginBottom: 4,
-    },
+    // The week (or a past month's weeks) in place of the ring: its total on the light, its bars on a tile.
+    weekFigure: { paddingTop: 16, paddingBottom: 14 },
+    weekTile: { ...tile(), paddingTop: 12, paddingBottom: 0 },
     bar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -91,7 +90,7 @@ export const styles = themedStyles(() =>
 
     figureTop: { alignItems: 'center', paddingVertical: 20 },
     figureTopStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
-    figureValue: { flexShrink: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
+    figureValue: { flexShrink: 1, minWidth: 0, maxWidth: '100%', minHeight: 44, justifyContent: 'center' },
     howLink: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 },
     howLinkText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.link },
 
@@ -104,13 +103,12 @@ export const styles = themedStyles(() =>
     },
     insightsText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.link },
 
-    // The sum is rows on a tile of its own, as the sections under the card are.
+    // The sum's rows, under the link that opens them.
     working: {
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.surface,
-      marginTop: 10,
-      paddingVertical: 10,
-      paddingHorizontal: 16,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.borderSoft,
+      paddingTop: 8,
+      paddingBottom: 12,
     },
     workingRow: {
       flexDirection: 'row',

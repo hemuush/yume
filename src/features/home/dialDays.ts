@@ -1,6 +1,6 @@
 /** Bead radii in the ring's 330-unit space: a day with nothing spent still shows, and the biggest day is the largest. */
-const MIN_RADIUS = 2.6;
-const MAX_RADIUS = 9;
+const MIN_RADIUS = 2.4;
+const MAX_RADIUS = 8;
 const FUTURE_RADIUS = 2.2;
 
 interface DialDay {

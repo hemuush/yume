@@ -23,7 +23,7 @@ export interface LegendItem {
   selected?: boolean;
 }
 
-/** The month's figures as columns under the ring, spaced apart; one under another, ruled, at large text. */
+/** The month's figures as columns on the tile under the ring; one under another, ruled, at large text. */
 export function HeroLegend({ items, column = false }: { items: LegendItem[]; column?: boolean }) {
   const stacked = useStacked();
   return (
@@ -68,8 +68,8 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
 
 export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    list: { flexDirection: 'row', justifyContent: 'center', marginTop: 4 },
-    column: { flexDirection: 'column', width: SIDE_COLUMN, marginTop: 0 },
+    list: { flexDirection: 'row', justifyContent: 'center' },
+    column: { flexDirection: 'column', width: SIDE_COLUMN },
     metricColumn: { flex: 0, alignItems: 'flex-start', paddingHorizontal: 0, paddingVertical: 10 },
     listStacked: { flexDirection: 'column' },
     metric: {

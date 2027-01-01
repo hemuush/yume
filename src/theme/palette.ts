@@ -113,6 +113,8 @@ const LIGHT = {
   // The chosen pill of a segmented switch, and the track of a meter.
   pill: '#FFFFFF',
   trayTrack: '#D6DCE5',
+  // One bar split between a few accounts, biggest first: one blue stepping down, then the quiet rest.
+  shares: { first: '#245797', second: '#4A85DA', third: '#9EC5FC', rest: '#C6D3E6' },
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
   otherSlice: '#818DA4',
   // Readable sky for links and the transfer icon: 5.6:1 on the card, 5:1 on the page.
@@ -220,6 +222,7 @@ const DARK: Palette = {
   tray: '#20242D',
   pill: '#40577B',
   trayTrack: '#424A5A',
+  shares: { first: '#9EC5FC', second: '#5B8FDB', third: '#3A5F96', rest: '#59647A' },
   otherSlice: '#9AA7BA',
   link: '#9EC5FC',
 

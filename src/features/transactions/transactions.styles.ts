@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { fieldStyles } from '@/components/fieldStyles';
+import { HEADER } from '@/components/headerMetrics';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { EYEBROW, SECTION_TITLE } from '@/constants/textStyles';
@@ -158,8 +159,8 @@ export const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       gap: 6,
     },
-    // Its icon stands on the gutter; the rest of its 44 dp reaches into the margin.
-    filterButton: { marginLeft: -12 },
+    // Its disc starts on the gutter; the rest of its 44 dp reaches into the margin.
+    filterButton: { marginLeft: (HEADER.disc - HEADER.actionSize) / 2 },
     typeScrollContent: { flexGrow: 1, minHeight: 44, alignItems: 'center' },
     typeTray: { flexGrow: 1 },
     pillWrap: { flex: 1, flexWrap: 'wrap' },

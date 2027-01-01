@@ -45,6 +45,7 @@ export function ExpenseLabelsButton({
       accessibilityRole="button"
       accessibilityLabel="Explore expense labels"
       onPress={onLabels}
+      hitSlop={{ top: 4, bottom: 4 }}
       style={s.group}
     >
       <Feather name="tag" size={15} color={theme.colors.link} />
@@ -95,16 +96,15 @@ const s = themedStyles(() =>
   StyleSheet.create({
     flow: { flexShrink: 1 },
     group: {
-      minHeight: 44,
+      minHeight: 40,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      columnGap: 6,
       paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    groupText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    groupText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     comparison: {
       minHeight: 36,
       flexDirection: 'row',

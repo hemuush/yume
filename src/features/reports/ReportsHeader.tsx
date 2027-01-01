@@ -3,7 +3,7 @@ import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader } from '@/components/SkyHeader';
 import { windowRange, type ReportWindow } from '@/lib/period';
 import { useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GranularityTray, PeriodStepper } from './PeriodRow';
 /** A stable header in normal layout; period controls never collapse over report content. */
 export function ReportsHeader({
@@ -22,7 +22,7 @@ export function ReportsHeader({
     pushOnce({ pathname: '/export', params: { from: start, to: end } });
   };
   const stepper = (
-    <View style={inline ? { width: 174 } : undefined}>
+    <View style={inline && styles.beside}>
       <PeriodStepper
         cursor={cursor}
         onChange={onChange}
@@ -56,3 +56,6 @@ export function ReportsHeader({
     </SkyHeader>
   );
 }
+
+// Narrow enough to leave "Reports" whole beside it on a 380 dp phone.
+const styles = StyleSheet.create({ beside: { width: 146 } });

@@ -5,7 +5,8 @@ import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { IconBadge } from '@/components/IconBadge';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
@@ -37,9 +38,11 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'reports', label: 'Reports', icon: 'chart-box-outline', route: '/reports' },
   { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
 ];
-const ICON = 22;
-/** The soft tile an icon stands on. */
-const TILE = 48;
+const ICON = 21;
+/** The round badge an icon stands on. */
+const BADGE = 44;
+/** The tile's side padding: small, so four names fit beside each other. */
+const SIDE = 8;
 
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
@@ -51,8 +54,8 @@ export const QuickIcons = memo(function QuickIcons({
   const compact = useStacked();
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
-  // Allow for the tile, gap and padding before placing Categories beside it.
-  const labelSpace = (width - 2 * SCREEN.gutter) / columns - TILE - 8 - 6;
+  // Allow for the badge, gap and padding before placing Categories beside it.
+  const labelSpace = (width - 2 * (SCREEN.gutter + SIDE)) / columns - BADGE - 8 - 6;
   const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
   const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
@@ -69,7 +72,7 @@ export const QuickIcons = memo(function QuickIcons({
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <View style={styles.tile} />
+                  <IconBadge size={BADGE}>{null}</IconBadge>
                   <View style={styles.labelLine}>
                     <Skeleton width={45} height={11} radius={4} />
                   </View>
@@ -89,14 +92,14 @@ export const QuickIcons = memo(function QuickIcons({
                 }}
                 style={itemStyle}
               >
-                <View style={styles.tile}>
+                <IconBadge size={BADGE}>
                   <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
                   {badge > 0 && (
-                    <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{badge}</Text>
+                    <View style={styles.count}>
+                      <Text style={styles.countText}>{badge}</Text>
                     </View>
                   )}
-                </View>
+                </IconBadge>
                 {/* A slightly larger phone font shrinks “Categories” a touch rather than breaking it mid-word. */}
                 <Text
                   style={[styles.label, inline && styles.inlineLabel]}
@@ -117,8 +120,14 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons, each on its own soft tile.
-    card: { marginHorizontal: SCREEN.gutter, gap: 12 },
+    // Eight line icons on round badges, all on one tile.
+    card: {
+      ...tile(),
+      marginHorizontal: SCREEN.gutter,
+      paddingHorizontal: SIDE,
+      paddingVertical: 18,
+      rowGap: 18,
+    },
     row: { flexDirection: 'row' },
     item: {
       flex: 1,
@@ -131,17 +140,9 @@ const styles = themedStyles(() =>
     inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
     labelLine: { height: 15, justifyContent: 'center' },
-    tile: {
-      width: TILE,
-      height: TILE,
-      borderRadius: theme.radius.lg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.surface,
-    },
-    badge: {
+    count: {
       position: 'absolute',
-      top: -5,
+      top: -3,
       right: -5,
       minWidth: 18,
       minHeight: 18,
@@ -151,7 +152,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.coral,
     },
-    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 11, lineHeight: 13, color: theme.colors.onCoral },
+    countText: { fontFamily: theme.font.bodyBold, fontSize: 11, lineHeight: 13, color: theme.colors.onCoral },
     label: {
       fontFamily: theme.font.body,
       fontSize: 11,

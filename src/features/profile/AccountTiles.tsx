@@ -57,7 +57,10 @@ export function AccountTiles({
         const lone =
           !oneColumn && accounts.length % 2 === 1 && i === accounts.length - 1 && !cardUsage(account);
         return (
-          <MovingRow key={account.id} style={[styles.cell, (oneColumn || lone) && styles.cellWide]}>
+          <MovingRow
+            key={account.id}
+            style={!compact && [styles.cell, (oneColumn || lone) && styles.cellWide]}
+          >
             <AccountTile
               account={account}
               compact={compact}

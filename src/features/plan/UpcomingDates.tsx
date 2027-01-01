@@ -1,6 +1,8 @@
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FIGURE_SUB } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { HeaderDisc } from '@/components/AppHeader';
+import { HEADER } from '@/components/headerMetrics';
+import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { SwipeView } from '@/components/SwipeView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -154,7 +156,8 @@ export function UpcomingDates({
             onPress={() => setPickerOpen(true)}
             style={withPressed(s.calendar)}
           >
-            <Feather name="calendar" size={20} color={theme.colors.link} />
+            <HeaderDisc />
+            <Feather name="calendar" size={18} color={theme.colors.link} />
           </Pressable>
         )}
         {/* A sideways drag on the total moves between Money out and Money in. The chart scrolls, so it is left out. */}
@@ -184,6 +187,7 @@ export function UpcomingDates({
             testID="runway-chart"
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={s.chart}
             contentContainerStyle={s.columns}
           >
             {columns.map((column) => {
@@ -299,18 +303,25 @@ const s = themedStyles(() =>
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
     monthLine: { fontFamily: theme.font.body, color: theme.colors.textPrimary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    // In the corner, beside the figure's label and drawn above the light; its icon ends on the gutter.
+    // In the corner, beside the figure's label and drawn above the light; its disc ends on the gutter.
     calendar: {
       position: 'absolute',
-      top: 4,
-      right: SCREEN.gutter - 14,
+      top: 8,
+      right: SCREEN.gutter + (HEADER.disc - 48) / 2,
       zIndex: 1,
       width: 48,
       height: 48,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    columns: { flexGrow: 1, marginTop: 16, paddingHorizontal: SCREEN.gutter },
+    chart: {
+      ...screenStyles.card,
+      marginTop: 16,
+      paddingHorizontal: 0,
+      paddingVertical: 12,
+      overflow: 'hidden',
+    },
+    columns: { flexGrow: 1, paddingHorizontal: 6 },
     column: {
       flexGrow: 1,
       minWidth: 72,

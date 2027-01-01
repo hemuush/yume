@@ -13,15 +13,19 @@ import { themedStyles } from '@/theme/themedStyles';
 import { todayPace } from './AllowanceTile';
 import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
+import { tile } from '@/components/screenStyles';
 
-/** Share of the goal at which the line turns amber: close, but not over. */
+/** Share of the goal at which the bar turns amber: close, but not over. */
 const NEAR = 0.85;
+const BAR = 8;
+/** The garden's pill is 36 tall: the rest of a full touch target lies around it. */
+const GARDEN_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 
 /**
- * Today against the daily spending goal, and Suu's Garden, over one fine line that fills as the day's spending nears
- * the goal. The left half is one button (what is left, and the goal with a pencil) that opens the goal sheet; the right half is the garden's streak and opens the Garden. With no goal set it invites
- * one, saying too what today can still take when the month's figures are handed to it (`free`), and the streak shows
- * no number.
+ * Today against the daily spending goal, and Suu's Garden, on one tile: a rounded bar fills as the day's spending nears
+ * the goal. What is left, over the goal and its pencil, is one button that opens the goal sheet; the mint pill is the
+ * garden's streak (the days in a row under the goal) and opens the Garden. With no goal set it invites one, saying too
+ * what today can still take when the month's figures are handed to it (`free`), and the pill shows no number.
  */
 export const TodayRow = memo(function TodayRow({
   goalMinor,
@@ -92,12 +96,10 @@ export const TodayRow = memo(function TodayRow({
           onPress={onEditGoal}
           style={withPressed([styles.main, stacked && styles.mainStacked])}
         >
-          <View style={styles.copy}>
-            <Text style={[styles.title, alarm && styles.over]}>{title}</Text>
-            <View style={styles.subRow}>
-              <Text style={styles.sub}>{sub}</Text>
-              {(hasGoal || pace) && <Feather name="edit-2" size={12} color={homeInk.secondary} />}
-            </View>
+          <Text style={[styles.title, alarm && styles.over]}>{title}</Text>
+          <View style={styles.subRow}>
+            <Text style={styles.sub}>{sub}</Text>
+            {(hasGoal || pace) && <Feather name="edit-2" size={12} color={homeInk.secondary} />}
           </View>
         </Pressable>
         <Pressable
@@ -108,16 +110,11 @@ export const TodayRow = memo(function TodayRow({
               : 'Suu’s garden'
           }
           onPress={onOpenGarden}
+          hitSlop={GARDEN_SLOP}
           style={withPressed([styles.garden, bare && styles.gardenBare, stacked && styles.gardenStacked])}
         >
-          <MaterialCommunityIcons name="sprout" size={16} color={homeInk.positive} />
-          {!bare && (
-            <View>
-              <Text style={styles.gardenText}>{gardenLabel}</Text>
-              {/* On its own line, so the figures beside it keep their room on a narrow phone. */}
-              {counted && <Text style={styles.gardenSub}>under goal</Text>}
-            </View>
-          )}
+          <MaterialCommunityIcons name="sprout" size={18} color={homeInk.positive} />
+          {!bare && <Text style={styles.gardenText}>{gardenLabel}</Text>}
         </Pressable>
       </View>
       <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -133,12 +130,11 @@ export function TodayRowSkeleton() {
   return (
     <View style={styles.wrap}>
       <View style={[styles.row, stacked && styles.stacked]}>
-        <View style={[styles.main, stacked && styles.mainStacked]}>
-          <Skeleton width={180} height={14} radius={4} />
+        <View style={[styles.main, stacked && styles.mainStacked, styles.loading]}>
+          <Skeleton width={120} height={14} radius={4} />
+          <Skeleton width={150} height={11} radius={4} />
         </View>
-        <View style={[styles.garden, stacked && styles.gardenStacked]}>
-          <Skeleton width={56} height={14} radius={4} />
-        </View>
+        <Skeleton width={82} height={36} radius={18} style={stacked && styles.gardenStacked} />
       </View>
       <View style={styles.track} />
     </View>
@@ -147,26 +143,23 @@ export function TodayRowSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 10 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
-    main: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center' },
+    wrap: { ...tile(), marginTop: 12, paddingTop: 8, paddingBottom: 16 },
+    row: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
+    stacked: { flexDirection: 'column', alignItems: 'stretch' },
+    main: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center' },
     mainStacked: { flex: 0 },
-    // One line where there is room; the goal goes under what is left where there is not.
-    copy: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      columnGap: 7,
+    track: {
+      height: BAR,
+      marginTop: 6,
+      borderRadius: BAR / 2,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.track,
     },
-    track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: theme.colors.home.selected },
-    fill: { height: 4, borderRadius: 2 },
+    fill: { height: BAR, borderRadius: BAR / 2 },
     title: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 18,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      lineHeight: 20,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
@@ -175,14 +168,25 @@ const styles = themedStyles(() =>
     sub: {
       flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 12,
+      lineHeight: 17,
       color: homeInk.secondary,
+      fontVariant: ['tabular-nums'],
     },
-    garden: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    gardenBare: { minWidth: 44, justifyContent: 'flex-end' },
-    gardenStacked: { alignSelf: 'flex-start' },
-    gardenSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 14, color: homeInk.secondary },
-    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 17, color: homeInk.link },
+    garden: {
+      minHeight: 36,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      columnGap: 6,
+      paddingLeft: 10,
+      paddingRight: 14,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.incomeTint,
+    },
+    loading: { rowGap: 9 },
+    gardenBare: { width: 36, paddingLeft: 0, paddingRight: 0 },
+    gardenStacked: { alignSelf: 'flex-start', marginBottom: 8 },
+    gardenText: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.positive },
   })
 );

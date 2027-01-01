@@ -19,8 +19,8 @@ interface MoneyShare {
 
 /** The bar's parts, biggest first: one blue stepping down to a pale one, not four colours. */
 const SHARE_COLORS = () => {
-  const { link, data, primary, otherSlice } = theme.colors;
-  return [link, data, primary, otherSlice];
+  const { first, second, third, rest } = theme.colors.shares;
+  return [first, second, third, rest];
 };
 
 /** A part too small to round to 1% still holds money. */

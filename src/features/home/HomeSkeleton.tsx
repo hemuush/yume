@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
-import { useBalanceDialSize, useSideDialSize, MONTH_DIAL_SIZE } from './MonthDial';
+import { MonthDialSkeleton, useBalanceDialSize, useSideDialSize, MONTH_DIAL_SIZE } from './MonthDial';
 import { homeRow } from './homeRow';
 import { accountStyles } from './HomeAccounts';
 import { legendStyles } from './HeroLegend';
@@ -33,10 +33,10 @@ export function ThisMonthHeroSkeleton() {
       <Skeleton width={140} height={11} radius={4} />
     </View>
   );
-  // The ring’s own room, empty: it draws itself in when the figures arrive.
   const dial = (
     <View style={[styles.dial, { height: dialSize }, beside && { width: dialSize }]}>
-      {!stacked && figure}
+      <MonthDialSkeleton size={dialSize} />
+      {!stacked && <View style={[StyleSheet.absoluteFill, styles.inRing]}>{figure}</View>}
     </View>
   );
   const legend = (
@@ -74,12 +74,15 @@ export function ThisMonthHeroSkeleton() {
             {beside && legend}
             {dial}
           </View>
-          {!beside && legend}
         </View>
-        <View style={[hero.linkRow, styles.links]}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} width={Math.min(60, innerWidth / 5)} height={13} radius={4} />
-          ))}
+        <View style={hero.panel}>
+          {!beside && <View style={hero.panelFigures}>{legend}</View>}
+          {!beside && <View style={hero.panelRule} />}
+          <View style={[hero.linkRow, styles.links]}>
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} width={Math.min(60, innerWidth / 5)} height={13} radius={4} />
+            ))}
+          </View>
         </View>
       </View>
       <HeroActionsSkeleton />
@@ -146,9 +149,8 @@ export function AccountsSkeleton() {
           <View style={[homeRow.row, accountStyles.tile]}>
             <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
             <View style={[homeRow.copy, styles.accountLines]}>
-              <Skeleton width={74} height={13} radius={4} />
-              <Skeleton width={44} height={10} radius={4} />
-              <Skeleton width={62} height={13} radius={4} />
+              <Skeleton width={74} height={11} radius={4} />
+              <Skeleton width={62} height={14} radius={4} />
             </View>
           </View>
         </View>
@@ -163,12 +165,13 @@ const styles = themedStyles(() =>
     heading: { flex: 1, minWidth: 0, gap: 1 },
     headingLine: { height: 17, justifyContent: 'center' },
     stepSlot: { width: 44, height: 44 },
-    links: { minHeight: 44, alignItems: 'center' },
+    inRing: { alignItems: 'center', justifyContent: 'center' },
+    links: { minHeight: 44, alignItems: 'center', justifyContent: 'space-around' },
     figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },
-    // As tall as a name, its kind and the balance.
-    accountLines: { height: 58, justifyContent: 'space-around' },
+    // As tall as a name over its balance.
+    accountLines: { height: 40, justifyContent: 'space-around' },
   })
 );

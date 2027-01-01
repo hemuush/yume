@@ -152,10 +152,10 @@ const AccountTile = memo(function AccountTile({
     >
       <HomeMark name={accountIcon(a.type, a.investment)} />
       <View style={homeRow.copy}>
-        <Text style={homeRow.title} numberOfLines={2}>
+        {/* The badge says what kind of account it is; a screen reader is told in words. */}
+        <Text style={accountStyles.name} numberOfLines={2}>
           {a.name}
         </Text>
-        <Text style={homeRow.sub}>{typeLabel}</Text>
         {balance}
       </View>
     </ScaleButton>
@@ -177,7 +177,13 @@ export const accountStyles = themedStyles(() =>
     addTile: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.primaryTint },
     // Its words stand in the middle of a full touch target: some of that room is given back to the gaps around it.
     addLine: { width: '100%', marginTop: -6, marginBottom: -12 },
+    name: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+    },
     // The balance sits under the name, with the tile's width.
-    amount: { maxWidth: '100%', textAlign: 'left', marginTop: 2 },
+    amount: { maxWidth: '100%', textAlign: 'left', marginTop: 2, fontSize: 16, lineHeight: 21 },
   })
 );

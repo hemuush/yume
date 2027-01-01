@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW, FIGURE, FIGURE_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { HEADER } from '@/components/headerMetrics';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -47,22 +48,29 @@ export const styles = themedStyles(() =>
     },
     periodArrowOff: { opacity: theme.opacity.limit },
     tray: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
-    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    // One white pill, as tall as the header's discs; its three buttons take the rest of their touch area from `hitSlop`.
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.surface,
+    },
     stepperArrow: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: HEADER.disc,
+      height: HEADER.disc,
+      borderRadius: HEADER.disc / 2,
       alignItems: 'center',
       justifyContent: 'center',
     },
     returnPeriod: {
       flex: 1,
-      minHeight: 44,
+      minHeight: HEADER.disc,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 4,
-      borderRadius: 22,
+      columnGap: 4,
+      borderRadius: HEADER.disc / 2,
       paddingHorizontal: 0,
     },
 

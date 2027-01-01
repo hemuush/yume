@@ -88,6 +88,7 @@ export function PeriodButton({
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
+      hitSlop={line ? undefined : (HEADER.actionSize - HEADER.disc) / 2}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[
@@ -141,16 +142,18 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      minHeight: HEADER.actionSize,
+      // As tall as the header's discs; `hitSlop` gives it the rest of its touch area.
+      minHeight: HEADER.disc,
       paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surface,
       maxWidth: 140,
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.ink, flexShrink: 1 },
-    iconOnly: { width: HEADER.actionSize, justifyContent: 'center', paddingHorizontal: 0 },
+    iconOnly: { width: HEADER.disc, justifyContent: 'center', paddingHorizontal: 0 },
     pillLine: {
       flex: 1,
+      minHeight: HEADER.actionSize,
       justifyContent: 'center',
       maxWidth: '100%',
       paddingHorizontal: 0,
