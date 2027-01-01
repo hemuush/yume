@@ -5,13 +5,13 @@ import { chartColor } from '@/lib/categoryTone';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
-import { formatMoneyDisplay } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 import type { SpendSplit } from './spendSplit';
 
 /**
- * Under the week or the calendar: the ring's key, two to a row, with what each biggest category came to and its share. Tapping one lists only its entries; tapping it again lists everything.
+ * Under the week or the calendar: one thin bar of where the period's money went, and its biggest categories named
+ * with their shares. Tapping one lists only its entries; tapping it again lists everything.
  */
 export function ActivitySplit({
   split,
@@ -26,75 +26,98 @@ export function ActivitySplit({
   onPick: (categoryId: string) => void;
 }) {
   const stacked = useStacked();
-  const restPercent = Math.max(0, 100 - split.top.reduce((sum, c) => sum + c.percent, 0));
+  const narrowed = split.top.some((c) => c.id === picked);
   return (
     <View style={styles.wrap}>
-      {split.top.map((c) => {
-        const category = categoriesById.get(c.id);
-        const name = category?.name ?? '';
-        const on = c.id === picked;
-        return (
-          <Pressable
+      <View style={styles.bar}>
+        {split.top.map((c) => (
+          <View
             key={c.id}
-            onPress={() => {
-              haptics.tap();
-              onPick(c.id);
-            }}
-            style={withPressed([styles.cell, stacked && styles.cellStacked, on && styles.cellOn])}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${name}, ${formatMoneyDisplay(c.minor)}, ${c.percent}% of spending`}
-            accessibilityHint={on ? 'Show all entries' : 'Show only these entries'}
-          >
-            <View style={[styles.stripe, { backgroundColor: chartColor(category?.color ?? '') }]} />
-            <View style={styles.mid}>
-              <Text style={styles.name} numberOfLines={1}>
+            style={[
+              styles.part,
+              { flex: c.minor, backgroundColor: chartColor(categoriesById.get(c.id)?.color ?? '') },
+              narrowed && c.id !== picked && styles.faded,
+            ]}
+          />
+        ))}
+        {split.restMinor > 0 && <View style={[styles.part, styles.rest, { flex: split.restMinor }]} />}
+      </View>
+      <View style={[styles.keys, stacked && styles.keysStacked]}>
+        {split.top.map((c) => {
+          const category = categoriesById.get(c.id);
+          const name = category?.name ?? '';
+          const on = c.id === picked;
+          return (
+            <Pressable
+              key={c.id}
+              onPress={() => {
+                haptics.tap();
+                onPick(c.id);
+              }}
+              hitSlop={4}
+              style={withPressed([styles.key, stacked && styles.keyStacked, on && styles.keyOn])}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${name}, ${c.percent}% of spending`}
+              accessibilityHint={on ? 'Show all entries' : 'Show only these entries'}
+            >
+              {/* On the picked chip’s ink the category’s colour would not read, so the dot is the label’s colour. */}
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: on ? theme.colors.background : chartColor(category?.color ?? '') },
+                ]}
+              />
+              <Text
+                style={[styles.name, on && styles.nameOn]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
                 {name}
               </Text>
-              <Text style={styles.percent}>{c.percent}%</Text>
-            </View>
-            <Text style={styles.amount}>{formatMoneyDisplay(c.minor)}</Text>
-          </Pressable>
-        );
-      })}
-      {split.restMinor > 0 && (
-        <View style={[styles.cell, stacked && styles.cellStacked]} accessible>
-          <View style={[styles.stripe, styles.rest]} />
-          <View style={styles.mid}>
-            <Text style={styles.name} numberOfLines={1}>
-              Everything else
-            </Text>
-            <Text style={styles.percent}>{restPercent}%</Text>
-          </View>
-          <Text style={styles.amount}>{formatMoneyDisplay(split.restMinor)}</Text>
-        </View>
-      )}
+              <Text style={[styles.percent, on && styles.nameOn]}>{c.percent}%</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 6, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+    wrap: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    bar: { flexDirection: 'row', gap: 3, height: 4 },
+    part: { minWidth: 4, borderRadius: 2 },
     rest: { backgroundColor: theme.colors.borderSoft },
-    cellStacked: { width: '100%' },
-    cell: {
-      width: '48%',
-      minHeight: 48,
+    faded: { opacity: 0.3 },
+    keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
+    keysStacked: { flexDirection: 'column' },
+    // An outlined chip like the app's others, sharing the row out evenly; the picked one is filled with ink.
+    key: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 0,
+      minHeight: 40,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
+      justifyContent: 'center',
+      // Tight, so “Groceries” stays whole in a third of a 360 dp phone.
+      gap: 4,
+      paddingHorizontal: 6,
+      borderRadius: theme.radius.pill,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
     },
-    cellOn: { borderBottomColor: theme.colors.ink },
-    stripe: { width: 4, height: 30, borderRadius: 2 },
-    mid: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    percent: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
-    amount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+    keyStacked: { flexBasis: 'auto' },
+    keyOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    dot: { width: 6, height: 6, borderRadius: 3 },
+    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
+    nameOn: { color: theme.colors.background },
+    percent: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },

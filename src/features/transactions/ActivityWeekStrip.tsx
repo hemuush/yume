@@ -178,7 +178,7 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row' },
     day: { flex: 1, minWidth: 0, alignItems: 'center' },
     area: { alignSelf: 'stretch', height: WEEK_AREA, alignItems: 'center', justifyContent: 'flex-end' },
-    bar: { width: 14, borderRadius: 7, backgroundColor: theme.colors.ink },
+    bar: { width: 3, borderRadius: 1.5, backgroundColor: theme.colors.ink },
     barToday: { backgroundColor: theme.colors.today },
     barResting: { opacity: 0.35 },
     average: { position: 'absolute', left: 0, right: 0, height: 2 },

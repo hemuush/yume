@@ -38,10 +38,7 @@ export function ActivityHero({
   onInsights,
   children,
   footer,
-  ring,
 }: {
-  /** Beside the figure: where the money went, as a ring. */
-  ring?: React.ReactNode;
   periodKey: string;
   /** The step that led here (+1 forward, -1 back, 0 for a picked period): which way the figures glide in. */
   direction: -1 | 0 | 1;
@@ -86,36 +83,33 @@ export function ActivityHero({
     <View style={styles.hero}>
       <View style={styles.summary}>
         <SoftLight />
-        <View style={styles.figures}>
-          <ReanimatedAnimated.View style={[styles.lead, slideStyle]}>
-            <Text style={styles.kicker}>{kicker}</Text>
-            <CountUpAmount
-              minor={spentMinor}
-              style={styles.figure}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.5}
-            />
-            {change != null && change !== 0 ? (
-              <Text style={styles.changeText}>
-                <Text
-                  style={[
-                    styles.changeAmount,
-                    { color: more ? theme.colors.expenseText : theme.colors.incomeText },
-                  ]}
-                >
-                  {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
-                </Text>
-                {'\n'}than {compareLabel}
-              </Text>
-            ) : entryCount != null ? (
-              <Text style={styles.changeText}>
-                {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
-              </Text>
-            ) : null}
-          </ReanimatedAnimated.View>
-          {ring}
-        </View>
+        <ReanimatedAnimated.View style={slideStyle}>
+          <Text style={styles.kicker}>{kicker}</Text>
+          <CountUpAmount
+            minor={spentMinor}
+            style={styles.figure}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+          />
+        </ReanimatedAnimated.View>
+        {change != null && change !== 0 ? (
+          <Text style={styles.changeText}>
+            <Text
+              style={[
+                styles.changeAmount,
+                { color: more ? theme.colors.expenseText : theme.colors.incomeText },
+              ]}
+            >
+              {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
+            </Text>{' '}
+            than {compareLabel}
+          </Text>
+        ) : entryCount != null ? (
+          <Text style={styles.changeText}>
+            {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
+          </Text>
+        ) : null}
       </View>
       {children && viewScope === 'month' && onToggleCalendar && (
         <Pressable
@@ -165,11 +159,9 @@ const styles = themedStyles(() =>
     hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
     // The light spills past this block on every side; what follows is drawn over it.
     summary: { paddingTop: 12, paddingBottom: 8 },
-    figures: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    lead: { flex: 1, minWidth: 0, gap: 2 },
-    kicker: { ...FIGURE_LABEL, textAlign: 'left' },
-    figure: { ...FIGURE, textAlign: 'left' },
-    changeText: { ...FIGURE_SUB, textAlign: 'left' },
+    kicker: { ...FIGURE_LABEL },
+    figure: { ...FIGURE },
+    changeText: { ...FIGURE_SUB },
     changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
     weekChart: { marginTop: 8 },
     calendar: { paddingBottom: 6 },
