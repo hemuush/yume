@@ -63,7 +63,7 @@ export const styles = themedStyles(() =>
       gap: 8,
       alignItems: 'center',
       minHeight: 44,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
     },
     rolloverTitle: {
       fontFamily: theme.font.bodyMedium,

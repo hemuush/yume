@@ -113,13 +113,14 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on the page, under one fine rule.
+    // Eight line icons on the page, closed off by one fine rule from what follows.
     card: {
       marginHorizontal: SCREEN.gutter,
-      paddingTop: 12,
+      paddingTop: 4,
+      paddingBottom: 8,
       gap: 4,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.divider,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.divider,
     },
     row: { flexDirection: 'row' },
     item: {

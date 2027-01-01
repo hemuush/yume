@@ -96,7 +96,13 @@ export const styles = themedStyles(() =>
     },
     footerLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
     footerLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    aboutFactRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingVertical: 8 },
+    aboutFactRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 48,
+      paddingVertical: theme.space.row,
+    },
     aboutFactIcon: { width: 30, alignItems: 'center' },
     aboutFactText: {
       flex: 1,
@@ -111,13 +117,13 @@ export const styles = themedStyles(() =>
     // ---- account modals ----
     // Above a group of choices; a text field has its own label.
     fieldLabel: GROUP_LABEL,
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
     // Choices in even cells: three to a row, or all of them in one.
-    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: theme.space.group },
     // Five to a row: with no basis all ten currency codes shared one row, too narrow for three letters.
     chipFifth: { flexBasis: '17%', flexGrow: 1 },
     // A sentence that is the sheet's own explanation, not a field's hint.
-    noteText: { ...FIGURE_SUB, textAlign: 'left', marginBottom: 14 },
+    noteText: { ...FIGURE_SUB, textAlign: 'left', marginBottom: theme.space.group },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,

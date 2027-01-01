@@ -40,7 +40,7 @@ export const screenStyles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
       paddingHorizontal: SCREEN.rowInset,
       minHeight: SCREEN.rowMinHeight,
     },

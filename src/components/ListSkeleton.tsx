@@ -2,6 +2,7 @@ import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Skeleton } from './Skeleton';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { theme } from '@/constants/theme';
 
 /** One skeleton row of a list — `subtitle` adds a second, shorter line under the title (an Upcoming/Recent-activity row); `meter` adds the 2dp progress line a Budget row has underneath. */
 function RowSkeleton({ subtitle, meter }: { subtitle?: boolean; meter?: boolean }) {
@@ -78,7 +79,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: 16,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
       minHeight: SCREEN.rowMinHeight,
     },
     rowMid: { flex: 1 },

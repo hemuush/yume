@@ -78,7 +78,13 @@ export function SplitBreakdown({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingVertical: 8 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 50,
+      paddingVertical: theme.space.row,
+    },
     dot: { width: 6, height: 6, borderRadius: 3 },
     names: { flex: 1, minWidth: 0 },
     name: {

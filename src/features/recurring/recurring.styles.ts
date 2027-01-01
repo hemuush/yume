@@ -16,8 +16,7 @@ export const styles = themedStyles(() =>
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     // The Later, Paused and Not set up yet cards: rows with a hairline between.
     list: {},
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-    rowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: theme.space.row },
     rowMuted: { opacity: 0.6 },
     rowTitle: {
       fontFamily: theme.font.bodyMedium,
@@ -33,7 +32,7 @@ export const styles = themedStyles(() =>
     },
     /** The second line under a rule's title sits right under the first. */
     rowSubNext: { marginTop: 0 },
-    ruleMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minWidth: 0 },
+    ruleMain: { flex: 1, flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minWidth: 0 },
     ruleCopy: { flex: 1, minWidth: 0 },
     ruleMainStacked: { flex: 0 },
     ruleStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
@@ -44,8 +43,8 @@ export const styles = themedStyles(() =>
       paddingLeft: ROW_TEXT,
     },
     amountButton: { minHeight: 44, justifyContent: 'center' },
-    suggestion: { paddingVertical: 8, gap: 8 },
-    suggestionHead: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP },
+    suggestion: { paddingVertical: theme.space.row, gap: 8 },
+    suggestionHead: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     suggestionActions: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -80,7 +79,7 @@ export const styles = themedStyles(() =>
     income: { color: theme.colors.incomeText },
     fieldLabel: GROUP_LABEL,
     /** A line about the choice in the tabs just above it. */
-    hintUnderTabs: { marginTop: -4, marginBottom: 14 },
+    hintUnderTabs: { marginTop: -4, marginBottom: theme.space.group },
     endDateLabel: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
@@ -104,7 +103,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       minHeight: 44,
       justifyContent: 'space-between',
-      marginBottom: 14,
+      marginBottom: theme.space.group,
     },
   })
 );

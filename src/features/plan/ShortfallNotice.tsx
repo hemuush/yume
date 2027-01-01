@@ -110,7 +110,7 @@ const s = themedStyles(() =>
       minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       paddingVertical: 8,
       ...flatSection(),
     },

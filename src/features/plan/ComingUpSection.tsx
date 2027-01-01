@@ -17,6 +17,8 @@ import { isMoneyIn } from './runway';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { FoldChevron } from '@/components/FoldChevron';
+import { RowRule } from '@/features/shared/RowRule';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 
 const KIND_LABEL: Record<PlanDueItem['kind'], string> = {
   emi: 'EMI',
@@ -120,8 +122,9 @@ export function ComingUpSection({
                       accessibilityLabel={`${label} overdue EMIs`}
                       accessibilityState={{ expanded: entry.open }}
                       onPress={() => flip(entry.toggle)}
-                      style={withPressedTint(accent, [s.fold, s.rowDivider])}
+                      style={withPressedTint(accent, s.fold)}
                     >
+                      <RowRule />
                       <Text style={s.foldText}>{label}</Text>
                       <FoldChevron open={entry.open} size={14} color={theme.colors.link} />
                     </Pressable>
@@ -164,11 +167,9 @@ export function ComingUpSection({
                       else if (item.ruleId && onRule) onRule(item.ruleId);
                       else onOpen(item.route);
                     }}
-                    style={withPressedTint(accent, [
-                      s.row,
-                      recordable ? s.rowBeforeAction : itemIndex > 0 && s.rowDivider,
-                    ])}
+                    style={withPressedTint(accent, [s.row, recordable && s.rowBeforeAction])}
                   >
+                    {!recordable && itemIndex > 0 && <RowRule />}
                     <View style={s.icon}>
                       <Feather
                         name={kindIcon(item)}
@@ -224,7 +225,8 @@ export function ComingUpSection({
                 if (!recordable) return <Fragment key={item.key}>{row}</Fragment>;
                 // Two targets side by side: the row edits the entry, the pill records it.
                 return (
-                  <View key={item.key} style={[s.actionRow, itemIndex > 0 && s.rowDivider]}>
+                  <View key={item.key} style={s.actionRow}>
+                    {itemIndex > 0 && <RowRule />}
                     {row}
                     <Pressable
                       accessibilityRole="button"
@@ -260,8 +262,7 @@ const s = themedStyles(() =>
     actionRow: { flexDirection: 'row', alignItems: 'center' },
     rowBeforeAction: { flex: 1, paddingRight: 8 },
     recordTarget: { minHeight: 48, justifyContent: 'center' },
-    rowDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    dayBlock: { marginTop: 18 },
+    dayBlock: { marginTop: SECTION_GAP.top },
     card: { marginHorizontal: SCREEN.gutter },
     dayHead: {
       flexDirection: 'row',
@@ -270,15 +271,10 @@ const s = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginBottom: 2,
+      marginBottom: SECTION_GAP.bottom,
     },
     dayHeadMain: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
-    dayHeadText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-    },
+    dayHeadText: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayHeadLate: { color: theme.colors.expenseText },
     dayTotal: {
       fontFamily: theme.font.bodyMedium,
@@ -289,9 +285,9 @@ const s = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       minHeight: 54,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     icon: { width: ROW_ICON, alignItems: 'center' },
     mid: { flex: 1, minWidth: 0 },

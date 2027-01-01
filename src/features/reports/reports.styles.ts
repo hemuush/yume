@@ -226,7 +226,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     monthName: {
       flex: 1,
@@ -280,7 +280,13 @@ export const styles = themedStyles(() =>
     breakdownSummary: { alignItems: 'center', paddingTop: 8, paddingBottom: 12 },
     breakdownAmount: { ...FIGURE },
     catMain: { flex: 1, minWidth: 0 },
-    catRow: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 8, paddingVertical: 8 },
+    catRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 52,
+      gap: 8,
+      paddingVertical: theme.space.row,
+    },
     catSplitLoading: { paddingVertical: 8 },
     catSplitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6 },
     catSplitName: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
@@ -341,7 +347,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     dayMid: { flex: 1, minWidth: 0 },
     dayName: {

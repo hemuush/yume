@@ -189,7 +189,7 @@ const s = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     // No icon of its own, so its words start under the names.
     rest: { paddingLeft: 38 },

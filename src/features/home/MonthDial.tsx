@@ -16,14 +16,13 @@ import { dayAtPoint, daysInMonthOf, dialTicks } from './dialTicks';
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useContentWidth } from '@/components/ColumnFrame';
-import { SCREEN } from '@/components/screenStyles';
 
 const VIEW = 330;
 const CENTER = VIEW / 2;
 const RADIUS = 140;
 export const MONTH_DIAL_SIZE = 200;
-const MIN_BALANCE_DIAL_SIZE = 280;
+/** The ring around the balance: small enough that the shortcuts under the month card show without scrolling. */
+export const BALANCE_DIAL_SIZE = 280;
 /** How far the picked day's tick stands out of the ring. */
 const LIFT = 5;
 /** Outside the rim: today's dot and the bill dots, then the day numbers. */
@@ -39,11 +38,6 @@ const FADE_DAYS = 8;
 const HELD_SCALE = 1.05;
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
-
-/** The ring around the balance is as wide as the page's own column, up to the size it is drawn at. */
-export function useBalanceDialSize() {
-  return Math.min(VIEW, Math.max(MIN_BALANCE_DIAL_SIZE, useContentWidth() - 2 * SCREEN.gutter));
-}
 
 /** One day's line, from the rim inwards. */
 function Tick({
@@ -203,7 +197,8 @@ const DialRing = memo(function DialRing({
             x={CENTER + Math.cos(dayAngle(day, total)) * NUMBER_AT}
             y={CENTER + Math.sin(dayAngle(day, total)) * NUMBER_AT + 4}
             fontFamily={theme.font.body}
-            fontSize={11}
+            // The ring is drawn smaller than its 330 box; the numbers stay 11 on screen.
+            fontSize={(11 * VIEW) / size}
             fill={ink.secondary}
             textAnchor="middle"
           >
@@ -250,8 +245,7 @@ export function MonthDial({
   onScrubEnd?: () => void;
 }) {
   const reduceMotion = useReduceMotion();
-  const balanceSize = useBalanceDialSize();
-  const size = balance ? balanceSize : MONTH_DIAL_SIZE;
+  const size = balance ? BALANCE_DIAL_SIZE : MONTH_DIAL_SIZE;
   const total = daysInMonthOf(today);
   const daysSoFar = Number(today.slice(8, 10));
   // Holding a day. Until then a swipe over the ring scrolls Home or turns the month as anywhere else on the card.

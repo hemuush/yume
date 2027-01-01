@@ -159,6 +159,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginBottom: 8,
     },
-    chip: { flexDirection: 'row', marginBottom: 14 },
+    chip: { flexDirection: 'row', marginBottom: theme.space.group },
   })
 );

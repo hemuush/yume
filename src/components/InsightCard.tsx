@@ -97,7 +97,7 @@ const insight = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 48,
-      paddingVertical: 9,
+      paddingVertical: theme.space.row,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },

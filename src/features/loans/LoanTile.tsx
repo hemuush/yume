@@ -146,9 +146,9 @@ const styles = themedStyles(() =>
       minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       minHeight: 54,
-      paddingVertical: 10,
+      paddingVertical: theme.space.row,
     },
     copy: { flex: 1, minWidth: 0 },
     line: {

@@ -2,10 +2,11 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
+import { RowRule } from '@/features/shared/RowRule';
 
 /**
  * A money row, shared by Home's Upcoming and the holdings: a line icon, a name with one quiet line under it, the
@@ -49,8 +50,9 @@ export function PlanMoneyRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[s.row, divider && s.divider, highlight && s.highlight]}
+      style={[s.row, highlight && s.highlight]}
     >
+      {divider && <RowRule style={highlight && s.highlightRule} />}
       <View style={s.icon}>{icon}</View>
       <View style={s.body}>
         <View style={[s.line, stacked && s.stacked]}>
@@ -105,11 +107,10 @@ const s = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: ROW_GAP,
-      paddingVertical: 9,
+      columnGap: ROW_GAP,
+      paddingVertical: theme.space.row,
       minHeight: 54,
     },
-    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     // A coral rule in the margin marks a bill due soon, instead of a panel; the row itself does not move.
     highlight: {
       marginLeft: -12,
@@ -117,6 +118,7 @@ const s = themedStyles(() =>
       borderLeftWidth: 2,
       borderLeftColor: theme.colors.today,
     },
+    highlightRule: { left: ROW_TEXT + 10 },
     icon: { width: ROW_ICON, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, gap: 7 },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },

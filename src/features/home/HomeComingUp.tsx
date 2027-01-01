@@ -136,6 +136,13 @@ export function HomeComingUp({
         roundedMinor(items.reduce((sum, entry) => sum + (stillToPayParts.get(entry.key)?.totalMinor ?? 0), 0))
       : 0;
   const showRefunds = refunds.length > 0 || refundError;
+  // "+2" and what is due later share one line, in short words; on its own, each keeps its long form.
+  const paired = laterMinor > 0 && rest.length > 0;
+  // What the folded rows come to, said only when every one of them is in this month's total.
+  const restParts = rest.map((entry) => stillToPayParts?.get(entry.key)?.totalMinor);
+  const restMinor = restParts.every((part) => part != null)
+    ? roundedMinor(restParts.reduce<number>((sum, part) => sum + (part ?? 0), 0))
+    : 0;
   // With one payment listed that is all of the total, the summary line would only repeat its row.
   const onlyRow = !!stillToPayParts && items.length === 1 && laterMinor === 0;
   // With nothing inside the window the empty row still says what comes next (soonest first, as `all` is sorted).
@@ -209,51 +216,59 @@ export function HomeComingUp({
               ))
             }
           </Collapsible>
-          {folded && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${rest.length} more coming up. Show them`}
-              accessibilityHint={preview}
-              accessibilityState={{ expanded: false }}
-              onPressIn={() => setWarm(true)}
-              onPress={() => {
-                haptics.tap();
-                setOpen(true);
-              }}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreCount}>{`+${rest.length}`}</Text>
-              <Text style={styles.moreText} numberOfLines={1}>
-                {preview || 'More payments'}
-              </Text>
-              <Feather name="chevron-down" size={16} color={theme.colors.link} />
-            </Pressable>
-          )}
-          {open && rest.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show less"
-              accessibilityState={{ expanded: true }}
-              onPress={() => {
-                haptics.tap();
-                setOpen(false);
-              }}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreText}>Show less</Text>
-              <Feather name="chevron-up" size={16} color={theme.colors.link} />
-            </Pressable>
-          )}
-          {laterMinor > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${formatMoney(laterMinor)} more later this month. Open Scheduled`}
-              onPress={onSeeAll}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreText}>{`${formatMoney(laterMinor)} more later this month`}</Text>
-              <Feather name="chevron-right" size={16} color={theme.colors.link} />
-            </Pressable>
+          {(rest.length > 0 || laterMinor > 0) && (
+            <View style={paired && styles.pair}>
+              {folded && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${rest.length} more coming up. Show them`}
+                  accessibilityHint={preview}
+                  accessibilityState={{ expanded: false }}
+                  onPressIn={() => setWarm(true)}
+                  onPress={() => {
+                    haptics.tap();
+                    setOpen(true);
+                  }}
+                  style={withPressed([styles.more, paired && styles.paired])}
+                >
+                  <Text style={styles.moreCount}>{`+${rest.length}`}</Text>
+                  <Text style={styles.moreText} numberOfLines={1}>
+                    {!paired ? preview || 'More payments' : restMinor > 0 ? formatMoney(restMinor) : 'more'}
+                  </Text>
+                  <Feather name="chevron-down" size={16} color={theme.colors.link} />
+                </Pressable>
+              )}
+              {open && rest.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show less"
+                  accessibilityState={{ expanded: true }}
+                  onPress={() => {
+                    haptics.tap();
+                    setOpen(false);
+                  }}
+                  style={withPressed([styles.more, paired && styles.paired])}
+                >
+                  <Text style={styles.moreText}>Show less</Text>
+                  <Feather name="chevron-up" size={16} color={theme.colors.link} />
+                </Pressable>
+              )}
+              {laterMinor > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${formatMoney(laterMinor)} more later this month. Open Scheduled`}
+                  onPress={onSeeAll}
+                  style={withPressed([styles.more, paired && styles.paired])}
+                >
+                  <Text style={styles.moreText}>
+                    {paired
+                      ? `${formatMoney(laterMinor)} later`
+                      : `${formatMoney(laterMinor)} more later this month`}
+                  </Text>
+                  <Feather name="chevron-right" size={16} color={theme.colors.link} />
+                </Pressable>
+              )}
+            </View>
           )}
           {showRefunds && (
             <View style={styles.refunds}>
@@ -282,6 +297,15 @@ const styles = themedStyles(() =>
       gap: 8,
       paddingLeft: homeRow.link.paddingLeft,
     },
+    // The two links on one line, from where the names start; large text lets the second one drop below.
+    pair: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      columnGap: 12,
+      paddingLeft: homeRow.link.paddingLeft,
+    },
+    paired: { paddingLeft: 0 },
     moreCount: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
     moreText: { ...homeRow.linkText, flexShrink: 1 },
     retry: { minHeight: 48, justifyContent: 'center' },

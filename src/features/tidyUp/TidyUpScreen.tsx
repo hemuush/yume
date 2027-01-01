@@ -352,7 +352,7 @@ export default function TidyUpScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    hero: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     lead: { alignItems: 'center' },
     leadLabel: FIGURE_LABEL,
     leadFigure: { ...FIGURE, marginTop: 4 },

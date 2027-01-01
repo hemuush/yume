@@ -191,7 +191,7 @@ const styles = themedStyles(() =>
       flex: 1,
       minWidth: 0,
       flexDirection: 'row',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       minHeight: 48,
       paddingTop: 12,
       paddingBottom: 11,

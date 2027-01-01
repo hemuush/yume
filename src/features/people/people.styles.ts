@@ -18,8 +18,8 @@ export const styles = themedStyles(() =>
     personRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      paddingVertical: 10,
+      columnGap: 12,
+      paddingVertical: theme.space.row,
       minHeight: 54,
     },
     personDetails: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -101,7 +101,7 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      paddingVertical: 4,
+      paddingVertical: theme.space.row,
       minHeight: 52,
     },
     moreBtn: {
@@ -124,7 +124,7 @@ export const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     fieldLabel: GROUP_LABEL,
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -137,6 +137,6 @@ export const styles = themedStyles(() =>
     // A linked loan's thin icon; its words start where every icon row's do.
     loanIcon: { width: 20, marginRight: 8, alignItems: 'center', flexShrink: 0 },
     // The "Settle ₹X" chip under the amount.
-    settleRow: { flexDirection: 'row', marginBottom: 14 },
+    settleRow: { flexDirection: 'row', marginBottom: theme.space.group },
   })
 );

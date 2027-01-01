@@ -349,7 +349,13 @@ const styles = themedStyles(() =>
     // A heading keeps the room above it that every section has (the content's gap makes up the rest).
     label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top - 8 },
     formats: {},
-    format: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
+    format: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 52,
+      paddingVertical: theme.space.row,
+    },
     formatText: { flex: 1, minWidth: 0 },
     formatIcon: { width: 30, alignItems: 'center' },
     formatTitle: {

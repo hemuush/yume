@@ -167,7 +167,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.borderSoft,
     },
     dimmed: { opacity: theme.opacity.disabled },
-    compactRow: { minHeight: 48, paddingVertical: 6 },
+    compactRow: { minHeight: 48 },
     compactSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, marginTop: 0 },
     compactValue: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
   })

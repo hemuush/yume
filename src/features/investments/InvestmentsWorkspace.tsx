@@ -266,7 +266,7 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 18,
+      marginTop: theme.space.xl,
     },
     mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })

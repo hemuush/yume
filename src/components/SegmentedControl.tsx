@@ -170,7 +170,7 @@ const styles = themedStyles(() =>
     wrap: {
       flexDirection: 'row',
       padding: PAD,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
     },
     // Moves with the chosen segment; it draws only the rule, at its foot.
     indicator: {
@@ -208,7 +208,7 @@ const styles = themedStyles(() =>
     stackTrack: {
       padding: PAD,
       gap: 4,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
     },
     stackRow: { flexDirection: 'row', gap: 4 },
     stackTab: {

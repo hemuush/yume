@@ -135,7 +135,7 @@ const styles = themedStyles(() =>
     row: {
       flexDirection: 'row',
       gap: 12,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     divider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     copy: { flex: 1, minWidth: 0, gap: 1 },

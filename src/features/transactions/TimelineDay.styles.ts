@@ -70,7 +70,7 @@ export const styles = themedStyles(() =>
     line: {
       ...h.row,
       minHeight: ROW_H,
-      paddingVertical: 9,
+      paddingVertical: theme.space.row,
       marginHorizontal: -BLEED,
       paddingHorizontal: BLEED,
       // Not `gap`, which themedStyles tightens: the text starts exactly where the separator does.

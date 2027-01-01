@@ -4,6 +4,7 @@ import { FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { SECTION_GAP } from '@/constants/textStyles';
 
 // Shared by the Loans screen and its sheets.
 export const styles = themedStyles(() =>
@@ -17,7 +18,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       marginHorizontal: SCREEN.gutter,
-      marginTop: 18,
+      marginTop: SECTION_GAP.top,
       ...flatSection(),
     },
     closedDivider: {
@@ -43,7 +44,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      paddingVertical: 10,
+      paddingVertical: theme.space.row,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
@@ -68,10 +69,10 @@ export const styles = themedStyles(() =>
       fontSize: 15,
       lineHeight: 20,
       color: theme.colors.textPrimary,
-      marginBottom: 10,
+      marginBottom: theme.space.group,
     },
     // A sheet's opening sentence.
-    lead: { ...FIGURE_SUB, textAlign: 'left', marginBottom: 14 },
+    lead: { ...FIGURE_SUB, textAlign: 'left', marginBottom: theme.space.group },
     loadError: { gap: 8, marginBottom: 12 },
     rateRow: { flexWrap: 'wrap', gap: 8 },
     rateCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
@@ -107,7 +108,7 @@ export const styles = themedStyles(() =>
     assetCopy: { flex: 1, minWidth: 0 },
     assetTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     assetHint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
     forecast: { paddingBottom: 12, gap: 4 },
     payoffAxis: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },
   })
