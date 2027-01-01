@@ -165,8 +165,8 @@ it.each([
   }
 });
 
-it('puts the balance beside the name, and under it for larger text', () => {
-  const beside = (fontScale: number) => {
+it('lists accounts two to a row, and one at large text, the balance under the name', () => {
+  const layout = (fontScale: number) => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ width: 390, height: 800, fontScale, scale: 1 });
@@ -174,14 +174,15 @@ it('puts the balance beside the name, and under it for larger text', () => {
       const tree = render({ accounts: [account('Bank', 'bank', 10_000)] });
       const balance = tree.root.findAllByType(Text).find((t) => t.props.children === '₹100')!;
       const align = StyleSheet.flatten(balance.props.style).textAlign;
+      const grid = tree.root.findAll((n) => StyleSheet.flatten(n.props.style)?.width === '50%').length > 0;
       act(() => tree.unmount());
-      return align;
+      return [align, grid];
     } finally {
       dimensions.mockRestore();
     }
   };
-  expect(beside(1)).toBe('right');
-  expect(beside(1.5)).toBe('left');
+  expect(layout(1)).toEqual(['left', true]);
+  expect(layout(1.5)).toEqual(['left', false]);
 });
 
 it('ends the list with Add account', () => {

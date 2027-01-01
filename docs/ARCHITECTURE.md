@@ -711,3 +711,5 @@ A form says what is wrong with a field under that field, with a red edge, and sc
 ### Activity's compact top (1 January 2027)
 
 `ActivityHero` has less padding, the week's columns are 46 dp at most and the category chips 30 dp high. Insights sits at the top right of the figure's block instead of on its own line; the daily average caption stays under the chips.
+
+Home layout, 1 January 2027: where the page has room for a ring of at least 240 dp beside a 104 dp column, Spent, Saved and Bills left stand to the left of the month ring (`HeroLegend column`); otherwise they stay under it. Today's dot sends out one slow ring (not with reduced motion). The month's links share one outlined bar. Income and Transfer are outlined buttons as tall as Add expense. The daily goal line is 4 dp, and a streak of zero shows only the sprout. Upcoming's "+N more" and "later this month" share one line. Accounts list in two columns, one at large text, each balance under its name.

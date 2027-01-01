@@ -1,10 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
-import { FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
-import { SECTION_GAP } from '@/constants/textStyles';
 
 // Shared by the Loans screen and its sheets.
 export const styles = themedStyles(() =>
