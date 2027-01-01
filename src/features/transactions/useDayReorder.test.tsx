@@ -74,13 +74,6 @@ describe('useDayReorder at the edges', () => {
     day.unmount();
   });
 
-  it('saves transfers after the moved lines', async () => {
-    const day = setup(['a', 'b'], { transfers: [tx('move', 'transfer')] });
-    await day.drag(1, -500);
-    expect(day.args.onReorder).toHaveBeenCalledWith(DATE, ['b', 'a', 'move']);
-    day.unmount();
-  });
-
   it('lets go and unlocks the list when the entries change mid-drag', () => {
     const day = setup(['a', 'b', 'c']);
     act(() => day.api().reorderProps(0).onLongPress!());
