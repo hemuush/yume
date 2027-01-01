@@ -87,19 +87,19 @@ export function ActivitySplit({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    wrap: { marginTop: 0, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.colors.divider },
     bar: { flexDirection: 'row', gap: 3, height: 4 },
     part: { minWidth: 4, borderRadius: 2 },
     rest: { backgroundColor: theme.colors.borderSoft },
     faded: { opacity: 0.3 },
-    keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
+    keys: { flexDirection: 'row', gap: 6, marginTop: 6 },
     keysStacked: { flexDirection: 'column' },
     // An outlined chip like the app's others, sharing the row out evenly; the picked one is filled with ink.
     key: {
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 0,
-      minHeight: 40,
+      minHeight: 30,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

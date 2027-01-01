@@ -13,7 +13,7 @@ import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** The tallest column's height, and the room above it for that day's amount. */
-const BAR_MAX = 88;
+const BAR_MAX = 46;
 export const WEEK_AREA = BAR_MAX + 22;
 /** The least a day with any spending shows. */
 const BAR_MIN = 4;
@@ -196,7 +196,7 @@ const styles = themedStyles(() =>
     name: {
       alignSelf: 'stretch',
       textAlign: 'center',
-      marginTop: 8,
+      marginTop: 5,
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 14,

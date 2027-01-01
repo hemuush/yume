@@ -707,3 +707,7 @@ Layout (25 December 2026): files in `app/` only name routes; each screen's code 
 Putting mistakes right (29 December 2026): Activity's tick button in the header starts selecting (`useEntrySelection`): every entry gets its own line with a tick, and `SelectionBar` moves the ticked ones to a category or an account or deletes them (`db/bulkEntries.ts`), leaving out and naming what is tied to a loan, a person or a tracked refund. Only entries on show count. One Undo takes it all back. Record, Skip and Save changes offer Undo too (`undoOccurrenceChange`, `undoTransactionEdit`, `undoSplitEdit`), each refused once the row has changed again. A Friends & family entry's amount, date and note are edited from its history on both sides together. Edit account has Set actual balance (`SetBalanceSheet`). A loan's ⋯ menu edits its name, EMI and balance and undoes the latest such edit or prepayment; its Overview offers to mark every due EMI paid on its due date; the payment sheet takes another account and a late fee for that EMI.
 
 A form says what is wrong with a field under that field, with a red edge, and scrolls it into view (`useFieldError`, `FieldError`); an error about the save as a whole stays beside its button.
+
+### Activity's compact top (1 January 2027)
+
+`ActivityHero` has less padding, the week's columns are 46 dp at most and the category chips 30 dp high. Insights sits at the top right of the figure's block instead of on its own line; the daily average caption stays under the chips.

@@ -17,8 +17,9 @@ import { FoldChevron } from '@/components/FoldChevron';
 
 /**
  * Activity's top: what was spent in the period as the screen's one large figure on the soft light, how it compares with
- * the period before, (children) the calendar or the week's columns, where the money went, and a last line with the
- * daily average and the link to Insights. Only the figures glide in. The calendar already follows the finger.
+ * the period before, (children) the calendar or the week's columns, where the money went, and the daily average the
+ * dotted line stands for. The link to Insights sits at the top right. Only the figures glide in. The calendar already
+ * follows the finger.
  */
 export function ActivityHero({
   periodKey,
@@ -83,6 +84,15 @@ export function ActivityHero({
     <View style={styles.hero}>
       <View style={styles.summary}>
         <SoftLight />
+        <Pressable
+          onPress={onInsights}
+          hitSlop={8}
+          style={withPressed(styles.insights)}
+          accessibilityRole="button"
+          accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
+        >
+          <Text style={styles.insightsText}>Insights</Text>
+        </Pressable>
         <ReanimatedAnimated.View style={slideStyle}>
           <Text style={styles.kicker}>{kicker}</Text>
           <CountUpAmount
@@ -136,20 +146,9 @@ export function ActivityHero({
           </Collapsible>
         ))}
       {footer}
-      <View style={styles.foot}>
-        <Text style={styles.average}>
-          {averageMinor > 0 ? `Dotted: average ${formatMoneyDisplay(averageMinor)} a day` : ''}
-        </Text>
-        <Pressable
-          onPress={onInsights}
-          hitSlop={8}
-          style={withPressed(styles.insights)}
-          accessibilityRole="button"
-          accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
-        >
-          <Text style={styles.insightsText}>Insights</Text>
-        </Pressable>
-      </View>
+      {averageMinor > 0 && (
+        <Text style={styles.average}>Dotted: average {formatMoneyDisplay(averageMinor)} a day</Text>
+      )}
     </View>
   );
 }
@@ -158,12 +157,13 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
     // The light spills past this block on every side; what follows is drawn over it.
-    summary: { paddingTop: 12, paddingBottom: 8 },
-    kicker: { ...FIGURE_LABEL },
+    summary: { paddingTop: 2, paddingBottom: 2 },
+    // Clear of Insights at the top right, on both sides so it stays centred.
+    kicker: { ...FIGURE_LABEL, paddingHorizontal: 60 },
     figure: { ...FIGURE },
     changeText: { ...FIGURE_SUB },
     changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
-    weekChart: { marginTop: 8 },
+    weekChart: { marginTop: 2 },
     calendar: { paddingBottom: 6 },
     calendarToggle: {
       minHeight: 44,
@@ -173,15 +173,14 @@ const styles = themedStyles(() =>
       gap: 6,
     },
     toggleText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     average: {
-      flex: 1,
+      marginTop: 6,
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 15,
       color: theme.colors.textSecondary,
     },
-    insights: { minHeight: 44, justifyContent: 'center' },
+    insights: { position: 'absolute', right: 0, top: 0, minHeight: 32, justifyContent: 'center', zIndex: 1 },
     insightsText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );
