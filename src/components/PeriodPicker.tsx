@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { useSwipeDrag } from '@/hooks/useSwipeDrag';
+import { SwipeView } from '@/components/SwipeView';
 import { Text } from '@/components/Text';
 import { AccentRule } from '@/components/AccentRule';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -135,18 +134,12 @@ export function PeriodPicker({
     for (let m = 0; m < 12; m++) t += spend?.byMonth.get(monthKey(y, m)) ?? 0;
     return t;
   };
-  // A sideways drag on the months turns the year, through the same years the chips offer.
   const at = years.indexOf(year);
-  const swipe = useSwipeDrag(
-    (dir) => {
-      setYear(years[at + dir]);
-      const x = (at + dir) * (yearWidth.current + YEAR_GAP);
-      yearsRef.current?.scrollTo({ x: Math.max(0, x - YEAR_PEEK), animated: false });
-    },
-    at >= 0 && at < years.length - 1,
-    at > 0,
-    `${visible}:${mode}`
-  );
+  const stepYear = (dir: -1 | 1) => {
+    setYear(years[at + dir]);
+    const x = (at + dir) * (yearWidth.current + YEAR_GAP);
+    yearsRef.current?.scrollTo({ x: Math.max(0, x - YEAR_PEEK), animated: false });
+  };
   const pick = (fn: () => void) => {
     haptics.tap();
     fn();
@@ -214,10 +207,13 @@ export function PeriodPicker({
                 );
               })}
             </ScrollView>
-            <Animated.View
+            {/* A sideways drag on the months turns the year, through the same years the chips offer. */}
+            <SwipeView
               testID="period-swipe"
-              style={[styles.grid, swipe.dragStyle]}
-              {...swipe.panHandlers}
+              style={styles.grid}
+              onStep={stepYear}
+              canStepForward={at >= 0 && at < years.length - 1}
+              canStepBack={at > 0}
             >
               {Array.from({ length: 12 }, (_, m) => {
                 const key = monthKey(year, m);
@@ -253,7 +249,7 @@ export function PeriodPicker({
                   </Pressable>
                 );
               })}
-            </Animated.View>
+            </SwipeView>
 
             {weeks && year === selected.year && (
               <View style={styles.weeks}>
