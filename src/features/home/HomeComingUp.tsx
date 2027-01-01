@@ -209,51 +209,56 @@ export function HomeComingUp({
               ))
             }
           </Collapsible>
-          {folded && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${rest.length} more coming up. Show them`}
-              accessibilityHint={preview}
-              accessibilityState={{ expanded: false }}
-              onPressIn={() => setWarm(true)}
-              onPress={() => {
-                haptics.tap();
-                setOpen(true);
-              }}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreCount}>{`+${rest.length}`}</Text>
-              <Text style={styles.moreText} numberOfLines={1}>
-                {preview || 'More payments'}
-              </Text>
-              <Feather name="chevron-down" size={16} color={theme.colors.link} />
-            </Pressable>
-          )}
-          {open && rest.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show less"
-              accessibilityState={{ expanded: true }}
-              onPress={() => {
-                haptics.tap();
-                setOpen(false);
-              }}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreText}>Show less</Text>
-              <Feather name="chevron-up" size={16} color={theme.colors.link} />
-            </Pressable>
-          )}
-          {laterMinor > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${formatMoney(laterMinor)} more later this month. Open Scheduled`}
-              onPress={onSeeAll}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreText}>{`${formatMoney(laterMinor)} more later this month`}</Text>
-              <Feather name="chevron-right" size={16} color={theme.colors.link} />
-            </Pressable>
+          {/* One line under the first payment: what else is listed, and what falls later in the month. */}
+          {(folded || (open && rest.length > 0) || laterMinor > 0) && (
+            <View style={styles.foot}>
+              {folded && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${rest.length} more coming up. Show them`}
+                  accessibilityHint={preview}
+                  accessibilityState={{ expanded: false }}
+                  onPressIn={() => setWarm(true)}
+                  onPress={() => {
+                    haptics.tap();
+                    setOpen(true);
+                  }}
+                  style={withPressed([styles.more, laterMinor === 0 && styles.moreAlone])}
+                >
+                  <Text style={styles.moreCount}>{`+${rest.length}`}</Text>
+                  <Text style={styles.moreText} numberOfLines={1}>
+                    {laterMinor > 0 ? 'more' : preview || 'More payments'}
+                  </Text>
+                  <Feather name="chevron-down" size={16} color={theme.colors.link} />
+                </Pressable>
+              )}
+              {open && rest.length > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Show less"
+                  accessibilityState={{ expanded: true }}
+                  onPress={() => {
+                    haptics.tap();
+                    setOpen(false);
+                  }}
+                  style={withPressed(styles.more)}
+                >
+                  <Text style={styles.moreText}>Show less</Text>
+                  <Feather name="chevron-up" size={16} color={theme.colors.link} />
+                </Pressable>
+              )}
+              {laterMinor > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${formatMoney(laterMinor)} more later this month. Open Scheduled`}
+                  onPress={onSeeAll}
+                  style={withPressed([styles.more, styles.later])}
+                >
+                  <Text style={styles.moreText}>{`${formatMoney(laterMinor)} later this month`}</Text>
+                  <Feather name="chevron-right" size={16} color={theme.colors.link} />
+                </Pressable>
+              )}
+            </View>
           )}
           {showRefunds && (
             <View style={styles.refunds}>
@@ -275,13 +280,17 @@ export function HomeComingUp({
 const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter },
-    more: {
-      minHeight: 44,
+    foot: {
       flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      columnGap: 12,
       paddingLeft: homeRow.link.paddingLeft,
     },
+    more: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+    // With nothing beside it, the line has the row for the names.
+    moreAlone: { flexGrow: 1 },
+    later: { marginLeft: 'auto' },
     moreCount: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
     moreText: { ...homeRow.linkText, flexShrink: 1 },
     retry: { minHeight: 48, justifyContent: 'center' },

@@ -5,6 +5,7 @@ import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -39,10 +40,34 @@ const FADE_DAYS = 8;
 const HELD_SCALE = 1.05;
 
 const AnimatedLine = Animated.createAnimatedComponent(Line);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+/** One slow ring leaving today's dot. */
+const PULSE_MS = 2800;
+
+/** The one thing on the ring that keeps moving. Still, and not drawn, with reduced motion. */
+function TodayPulse({ cx, cy, color }: { cx: number; cy: number; color: string }) {
+  const out = useSharedValue(0);
+  useEffect(() => {
+    out.set(withRepeat(withTiming(1, { duration: PULSE_MS, easing: Easing.out(Easing.quad) }), -1));
+  }, [out]);
+  const ring = useAnimatedProps(() => ({ r: 4 + out.get() * 6, strokeOpacity: 0.45 * (1 - out.get()) }));
+  return <AnimatedCircle cx={cx} cy={cy} animatedProps={ring} stroke={color} strokeWidth={1} fill="none" />;
+}
 
 /** The ring around the balance is as wide as the page's own column, up to the size it is drawn at. */
 export function useBalanceDialSize() {
   return Math.min(VIEW, Math.max(MIN_BALANCE_DIAL_SIZE, useContentWidth() - 2 * SCREEN.gutter));
+}
+
+/** The figures' column beside the ring, and the smallest ring that still names its days and holds the balance. */
+export const SIDE_COLUMN = 104;
+const SIDE_GAP = 8;
+const MAX_SIDE_DIAL = 280;
+
+/** The ring's size with the figures in a column to its left, or null where the page has no room for both. */
+export function useSideDialSize(): number | null {
+  const size = useContentWidth() - 2 * SCREEN.gutter - SIDE_COLUMN - SIDE_GAP;
+  return size >= NAMED_FROM_SIZE ? Math.min(MAX_SIDE_DIAL, size) : null;
 }
 
 /** One day's line, from the rim inwards. */
@@ -186,6 +211,13 @@ const DialRing = memo(function DialRing({
             />
           );
         })}
+      {todayDay != null && !reduceMotion && (
+        <TodayPulse
+          cx={CENTER + Math.cos(dayAngle(todayDay, total)) * DOT_AT}
+          cy={CENTER + Math.sin(dayAngle(todayDay, total)) * DOT_AT}
+          color={ink.today}
+        />
+      )}
       {todayDay != null && (
         <Circle
           cx={CENTER + Math.cos(dayAngle(todayDay, total)) * DOT_AT}
@@ -226,6 +258,7 @@ export function MonthDial({
   currentMonth,
   progressLabel,
   balance,
+  balanceDialSize,
   selectedDay = null,
   onSelectDay,
   onScrubStart,
@@ -240,6 +273,8 @@ export function MonthDial({
   currentMonth: boolean;
   progressLabel: string;
   balance?: React.ReactNode;
+  /** The ring's size when it shares its line with the figures; left out, it takes the page's column. */
+  balanceDialSize?: number;
   /** The day picked on the ring; its tick is drawn dark and the figure in the middle speaks for it. */
   selectedDay?: number | null;
   /** Tapping a day (a day already spent, not one to come) picks it, tapping it again clears it. */
@@ -251,7 +286,7 @@ export function MonthDial({
 }) {
   const reduceMotion = useReduceMotion();
   const balanceSize = useBalanceDialSize();
-  const size = balance ? balanceSize : MONTH_DIAL_SIZE;
+  const size = balance ? (balanceDialSize ?? balanceSize) : MONTH_DIAL_SIZE;
   const total = daysInMonthOf(today);
   const daysSoFar = Number(today.slice(8, 10));
   // Holding a day. Until then a swipe over the ring scrolls Home or turns the month as anywhere else on the card.
