@@ -30,12 +30,12 @@ export function BudgetHero({
   title: string;
   /** The month, and that it rolls over. */
   kicker: string;
-  /** How it is doing; empty for a month with nothing to say. */
+  /** How it is doing; empty for a month with nothing to say, and once it is over (`of` says so). */
   status: string;
   state: BudgetRowState;
   /** The amount left (or over), already formatted. */
   remaining: string;
-  /** "left of ₹6,000" or "over of ₹6,000". */
+  /** "left of ₹6,000" or "over the ₹6,000 limit". */
   of: string;
   /** 0–100, how much of the limit is used. */
   pct: number;

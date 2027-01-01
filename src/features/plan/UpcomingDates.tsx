@@ -1,6 +1,7 @@
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { HeaderDisc } from '@/components/AppHeader';
+import { Capsule } from '@/components/Capsule';
 import { HEADER } from '@/components/headerMetrics';
 import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { SwipeView } from '@/components/SwipeView';
@@ -26,8 +27,8 @@ import { PLAN_DAYS } from './planOverview';
 import { themedStyles } from '@/theme/themedStyles';
 
 type Mode = 'outgoing' | 'income';
-/** The tallest bar in the card, in dp. */
-const BAR_HEIGHT = 56;
+/** How tall the chart's bars are, in dp. */
+const TRACK = 64;
 /** Show every scheduled date for this direction. */
 const ALL = 'all';
 
@@ -107,9 +108,8 @@ export function UpcomingDates({
   const columns = dates.map((day) => ({
     date: day.date,
     amount: amount(day),
-    muted: !!selected && selected.date !== day.date,
+    picked: selected?.date === day.date,
     late: day.date === today && lateToday,
-    height: Math.max(8, Math.round((amount(day) / maxDay) * BAR_HEIGHT)),
   }));
   const headLabel = selected
     ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
@@ -199,28 +199,25 @@ export function UpcomingDates({
                   testID={`runway-day-${column.date}`}
                   accessibilityRole="button"
                   accessibilityLabel={`${day}, ${value}`}
-                  accessibilityState={{ selected: column.date === selected?.date }}
+                  accessibilityState={{ selected: column.picked }}
                   // Tapping the picked day again goes back to every date.
-                  onPress={() => pickDate(column.date === selected?.date ? ALL : column.date)}
-                  style={withPressedTint(accent, [s.column, column.muted && s.muted])}
+                  onPress={() => pickDate(column.picked ? ALL : column.date)}
+                  style={withPressedTint(accent, s.column)}
                 >
-                  <Text style={s.columnValue}>{value}</Text>
-                  <View style={s.plot}>
-                    <View
-                      style={[
-                        s.bar,
-                        {
-                          height: column.height,
-                          backgroundColor: column.late
-                            ? theme.colors.expense
-                            : mode === 'income'
-                              ? theme.colors.incomeText
-                              : theme.colors.data,
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text style={s.columnDay}>{day}</Text>
+                  <Text style={[s.columnValue, column.picked && s.columnPicked]}>{value}</Text>
+                  <Capsule
+                    share={column.amount / maxDay}
+                    height={TRACK}
+                    on={column.picked}
+                    color={
+                      column.late
+                        ? theme.colors.expense
+                        : mode === 'income'
+                          ? theme.colors.incomeText
+                          : undefined
+                    }
+                  />
+                  <Text style={[s.columnDay, column.picked && s.columnPicked]}>{day}</Text>
                 </Pressable>
               );
             })}
@@ -328,18 +325,17 @@ const s = themedStyles(() =>
       alignItems: 'center',
       paddingHorizontal: 2,
     },
-    muted: { opacity: theme.opacity.disabled },
     columnValue: {
+      marginBottom: 6,
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 16,
       fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
+      color: theme.colors.textSecondary,
     },
-    plot: { height: BAR_HEIGHT + 4, justifyContent: 'flex-end' },
-    bar: { width: 12, borderRadius: 6 },
+    columnPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     columnDay: {
-      marginTop: 4,
+      marginTop: 8,
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 16,

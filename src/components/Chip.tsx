@@ -24,6 +24,8 @@ interface Props {
   expanded?: boolean;
   /** Fills the cell it sits in, with its label centred: the chips of an even grid. */
   fill?: boolean;
+  /** On a white tile, where a white pill would not show: it takes the page's own colour. */
+  onTile?: boolean;
   /** What is read out where the visible word is short ("All" → "All categories"). */
   accessibilityLabel?: string;
 }
@@ -38,12 +40,19 @@ export function Chip({
   more,
   expanded,
   fill = false,
+  onTile = false,
   accessibilityLabel = label,
 }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
   return (
     <AnimatedPressable
-      style={[styles.chip, active && styles.chipActive, fill && styles.fill, animatedStyle]}
+      style={[
+        styles.chip,
+        onTile && styles.onTile,
+        active && styles.chipActive,
+        fill && styles.fill,
+        animatedStyle,
+      ]}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -84,6 +93,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surface,
     },
+    onTile: { backgroundColor: theme.colors.background },
     fill: { justifyContent: 'center', paddingHorizontal: 4 },
     chipActive: { backgroundColor: theme.colors.picked },
     // One weight either way, so choosing a chip never changes its width.

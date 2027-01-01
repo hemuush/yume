@@ -26,6 +26,7 @@ export function AccountChoices({
     <View style={styles.rowPanelGrid}>
       {searchable && (
         <SearchBox
+          onTile
           label="Find an account"
           placeholder="Find an account"
           value={query}
@@ -39,6 +40,7 @@ export function AccountChoices({
           {matches.map((account) => (
             <Chip
               key={account.id}
+              onTile
               label={account.name}
               active={selectedId === account.id}
               onPress={() => {

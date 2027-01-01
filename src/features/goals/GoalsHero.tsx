@@ -48,7 +48,7 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
     >
       {!hideAmounts && (
         <View>
-          <ProgressRule animKey="goals-hero" pct={percent} style={styles.progress} />
+          <ProgressRule animKey="goals-hero" size="figure" pct={percent} style={styles.progress} />
           <FigureFacts
             facts={[
               { label: 'Target', value: formatMoney(totals.targetMinor) },

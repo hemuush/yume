@@ -3,10 +3,9 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import type { ExpectedRefund } from '@/db/refundTracking';
 import { haptics } from '@/lib/haptics';
-import { useStacked } from '@/hooks/useStacked';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
@@ -39,7 +38,6 @@ export function HomeRefunds({
   onRetry?: () => void;
 }) {
   const { hideAmounts } = usePrivacy();
-  const stacked = useStacked();
   const [expanded, setExpanded] = useState(false);
   const [warm, setWarm] = useState(false);
   const today = toLocalIsoDate(new Date());
@@ -62,21 +60,14 @@ export function HomeRefunds({
   };
   if (failed)
     return (
-      // As ErrorNotice draws a failure, with this button's own words: Home can show another Retry above it.
-      <View style={[styles.failed, stacked && styles.failedStacked]}>
-        <View style={styles.failedBar} />
-        <Text accessibilityRole="alert" style={[styles.failedTitle, stacked && styles.failedTitleStacked]}>
-          Couldn’t load refunds
-        </Text>
-        <PrimaryButton
-          title="Retry refunds"
-          variant="secondary"
-          compact
-          textColor={theme.colors.link}
-          onPress={() => onRetry?.()}
-          style={styles.retry}
-        />
-      </View>
+      // The button says what it reads again: Home can show another Retry above it.
+      <ErrorNotice
+        onTile
+        title="Couldn’t load refunds"
+        action="Retry refunds"
+        onRetry={() => onRetry?.()}
+        titleRole="alert"
+      />
     );
   // Amounts in a sensitive category stay out of the total while amounts are hidden, and a masked figure stands in
   // for them.
@@ -173,35 +164,6 @@ export function HomeRefunds({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    failed: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: 12,
-      rowGap: 10,
-      minHeight: 48,
-      marginVertical: 8,
-      paddingLeft: 14,
-      paddingVertical: 6,
-    },
-    failedStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-    failedBar: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      bottom: 0,
-      width: 3,
-      borderRadius: 2,
-      backgroundColor: theme.colors.expenseText,
-    },
-    failedTitle: {
-      flex: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.expenseText,
-    },
-    failedTitleStacked: { flex: 0, width: '100%' },
-    retry: { minHeight: 36 },
     // The mark and text line up with the bills above.
     row: { ...homeRow.row, flexWrap: 'wrap', minHeight: ROW_HEIGHT },
     copy: { flex: 1, minWidth: 100 },

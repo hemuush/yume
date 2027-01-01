@@ -213,6 +213,7 @@ export default function ExportScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              style={styles.stripBox}
               contentContainerStyle={styles.strip}
               accessibilityRole="radiogroup"
             >
@@ -370,6 +371,8 @@ const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textMuted,
     },
+    // Over the figure's soft light, which reaches up to it.
+    stripBox: { zIndex: 1 },
     strip: { gap: 8, paddingVertical: 2 },
     stripChip: {
       minHeight: 44,

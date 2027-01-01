@@ -366,8 +366,8 @@ export function SplitScreen() {
   );
 }
 
-/** A category's chart colour, deep enough for a thin line; a part with no category yet is a quiet grey. */
-const toneOf = (colour?: string) => (colour ? chartColor(colour) : theme.colors.borderSoft);
+/** A category's chart colour; a part with no category yet is the empty track. */
+const toneOf = (colour?: string) => (colour ? chartColor(colour) : theme.colors.track);
 
 const styles = themedStyles(() =>
   StyleSheet.create({
@@ -376,8 +376,8 @@ const styles = themedStyles(() =>
     kicker: { ...FIGURE_LABEL },
     figure: { ...FIGURE },
     meta: { ...FIGURE_SUB },
-    bar: { flexDirection: 'row', gap: 3, height: 4, marginTop: 14, marginHorizontal: 24 },
-    piece: { minWidth: 4, borderRadius: 2 },
+    bar: { flexDirection: 'row', columnGap: 3, height: 8, marginTop: 14, marginHorizontal: 24 },
+    piece: { minWidth: 8, borderRadius: 4 },
     stays: { ...FIGURE_SUB, marginTop: 12 },
     partRow: { paddingVertical: 8, gap: 4 },
     // Starts under the category's name, past its icon.

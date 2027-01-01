@@ -16,7 +16,6 @@ export const styles = themedStyles(() =>
     bodyScroll: { paddingHorizontal: SCREEN.gutter, paddingTop: 4, paddingBottom: 28 },
     section: { marginBottom: 8 },
     categorySection: { paddingTop: 4 },
-    categoryHint: { marginBottom: 4 },
     selectedControl: { backgroundColor: theme.colors.picked },
     // A friend entry's people: white discs of initials, filled with the sky for the picked one.
     people: { gap: 8, paddingRight: 4 },
@@ -280,13 +279,6 @@ export const styles = themedStyles(() =>
     keypadSpacing: { marginBottom: 6 },
     saveBtn: { flex: 1 },
     actionRow: { flexDirection: 'row', gap: 8 },
-    repeatBtn: {
-      minHeight: 44,
-      justifyContent: 'center',
-      borderRadius: theme.radius.md,
-      paddingHorizontal: 4,
-    },
-    repeatBtnText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     draftCard: { ...tile(), marginBottom: 14, paddingVertical: 14, gap: 8 },
     draftTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     draftText: {

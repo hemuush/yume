@@ -115,6 +115,8 @@ export const styles = themedStyles(() =>
 
     // Trends: one line chart with a Spending / Net worth switch.
     trendCard: { gap: 12 },
+    // The chart with its key.
+    trendTile: { ...tile(), marginTop: 6, paddingVertical: 14, gap: 12 },
     trendHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',

@@ -1,6 +1,7 @@
 import { investRole, investRuleTitle } from '@/lib/investment';
 import { DUE_SOON_DAYS, dueDateLabel, isDueUrgent } from '@/lib/dueDate';
 import { daysUntilIsoDate } from '@/lib/date';
+import { emiName } from '@/lib/emiName';
 import { openCardBills } from '@/lib/cardCycle';
 import { payCardRoute, PayCardRoute } from '@/lib/payCard';
 import type { PlanCardBillInput } from '@/features/plan/planOverview';
@@ -67,7 +68,7 @@ export function buildUpcomingItems(input: {
   for (const loan of input.loans) {
     all.push({
       key: `loan-${loan.id}`,
-      title: `${loan.name} EMI`,
+      title: emiName(loan.name),
       subtitle: dueDateLabel(loan.nextDueDate),
       amountMinor: loan.nextEmiMinor,
       sign: '-',

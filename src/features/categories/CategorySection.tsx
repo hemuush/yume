@@ -286,9 +286,9 @@ export function CategorySection({
     );
   };
 
-  const grid = (list: Category[]) => {
+  const rows = (list: Category[]) => {
     return (
-      <View style={styles.grid}>
+      <View>
         {list.map((cat, i) => (
           <MovingRow key={cat.id} moving={!gliding}>
             <MemoCategoryTile
@@ -311,9 +311,9 @@ export function CategorySection({
 
   return (
     <>
-      {grid(shown)}
+      <View style={styles.grid}>{rows(shown)}</View>
       {unused.length > 0 && (
-        <>
+        <View style={[styles.grid, styles.unusedTile]}>
           <Pressable
             onPressIn={() => setWarmUnused(true)}
             onPress={() => {
@@ -328,9 +328,9 @@ export function CategorySection({
             <FoldChevron open={showUnused} size={18} color={theme.colors.textSecondary} />
           </Pressable>
           <Collapsible open={showUnused} warm={warmUnused} estimate={unused.length * 56}>
-            {() => grid(unused)}
+            {() => rows(unused)}
           </Collapsible>
-        </>
+        </View>
       )}
     </>
   );

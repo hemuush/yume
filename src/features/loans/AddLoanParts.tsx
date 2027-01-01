@@ -5,6 +5,8 @@ import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { useFontScale } from '@/hooks/useFontScale';
 import { HEADER } from '@/components/headerMetrics';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import type { McIconName } from '@/components/iconName';
 import { tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -48,11 +50,10 @@ export function OptionCards<T extends string>({
             ]}
           >
             <View style={!stacked && styles.head}>
-              <MaterialCommunityIcons
-                name={o.icon as McIconName}
-                size={20}
-                color={active ? theme.colors.onPicked : theme.colors.link}
-              />
+              {/* On the picked sky the badge turns white. */}
+              <IconBadge fill={active ? theme.colors.surface : undefined}>
+                <MaterialCommunityIcons name={o.icon as McIconName} size={ROW_GLYPH} color={badgeInk()} />
+              </IconBadge>
               {active && !stacked && (
                 <MaterialCommunityIcons name="check" size={18} color={theme.colors.onPicked} />
               )}
@@ -125,7 +126,7 @@ const styles = themedStyles(() =>
     rowStacked: { flexDirection: 'column' },
     // Shared only side by side: in a column a zero flex basis has no height to share.
     cardShared: { flex: 1, flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' },
-    head: { minHeight: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     card: { ...tile(), flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
     // Picked: filled with the sky, as a picked tab or chip is.
     cardActive: { backgroundColor: theme.colors.picked },

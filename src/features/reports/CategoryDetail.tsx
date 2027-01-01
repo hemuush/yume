@@ -120,7 +120,9 @@ export function CategoryDetail({
   return (
     <View style={styles.block}>
       {months.some((m) => m.totalMinor > 0) && (
-        <MonthBars months={months} usualMinor={usualMonthly(months)} />
+        <View style={[shared.tile, styles.chart]}>
+          <MonthBars months={months} usualMinor={usualMonthly(months)} />
+        </View>
       )}
       {entries.length > 0 && (
         <View>
@@ -195,6 +197,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     busy: { marginVertical: 16 },
     block: { marginTop: 14, gap: 14 },
+    chart: { paddingVertical: 14 },
     head: {
       flexDirection: 'row',
       flexWrap: 'wrap',

@@ -313,13 +313,7 @@ export function TransactionDetailModal({
         footer={
           canCorrect ? (
             <View style={styles.detailFoot}>
-              <PrimaryButton
-                title="Edit"
-                onPress={edit}
-                disabled={busy}
-                textColor={theme.colors.background}
-                style={styles.detailEdit}
-              />
+              <PrimaryButton title="Edit" onPress={edit} disabled={busy} style={styles.detailEdit} />
               {/* Asks once in place ("Delete?"), then deletes with an undo. */}
               {canEdit && (
                 <Pressable

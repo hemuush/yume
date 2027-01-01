@@ -51,7 +51,7 @@ function TrendLine({ coords, color }: { coords: { x: number; y: number }[]; colo
       points={coords.map((c) => `${c.x},${c.y}`).join(' ')}
       fill="none"
       stroke={color}
-      strokeWidth={1.8}
+      strokeWidth={3}
       strokeLinejoin="round"
       strokeLinecap="round"
     />
@@ -207,145 +207,161 @@ export function TrendChart({
           <Feather name="info" size={18} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
-      <ChartTouch
-        onPick={pickAt}
-        testID="trend-touch"
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        style={{ height: H }}
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={`${points[selI].label}: ${formatMoneyDisplay(roundedMinor(points[selI].value))}. Swipe to change month`}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => {
-          const step = e.nativeEvent.actionName === 'increment' ? 1 : -1;
-          let next = selI + step;
-          while (next >= 0 && next < points.length && !points[next].available) next += step;
-          if (next >= 0 && next < points.length) setSel(next);
-        }}
-      >
-        {width > 0 && (
-          <Svg width={width} height={H} pointerEvents="none">
-            {bars ? (
-              <>
-                {points.map((p, i) => {
-                  if (!p.available) return null;
-                  const on = i === selI;
-                  const fill = on ? theme.colors.coral : theme.colors.data;
-                  const bar = { x: x(i) - barWidth / 2, width: barWidth, rx: barWidth / 2 };
-                  return (
-                    <G key={`b-${i}`}>
-                      <Rect {...bar} y={BAR_TOP} height={TRACK} fill={theme.colors.track} />
-                      {/* Where the month still going is heading: the same colour, paler, above what is spent so far. */}
-                      {partial && i === lastI && projected != null && projected > p.value && (
-                        <Rect
-                          {...bar}
-                          testID="projected"
-                          y={y(projected)}
-                          height={PLOT_BOTTOM - y(projected)}
-                          fill={fill}
-                          fillOpacity={0.35}
-                        />
-                      )}
-                      {p.value > 0 && (
-                        <Rect {...bar} y={y(p.value)} height={PLOT_BOTTOM - y(p.value)} fill={fill} />
-                      )}
-                    </G>
-                  );
-                })}
-                {avg != null && (
+      <View style={styles.trendTile}>
+        <ChartTouch
+          onPick={pickAt}
+          testID="trend-touch"
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={{ height: H }}
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={`${points[selI].label}: ${formatMoneyDisplay(roundedMinor(points[selI].value))}. Swipe to change month`}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => {
+            const step = e.nativeEvent.actionName === 'increment' ? 1 : -1;
+            let next = selI + step;
+            while (next >= 0 && next < points.length && !points[next].available) next += step;
+            if (next >= 0 && next < points.length) setSel(next);
+          }}
+        >
+          {width > 0 && (
+            <Svg width={width} height={H} pointerEvents="none">
+              {bars ? (
+                <>
+                  {points.map((p, i) => {
+                    const on = i === selI;
+                    const fill = on ? theme.colors.coral : theme.colors.data;
+                    const bar = { x: x(i) - barWidth / 2, width: barWidth, rx: barWidth / 2 };
+                    return (
+                      <G key={`b-${i}`}>
+                        <Rect {...bar} y={BAR_TOP} height={TRACK} fill={theme.colors.track} />
+                        {/* Where the month still going is heading: the same colour, paler, above what is spent so far. */}
+                        {p.available &&
+                          partial &&
+                          i === lastI &&
+                          projected != null &&
+                          projected > p.value && (
+                            <>
+                              {/* On the tile's own white, so the track's blue does not muddy it. */}
+                              <Rect
+                                {...bar}
+                                y={y(projected)}
+                                height={PLOT_BOTTOM - y(projected)}
+                                fill={theme.colors.surface}
+                              />
+                              <Rect
+                                {...bar}
+                                testID="projected"
+                                y={y(projected)}
+                                height={PLOT_BOTTOM - y(projected)}
+                                fill={fill}
+                                fillOpacity={0.45}
+                              />
+                            </>
+                          )}
+                        {p.available && p.value > 0 && (
+                          <Rect {...bar} y={y(p.value)} height={PLOT_BOTTOM - y(p.value)} fill={fill} />
+                        )}
+                      </G>
+                    );
+                  })}
+                  {avg != null && (
+                    <Line
+                      x1={PAD_X}
+                      x2={width - PAD_X}
+                      y1={y(avg)}
+                      y2={y(avg)}
+                      stroke={theme.colors.textMuted}
+                      strokeDasharray="3 4"
+                      strokeWidth={1.5}
+                    />
+                  )}
+                  {points.map((p, i) => {
+                    if (!p.available || (!valueEverywhere && i !== selI)) return null;
+                    return (
+                      <SvgText
+                        key={`v-${i}`}
+                        x={Math.max(18, Math.min(width - 18, x(i)))}
+                        y={BAR_TOP - 8}
+                        textAnchor="middle"
+                        fontFamily={i === selI ? theme.font.bodyBold : theme.font.body}
+                        fontSize={11}
+                        fill={i === selI ? theme.colors.textPrimary : theme.colors.textSecondary}
+                      >
+                        {compactMoney(roundedMinor(p.value))}
+                      </SvgText>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  {solidSegments.map((coords, i) => (
+                    <TrendLine key={i} coords={coords} color={color} />
+                  ))}
+                  {partial && points[lastI - 1].available && (
+                    <Line
+                      x1={x(lastI - 1)}
+                      y1={y(points[lastI - 1].value)}
+                      x2={x(lastI)}
+                      y2={y(points[lastI].value)}
+                      stroke={color}
+                      strokeWidth={3}
+                      strokeDasharray="3 6"
+                      strokeLinecap="round"
+                    />
+                  )}
                   <Line
-                    x1={PAD_X}
-                    x2={width - PAD_X}
-                    y1={y(avg)}
-                    y2={y(avg)}
-                    stroke={theme.colors.textMuted}
-                    strokeDasharray="3 4"
-                    strokeWidth={1.5}
+                    x1={x(selI)}
+                    x2={x(selI)}
+                    y1={PLOT_TOP - 6}
+                    y2={PLOT_BOTTOM + 4}
+                    stroke={theme.colors.borderSoft}
+                    strokeWidth={1}
                   />
-                )}
-                {points.map((p, i) => {
-                  if (!p.available || (!valueEverywhere && i !== selI)) return null;
-                  return (
-                    <SvgText
-                      key={`v-${i}`}
-                      x={Math.max(18, Math.min(width - 18, x(i)))}
-                      y={BAR_TOP - 8}
-                      textAnchor="middle"
-                      fontFamily={i === selI ? theme.font.bodyBold : theme.font.body}
-                      fontSize={11}
-                      fill={i === selI ? theme.colors.textPrimary : theme.colors.textSecondary}
-                    >
-                      {compactMoney(roundedMinor(p.value))}
-                    </SvgText>
-                  );
-                })}
-              </>
-            ) : (
-              <>
-                {solidSegments.map((coords, i) => (
-                  <TrendLine key={i} coords={coords} color={color} />
-                ))}
-                {partial && points[lastI - 1].available && (
-                  <Line
-                    x1={x(lastI - 1)}
-                    y1={y(points[lastI - 1].value)}
-                    x2={x(lastI)}
-                    y2={y(points[lastI].value)}
-                    stroke={color}
-                    strokeWidth={1.8}
-                    strokeDasharray="3 5"
-                    strokeLinecap="round"
+                  <Circle
+                    cx={x(selI)}
+                    cy={y(points[selI].value)}
+                    r={6}
+                    fill={theme.colors.coral}
+                    stroke={theme.colors.surface}
+                    strokeWidth={2}
                   />
-                )}
-                <Line
-                  x1={x(selI)}
-                  x2={x(selI)}
-                  y1={PLOT_TOP - 6}
-                  y2={PLOT_BOTTOM + 4}
-                  stroke={theme.colors.borderSoft}
-                  strokeWidth={1}
-                />
-                <Circle
-                  cx={x(selI)}
-                  cy={y(points[selI].value)}
-                  r={6}
-                  fill={theme.colors.coral}
-                  stroke={theme.colors.surface}
-                  strokeWidth={2}
-                />
-              </>
-            )}
-            {points.map((p, i) => {
-              const last = i === selI;
-              if (!last && (i % labelStep !== 0 || Math.abs(x(i) - x(selI)) < 38)) return null;
-              return (
-                <SvgText
-                  key={`l-${i}`}
-                  x={Math.max(20, Math.min(width - 20, x(i)))}
-                  y={LABEL_Y}
-                  textAnchor="middle"
-                  fontFamily={last ? theme.font.bodyBold : theme.font.body}
-                  fontSize={11}
-                  fill={last ? theme.colors.textPrimary : theme.colors.textSecondary}
-                >
-                  {p.label}
-                </SvgText>
-              );
-            })}
-          </Svg>
-        )}
-      </ChartTouch>
-      {(avg != null || (partial && projected != null)) && (
-        <View style={styles.trendHead}>
-          {avg != null && <DashedKey>{`Average ${formatMoneyDisplay(roundedMinor(avg))}`}</DashedKey>}
-          {partial && projected != null && (
-            <View style={styles.trendKey}>
-              <View style={styles.projectedDot} />
-              <Text style={styles.trendKeyText}>Projected {formatMoneyDisplay(roundedMinor(projected))}</Text>
-            </View>
+                </>
+              )}
+              {points.map((p, i) => {
+                const last = i === selI;
+                if (!last && (i % labelStep !== 0 || Math.abs(x(i) - x(selI)) < 38)) return null;
+                return (
+                  <SvgText
+                    key={`l-${i}`}
+                    x={Math.max(20, Math.min(width - 20, x(i)))}
+                    y={LABEL_Y}
+                    textAnchor="middle"
+                    fontFamily={last ? theme.font.bodyBold : theme.font.body}
+                    fontSize={11}
+                    fill={last ? theme.colors.textPrimary : theme.colors.textSecondary}
+                  >
+                    {p.label}
+                  </SvgText>
+                );
+              })}
+            </Svg>
           )}
-        </View>
-      )}
+        </ChartTouch>
+        {(avg != null || (partial && projected != null)) && (
+          <View style={styles.trendHead}>
+            {avg != null && <DashedKey>{`Average ${formatMoneyDisplay(roundedMinor(avg))}`}</DashedKey>}
+            {partial && projected != null && (
+              <View style={styles.trendKey}>
+                <View style={styles.projectedDot} />
+                <Text style={styles.trendKeyText}>
+                  Projected {formatMoneyDisplay(roundedMinor(projected))}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+      </View>
       {categories.length > 0 && points[selI].month && (
         <Text style={styles.monthTitle} accessibilityRole="header">
           {longMonth(`${points[selI].month}-01`)}’s biggest

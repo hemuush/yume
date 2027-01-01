@@ -307,6 +307,18 @@ export const MoneyFlow = memo(function MoneyFlow({
                         {money(b.amount)}
                       </Text>
                     </ScaleButton>
+                    {/* The bar under a row is its share of the whole. */}
+                    <View style={s.track}>
+                      <GrowFill
+                        animKey={`flow:${periodName}:${b.key}`}
+                        pct={(100 * b.amount) / total}
+                        style={{
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: b.key === 'kept' ? colors.incomeText : colors.data,
+                        }}
+                      />
+                    </View>
                     {on && (
                       <SolidFade key={active.key} play={picked !== null}>
                         <View style={s.detail}>
@@ -339,18 +351,6 @@ export const MoneyFlow = memo(function MoneyFlow({
                         </View>
                       </SolidFade>
                     )}
-                    {/* The bar under a row is its share of the whole. */}
-                    <View style={s.track}>
-                      <GrowFill
-                        animKey={`flow:${periodName}:${b.key}`}
-                        pct={(100 * b.amount) / total}
-                        style={{
-                          height: 6,
-                          borderRadius: 3,
-                          backgroundColor: b.key === 'kept' ? colors.incomeText : colors.data,
-                        }}
-                      />
-                    </View>
                   </View>
                 );
               })}

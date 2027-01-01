@@ -81,7 +81,7 @@ export function LoanBasicsStep({ setup }: { setup: LoanSetup }) {
           />
         </View>
         <View style={styles.pairCell}>
-          <Text style={styles.fieldLabel}>Rate type</Text>
+          <Text style={styles.pairLabel}>Rate type</Text>
           <SheetTabs options={RATE_TYPES} value={rateType} onChange={setup.setRateType} />
         </View>
       </View>

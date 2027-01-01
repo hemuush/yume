@@ -557,6 +557,7 @@ export function RuleModal({
                   {open === 'category' && (
                     <View style={styles.rowPanelGrid}>
                       <CategoryPicker
+                        onTile
                         categories={filteredCategories}
                         selectedId={categoryId}
                         onSelect={(id) => {

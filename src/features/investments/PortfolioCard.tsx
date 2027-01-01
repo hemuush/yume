@@ -46,6 +46,7 @@ export const PortfolioCard = memo(function PortfolioCard({
       controls={
         // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
         <ChoiceRow
+          onTile
           label="Portfolio range"
           options={CHIPS}
           value={range}

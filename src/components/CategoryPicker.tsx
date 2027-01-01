@@ -15,7 +15,9 @@ import { topLevelOnly, childrenOf, searchCategories } from '@/lib/categoryTree';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
+import { AddButton } from './AddButton';
 import { ROW_GAP, ROW_TEXT } from './rowMetrics';
+import { tile } from './screenStyles';
 
 interface Props {
   /** Already filtered to the relevant kind (income/expense) — this component doesn't filter by kind itself. */
@@ -35,6 +37,10 @@ interface Props {
   quick?: boolean;
   /** The quick chips' heading. */
   quickTitle?: string;
+  /** What is still missing ("Pick a category"), at the end of that heading's line. */
+  quickHint?: string;
+  /** The list stands on a white tile already (a schedule's fields), so it brings none of its own. */
+  onTile?: boolean;
   /** Adds a "New category" action at the end (and under an empty search) that opens the host's add-category form. */
   onAddCategory?: () => void;
 }
@@ -52,6 +58,8 @@ export function CategoryPicker({
   dimmedIds,
   quick = false,
   quickTitle = 'What was it for?',
+  quickHint,
+  onTile = false,
   onAddCategory,
 }: Props) {
   const topLevel = topLevelOnly(categories);
@@ -109,7 +117,12 @@ export function CategoryPicker({
       <View style={styles.chips}>
         {expandedChildren.map((cat) => (
           <View key={cat.id} style={dimmed(cat.id) && styles.dimmed}>
-            <Chip label={cat.name} active={selectedId === cat.id} onPress={() => select(cat.id)} />
+            <Chip
+              onTile={searchable && !quick}
+              label={cat.name}
+              active={selectedId === cat.id}
+              onPress={() => select(cat.id)}
+            />
           </View>
         ))}
       </View>
@@ -144,7 +157,14 @@ export function CategoryPicker({
     };
     return (
       <View>
-        <Text style={styles.quickLabel}>{quickTitle}</Text>
+        <View style={styles.quickHead}>
+          <Text style={styles.quickLabel}>{quickTitle}</Text>
+          {quickHint ? (
+            <Text style={styles.quickHint} accessibilityLiveRegion="polite">
+              {quickHint}
+            </Text>
+          ) : null}
+        </View>
         <View style={styles.chips}>
           {row.map((cat) => chip(cat, owner(selectedId) === cat.id))}
           <Chip
@@ -193,6 +213,7 @@ export function CategoryPicker({
   const search = (
     <View style={styles.search}>
       <SearchBox
+        onTile={onTile}
         label="Find a category"
         placeholder="Find a category"
         value={query}
@@ -213,36 +234,37 @@ export function CategoryPicker({
           <View>
             <Text style={styles.noMatch}>No category called “{query.trim()}”</Text>
             {onAddCategory && (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  Keyboard.dismiss();
-                  onAddCategory();
-                }}
-                style={withPressed(styles.add)}
-              >
-                <Text style={styles.addText}>Add a new category</Text>
-              </Pressable>
+              <View style={styles.add}>
+                <AddButton
+                  label="Add a new category"
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    onAddCategory();
+                  }}
+                />
+              </View>
             )}
           </View>
         ) : (
-          matches.map((cat, index) => (
-            <CategoryRow
-              key={cat.id}
-              divider={index > 0}
-              dimmed={dimmed(cat.id)}
-              active={selectedId === cat.id}
-              name={cat.name}
-              hint={parentName(cat) ? `in ${parentName(cat)}` : undefined}
-              icon={cat.icon}
-              color={cat.color}
-              onPress={() => {
-                select(cat.id);
-                setQuery('');
-                Keyboard.dismiss();
-              }}
-            />
-          ))
+          <View style={!onTile && styles.tile}>
+            {matches.map((cat, index) => (
+              <CategoryRow
+                key={cat.id}
+                divider={index > 0}
+                dimmed={dimmed(cat.id)}
+                active={selectedId === cat.id}
+                name={cat.name}
+                hint={parentName(cat) ? `in ${parentName(cat)}` : undefined}
+                icon={cat.icon}
+                color={cat.color}
+                onPress={() => {
+                  select(cat.id);
+                  setQuery('');
+                  Keyboard.dismiss();
+                }}
+              />
+            ))}
+          </View>
         )}
       </View>
     );
@@ -251,29 +273,26 @@ export function CategoryPicker({
   return (
     <View>
       {search}
-      {topLevel.map((cat, index) => (
-        <Fragment key={cat.id}>
-          <CategoryRow
-            divider={index > 0}
-            dimmed={dimmed(cat.id)}
-            active={selectedId === cat.id}
-            name={cat.name}
-            icon={cat.icon}
-            color={cat.color}
-            onPress={() => onPressTopLevel(cat)}
-          />
-          {cat.id === expandedParentId && subcategories}
-        </Fragment>
-      ))}
+      <View style={!onTile && styles.tile}>
+        {topLevel.map((cat, index) => (
+          <Fragment key={cat.id}>
+            <CategoryRow
+              divider={index > 0}
+              dimmed={dimmed(cat.id)}
+              active={selectedId === cat.id}
+              name={cat.name}
+              icon={cat.icon}
+              color={cat.color}
+              onPress={() => onPressTopLevel(cat)}
+            />
+            {cat.id === expandedParentId && subcategories}
+          </Fragment>
+        ))}
+      </View>
       {onAddCategory && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="New category"
-          onPress={onAddCategory}
-          style={withPressed(styles.add)}
-        >
-          <Text style={styles.addText}>+ New category</Text>
-        </Pressable>
+        <View style={styles.add}>
+          <AddButton label="+ New category" onPress={onAddCategory} />
+        </View>
       )}
     </View>
   );
@@ -324,7 +343,23 @@ function CategoryRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    quickLabel: { ...SECTION_TITLE, marginBottom: 10 },
+    quickHead: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      justifyContent: 'space-between',
+      columnGap: 12,
+      marginBottom: 10,
+    },
+    quickLabel: SECTION_TITLE,
+    quickHint: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 20,
+      color: theme.colors.textSecondary,
+    },
+    // The whole list, or what the search found.
+    tile: { ...tile(), paddingVertical: 4 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 9 },
     chipSlot: { maxWidth: '100%' },
     dimmed: { opacity: theme.opacity.limit },
@@ -352,7 +387,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
-    search: { marginBottom: 6 },
+    search: { marginBottom: 10 },
     noMatch: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -360,8 +395,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       paddingVertical: 8,
     },
-    add: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
-    addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    add: { marginTop: 10, alignItems: 'center' },
     subGroup: { paddingTop: 12, paddingBottom: 6 },
     // Under the row that opened it, on the line its name starts on.
     subInRows: { paddingTop: 0, paddingBottom: 12, paddingLeft: ROW_TEXT },

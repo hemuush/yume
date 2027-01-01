@@ -1,3 +1,4 @@
+import { emiName } from './emiName';
 import { formatMoney } from './money';
 import { plural } from './plural';
 
@@ -47,7 +48,7 @@ export function emiCopy(loans: { counterparty: string; emiMinor: number }[]): No
   const total = formatMoney(loans.reduce((sum, l) => sum + l.emiMinor, 0));
   if (loans.length === 1) {
     const [loan] = loans;
-    const line = `${loan.counterparty} EMI ${formatMoney(loan.emiMinor)} is due today`;
+    const line = `${emiName(loan.counterparty)} ${formatMoney(loan.emiMinor)} is due today`;
     return { title: line, body: 'Paid on time, it stays off your late list.', extra: line };
   }
   const line = `${loans.length} EMIs due today: ${total}`;
@@ -63,7 +64,7 @@ export function emiTomorrowCopy(loans: { counterparty: string; emiMinor: number 
   const one = loans.length === 1;
   const total = formatMoney(loans.reduce((sum, l) => sum + l.emiMinor, 0));
   const line = one
-    ? `${loans[0].counterparty} EMI ${total} is due tomorrow`
+    ? `${emiName(loans[0].counterparty)} ${total} is due tomorrow`
     : `${loans.length} EMIs due tomorrow: ${total}`;
   return {
     title: line,
@@ -85,7 +86,7 @@ export function emiOverdueCopy(
   const total = formatMoney(loans.reduce((sum, l) => sum + l.emiMinor, 0));
   if (loans.length === 1) {
     const [loan] = loans;
-    const line = `${loan.counterparty} EMI is ${plural(loan.daysLate, 'day')} late`;
+    const line = `${emiName(loan.counterparty)} is ${plural(loan.daysLate, 'day')} late`;
     return {
       title: line,
       body: `${formatMoney(loan.emiMinor)}, was due ${dueLabel(loan.dueDate)}. Marking it paid stops these reminders.`,

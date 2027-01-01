@@ -15,10 +15,21 @@ export function capsuleFill(share: number, height: number): number {
 
 /**
  * One bar of a chart: a pale capsule filled from below, round at any height. The bar being read (`on`) is in the logo's
- * coral, the others in the one blue. It shows at its height at once and glides only when its value changes. Core
- * `Animated`, not Reanimated, so it also moves inside a sheet's own window.
+ * coral, the others in the one blue, or in `color` where that says something (late, money in). It shows at its height at
+ * once and glides only when its value changes. Core `Animated`, not Reanimated, so it also moves inside a sheet's own
+ * window.
  */
-export function Capsule({ share, height, on = false }: { share: number; height: number; on?: boolean }) {
+export function Capsule({
+  share,
+  height,
+  on = false,
+  color,
+}: {
+  share: number;
+  height: number;
+  on?: boolean;
+  color?: string;
+}) {
   const reduce = useReduceMotion();
   const target = height - capsuleFill(share, height);
   const [top] = useState(() => new Animated.Value(target));
@@ -43,7 +54,13 @@ export function Capsule({ share, height, on = false }: { share: number; height: 
   return (
     <View style={[styles.track, { height }]}>
       <Animated.View
-        style={[styles.fill, { height }, on && styles.fillOn, { transform: [{ translateY: top }] }]}
+        style={[
+          styles.fill,
+          { height },
+          !!color && { backgroundColor: color },
+          on && styles.fillOn,
+          { transform: [{ translateY: top }] },
+        ]}
       />
     </View>
   );

@@ -24,14 +24,12 @@ const BAR = 6;
 export function BudgetDays({
   periodMonth,
   days,
-  color,
   today,
   currency,
 }: {
   periodMonth: string;
   /** What each day added (a refund takes away); days with nothing are left out. */
   days: { date: string; amount: number }[];
-  color: string;
   today: string;
   currency: string;
 }) {
@@ -86,7 +84,7 @@ export function BudgetDays({
                     amount > 0
                       ? {
                           height: Math.max(BAR, (amount / most) * HEIGHT),
-                          backgroundColor: date === today ? theme.colors.coral : color,
+                          backgroundColor: date === today ? theme.colors.coral : theme.colors.data,
                         }
                       : styles.none,
                     picked !== null && picked !== date && styles.other,

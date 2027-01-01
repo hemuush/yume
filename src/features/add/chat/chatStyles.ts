@@ -37,7 +37,7 @@ export const s = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
     },
-    typeTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    typeTitle: { flexDirection: 'row', alignItems: 'center', columnGap: 10 },
     typeGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -49,11 +49,11 @@ export const s = themedStyles(() =>
       width: '48%',
       flexGrow: 1,
       minHeight: 68,
-      paddingVertical: 12,
+      paddingVertical: 14,
       paddingHorizontal: 14,
       borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.surface,
-      gap: 4,
+      gap: 8,
       justifyContent: 'center',
     },
     /** A card that takes the row to itself: enlarged text needs the width. */
@@ -211,12 +211,6 @@ export const s = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.link,
     },
-    formLink: {
-      minHeight: 44,
-      paddingHorizontal: 4,
-      justifyContent: 'center',
-    },
-    formLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     bar: {
       position: 'absolute',
       left: 0,

@@ -15,6 +15,9 @@ import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
+import { accountIcon } from '@/lib/account';
+import { HomeMark } from '@/features/home/HomeMark';
+import { screenStyles } from '@/components/screenStyles';
 import type { Account, SavingsGoal } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -81,12 +84,12 @@ export function GoalOverviewModal({
             hideAmounts
               ? 'Savings goal'
               : done
-                ? 'Savings goal'
-                : `Savings goal · ${percentText(goal.currentAmountMinor, goal.targetAmountMinor)} of ${formatMoney(goal.targetAmountMinor)}`
+                ? 'Target reached'
+                : `${percentText(goal.currentAmountMinor, goal.targetAmountMinor)} of ${formatMoney(goal.targetAmountMinor)}`
           }
           saved={formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })}
           fraction={hideAmounts ? 0 : percent / 100}
-          toGo={hideAmounts ? undefined : done ? { reached: true } : { figure: formatMoney(plan.toGoMinor) }}
+          toGo={hideAmounts || done ? undefined : formatMoney(plan.toGoMinor)}
           date={!hideAmounts && goal.targetDate ? dayMonthYear(goal.targetDate) : undefined}
           status={
             hideAmounts || goal.archived
@@ -99,30 +102,39 @@ export function GoalOverviewModal({
           }
           perMonth={
             !hideAmounts && !goal.archived && plan.perMonthMinor != null
-              ? `${formatMoney(plan.perMonthMinor)} a month to ${plan.pace === 'behind' ? 'catch up' : 'stay on track'}`
+              ? formatMoney(plan.perMonthMinor)
               : undefined
           }
         />
-        <View style={styles.note}>
-          <Text style={styles.caption}>
-            {following
-              ? 'Following account'
-              : goal.reservesAccount
-                ? 'Reserved from account'
-                : 'Progress added by hand'}
-          </Text>
-          {(goal.linkedAccountId || following) && (
-            <Text style={styles.account}>{account?.name ?? 'Linked account unavailable'}</Text>
-          )}
-          {following && (
-            <Text style={styles.caption}>
-              {account
-                ? goal.otherFollower
-                  ? `${goal.otherFollower} already follows this balance. Edit the goal to reserve a separate amount.`
-                  : 'Counts what’s left after goal and wishlist reservations.'
-                : 'Edit the goal to choose another account.'}
-            </Text>
-          )}
+        <View style={[screenStyles.card, screenStyles.cardInSheet]}>
+          <View style={screenStyles.row}>
+            <HomeMark name={account ? accountIcon(account.type, account.investment) : 'pencil-outline'} />
+            <View style={screenStyles.mid}>
+              <Text style={screenStyles.title}>
+                {goal.linkedAccountId || following
+                  ? (account?.name ?? 'Linked account unavailable')
+                  : 'Progress added by hand'}
+              </Text>
+              {(goal.linkedAccountId || following) && (
+                <Text style={screenStyles.sub}>
+                  {following
+                    ? 'Following account'
+                    : goal.reservesAccount
+                      ? 'Reserved from account'
+                      : 'Progress added by hand'}
+                </Text>
+              )}
+              {following && (
+                <Text style={screenStyles.sub}>
+                  {account
+                    ? goal.otherFollower
+                      ? `${goal.otherFollower} already follows this balance. Edit the goal to reserve a separate amount.`
+                      : 'Counts what’s left after goal and wishlist reservations.'
+                    : 'Edit the goal to choose another account.'}
+                </Text>
+              )}
+            </View>
+          </View>
         </View>
         <GoalHistory
           key={`${goal.id}:${goal.currentAmountMinor}:${goal.reservedAmountMinor}`}
@@ -130,9 +142,9 @@ export function GoalOverviewModal({
           refreshToken={goal}
         />
         {!hideAmounts && goal.letterRevealed && goal.noteToSelf && (
-          <View style={styles.note}>
+          <View style={[screenStyles.card, screenStyles.cardInSheet, styles.letter]}>
             <Text style={styles.caption}>Why you started this</Text>
-            <Text style={styles.caption}>{goal.noteToSelf}</Text>
+            <Text style={styles.letterText}>{goal.noteToSelf}</Text>
           </View>
         )}
       </ModalSheet>
@@ -162,12 +174,12 @@ const styles = themedStyles(() =>
     actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     edit: { flexGrow: 1, flexBasis: 100 },
     main: { flexGrow: 1.6, flexBasis: 160 },
-    note: { paddingVertical: 10, gap: 3, marginBottom: 6 },
+    letter: { marginTop: 16, paddingVertical: 14, rowGap: 4 },
     caption: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    account: {
-      fontFamily: theme.font.bodyMedium,
+    letterText: {
+      fontFamily: theme.font.body,
       fontSize: 15,
-      lineHeight: 20,
+      lineHeight: 21,
       color: theme.colors.textPrimary,
     },
   })

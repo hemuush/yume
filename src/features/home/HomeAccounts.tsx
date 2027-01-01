@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { usePrivacy } from '@/theme/PrivacyContext';
+import { AddButton } from '@/components/AddButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { formatMoneyDisplay } from '@/lib/money';
 import { accountTypeLabel, accountIcon } from '@/lib/account';
@@ -102,16 +103,22 @@ export function HomeAccounts({
           </View>
         ))}
         {/* Fills the gap an odd number leaves, or has a line of its own under full rows. */}
-        <View style={besideLast ? [accountStyles.cell, accountStyles.cellRight] : accountStyles.addLine}>
-          <Pressable
-            onPress={add}
-            accessibilityRole="button"
-            accessibilityLabel="Add an account"
-            style={withPressed([accountStyles.add, besideLast && accountStyles.addTile])}
-          >
-            <Text style={homeRow.linkText}>+ Add account</Text>
-          </Pressable>
-        </View>
+        {besideLast ? (
+          <View style={[accountStyles.cell, accountStyles.cellRight]}>
+            <ScaleButton
+              onPress={add}
+              accessibilityRole="button"
+              accessibilityLabel="Add an account"
+              style={accountStyles.addTile}
+            >
+              <Text style={homeRow.linkText}>+ Add account</Text>
+            </ScaleButton>
+          </View>
+        ) : (
+          <View style={accountStyles.addLine}>
+            <AddButton label="+ Add account" accessibilityLabel="Add an account" onPress={add} />
+          </View>
+        )}
       </View>
     </Section>
   );
@@ -173,10 +180,15 @@ export const accountStyles = themedStyles(() =>
     // Two tiles side by side stay as tall as each other, whatever a long name does to one.
     tile: { ...tile(), flexGrow: 1, paddingVertical: 12 },
     first: { ...tile(), marginHorizontal: SCREEN.gutter, paddingVertical: 10 },
-    add: { flexGrow: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-    addTile: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.primaryTint },
-    // Its words stand in the middle of a full touch target: some of that room is given back to the gaps around it.
-    addLine: { width: '100%', marginTop: -6, marginBottom: -12 },
+    addTile: {
+      flexGrow: 1,
+      minHeight: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: theme.radius.xl,
+      backgroundColor: theme.colors.primaryTint,
+    },
+    addLine: { width: '100%', alignItems: 'center' },
     name: {
       fontFamily: theme.font.body,
       fontSize: 13,

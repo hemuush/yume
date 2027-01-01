@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import { ModalSheet } from '@/components/ModalSheet';
+import { screenStyles } from '@/components/screenStyles';
 import { SheetLink } from '@/components/SheetActions';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { SheetFlow } from '@/components/SheetFlow';
@@ -10,7 +12,7 @@ import { RecentTransactionRow } from '@/features/home/RecentTransactionRow';
 import { BudgetHero } from './BudgetHero';
 import { AddBudgetModal } from './AddBudgetModal';
 import { BudgetDays } from './BudgetDays';
-import { budgetState, stateColor } from './budgetRowState';
+import { budgetState } from './budgetRowState';
 import { monthDayInfo } from './budgetsOverview';
 import type { BudgetProgress } from '@/db/budgets';
 import { listTransactions } from '@/db/ledger';
@@ -145,22 +147,25 @@ export function BudgetDetailModal({
           kicker={[longMonthYear(`${periodMonth}-01`), progress.budget.rollover && 'Rolls over']
             .filter(Boolean)
             .join(' · ')}
-          status={over ? 'Over budget' : pace ? BUDGET_PACE_LABEL[pace.state] : ''}
+          status={!over && pace ? BUDGET_PACE_LABEL[pace.state] : ''}
           state={state}
           remaining={formatMoneyExact(Math.abs(progress.remainingMinor), currency)}
-          of={`${over ? 'over' : 'left'} of ${formatMoneyExact(progress.effectiveLimitMinor, currency)}`}
+          of={
+            over
+              ? `over the ${formatMoneyExact(progress.effectiveLimitMinor, currency)} limit`
+              : `left of ${formatMoneyExact(progress.effectiveLimitMinor, currency)}`
+          }
           pct={Math.min(100, Math.max(0, progress.percentUsed))}
           marker={pace ? pace.expectedFraction * 100 : undefined}
           facts={[
-            { label: 'spent', value: formatMoneyExact(progress.spentMinor, currency) },
-            { label: 'safe a day', value: perDay },
-            { label: 'used', value: `${Math.round(progress.percentUsed)}%` },
+            { label: 'Spent', value: formatMoneyExact(progress.spentMinor, currency) },
+            { label: 'Safe a day', value: perDay },
+            { label: 'Used', value: `${Math.round(progress.percentUsed)}%` },
           ]}
         />
         <BudgetDays
           periodMonth={periodMonth}
           days={progress.spentByDay ?? []}
-          color={stateColor(state)}
           today={today}
           currency={currency}
         />
@@ -174,16 +179,18 @@ export function BudgetDetailModal({
           )}
         </View>
         {error ? (
-          <View style={styles.errorBox}>
-            <Text style={styles.caption}>Couldn’t load recent entries: {error}</Text>
-            <PrimaryButton title="Retry" compact variant="secondary" onPress={() => setRetry((v) => v + 1)} />
-          </View>
+          <ErrorNotice
+            title="Couldn’t load recent entries"
+            detail={error}
+            onRetry={() => setRetry((v) => v + 1)}
+            titleRole="alert"
+          />
         ) : !loaded || loadedScope !== scope ? (
           <LoadingRows label="Loading entries" />
         ) : visibleEntries.length === 0 ? (
           <Text style={styles.caption}>No entries to show.</Text>
         ) : (
-          <View style={styles.entries}>
+          <View style={[screenStyles.card, screenStyles.cardInSheet]}>
             {visibleEntries.map((tx, index) => (
               <RecentTransactionRow
                 key={tx.id}
@@ -219,13 +226,6 @@ export function BudgetDetailModal({
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    errorBox: {
-      gap: 12,
-      marginBottom: 8,
-      paddingLeft: 12,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.colors.expenseText,
-    },
     caption: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
     headingRow: {
       flexDirection: 'row',
@@ -238,6 +238,5 @@ const styles = themedStyles(() =>
     },
     heading: SECTION_TITLE,
     count: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    entries: { marginBottom: 8 },
   })
 );

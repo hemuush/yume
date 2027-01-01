@@ -115,7 +115,9 @@ function TypeStep({ chat }: { chat: Chat }) {
             style={withPressed([s.typeCard, stacked && s.fullWidth])}
           >
             <View style={s.typeTitle}>
-              <Feather name={t.icon} size={18} color={theme.colors.ink} />
+              <IconBadge>
+                <Feather name={t.icon} size={ROW_GLYPH} color={badgeInk()} />
+              </IconBadge>
               <Text style={s.typeLabel}>{t.label}</Text>
             </View>
             <Text style={s.typeHint}>{t.hint}</Text>

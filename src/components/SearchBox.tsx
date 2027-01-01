@@ -16,6 +16,7 @@ export const SearchBox = memo(function SearchBox({
   onFocusChange,
   onSubmit,
   editable = true,
+  onTile = false,
 }: {
   label: string;
   placeholder: string;
@@ -25,10 +26,12 @@ export const SearchBox = memo(function SearchBox({
   onFocusChange?: (focused: boolean) => void;
   onSubmit?: () => void;
   editable?: boolean;
+  /** On a white tile, where a white field would not show: it takes the page's own colour. */
+  onTile?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[fieldStyles.box, styles.box, focused && fieldStyles.focused]}>
+    <View style={[fieldStyles.box, styles.box, onTile && styles.onTile, focused && fieldStyles.focused]}>
       <Feather
         accessible={false}
         name="search"
@@ -81,6 +84,7 @@ const styles = themedStyles(() =>
       paddingLeft: 16,
       paddingRight: 4,
     },
+    onTile: { backgroundColor: theme.colors.background },
     input: {
       flex: 1,
       minWidth: 0,

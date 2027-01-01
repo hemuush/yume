@@ -62,8 +62,8 @@ export function BackupStatusCard({
       {figures && (
         <View style={styles.figures}>
           {[
-            { value: String(figures.entries), label: figures.entries === 1 ? 'entry' : 'entries' },
-            { value: figures.size, label: 'size' },
+            { value: String(figures.entries), label: figures.entries === 1 ? 'Entry' : 'Entries' },
+            { value: figures.size, label: 'Size' },
           ].map((figure) => (
             <View key={figure.label} accessible style={styles.figure}>
               <Text style={styles.figureLabel}>{figure.label}</Text>
@@ -170,8 +170,9 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 8,
-      minHeight: 44,
+      columnGap: 8,
+      marginTop: 10,
+      marginBottom: 8,
     },
     forget: {
       maxWidth: '100%',

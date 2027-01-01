@@ -8,7 +8,8 @@ import { themedStyles } from '@/theme/themedStyles';
  */
 export const pickStyles = themedStyles(() =>
   StyleSheet.create({
-    track: { borderRadius: theme.radius.pill, backgroundColor: theme.colors.surface },
+    // Drawn over what follows it, so the soft light of a figure under it does not tint the track.
+    track: { borderRadius: theme.radius.pill, backgroundColor: theme.colors.surface, zIndex: 1 },
     // On a white tile the track is the page's own colour instead.
     trackOnTile: { backgroundColor: theme.colors.background },
     // Two to a row at large text: too tall for a pill's round ends.

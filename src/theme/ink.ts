@@ -20,6 +20,7 @@ const LIGHT = {
   rest: '#B9CFEE',
   bill: '#2F61A4',
   rim: '#FFFFFF',
+  ringStart: '#D6E6FE',
   today: '#C14B39',
 };
 const DARK = {
@@ -39,6 +40,7 @@ const DARK = {
   rest: '#4A628A',
   bill: PALETTES.dark.data,
   rim: '#FFFFFF',
+  ringStart: '#7DA9E8',
   today: PALETTES.dark.coral,
 };
 /** Both modes' roles, for the contrast test. */

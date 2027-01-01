@@ -10,7 +10,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { themedStyles } from '@/theme/themedStyles';
-import Svg, { Circle, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
 import { dayAtPoint, daysInMonthOf, dialDays } from './dialDays';
@@ -94,26 +94,68 @@ function daysDrawn(shown: number, total: number): number {
 
 /**
  * The days gone by: the logo's open sky ring, from the 1st to today with a round end, or closed for a whole month. It
- * draws in just under the beads.
+ * draws in just under the beads. Its first half comes up from a paler sky, so the month gathers towards today.
  */
 function GoneArc({ days, total, shown }: { days: number; total: number; shown: SharedValue<number> }) {
   // To the middle of today's bead. A dash of no length at all is not drawn everywhere, so the 1st still gets its dot.
   const length = Math.max(0.01, ((days >= total ? total : days - 1) / total) * ROUND);
-  const drawn = useAnimatedProps(() => ({
-    strokeDashoffset: length - Math.min(length, (daysDrawn(shown.get(), total) / total) * ROUND),
-  }));
+  const open = days < total;
+  // Half a turn at the most: along it, further on is always further across, as a straight gradient needs.
+  const pale = Math.min(length, ROUND / 2);
+  const paleEnd = CENTER + RADIUS * Math.cos((pale / ROUND) * 2 * Math.PI);
+  return (
+    <>
+      <Defs>
+        {/* In the arc's own frame, which is turned a quarter back: there the 1st is at the right. */}
+        <LinearGradient
+          id="gone"
+          gradientUnits="userSpaceOnUse"
+          x1={CENTER + RADIUS}
+          y1={0}
+          x2={Math.min(paleEnd, CENTER + RADIUS - 1)}
+          y2={0}
+        >
+          <Stop offset="0" stopColor={homeInk.ringStart} />
+          <Stop offset="1" stopColor={theme.colors.picked} />
+        </LinearGradient>
+      </Defs>
+      <Arc length={length} total={total} shown={shown} stroke={theme.colors.picked} from={open ? pale : 0} />
+      {open && <Arc length={pale} total={total} shown={shown} stroke="url(#gone)" />}
+    </>
+  );
+}
+
+/** One part of the ring's sky, drawn on from `from` to `length` as the days come in. */
+function Arc({
+  from = 0,
+  length,
+  total,
+  shown,
+  stroke,
+}: {
+  from?: number;
+  length: number;
+  total: number;
+  shown: SharedValue<number>;
+  stroke: string;
+}) {
+  const own = Math.max(0.01, length - from);
+  const drawn = useAnimatedProps(() => {
+    const on = (daysDrawn(shown.get(), total) / total) * ROUND - from;
+    return { strokeDashoffset: own - Math.min(own, Math.max(0, on)), strokeOpacity: on >= 0 ? 1 : 0 };
+  });
   return (
     <AnimatedCircle
       cx={CENTER}
       cy={CENTER}
       r={RADIUS}
       animatedProps={drawn}
-      stroke={theme.colors.picked}
+      stroke={stroke}
       strokeWidth={BAND}
       strokeLinecap="round"
-      strokeDasharray={[length, 2 * ROUND]}
+      strokeDasharray={[own, 2 * ROUND]}
       fill="none"
-      transform={`rotate(-90 ${CENTER} ${CENTER})`}
+      transform={`rotate(${-90 + (from / ROUND) * 360} ${CENTER} ${CENTER})`}
     />
   );
 }

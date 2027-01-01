@@ -1,15 +1,14 @@
 import { useId } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { Text } from '@/components/Text';
+import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { FigureBlock } from '@/features/shared/FigureBlock';
+import { FigureFacts } from '@/features/shared/FigureFacts';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { noBreak } from '@/lib/keepTogether';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * The top of a goal's overview: the goal's name over the saved amount, what it is under it, a line of progress, and
- * under that what is left and by when, with the pace status on the right and the monthly pace below.
+ * The top of a goal's overview: the goal's name over the saved amount, how far that is and how it is going under it, the
+ * line of progress, and what is left, by when and how much a month that takes as three small facts.
  */
 export function GoalHero({
   name,
@@ -28,68 +27,42 @@ export function GoalHero({
   saved: string;
   /** 0–1, how far the goal has got; 0 while amounts are hidden. */
   fraction: number;
-  /** Leads the line under the bar: "₹9,500" (then "to go") or a plain "Target reached". Omitted while hidden. */
-  toGo?: { figure: string } | { reached: true };
+  /** What is left to save, already formatted. Omitted while hidden, and once the target is met. */
+  toGo?: string;
   /** The target date, already formatted. */
   date?: string;
-  /** "Ahead", "Behind", "Past target date" … on the right of that line. */
+  /** "Ahead", "Behind", "Past target date" … after the kicker. */
   status?: string;
-  /** "₹3,167 a month to stay on track", or "to catch up". */
+  /** What a month has to bring to make the date, already formatted. */
   perMonth?: string;
   /** The target is met (and amounts are shown): the figure and its line turn green. */
   reached?: boolean;
 }) {
   // This line only: each opening starts at its own figure, then a change glides.
   const barKey = useId();
+  const facts = [
+    toGo && { label: 'To go', value: toGo },
+    date && { label: 'By', value: date },
+    perMonth && { label: 'A month', value: perMonth },
+  ].filter((fact) => !!fact);
   return (
-    <FigureBlock inSheet label={name} figure={saved} sub={kicker} tone={reached ? 'good' : 'ink'}>
-      <View style={styles.progress}>
-        <ProgressRule
-          animKey={barKey}
-          pct={fraction * 100}
-          color={reached ? theme.colors.incomeText : undefined}
-        />
-        {(toGo || date || status) && (
-          <View style={styles.line}>
-            <Text style={styles.caption}>
-              {toGo &&
-                ('figure' in toGo ? (
-                  <>
-                    <Text style={styles.figure}>{toGo.figure}</Text> to go
-                  </>
-                ) : (
-                  <Text style={styles.figure}>Target reached</Text>
-                ))}
-              {toGo && date ? ' · ' : ''}
-              {date ? noBreak(`by ${date}`) : ''}
-            </Text>
-            {!!status && <Text style={[styles.caption, styles.status]}>{status}</Text>}
-          </View>
-        )}
-      </View>
-      {!!perMonth && <Text style={styles.perMonth}>{perMonth}</Text>}
+    <FigureBlock
+      inSheet
+      label={name}
+      figure={saved}
+      sub={[kicker, status].filter(Boolean).join(' · ')}
+      tone={reached ? 'good' : 'ink'}
+    >
+      <ProgressRule
+        animKey={barKey}
+        size="figure"
+        pct={fraction * 100}
+        color={reached ? theme.colors.incomeText : undefined}
+        style={styles.progress}
+      />
+      {facts.length > 0 && <FigureFacts facts={facts} />}
     </FigureBlock>
   );
 }
 
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    progress: { marginTop: 22 },
-    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, marginTop: 9 },
-    caption: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    figure: {
-      fontFamily: theme.font.bodyMedium,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    status: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
-    perMonth: {
-      marginTop: 10,
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
-    },
-  })
-);
+const styles = themedStyles(() => StyleSheet.create({ progress: { marginTop: 24, marginBottom: 6 } }));

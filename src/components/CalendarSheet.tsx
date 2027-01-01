@@ -114,7 +114,13 @@ export function CalendarSheet({
             ]
               .filter((q) => !outOfRange(q.iso))
               .map((q) => (
-                <Chip key={q.label} label={q.label} active={value === q.iso} onPress={() => pick(q.iso)} />
+                <Chip
+                  key={q.label}
+                  onTile
+                  label={q.label}
+                  active={value === q.iso}
+                  onPress={() => pick(q.iso)}
+                />
               ))}
           </View>
         )}
@@ -187,6 +193,7 @@ export function CalendarSheet({
                 {years.map((year) => (
                   <Chip
                     key={year}
+                    onTile
                     label={String(year)}
                     active={year === y}
                     onPress={() => setViewMonth(`${year}-${viewMonth.slice(5)}`)}

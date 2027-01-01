@@ -2,15 +2,13 @@ import { SolidFade } from '@/components/SolidFade';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
-import { View, Pressable } from 'react-native';
-import { Text } from '@/components/Text';
-import Feather from '@expo/vector-icons/Feather';
+import { View } from 'react-native';
+import { AddButton } from '@/components/AddButton';
+import { HeaderIconButton } from '@/components/AppHeader';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { roundedMinor } from '@/lib/round';
 import { EmptyState } from '@/components/EmptyState';
-import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { Skeleton } from '@/components/Skeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
@@ -26,7 +24,6 @@ import { ArchivedAccounts } from './ArchivedAccounts';
 import { YouSheets } from './YouSheets';
 import { createYouSheets } from './youSheetsStore';
 import { useYouData } from './useYouData';
-import { withPressedTint } from '@/lib/pressed';
 
 const goEntries = () => router.navigate('/transactions');
 const goLoans = () => pushOnce('/loans');
@@ -43,7 +40,6 @@ export function YouSection({
   initialList?: boolean;
   onListChange?: (list: boolean) => void;
 } = {}) {
-  const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [list, setList] = useState(initialList);
@@ -175,30 +171,17 @@ export function YouSection({
           accounts.length > 0 ? (
             <View style={styles.accountActions}>
               {accounts.length > 1 && (
-                <Pressable
+                <HeaderIconButton
+                  icon={list ? 'grid' : 'list'}
+                  label={list ? 'Show account tiles' : 'Show compact account list'}
                   onPress={() => {
                     setSwitched(true);
                     setList(!list);
                     onListChange?.(!list);
                   }}
-                  accessibilityRole="button"
-                  accessibilityLabel={list ? 'Show account tiles' : 'Show compact account list'}
-                  hitSlop={4}
-                  style={withPressedTint(accent, styles.layoutButton)}
-                >
-                  <Feather name={list ? 'grid' : 'list'} size={16} color={theme.colors.link} />
-                </Pressable>
+                />
               )}
-              <Pressable
-                onPress={sheets.openAdd}
-                hitSlop={4}
-                accessibilityRole="button"
-                accessibilityLabel="Add an account"
-                style={withPressedTint(accent, styles.addLink)}
-              >
-                <Feather name="plus" size={14} color={theme.colors.link} />
-                <Text style={styles.addLinkText}>Add</Text>
-              </Pressable>
+              <AddButton accessibilityLabel="Add an account" onPress={sheets.openAdd} />
             </View>
           ) : null
         }

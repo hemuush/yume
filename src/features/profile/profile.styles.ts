@@ -28,7 +28,6 @@ export const styles = themedStyles(() =>
     skeletonEdit: { height: 44 },
     balancePlaceholder: { marginHorizontal: SCREEN.gutter, marginTop: 24, alignItems: 'center', gap: 12 },
     accountActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    layoutButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     tracked: { marginHorizontal: SCREEN.gutter },
     nameInput: {
       ...fieldStyles.box,
@@ -39,8 +38,6 @@ export const styles = themedStyles(() =>
     },
 
     // ---- You: accounts ----
-    addLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8 },
-    addLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     archivedWrap: { marginTop: 8 },
     archivedRow: {
       minHeight: 44,

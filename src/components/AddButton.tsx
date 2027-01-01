@@ -14,8 +14,8 @@ interface Props extends Omit<PressableProps, 'style'> {
   label?: string;
 }
 
-// The small "+ Add" header button shared by Accounts, Loans, Transactions, Categories and People:
-// words in the link colour on a white pill.
+// The small header button: words in the link colour on a white pill. "+ Add" on Accounts, Loans, Categories and People,
+// "Chat" and "Repeat" on Add.
 export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (

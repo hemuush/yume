@@ -88,7 +88,7 @@ export function AddLoanModal({
       }
     >
       <DraftFigure
-        title={counterparty.trim() || (direction === 'borrowed' ? 'New loan' : 'Money you lent')}
+        title={counterparty.trim() || (direction === 'borrowed' ? 'Your EMI' : 'Comes back to you')}
         kicker={[rate ? `${rate}%` : null, tenureMonths > 0 ? tenureLabel(tenureMonths) : null]
           .filter(Boolean)
           .join(' · ')}

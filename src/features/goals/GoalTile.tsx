@@ -177,7 +177,10 @@ export const GoalTile = memo(function GoalTile({
           pct={percent}
           color={tone}
           today={
-            !reached && !goal.archived && plan.expectedShare != null ? plan.expectedShare * 100 : undefined
+            // Not in a plan's first days: at the very start of the bar the mark says nothing.
+            !reached && !goal.archived && plan.expectedShare != null && plan.expectedShare > 0.02
+              ? plan.expectedShare * 100
+              : undefined
           }
           style={styles.rule}
         />

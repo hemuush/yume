@@ -181,17 +181,13 @@ export function AddEntryFields({ model }: Props): ReactElement {
           ) : (
             <View style={styles.section}>
               <View style={styles.categorySection}>
-                {formReady && currentProblem === 'Pick a category' && (
-                  <Text style={[styles.formHint, styles.categoryHint]} accessibilityLiveRegion="polite">
-                    {currentProblem}
-                  </Text>
-                )}
                 <Picker
                   categories={filteredCategories}
                   selectedId={categoryId}
                   onSelect={setCategoryId}
                   quick
                   quickTitle={type === 'income' ? 'Where is it from?' : 'What was it for?'}
+                  quickHint={formReady && currentProblem === 'Pick a category' ? currentProblem : undefined}
                   searchable
                   onSearchFocusChange={setSearchFocused}
                   onAddCategory={openAddCategory}

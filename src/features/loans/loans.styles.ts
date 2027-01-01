@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
-import { FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
+import { FIELD_LABEL, FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -95,6 +95,8 @@ export const styles = themedStyles(() =>
     // Two fields side by side, wrapping to separate rows on a narrow screen or at large text.
     pairRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
+    // A field's own label beside one, so the two are on one line, and the tabs in the middle of the field's height.
+    pairLabel: { ...FIELD_LABEL, marginBottom: 8 },
     assetRow: {
       ...tile(),
       flexDirection: 'row',

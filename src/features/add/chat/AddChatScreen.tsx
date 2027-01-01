@@ -3,6 +3,7 @@ import { Keyboard, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
+import { AddButton } from '@/components/AddButton';
 import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -108,16 +109,13 @@ export function AddChatScreen() {
         collapse={collapse}
         listInset={headerHeight}
         actions={
-          <Pressable
-            accessibilityRole="button"
+          <AddButton
+            label="Form"
             accessibilityLabel="Use the form instead"
             disabled={busy || typing}
             accessibilityState={{ disabled: busy || typing }}
             onPress={switchToForm}
-            style={withPressed([s.formLink, (busy || typing) && s.sendOff])}
-          >
-            <Text style={s.formLinkText}>Form</Text>
-          </Pressable>
+          />
         }
       />
       <Animated.ScrollView

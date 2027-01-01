@@ -8,6 +8,11 @@ import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 const GRID_GAP = 8;
+/** The side padding of a tile of colours or icons: less than a tile of words, each choice has air of its own. */
+const CHOICE_INSET = 8;
+/** How many choices stand in a row on a screen this wide, each with a full 44 to touch. */
+export const choiceColumns = (width: number) =>
+  Math.max(4, Math.min(6, Math.floor((width - 2 * (SCREEN.gutter + CHOICE_INSET)) / 44)));
 
 // Shared by the Categories screen, its list section (CategorySection /
 // CategoryTile) and AddCategoryModal.
@@ -39,14 +44,8 @@ export const styles = themedStyles(() =>
     },
     gridMore: { width: 44, minHeight: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
     gridPanel: { paddingStart: ROW_TEXT, paddingBottom: 8 },
-    unused: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
+    unusedTile: { marginTop: 12 },
+    unused: { minHeight: 48, flexDirection: 'row', alignItems: 'center', columnGap: 8 },
     unusedText: {
       flex: 1,
       minWidth: 0,
@@ -120,9 +119,11 @@ export const styles = themedStyles(() =>
       marginBottom: 12,
     },
     pickerLabel: GROUP_LABEL,
-    // Seven to a row on a 393 dp phone.
-    iconGrid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, rowGap: GRID_GAP },
-    iconGridMore: { paddingTop: GRID_GAP },
+    // The colours on one tile, the icons on another, each in even columns across it.
+    choices: { ...tile(), paddingHorizontal: CHOICE_INSET, paddingVertical: 10, marginBottom: 12 },
+    choiceGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: GRID_GAP },
+    choiceGridMore: { paddingTop: GRID_GAP },
+    choiceCell: { alignItems: 'center' },
     iconChoice: {
       width: 44,
       height: 44,
@@ -140,7 +141,6 @@ export const styles = themedStyles(() =>
       gap: 8,
     },
     moreIconsText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, marginBottom: 12 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
     colorSwatch: {
       width: 44,

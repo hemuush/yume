@@ -81,6 +81,19 @@ export function ActivityHero({
         : 'Spent';
   const change = narrowedTo ? null : expenseChangeMinor;
   const more = change != null && change > 0;
+  // A month's panel starts with its calendar's toggle, and the link stands across from it; a week's ends with both.
+  const monthHead = !!children && viewScope === 'month' && !!onToggleCalendar;
+  const insights = (
+    <Pressable
+      onPress={onInsights}
+      hitSlop={8}
+      style={withPressed(styles.insights)}
+      accessibilityRole="button"
+      accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
+    >
+      <Text style={styles.insightsText}>Insights</Text>
+    </Pressable>
+  );
   return (
     <View style={styles.hero}>
       <View style={styles.summary}>
@@ -114,21 +127,24 @@ export function ActivityHero({
         ) : null}
       </View>
       <View style={styles.panel}>
-        {children && viewScope === 'month' && onToggleCalendar && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={calendarAction}
-            accessibilityState={{ expanded: calendarOpen }}
-            onPressIn={() => setWarm(true)}
-            onPress={() => {
-              haptics.tap();
-              onToggleCalendar();
-            }}
-            style={withPressed(styles.calendarToggle)}
-          >
-            <Text style={styles.toggleText}>{calendarAction}</Text>
-            <FoldChevron open={calendarOpen} size={15} color={theme.colors.link} />
-          </Pressable>
+        {monthHead && (
+          <View style={styles.foot}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={calendarAction}
+              accessibilityState={{ expanded: calendarOpen }}
+              onPressIn={() => setWarm(true)}
+              onPress={() => {
+                haptics.tap();
+                onToggleCalendar?.();
+              }}
+              style={withPressed(styles.calendarToggle)}
+            >
+              <Text style={styles.toggleText}>{calendarAction}</Text>
+              <FoldChevron open={calendarOpen} size={15} color={theme.colors.link} />
+            </Pressable>
+            {insights}
+          </View>
         )}
         {children &&
           (viewScope === 'week' ? (
@@ -139,20 +155,16 @@ export function ActivityHero({
             </Collapsible>
           ))}
         {footer}
-        <View style={styles.foot}>
-          <View style={styles.average}>
-            {averageMinor > 0 && <DashedKey>{`Average ${formatMoneyDisplay(averageMinor)} a day`}</DashedKey>}
+        {!monthHead && (
+          <View style={styles.foot}>
+            <View style={styles.average}>
+              {averageMinor > 0 && (
+                <DashedKey>{`Average ${formatMoneyDisplay(averageMinor)} a day`}</DashedKey>
+              )}
+            </View>
+            {insights}
           </View>
-          <Pressable
-            onPress={onInsights}
-            hitSlop={8}
-            style={withPressed(styles.insights)}
-            accessibilityRole="button"
-            accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
-          >
-            <Text style={styles.insightsText}>Insights</Text>
-          </Pressable>
-        </View>
+        )}
       </View>
     </View>
   );
@@ -170,13 +182,7 @@ const styles = themedStyles(() =>
     panel: { ...tile(), marginTop: 10 },
     weekChart: { marginTop: 12 },
     calendar: { paddingBottom: 6 },
-    calendarToggle: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-    },
+    calendarToggle: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
     toggleText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     average: { flex: 1, alignItems: 'flex-start' },

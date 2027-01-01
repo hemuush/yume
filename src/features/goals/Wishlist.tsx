@@ -12,6 +12,7 @@ import { FigureBlock } from '@/features/shared/FigureBlock';
 import { ProgressRule } from '@/features/shared/ProgressRule';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
@@ -111,10 +112,12 @@ export function Wishlist({
   return (
     <View style={s.page}>
       {loadError && (
-        <View style={s.stale}>
-          <Text style={s.staleText}>Couldn’t refresh your wishlist: {loadError}</Text>
-          <PrimaryButton compact variant="secondary" title="Retry" onPress={() => void reload()} />
-        </View>
+        <ErrorNotice
+          title="Couldn’t refresh your wishlist"
+          detail={loadError}
+          onRetry={() => void reload()}
+          titleRole="alert"
+        />
       )}
       {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
         <View>
@@ -305,13 +308,6 @@ const s = themedStyles(() =>
     sortBeside: { top: 6 },
     sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     loading: { margin: SCREEN.gutter },
-    stale: {
-      gap: 8,
-      paddingLeft: 12,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.colors.expenseText,
-    },
-    staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
     hero: { marginHorizontal: 0 },
     heroBelow: { paddingTop: 44 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },

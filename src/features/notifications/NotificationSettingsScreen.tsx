@@ -8,7 +8,8 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { Section } from '@/components/Section';
-import { SCREEN } from '@/components/screenStyles';
+import { ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { AlertRow, type AlertKey } from './AlertRow';
 import { SlotCard } from './SlotCard';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
@@ -29,7 +30,7 @@ import { TimeSlotKind, clampSlotMinutes } from '@/lib/notificationTimes';
 import { theme } from '@/constants/theme';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorNotice } from '@/components/ErrorBanner';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { DayArc } from './DayArc';
@@ -211,18 +212,15 @@ export default function NotificationSettingsScreen() {
         >
           {settingsError}
           {delivery && (!delivery.permitted || delivery.channelBlocked) && (
-            <View style={styles.permissionBanner}>
-              <View style={styles.permissionCopy}>
-                <Text style={styles.permissionTitle}>
-                  {delivery.permitted ? 'Yume reminders category is off' : 'Notifications are off for Yume'}
-                </Text>
-                <Text style={styles.permissionSub}>Turn on reminders in your phone settings.</Text>
-              </View>
-              <PrimaryButton
-                title="Phone settings"
-                compact
-                variant="secondary"
-                onPress={() => {
+            <View style={styles.permission}>
+              <ErrorNotice
+                title={
+                  delivery.permitted ? 'Yume reminders category is off' : 'Notifications are off for Yume'
+                }
+                detail="Turn on reminders in your phone settings."
+                action="Phone settings"
+                below
+                onRetry={() => {
                   void Linking.openSettings().catch((e) => showAlert('Phone settings', errorMessage(e)));
                 }}
               />
@@ -233,7 +231,7 @@ export default function NotificationSettingsScreen() {
             evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
           />
           <Section compact title="Reminder times">
-            <View style={styles.slots}>
+            <View style={h.card}>
               <SlotCard
                 kind="morning"
                 sub="Only when something is due"
@@ -320,34 +318,9 @@ export default function NotificationSettingsScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    permissionBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
-      marginBottom: 8,
-      paddingLeft: 14,
-      borderLeftWidth: 3,
-      borderLeftColor: theme.colors.expenseText,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      flexWrap: 'wrap',
-    },
-    // minWidth, not only a basis: Yoga gives the one flexible child of a row a basis of 0, so the row never wrapped.
-    permissionCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 168, minWidth: 168 },
-    permissionTitle: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.expenseText,
-    },
-    permissionSub: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.textSecondary,
-    },
-    rule: { height: 1, backgroundColor: theme.colors.borderSoft },
-    slots: { marginHorizontal: SCREEN.gutter },
+    permission: { marginHorizontal: SCREEN.gutter, marginTop: 12, marginBottom: 8 },
+    // Between the two times, from where their words start.
+    rule: { height: 1, marginStart: ROW_TEXT, backgroundColor: theme.colors.borderSoft },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
     warn: {
       fontFamily: theme.font.body,

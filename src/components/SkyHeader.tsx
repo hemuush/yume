@@ -161,7 +161,11 @@ export function SkyHeader({
   return (
     <ReanimatedAnimated.View
       style={[
-        collapse && (listInset === undefined ? styles.over : { zIndex: 10, marginBottom: -listInset }),
+        collapse
+          ? listInset === undefined
+            ? styles.over
+            : { zIndex: 10, marginBottom: -listInset }
+          : styles.flat,
         rootStyle,
       ]}
       onLayout={collapse ? onRootLayout : undefined}
@@ -268,6 +272,8 @@ export function SkyHeader({
 const styles = themedStyles(() =>
   StyleSheet.create({
     over: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+    // Over what follows it: the soft light of a figure reaches up here and would tint the buttons and tabs.
+    flat: { zIndex: 1 },
     band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap },
     titleRow: {
       flexDirection: 'row',

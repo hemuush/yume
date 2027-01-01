@@ -60,40 +60,42 @@ export const SlotCard = memo(function SlotCard({
         </View>
         <ToggleSwitch accessibilityLabel={name} value={on} onChange={onToggle} />
       </View>
-      <View style={[styles.time, !on && styles.off]}>
-        <Pressable
-          style={withPressedTint(accent, styles.step)}
-          disabled={earlier}
-          onPress={() => onChange(minutes - TIME_STEP_MINUTES)}
-          accessibilityRole="button"
-          accessibilityLabel={`${name} time 30 minutes earlier`}
-          accessibilityState={{ disabled: earlier }}
-        >
-          <Feather name="minus" size={16} color={earlier ? theme.colors.textMuted : theme.colors.ink} />
-        </Pressable>
-        {/* Read out as − or + moves it: the buttons themselves say only which way. */}
-        <Text style={styles.clock} numberOfLines={1} accessibilityLiveRegion="polite">
-          {formatSlotTime(minutes)}
-        </Text>
-        <Pressable
-          style={withPressedTint(accent, styles.step)}
-          disabled={later}
-          onPress={() => onChange(minutes + TIME_STEP_MINUTES)}
-          accessibilityRole="button"
-          accessibilityLabel={`${name} time 30 minutes later`}
-          accessibilityState={{ disabled: later }}
-        >
-          <Feather name="plus" size={16} color={later ? theme.colors.textMuted : theme.colors.ink} />
-        </Pressable>
+      <View style={[styles.when, !on && styles.off]}>
+        <View style={styles.time}>
+          <Pressable
+            style={withPressedTint(accent, styles.step)}
+            disabled={earlier}
+            onPress={() => onChange(minutes - TIME_STEP_MINUTES)}
+            accessibilityRole="button"
+            accessibilityLabel={`${name} time 30 minutes earlier`}
+            accessibilityState={{ disabled: earlier }}
+          >
+            <Feather name="minus" size={16} color={earlier ? theme.colors.textMuted : theme.colors.ink} />
+          </Pressable>
+          {/* Read out as − or + moves it: the buttons themselves say only which way. */}
+          <Text style={styles.clock} numberOfLines={1} accessibilityLiveRegion="polite">
+            {formatSlotTime(minutes)}
+          </Text>
+          <Pressable
+            style={withPressedTint(accent, styles.step)}
+            disabled={later}
+            onPress={() => onChange(minutes + TIME_STEP_MINUTES)}
+            accessibilityRole="button"
+            accessibilityLabel={`${name} time 30 minutes later`}
+            accessibilityState={{ disabled: later }}
+          >
+            <Feather name="plus" size={16} color={later ? theme.colors.textMuted : theme.colors.ink} />
+          </Pressable>
+        </View>
+        <Text style={styles.range}>{slotRangeLabel(kind)}</Text>
       </View>
-      <Text style={styles.range}>{slotRangeLabel(kind)}</Text>
     </View>
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { paddingVertical: 12, gap: 8 },
+    card: { paddingVertical: 12, gap: 10 },
     head: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     name: {
       fontFamily: theme.font.bodyMedium,
@@ -101,23 +103,30 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    // Under the name, past the icon.
-    time: { flexDirection: 'row', alignItems: 'center', columnGap: 12, marginStart: ROW_TEXT },
-    off: { opacity: theme.opacity.disabled },
-    step: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+    // Under the name, past the icon: the time in one pill with its two buttons, then the range it can sit in.
+    when: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
-      justifyContent: 'center',
+      columnGap: 12,
+      rowGap: 6,
+      marginStart: ROW_TEXT,
+    },
+    time: {
+      flexShrink: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.background,
     },
+    off: { opacity: theme.opacity.disabled },
+    step: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     clock: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],
-      fontSize: 17,
-      minWidth: 88,
+      fontSize: 15,
+      minWidth: 68,
       color: theme.colors.textPrimary,
       textAlign: 'center',
     },
@@ -125,7 +134,6 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 16,
-      marginStart: ROW_TEXT,
       color: theme.colors.textSecondary,
     },
   })

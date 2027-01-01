@@ -309,15 +309,15 @@ function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNex
         </View>
       ))}
       {/* Next only when the page has more than one amount field: it walks down them, so a form of three amounts
-          is filled without reaching up to tap each. */}
+          is filled without reaching up to tap each. Both pale: the page's own button under the pad is the main one. */}
       <View style={styles.actions}>
         <PrimaryButton
           title="Done"
-          variant={onNext ? 'secondary' : 'primary'}
+          variant="secondary"
           style={styles.done}
           onPress={() => Keyboard.dismiss()}
         />
-        {onNext && <PrimaryButton title="Next" style={styles.done} onPress={onNext} />}
+        {onNext && <PrimaryButton title="Next" variant="secondary" style={styles.done} onPress={onNext} />}
       </View>
     </View>
   );
