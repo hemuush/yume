@@ -1,23 +1,13 @@
-import { View, Pressable, Animated, StyleSheet, type TextStyle } from 'react-native';
+import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { plural } from '@/lib/plural';
-import { HOME_CARD, SCREEN, homeCard } from './screenStyles';
+import { SCREEN } from './screenStyles';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 
-import { themedStyles, themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
-
-/** A boxed block's title. */
-export const CARD_TITLE = themedValue<TextStyle>(() => ({
-  fontFamily: theme.font.bodyBold,
-  fontSize: 15,
-  lineHeight: 22,
-  letterSpacing: 0,
-  textTransform: 'none',
-  color: theme.colors.textPrimary,
-}));
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -41,7 +31,6 @@ export function Section({
   right,
   first,
   compact,
-  card,
   children,
 }: {
   title: string;
@@ -56,27 +45,24 @@ export function Section({
   first?: boolean;
   /** Denser spacing for overview screens; retains full-size actions. */
   compact?: boolean;
-  /** Home's boxed block: a plain title in sentence case inside the box; the page sets the gap above it. */
-  card?: boolean;
   children: React.ReactNode;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const stacked = useStacked() && (onSeeAll != null || right != null);
   return (
-    <View style={[styles.wrap, compact && { marginTop: 12 }, first && styles.wrapFirst, card && styles.card]}>
+    <View style={[styles.wrap, compact && { marginTop: 12 }, first && styles.wrapFirst]}>
       <View
         style={[
           styles.head,
           !!subtitle && !stacked && styles.headTop,
           compact && { marginBottom: 6 },
-          card && styles.headCard,
           stacked && styles.headStacked,
         ]}
       >
         {heading ?? (
           <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
             <View style={styles.titleCol}>
-              <Text style={[styles.title, card && styles.titleCard]} accessibilityRole="header">
+              <Text style={styles.title} accessibilityRole="header">
                 {title}
               </Text>
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -116,9 +102,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginTop: SECTION_GAP.top },
     wrapFirst: { marginTop: theme.layout.screenTopGap },
-    card: { ...homeCard(), marginTop: 0, paddingTop: 14, paddingBottom: 4 },
-    headCard: { marginHorizontal: HOME_CARD.pad },
-    titleCard: { ...CARD_TITLE },
     head: {
       flexDirection: 'row',
       alignItems: 'center',

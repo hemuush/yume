@@ -9,7 +9,7 @@ import { Section } from '@/components/Section';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
-import { HOME_CARD } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { dayMonth } from '@/lib/dateLabels';
@@ -157,7 +157,6 @@ export function HomeComingUp({
   return (
     <Section
       compact
-      card
       title="Upcoming"
       subtitle={
         stillToPayMinor > 0 && !onlyRow
@@ -290,7 +289,7 @@ export function HomeComingUp({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    sectionContent: { marginHorizontal: HOME_CARD.pad },
+    sectionContent: { marginHorizontal: SCREEN.gutter },
     more: {
       minHeight: 44,
       flexDirection: 'row',

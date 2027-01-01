@@ -30,19 +30,6 @@ export const flatSection = () =>
     borderColor: theme.colors.borderSoft,
   }) as const;
 
-/** Home's boxed blocks: how far a box stands from the screen's edges, its own side padding and the gap between two. */
-export const HOME_CARD = { gutter: 16, pad: 16, gap: 12 } as const;
-
-/** One of Home's boxes: a surface with a hairline round it. Spread it into a style, like `flatSection`. */
-export const homeCard = () =>
-  ({
-    marginHorizontal: HOME_CARD.gutter,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    borderRadius: theme.radius.lg,
-  }) as const;
-
 export const screenStyles = themedStyles(() =>
   StyleSheet.create({
     // No card boxes: a section is its rows on the page, on the same gutter as its heading.

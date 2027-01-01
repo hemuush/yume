@@ -415,6 +415,9 @@ export function ThisMonthHero({
   );
   return (
     <View>
+      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE) : 130 }]}>
+        <SoftLight size={dial ? 460 : 380} />
+      </View>
       <View style={styles.card}>
         <View style={styles.bar}>
           <Pressable
@@ -437,14 +440,7 @@ export function ThisMonthHero({
             <Feather name="chevron-right" size={20} color={summaryInk.secondary} />
           </Pressable>
         </View>
-      </View>
 
-      <View style={styles.summary}>
-        <View
-          style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE) : 130 }]}
-        >
-          <SoftLight size={dial ? 460 : 380} />
-        </View>
         <View>
           <View
             style={showingWeek && styles.hidden}
@@ -524,15 +520,13 @@ export function ThisMonthHero({
                 {weekMode && (
                   <Text style={styles.weekTitle}>{formatMoney(weekTotalMinor)} spent in 7 days</Text>
                 )}
-                <View style={styles.bars}>
-                  <Bars
-                    daily={displayed.spendingTrend.daily}
-                    today={displayed.spendingTrend.today}
-                    periodMode={displayed.spendingTrend.mode}
-                    goalMinor={shownToday?.goalMinor ?? null}
-                    todaySpentMinor={shownToday?.spentMinor ?? null}
-                  />
-                </View>
+                <Bars
+                  daily={displayed.spendingTrend.daily}
+                  today={displayed.spendingTrend.today}
+                  periodMode={displayed.spendingTrend.mode}
+                  goalMinor={shownToday?.goalMinor ?? null}
+                  todaySpentMinor={shownToday?.spentMinor ?? null}
+                />
               </ReanimatedAnimated.View>
               <View style={styles.footer}>
                 <Pressable
@@ -561,7 +555,7 @@ export function ThisMonthHero({
           <SolidFade
             key={showingWeek ? 'week' : 'overview'}
             play={switched}
-            coverColor={theme.colors.surface}
+            coverColor={theme.colors.home.background}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           />
@@ -593,10 +587,7 @@ export function ThisMonthHero({
         )}
       </View>
       <EntryButtons />
-      {/* No box where there is nothing to say today: a past month with no goal line. */}
-      {(hasTodayRow || (!showingWeek && (perDayMinor != null || shownTodaySpend != null))) && (
-        <View style={styles.todayBox}>{allowance}</View>
-      )}
+      {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
       {dayPickerOpen && dial && (
         <ActionSheet
           visible

@@ -9,7 +9,6 @@ import { SolidFade } from '@/components/SolidFade';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useStacked } from '@/hooks/useStacked';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { HOME_CARD } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { categorySentence } from '@/lib/categoryLabel';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
@@ -506,8 +505,8 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
-    // One gap between the boxes down the page.
-    group: { marginTop: HOME_CARD.gap },
-    shortcuts: { marginTop: HOME_CARD.gap },
+    // Blocks that belong together sit 8 apart; a new group starts 20 down (the section's 12 and these 8).
+    group: { marginTop: 8 },
+    shortcuts: { marginTop: 8 },
   })
 );
