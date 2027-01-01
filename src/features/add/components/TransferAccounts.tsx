@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HalfTurn } from '@/components/HalfTurn';
 import { Pressable, View } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
@@ -30,6 +31,8 @@ export function TransferAccounts({
   onPickTo: (id: string) => void;
 }) {
   const [picking, setPicking] = useState<'from' | 'to' | null>(null);
+  // Each swap turns the arrows half way round, so the change of direction is seen.
+  const [swaps, setSwaps] = useState(0);
   const from = accounts.find((a) => a.id === fromId);
   const to = accounts.find((a) => a.id === toId);
   const canSwap = !!fromId && !!toId && fromOptions.some((a) => a.id === toId);
@@ -45,6 +48,7 @@ export function TransferAccounts({
         <Pressable
           onPress={() => {
             haptics.tap();
+            setSwaps((n) => n + 1);
             onPickFrom(toId!);
             onPickTo(fromId!);
           }}
@@ -53,7 +57,9 @@ export function TransferAccounts({
           accessibilityLabel="Swap From and To"
           accessibilityHint="Reverses the transfer direction"
         >
-          <MaterialCommunityIcons name="swap-vertical" size={20} color={theme.colors.textPrimary} />
+          <HalfTurn turns={swaps}>
+            <MaterialCommunityIcons name="swap-vertical" size={20} color={theme.colors.textPrimary} />
+          </HalfTurn>
         </Pressable>
       )}
       <ModalSheet

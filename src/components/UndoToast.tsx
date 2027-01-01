@@ -1,13 +1,15 @@
 import { useTabScrollPad } from '@/lib/uiScale';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
-import { DURATIONS } from '@/lib/motionTimings';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { useStableCallback } from '@/hooks/useStableCallback';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION } from '@/lib/animation';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
 import { showAlert } from '@/components/AppDialog';
@@ -34,6 +36,8 @@ const UndoToastContext = createContext<{
 const AUTO_DISMISS_MS = 4000;
 /** How often a toast under a dialog looks whether the dialog has been answered. */
 const COVERED_CHECK_MS = 500;
+/** How far down the toast must be dragged before letting go sends it away. */
+const SWIPE_AWAY_PX = 24;
 
 /**
  * Mounted once at the root so any screen can call `useUndoToast().show(...)` after a delete. One toast at a
@@ -129,6 +133,16 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
     [showNext]
   );
 
+  /** Swiped away: the toast leaves early and the next queued one gets its turn. */
+  const dismiss = useCallback(
+    (key: number) => {
+      if (activeToast.current?.key !== key) return;
+      if (timer.current) clearTimeout(timer.current);
+      showNext();
+    },
+    [showNext]
+  );
+
   const value = useMemo(() => ({ show }), [show]);
 
   // A toast is silent to TalkBack otherwise (it never takes focus); MilestoneNote announces the same way. Here and not in
@@ -150,9 +164,11 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
     () => ({
       register,
       front,
-      toast: toast && <ToastView key={toast.key} toast={toast} onUndo={undo} queued={queuedCount} />,
+      toast: toast && (
+        <ToastView key={toast.key} toast={toast} onUndo={undo} onDismiss={dismiss} queued={queuedCount} />
+      ),
     }),
-    [register, front, toast, undo, queuedCount]
+    [register, front, toast, undo, dismiss, queuedCount]
   );
 
   return (
@@ -166,16 +182,48 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
 function ToastView({
   toast,
   onUndo,
+  onDismiss,
   queued,
 }: {
   toast: ToastState;
   onUndo: (key: number) => void;
+  onDismiss: (key: number) => void;
   queued: number;
 }) {
   useSchemeVersion();
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
+  // A downward swipe sends the toast away when it is in the way of what is behind it.
+  const reduce = useReduceMotion();
+  const [dragY] = useState(() => new Animated.Value(0));
+  const move = useStableCallback((dy: number) => {
+    if (!reduce) dragY.setValue(Math.max(0, dy));
+  });
+  const release = useStableCallback((dy: number) => {
+    if (dy > SWIPE_AWAY_PX) {
+      haptics.tap();
+      onDismiss(toast.key);
+    } else if (!reduce) {
+      Animated.timing(dragY, {
+        toValue: 0,
+        duration: DURATIONS.standard,
+        easing: EASE_OUT,
+        useNativeDriver: true,
+      }).start();
+    }
+  });
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        // Down and mostly vertical; a tap stays with Undo.
+        onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && g.dy > Math.abs(g.dx),
+        onPanResponderMove: (_, g) => move(g.dy),
+        onPanResponderRelease: (_, g) => release(g.dy),
+        onPanResponderTerminate: () => release(0),
+      }),
+    [move, release]
+  );
 
   return (
     <ReanimatedAnimated.View
@@ -190,7 +238,11 @@ function ToastView({
       style={[styles.wrap, { bottom: insets.bottom + tabScrollPad - 12 }]}
       pointerEvents="box-none"
     >
-      <View style={styles.pill}>
+      <Animated.View
+        testID="undo-pill"
+        style={[styles.pill, { transform: [{ translateY: dragY }] }]}
+        {...pan.panHandlers}
+      >
         <Text style={styles.message}>
           {toast.message}
           {/* Another delete landed while this toast was still showing — say so,
@@ -209,7 +261,7 @@ function ToastView({
         >
           <Text style={styles.undo}>Undo</Text>
         </AnimatedPressable>
-      </View>
+      </Animated.View>
     </ReanimatedAnimated.View>
   );
 }
