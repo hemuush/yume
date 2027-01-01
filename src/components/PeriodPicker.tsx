@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { useSwipeDrag } from '@/hooks/useSwipeDrag';
 import { Text } from '@/components/Text';
 import { AccentRule } from '@/components/AccentRule';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -31,6 +33,8 @@ const iso = (year: number, month: number, day = 1) =>
 const AMOUNT_FONT_SCALE = 1.5;
 /** How much of the year before the chosen one stays in view, so the row still reads as scrollable. */
 const YEAR_PEEK = 40;
+/** The gap between year chips. */
+const YEAR_GAP = 8;
 /** Years to come that get a chip each, when an entry is dated ahead. */
 const YEARS_AHEAD = 5;
 /** The same the other way: an entry dated further back keeps its own year, without the ones between. */
@@ -79,6 +83,8 @@ export function PeriodPicker({
   const [mode, setMode] = useState<'month' | 'year'>(selected.kind);
   const [year, setYear] = useState(selected.year);
   const yearsRef = useRef<ScrollViewInstance>(null);
+  /** How wide a year chip is (they all show four digits), so a swipe can bring the new one into view. */
+  const yearWidth = useRef(0);
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [snapshot, setSpend] = useState<{
@@ -129,6 +135,18 @@ export function PeriodPicker({
     for (let m = 0; m < 12; m++) t += spend?.byMonth.get(monthKey(y, m)) ?? 0;
     return t;
   };
+  // A sideways drag on the months turns the year, through the same years the chips offer.
+  const at = years.indexOf(year);
+  const swipe = useSwipeDrag(
+    (dir) => {
+      setYear(years[at + dir]);
+      const x = (at + dir) * (yearWidth.current + YEAR_GAP);
+      yearsRef.current?.scrollTo({ x: Math.max(0, x - YEAR_PEEK), animated: false });
+    },
+    at >= 0 && at < years.length - 1,
+    at > 0,
+    `${visible}:${mode}`
+  );
   const pick = (fn: () => void) => {
     haptics.tap();
     fn();
@@ -177,11 +195,13 @@ export function PeriodPicker({
                     // out again once the first year is known, so this follows it there too.
                     onLayout={
                       on
-                        ? ({ nativeEvent }) =>
+                        ? ({ nativeEvent }) => {
+                            yearWidth.current = nativeEvent.layout.width;
                             yearsRef.current?.scrollTo({
                               x: Math.max(0, nativeEvent.layout.x - YEAR_PEEK),
                               animated: false,
-                            })
+                            });
+                          }
                         : undefined
                     }
                     style={withPressed([styles.yearChip, on && styles.selected])}
@@ -194,7 +214,11 @@ export function PeriodPicker({
                 );
               })}
             </ScrollView>
-            <View style={styles.grid}>
+            <Animated.View
+              testID="period-swipe"
+              style={[styles.grid, swipe.dragStyle]}
+              {...swipe.panHandlers}
+            >
               {Array.from({ length: 12 }, (_, m) => {
                 const key = monthKey(year, m);
                 const future = key > last.slice(0, 7);
@@ -229,7 +253,7 @@ export function PeriodPicker({
                   </Pressable>
                 );
               })}
-            </View>
+            </Animated.View>
 
             {weeks && year === selected.year && (
               <View style={styles.weeks}>
@@ -305,7 +329,7 @@ const styles = themedStyles(() =>
     body: { gap: 14, paddingBottom: 4 },
     selected: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
     onInk: { color: theme.colors.background },
-    years: { gap: 8, paddingVertical: 1 },
+    years: { gap: YEAR_GAP, paddingVertical: 1 },
     yearChip: {
       minHeight: 44,
       paddingVertical: 6,
