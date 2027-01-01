@@ -2,7 +2,7 @@ import { showAlert } from '@/components/AppDialog';
 import { getKeepDueOffer, type KeepDueOffer } from '@/db/keepDue';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 
-export function keepDueQuestion(offer: KeepDueOffer): { title: string; message: string; skip: string } {
+function keepDueQuestion(offer: KeepDueOffer): { title: string; message: string; skip: string } {
   const monthly = offer.frequency === 'monthly' && offer.intervalCount === 1;
   return {
     title: 'Delete this entry?',

@@ -9,7 +9,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export type FigureTone = 'ink' | 'warn' | 'bad' | 'good';
 
 /** A figure's colour: the ink, or the one its money meaning calls for. Read while drawing, so it follows the mode. */
-export function figureColor(tone: FigureTone): string {
+function figureColor(tone: FigureTone): string {
   if (tone === 'bad') return theme.colors.expenseText;
   if (tone === 'good') return theme.colors.incomeText;
   return tone === 'warn' ? theme.colors.warnInk : theme.colors.textPrimary;

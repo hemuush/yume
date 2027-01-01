@@ -3,7 +3,7 @@ import { withSettingsLock } from '../settingsLock';
 
 const PINNED_REPEATS_KEY = 'pinned_repeat_entries';
 /** How many Log again entries can be held on top; pinning one more lets the oldest go. */
-export const PINNED_REPEATS_KEPT = 10;
+const PINNED_REPEATS_KEPT = 10;
 
 /** What makes a pinned entry: enough to log it again even after it has dropped out of the most repeated. */
 export interface PinnedRepeat {

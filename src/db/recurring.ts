@@ -62,9 +62,6 @@ function sameRuleInputs(a: RecurringRuleRow, b: RecurringRuleRow): boolean {
   );
 }
 
-// The cadence maths lives in lib (pure, shared with the month forecast); re-exported for existing callers.
-export { advanceDate };
-
 export interface RecurringRuleInput {
   postingMode?: 'automatic' | 'confirm';
   type: TransactionType;

@@ -19,7 +19,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
@@ -41,7 +41,6 @@ import { savingsAccountIdsOf } from '@/lib/account';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { themedStyles } from '@/theme/themedStyles';
-import { SECTION_GAP } from '@/constants/textStyles';
 
 /** Rows drawn at a time; "Show more" adds another page. The count and Delete all still cover every entry. */
 const PAGE = 100;
