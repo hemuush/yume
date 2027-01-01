@@ -1,5 +1,7 @@
 import { StyleSheet } from 'react-native';
-import { SCREEN } from '@/components/screenStyles';
+import { fieldStyles } from '@/components/fieldStyles';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { FIGURE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -11,8 +13,8 @@ export const s = themedStyles(() =>
     bubbleRow: { paddingHorizontal: SCREEN.gutter, marginTop: 10, flexDirection: 'row' },
     bubbleRowYou: { justifyContent: 'flex-end' },
     bubble: { flexShrink: 1, maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
-    bubbleSuu: { borderWidth: 1, borderColor: theme.colors.borderSoft },
-    bubbleYou: { backgroundColor: theme.colors.ink },
+    bubbleSuu: { backgroundColor: theme.colors.surface },
+    bubbleYou: { backgroundColor: theme.colors.picked },
     bubbleText: {
       fontFamily: theme.font.body,
       fontSize: 15,
@@ -27,7 +29,7 @@ export const s = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
     },
     editReply: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44 },
-    bubbleTextYou: { flexShrink: 1, color: theme.colors.background },
+    bubbleTextYou: { flexShrink: 1, color: theme.colors.onPicked },
     loading: {
       marginVertical: 16,
       marginHorizontal: SCREEN.gutter,
@@ -49,9 +51,8 @@ export const s = themedStyles(() =>
       minHeight: 68,
       paddingVertical: 12,
       paddingHorizontal: 14,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      borderRadius: theme.radius.xl,
+      backgroundColor: theme.colors.surface,
       gap: 4,
       justifyContent: 'center',
     },
@@ -69,18 +70,19 @@ export const s = themedStyles(() =>
       marginTop: 18,
     },
     pickPlain: { marginHorizontal: SCREEN.gutter, marginTop: 18, gap: 4 },
+    usualList: tile(),
     usualRow: {
-      minHeight: 54,
+      minHeight: 56,
       paddingVertical: 4,
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: 16,
+      columnGap: ROW_GAP,
     },
     // Starts under the words, past the icon, as in the account list.
     usualRule: {
       position: 'absolute',
       top: 0,
-      start: 36,
+      start: ROW_TEXT,
       end: 0,
       height: 1,
       backgroundColor: theme.colors.divider,
@@ -96,9 +98,8 @@ export const s = themedStyles(() =>
       minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: 16,
+      columnGap: ROW_GAP,
     },
-    noneIcon: { width: 20, textAlign: 'center' },
     // "Add an account", "Add a person": a link in the middle, under the list.
     addRow: {
       minHeight: 48,
@@ -122,16 +123,15 @@ export const s = themedStyles(() =>
       minHeight: 60,
       paddingHorizontal: 8,
       paddingVertical: 10,
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.xl,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    bigCardOn: { borderColor: theme.colors.ink, backgroundColor: theme.colors.ink },
+    bigCardOn: { backgroundColor: theme.colors.picked },
     /** Words on a filled choice. */
-    onInk: { color: theme.colors.background },
+    onPicked: { color: theme.colors.onPicked },
     bigLabel: {
       textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
@@ -202,8 +202,7 @@ export const s = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
     footBtn: { minHeight: 44, justifyContent: 'center' },
     footText: {
@@ -226,20 +225,16 @@ export const s = themedStyles(() =>
       paddingHorizontal: SCREEN.gutter,
       paddingTop: 10,
       backgroundColor: theme.colors.home.background,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.divider,
     },
     inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     input: {
+      ...fieldStyles.box,
       flex: 1,
-      minHeight: 48,
       paddingHorizontal: 18,
       borderRadius: 24,
       fontFamily: theme.font.body,
       fontSize: 15,
       color: theme.colors.textPrimary,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
     },
     send: {
       width: 48,
@@ -247,7 +242,7 @@ export const s = themedStyles(() =>
       borderRadius: 24,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.ink,
+      backgroundColor: theme.colors.action,
     },
     sendOff: { opacity: theme.opacity.disabled },
   })

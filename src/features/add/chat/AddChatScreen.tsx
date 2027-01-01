@@ -164,7 +164,7 @@ export function AddChatScreen() {
                     onPress={() => chat.goTo(field)}
                   >
                     {content}
-                    <Feather name="edit-2" size={13} color={theme.colors.background} />
+                    <Feather name="edit-2" size={13} color={theme.colors.onPicked} />
                   </Pressable>
                 ) : (
                   <View style={[s.bubble, own ? s.bubbleYou : s.bubbleSuu]}>{content}</View>
@@ -258,7 +258,7 @@ export function AddChatScreen() {
               onPress={submit}
               style={withPressed([s.send, !text.trim() && s.sendOff])}
             >
-              <Feather name="arrow-up" size={20} color={theme.colors.background} />
+              <Feather name="arrow-up" size={20} color={theme.colors.onInk} />
             </Pressable>
           </View>
         </KeyboardStickyView>

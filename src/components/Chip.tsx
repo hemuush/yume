@@ -28,7 +28,7 @@ interface Props {
   accessibilityLabel?: string;
 }
 
-// The one selectable pill (accounts, categories, types, filters): an outline, filled with ink when chosen.
+// The one selectable pill (accounts, categories, types, filters): white, and in the logo's sky when chosen.
 export function Chip({
   label,
   active,
@@ -59,7 +59,7 @@ export function Chip({
           name={icon}
           size={16}
           color={
-            active ? theme.colors.background : (categoryTone(activeBorderColor)?.glyph ?? theme.colors.ink)
+            active ? theme.colors.onPicked : (categoryTone(activeBorderColor)?.glyph ?? theme.colors.link)
           }
         />
       )}
@@ -82,11 +82,10 @@ const styles = themedStyles(() =>
       paddingHorizontal: 14,
       paddingVertical: 8,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
     fill: { justifyContent: 'center', paddingHorizontal: 4 },
-    chipActive: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
+    chipActive: { backgroundColor: theme.colors.picked },
     // One weight either way, so choosing a chip never changes its width.
     text: {
       fontSize: 13,
@@ -94,6 +93,6 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
     },
-    textActive: { color: theme.colors.background },
+    textActive: { color: theme.colors.onPicked },
   })
 );

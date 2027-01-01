@@ -2,8 +2,8 @@ import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { FIELD_LABEL, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
+import { ROW_TEXT } from '@/components/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Savings Goals screen and its GoalTile / AddGoalModal /
@@ -12,8 +12,8 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    // The goals as rows, one to a line; their own rules part them.
-    list: { marginHorizontal: SCREEN.gutter },
+    // The goals as rows on one tile; their own bars part them.
+    list: { ...tile(), marginHorizontal: SCREEN.gutter },
     listHeading: {
       ...SECTION_TITLE,
       marginHorizontal: SCREEN.gutter,
@@ -26,8 +26,6 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 8,
       paddingLeft: ROW_TEXT,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
     },
 
     errorText: {
@@ -62,7 +60,7 @@ export const styles = themedStyles(() =>
     followOpt: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      columnGap: ROW_GAP,
+      columnGap: 12,
       minHeight: 48,
       paddingVertical: 10,
       borderTopWidth: 1,
@@ -70,16 +68,16 @@ export const styles = themedStyles(() =>
     },
     followOptFirst: { borderTopWidth: 0 },
     followDot: {
-      width: ROW_ICON,
-      height: ROW_ICON,
-      borderRadius: ROW_ICON / 2,
-      borderWidth: 1,
-      borderColor: theme.colors.textSecondary,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 1.5,
+      borderColor: theme.colors.controlOff,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    followDotOn: { borderColor: theme.colors.ink },
-    followDotFill: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.ink },
+    followDotOn: { borderColor: theme.colors.data },
+    followDotFill: { width: 10, height: 10, borderRadius: 5, backgroundColor: theme.colors.data },
     followTitle: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

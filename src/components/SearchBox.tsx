@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { TextInput } from './Text';
 import { ScaleButton } from './ScaleButton';
+import { fieldStyles } from './fieldStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -27,7 +28,13 @@ export const SearchBox = memo(function SearchBox({
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[styles.box, focused && styles.focused]}>
+    <View style={[fieldStyles.box, styles.box, focused && fieldStyles.focused]}>
+      <Feather
+        accessible={false}
+        name="search"
+        size={17}
+        color={focused ? theme.colors.action : theme.colors.textMuted}
+      />
       <TextInput
         accessibilityLabel={label}
         placeholder={placeholder}
@@ -49,7 +56,7 @@ export const SearchBox = memo(function SearchBox({
         autoCorrect={false}
         style={styles.input}
       />
-      {value ? (
+      {!!value && (
         <ScaleButton
           accessibilityRole="button"
           accessibilityLabel="Clear search"
@@ -58,15 +65,6 @@ export const SearchBox = memo(function SearchBox({
         >
           <Feather name="x" size={17} color={theme.colors.textSecondary} />
         </ScaleButton>
-      ) : (
-        <View style={styles.icon}>
-          <Feather
-            accessible={false}
-            name="search"
-            size={17}
-            color={focused ? theme.colors.action : theme.colors.textMuted}
-          />
-        </View>
       )}
     </View>
   );
@@ -74,26 +72,25 @@ export const SearchBox = memo(function SearchBox({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // A pill, so it is not taken for a field of a form.
     box: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      columnGap: 10,
+      borderRadius: theme.radius.pill,
+      paddingLeft: 16,
+      paddingRight: 4,
     },
-    focused: { borderBottomColor: theme.colors.action },
     input: {
       flex: 1,
       minWidth: 0,
-      minHeight: 48,
+      minHeight: 44,
       paddingVertical: 8,
       paddingHorizontal: 0,
       fontFamily: theme.font.body,
-      fontSize: theme.typeSize.title,
+      fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    // Both end on the gutter, so typing the first letter swaps one for the other in place.
-    icon: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
-    clear: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+    clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   })
 );

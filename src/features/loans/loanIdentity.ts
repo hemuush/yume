@@ -1,5 +1,4 @@
 import { theme } from '@/constants/theme';
-import { shade } from '@/lib/color';
 import type { Loan } from '@/types';
 
 // A loan's colour only says which one it is; the numbers carry the meaning.
@@ -36,9 +35,4 @@ export function loanIcon(loan: Pick<Loan, 'direction' | 'assetLabel'>): string {
   if (/home|house|flat|apartment|property/.test(asset)) return 'home-outline';
   if (/car|bike|vehicle|scooter/.test(asset)) return 'car-outline';
   return loan.direction === 'borrowed' ? 'bank-outline' : 'hand-coin-outline';
-}
-
-/** The loan's icon colour as a thin line on the page. */
-export function loanGlyph(hue: string): string {
-  return shade(hue, 30, 10);
 }

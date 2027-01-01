@@ -84,7 +84,7 @@ export const CurrencySetting = memo(function CurrencySetting({
                   <Text style={styles.codeText}>{c.code}</Text>
                 </View>
                 <Text style={[h.title, { flex: 1 }]}>{c.label}</Text>
-                {currency === c.code && <Feather name="check" size={18} color={theme.colors.ink} />}
+                {currency === c.code && <Feather name="check" size={18} color={theme.colors.link} />}
               </Pressable>
             ))}
           </View>

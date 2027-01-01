@@ -3,7 +3,8 @@ import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 const GRID_GAP = 8;
@@ -23,21 +24,21 @@ export const styles = themedStyles(() =>
       marginTop: 8,
     },
     categorySearch: { flex: 1, minWidth: 0 },
-    categoryList: { marginHorizontal: SCREEN.gutter },
+    categoryList: { ...tile(), marginHorizontal: SCREEN.gutter },
     categoryDivider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    grid: { marginHorizontal: SCREEN.gutter },
+    grid: { ...tile(), marginHorizontal: SCREEN.gutter },
     gridCard: { flexDirection: 'row', alignItems: 'center' },
     gridBody: {
       flex: 1,
       minWidth: 0,
-      minHeight: 52,
+      minHeight: 56,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       paddingVertical: theme.space.row,
     },
     gridMore: { width: 44, minHeight: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
-    gridPanel: { paddingStart: 37, paddingBottom: 8 },
+    gridPanel: { paddingStart: ROW_TEXT, paddingBottom: 8 },
     unused: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,
@@ -85,9 +86,9 @@ export const styles = themedStyles(() =>
       minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 52,
+      minHeight: 56,
       paddingVertical: theme.space.row,
-      gap: 8,
+      columnGap: ROW_GAP,
     },
     tileText: { flex: 1, minWidth: 0 },
     tileCount: {
@@ -167,11 +168,10 @@ export const styles = themedStyles(() =>
       paddingHorizontal: 12,
       paddingVertical: 8,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    parentChipOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-    parentChipTextOn: { color: theme.colors.background },
+    parentChipOn: { backgroundColor: theme.colors.picked },
+    parentChipTextOn: { color: theme.colors.onPicked },
     parentChipText: {
       flexShrink: 1,
       fontSize: 13,

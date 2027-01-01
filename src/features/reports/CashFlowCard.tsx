@@ -37,13 +37,14 @@ function FlowBar({
   live: boolean;
 }) {
   const height = useDrawnValue(animKey, heightPx);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: height.value / BAR_MAX }] }));
+  // Slides up out of the clipped plot, so the top stays round at every height.
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ translateY: BAR_MAX - height.value }] }));
   return (
     <Animated.View
       style={[
         styles.flowBar,
-        narrow && { width: 2 },
-        { backgroundColor: color, height: BAR_MAX, transformOrigin: 'bottom' },
+        narrow && { width: 6 },
+        { backgroundColor: color, height: BAR_MAX },
         animatedStyle,
         live && styles.flowBarLive,
       ]}
@@ -88,7 +89,7 @@ export function CashFlowCard({
   const labelEvery = narrow ? 3 : 1;
   const stacked = width < 360 || fontScale >= STACK_STRIP_AT;
   const cell = stacked ? [styles.stripCell, styles.stripFull] : styles.stripCell;
-  const divided = stacked ? styles.stripCellStacked : styles.stripCellDivided;
+  const divided = stacked && styles.stripCellStacked;
   const link = monthLink ? monthLink(selI, points.length) : null;
   const height = (v: number) => (v > 0 ? Math.max(3, (v / max) * BAR_MAX) : 0);
   const selKept = displayedKept(points[selI]);

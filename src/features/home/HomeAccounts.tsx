@@ -9,7 +9,7 @@ import { accountTypeLabel, accountIcon } from '@/lib/account';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
 import type { Account } from '@/types';
@@ -50,7 +50,7 @@ export function HomeAccounts({
       <Section compact title="Your accounts">
         <Pressable
           onPress={add}
-          style={withPressed([homeRow.row, homeRow.tile, accountStyles.list])}
+          style={withPressed([homeRow.row, accountStyles.first])}
           accessibilityRole="button"
           accessibilityLabel="Add an account"
         >
@@ -148,7 +148,7 @@ const AccountTile = memo(function AccountTile({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
-      style={[homeRow.row, homeRow.tile, accountStyles.tile]}
+      style={[homeRow.row, accountStyles.tile]}
     >
       <HomeMark name={accountIcon(a.type, a.investment)} />
       <View style={homeRow.copy}>
@@ -171,7 +171,8 @@ export const accountStyles = themedStyles(() =>
     cell: { width: '50%', paddingRight: 5 },
     cellRight: { paddingRight: 0, paddingLeft: 5 },
     // Two tiles side by side stay as tall as each other, whatever a long name does to one.
-    tile: { flexGrow: 1, paddingVertical: 12 },
+    tile: { ...tile(), flexGrow: 1, paddingVertical: 12 },
+    first: { ...tile(), marginHorizontal: SCREEN.gutter, paddingVertical: 10 },
     add: { flexGrow: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
     addTile: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.primaryTint },
     // Its words stand in the middle of a full touch target: some of that room is given back to the gaps around it.

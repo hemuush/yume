@@ -15,15 +15,15 @@ import { themedStyles } from '@/theme/themedStyles';
 import { useToday } from '@/hooks/useToday';
 import { monthDayInfo } from './budgetsOverview';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { budgetState, stateColor } from './budgetRowState';
 import type { BudgetProgress } from '@/db/budgets';
 
 const WORD = { over: 'over', ahead: 'left · fast', ok: 'left' } as const;
 
 /**
- * One budget as a row: its icon, name and what was spent of the limit, with what is left (or over) at the end. The
- * rule under it is its progress: it fills as the limit is used, and a coral tick marks where an even spend would be
+ * One budget as a row: its badge, name and what was spent of the limit, with what is left (or over) at the end. The
+ * bar under it is its progress: it fills as the limit is used, and a coral tick marks where an even spend would be
  * today.
  */
 export const BudgetTile = memo(function BudgetTile({
@@ -72,16 +72,10 @@ export const BudgetTile = memo(function BudgetTile({
           <ChangedGlow
             id={`budget:${progress.budget.id}`}
             signature={`${progress.spentMinor}|${progress.effectiveLimitMinor}`}
-            radius={0}
           />
           <View style={[styles.body, stacked && styles.bodyStacked]}>
             <View style={styles.lead}>
-              <CategoryIcon
-                name={progress.categoryIcon}
-                color={progress.categoryColor}
-                square={ROW_ICON}
-                size={18}
-              />
+              <CategoryIcon name={progress.categoryIcon} color={progress.categoryColor} />
               <View style={styles.names}>
                 <View style={styles.title}>
                   <Text style={styles.name}>{progress.categoryName}</Text>
@@ -124,15 +118,14 @@ export const BudgetTile = memo(function BudgetTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The tick for today stands 3 below the rule; the padding keeps it on this row.
-    row: { minHeight: 54, paddingBottom: 4 },
+    row: { minHeight: 54, paddingBottom: 14 },
     body: {
       flexGrow: 1,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 10,
       paddingTop: theme.space.row,
-      paddingBottom: theme.space.row,
+      paddingBottom: 9,
     },
     bodyStacked: { flexDirection: 'column', gap: 2 },
     lead: {

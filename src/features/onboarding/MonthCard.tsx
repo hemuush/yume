@@ -60,8 +60,6 @@ export function MonthCard({
           <CategoryIcon
             name={row.icon}
             color={row.tone === 'primary' ? theme.colors.primary : theme.colors.expenseText}
-            size={19}
-            square={30}
           />
           <View style={styles.mid}>
             <View style={[styles.line, stacked && styles.lineStacked]}>

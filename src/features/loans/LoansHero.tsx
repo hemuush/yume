@@ -2,12 +2,13 @@ import { Pressable, View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { FigureSkeleton } from '@/components/FigureSkeleton';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FigureFacts, type FigureFact } from '@/features/shared/FigureFacts';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
-import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { percentText } from '@/lib/savingsGoalProgress';
@@ -122,6 +123,7 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   // Due today is as pressing as late, in the same red as on Home and Plan.
   const pressing = days <= 0;
   const soon = !pressing && days <= LOAN_ATTENTION_DAYS;
+  const badge = pressing ? 'bad' : soon ? 'warn' : 'plain';
   const many = next.overdueCount ?? 0;
   const tag = many
     ? `${many} EMIs overdue · ${formatMoney(next.overdueMinor ?? 0)}`
@@ -139,12 +141,14 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
     : `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
   return (
     <View style={styles.strip}>
-      <MaterialCommunityIcons
-        accessible={false}
-        name="hand-coin-outline"
-        size={ROW_ICON}
-        color={pressing ? theme.colors.expenseText : soon ? theme.colors.warnInk : theme.colors.textPrimary}
-      />
+      <IconBadge tone={badge}>
+        <MaterialCommunityIcons
+          accessible={false}
+          name="hand-coin-outline"
+          size={ROW_GLYPH}
+          color={badgeInk(badge)}
+        />
+      </IconBadge>
       <View style={styles.stripCopy}>
         <Text style={[styles.stripTag, pressing && styles.stripLate, soon && styles.stripSoon]}>{tag}</Text>
         <Text style={styles.stripText}>{text}</Text>
@@ -169,14 +173,13 @@ const styles = themedStyles(() =>
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
     clear: { fontFamily: theme.font.body, fontSize: 34, lineHeight: 44, color: theme.colors.incomeText },
     strip: {
+      ...tile(),
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 54,
-      marginTop: 14,
+      marginTop: 20,
       marginHorizontal: SCREEN.gutter,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
     },
     stripCopy: { flex: 1, minWidth: 0, paddingVertical: theme.space.row },
     stripTag: {

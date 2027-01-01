@@ -89,13 +89,13 @@ describe.each(['light', 'dark'] as const)('the flat look in %s', (mode) => {
     expect(Math.max(contrast(page, dimmed), contrast(c.borderSoft, dimmed))).toBeGreaterThanOrEqual(1.5);
   });
 
-  it('draws the rule of a picked day in a colour that reads on its ink disc', () => {
+  it('draws the rule of a picked day in a colour that reads on its sky disc', () => {
     let tree!: ReturnType<typeof create>;
     act(() => {
-      tree = create(<AccentRule onInk />);
+      tree = create(<AccentRule onPicked />);
     });
     const { backgroundColor } = StyleSheet.flatten(tree.root.findByType('View' as never).props.style);
-    expect(contrast(backgroundColor, c.ink)).toBeGreaterThanOrEqual(3);
+    expect(contrast(backgroundColor, c.picked)).toBeGreaterThanOrEqual(3);
     act(() => tree.unmount());
   });
 

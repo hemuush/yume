@@ -10,7 +10,8 @@ import { ChoiceRow } from '@/components/ChoiceRow';
 import { EmptyState } from '@/components/EmptyState';
 import { FigureBlock } from '@/features/shared/FigureBlock';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
@@ -18,7 +19,7 @@ import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
 import { FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -194,6 +195,7 @@ export function Wishlist({
                 {group.map((w, i) => {
                   const hasAccount = !!w.account && data.allocations.has(w.account);
                   const short = data.underfunded.has(w.id);
+                  const badge = short ? 'warn' : kind === 'ready' || w.purchase ? 'good' : 'plain';
                   const info = w.purchase
                     ? w.bought
                       ? dayMonthYear(w.bought)
@@ -224,7 +226,7 @@ export function Wishlist({
                       onPress={() => setSelected(w)}
                     >
                       <View style={s.row}>
-                        <View style={s.badge}>
+                        <IconBadge tone={badge}>
                           <Feather
                             name={
                               w.purchase
@@ -235,10 +237,10 @@ export function Wishlist({
                                     ? 'lock'
                                     : 'heart'
                             }
-                            color={theme.colors.textPrimary}
-                            size={18}
+                            color={badgeInk(badge)}
+                            size={ROW_GLYPH}
                           />
-                        </View>
+                        </IconBadge>
                         <View style={s.main}>
                           <View style={s.line}>
                             <Text numberOfLines={2} style={s.title}>
@@ -317,7 +319,7 @@ const s = themedStyles(() =>
     short: { ...FIGURE_SUB, marginTop: 6, color: theme.colors.warnInk },
     section: { gap: 6, marginBottom: 18 },
     heading: SECTION_TITLE,
-    list: {},
+    list: tile(),
     wish: { minHeight: 54 },
     row: {
       flexDirection: 'row',
@@ -326,13 +328,12 @@ const s = themedStyles(() =>
       paddingVertical: theme.space.row,
       minHeight: 52,
     },
-    rule: { marginLeft: ROW_TEXT },
+    rule: { marginLeft: ROW_TEXT, marginBottom: 14 },
     plainRule: {
       height: 1,
       marginLeft: ROW_TEXT,
       backgroundColor: theme.colors.borderSoft,
     },
-    badge: { width: ROW_ICON, alignItems: 'center' },
     main: { flex: 1, minWidth: 0 },
     line: {
       flexDirection: 'row',

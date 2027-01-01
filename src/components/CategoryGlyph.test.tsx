@@ -62,8 +62,8 @@ describe('CategoryGlyph', () => {
 
 describe('CategoryIcon', () => {
   it('puts an emoji in the same tinted tile as a built-in icon', () => {
-    const builtIn = render(<CategoryIcon name="home" color="#8FCBFF" square={40} size={18} />);
-    const own = render(<CategoryIcon name={COFFEE} color="#8FCBFF" square={40} size={18} />);
+    const builtIn = render(<CategoryIcon name="home" color="#8FCBFF" />);
+    const own = render(<CategoryIcon name={COFFEE} color="#8FCBFF" />);
     const tile = (t: ReactTestRenderer) =>
       StyleSheet.flatten(t.root.findAll((n) => typeof n.type === 'string')[0].props.style);
     expect(tile(own)).toEqual(tile(builtIn));
@@ -76,7 +76,7 @@ describe('CategoryIcon tile', () => {
     StyleSheet.flatten(t.root.findAll((n) => typeof n.type === 'string')[0].props.style);
 
   it('draws the glyph in a deep shade of the category colour, with no tile behind it', () => {
-    const tree = render(<CategoryIcon name="home" color="#FF9E7D" square={40} size={18} />);
+    const tree = render(<CategoryIcon name="home" color="#FF9E7D" />);
     const tone = categoryTone('#FF9E7D')!;
     expect(tileStyle(tree).backgroundColor).toBeUndefined();
     expect(tree.root.findByType(MaterialCommunityIcons).props.color).toBe(tone.glyph);

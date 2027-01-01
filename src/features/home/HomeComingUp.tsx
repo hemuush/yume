@@ -9,13 +9,14 @@ import { Section } from '@/components/Section';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
 import { accountIcon } from '@/lib/account';
+import { HomeMark } from './HomeMark';
 import { homeRow } from './homeRow';
 import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
@@ -168,7 +169,7 @@ export function HomeComingUp({
           </Pressable>
         )}
         {/* No layout animation on these rows: the panels among them animate their own height, frame by frame. */}
-        <View style={[homeRow.tile, styles.list]}>
+        <View style={styles.list}>
           {first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
               <PaymentRow entry={first} repeatDate={false} part={stillToPayParts?.get(first.key)} />
@@ -182,9 +183,7 @@ export function HomeComingUp({
                 .join('. ')}
               style={withPressed(homeRow.row)}
             >
-              <View style={homeRow.mark}>
-                <Feather name="check-circle" size={20} color={theme.colors.incomeText} />
-              </View>
+              <HomeMark name="check" tone="good" />
               <View style={homeRow.copy}>
                 <Text style={homeRow.title}>Nothing due in the next 10 days</Text>
                 {laterLine && <Text style={homeRow.sub}>{laterLine}</Text>}
@@ -277,7 +276,7 @@ export function HomeComingUp({
 const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter },
-    list: { paddingVertical: 4 },
+    list: tile(),
     foot: {
       flexDirection: 'row',
       flexWrap: 'wrap',

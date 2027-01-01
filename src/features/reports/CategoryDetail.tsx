@@ -6,6 +6,7 @@ import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { ROW_GAP } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
 import { styles as shared } from './reports.styles';
@@ -141,35 +142,37 @@ export function CategoryDetail({
               </View>
             )}
           </View>
-          {sorted.slice(0, SHOWN).map((tx, i) => {
-            const account = accounts.find((a) => a.id === tx.accountId);
-            const cat = categories.find((c) => c.id === tx.categoryId);
-            const back = kind === 'expense' && tx.type === 'income';
-            return (
-              <Pressable
-                key={tx.id}
-                onPress={() => onOpenEntry(tx)}
-                style={withPressedTint(accent, styles.row)}
-                accessibilityRole="button"
-                accessibilityLabel={`${tx.note || name}, ${dayMonth(tx.date)}. Open entry`}
-              >
-                {i > 0 && <View style={shared.rowRule} />}
-                <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={19} square={30} />
-                <View style={styles.mid}>
-                  <Text style={styles.name} numberOfLines={2}>
-                    {tx.note || name}
+          <View style={shared.tile}>
+            {sorted.slice(0, SHOWN).map((tx, i) => {
+              const account = accounts.find((a) => a.id === tx.accountId);
+              const cat = categories.find((c) => c.id === tx.categoryId);
+              const back = kind === 'expense' && tx.type === 'income';
+              return (
+                <Pressable
+                  key={tx.id}
+                  onPress={() => onOpenEntry(tx)}
+                  style={withPressedTint(accent, styles.row)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${tx.note || name}, ${dayMonth(tx.date)}. Open entry`}
+                >
+                  {i > 0 && <View style={shared.rowRule} />}
+                  <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} />
+                  <View style={styles.mid}>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {tx.note || name}
+                    </Text>
+                    <Text style={styles.sub}>
+                      {[dayMonth(tx.date), account?.name].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                  <Text style={styles.amount}>
+                    {back || kind === 'income' ? '+' : '−'}
+                    <Amount minor={tx.amountMinor} exact />
                   </Text>
-                  <Text style={styles.sub}>
-                    {[dayMonth(tx.date), account?.name].filter(Boolean).join(' · ')}
-                  </Text>
-                </View>
-                <Text style={styles.amount}>
-                  {back || kind === 'income' ? '+' : '−'}
-                  <Amount minor={tx.amountMinor} exact />
-                </Text>
-              </Pressable>
-            );
-          })}
+                </Pressable>
+              );
+            })}
+          </View>
           {entries.length > SHOWN && singleMonth && (
             <Pressable
               onPress={() => {
@@ -205,7 +208,7 @@ const styles = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },

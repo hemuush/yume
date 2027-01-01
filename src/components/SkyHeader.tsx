@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from './Text';
+import { HeaderDisc } from './AppHeader';
 import { MainTabTitle } from './MainTabTitle';
 import { HEADER } from './headerMetrics';
 import { theme } from '@/constants/theme';
@@ -190,9 +191,10 @@ export function SkyHeader({
               accessibilityRole="button"
               accessibilityLabel={closeIcon ? 'Close' : 'Back'}
             >
+              <HeaderDisc />
               <Feather
                 name={closeIcon ? 'x' : 'chevron-left'}
-                size={closeIcon ? 19 : 22}
+                size={closeIcon ? 18 : 20}
                 color={theme.colors.ink}
               />
             </Pressable>
@@ -301,10 +303,10 @@ const styles = themedStyles(() =>
     },
     below: { gap: 6, paddingTop: 6, paddingBottom: 2 },
     backBtn: {
-      // A bare chevron on the gutter: the target stays 44 wide and reaches into the margin, not into the page.
+      // Its disc starts on the gutter; the rest of the 44 wide target reaches into the margin.
       width: HEADER.actionSize,
       height: HEADER.actionSize,
-      marginLeft: -12,
+      marginLeft: (HEADER.disc - HEADER.actionSize) / 2,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -6,6 +6,7 @@ import { haptics } from '@/lib/haptics';
 import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
+import { tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { chartColor } from '@/lib/categoryTone';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
@@ -155,11 +156,7 @@ export function TrackedCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
+    card: tile(),
     head: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -192,7 +189,7 @@ const styles = themedStyles(() =>
     // The sum: each part, then a rule and the total.
     sumLines: { paddingTop: 4, paddingBottom: 12, gap: 8 },
     sumLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    sumKey: { width: 6, height: 6, borderRadius: 3 },
+    sumKey: { width: 8, height: 8, borderRadius: 4 },
     sumLabel: {
       flexGrow: 1,
       flexBasis: 100,

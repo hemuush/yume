@@ -8,12 +8,12 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
 import { dayLabel } from '@/lib/dateLabels';
 import { categoryPath, joinSub } from '@/lib/categoryLabel';
+import { ROW_GAP } from '@/components/rowMetrics';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
-import { HOME_MARK } from './homeRow';
 
 /**
  * One recent-activity row: merchant/note leads, "category · account · day" beneath, amount right.
@@ -46,7 +46,7 @@ export function RecentTransactionRow({
   investRole?: InvestRole | null;
   /** Under one category's own screen the category is already known, so the sub line leaves it out. */
   omitCategory?: boolean;
-  /** A tighter row for sheets: a smaller mark and line, less padding. */
+  /** A tighter row for sheets: a smaller line and less padding. */
   dense?: boolean;
   currency?: string;
   /** Makes the row a button that opens the entry. */
@@ -78,23 +78,19 @@ export function RecentTransactionRow({
   const content = (
     <>
       <JustAddedGlow ids={[tx.id]} surface="home" />
-      {divider && <View style={[h.rowRule, styles.rule]} />}
-      <View style={styles.lead}>
-        <CategoryIcon
-          name={
-            investRole === 'invest'
-              ? 'trending-up'
-              : investRole === 'withdraw'
-                ? 'trending-down'
-                : isTransfer
-                  ? 'swap-horizontal'
-                  : (category?.icon ?? 'tag')
-          }
-          color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
-          square={HOME_MARK}
-          size={dense ? 18 : 20}
-        />
-      </View>
+      {divider && <View style={h.rowRule} />}
+      <CategoryIcon
+        name={
+          investRole === 'invest'
+            ? 'trending-up'
+            : investRole === 'withdraw'
+              ? 'trending-down'
+              : isTransfer
+                ? 'swap-horizontal'
+                : (category?.icon ?? 'tag')
+        }
+        color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
+      />
       <View style={[styles.mid, stacked && styles.stackedMid]}>
         <Text style={[styles.title, dense && styles.denseTitle]}>{title}</Text>
         <Text style={[styles.sub, dense && styles.denseSub]}>
@@ -127,7 +123,7 @@ const styles = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      columnGap: ROW_GAP,
       paddingVertical: 10,
       minHeight: SCREEN.rowMinHeight,
     },
@@ -135,11 +131,8 @@ const styles = themedStyles(() =>
     denseTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15 },
     denseSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, marginTop: 1 },
     denseAmount: { fontFamily: theme.font.bodyMedium, fontSize: 15 },
-    lead: { width: HOME_MARK, alignItems: 'center', justifyContent: 'center' },
     stackedRow: { flexWrap: 'wrap', rowGap: 6 },
     stackedMid: { flexGrow: 1, flexBasis: '70%' },
-    // Past the 24 icon and its gap (12, tightened to 10).
-    rule: { left: HOME_MARK + 10 },
     mid: h.mid,
     title: h.title,
     sub: {

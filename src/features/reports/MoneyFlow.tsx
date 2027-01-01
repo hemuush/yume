@@ -5,7 +5,6 @@ import { GrowFill } from '@/components/GrowFill';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { AccentRule } from '@/components/AccentRule';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
@@ -14,6 +13,9 @@ import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
+import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
+import { SheetTabs } from '@/components/SheetTabs';
 import { SolidFade } from '@/components/SolidFade';
 
 import type { PeriodComparison } from '@/db/reports';
@@ -173,11 +175,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         {(leadsSpent ? [figures.income, figures.kept] : [figures.income, figures.spent]).map((f, index) => (
           <ScaleButton
             key={f.label}
-            style={[
-              s.metric,
-              !stacked && { flex: 1 },
-              index > 0 && (stacked ? s.metricBelow : s.metricBeside),
-            ]}
+            style={[s.metric, !stacked && { flex: 1 }, index > 0 && stacked && s.metricBelow]}
             accessibilityRole="button"
             accessibilityLabel={f.spoken}
             accessibilityValue={
@@ -205,7 +203,7 @@ export const MoneyFlow = memo(function MoneyFlow({
             <GrowFill
               animKey={`income-spent:${periodName}`}
               pct={Math.min(100, (100 * spent) / income)}
-              style={{ height: 2, backgroundColor: gap ? colors.expenseText : colors.data }}
+              style={{ height: 8, borderRadius: 4, backgroundColor: gap ? colors.expenseText : colors.data }}
             />
           </View>
           <Text style={s.under}>{keptSub}</Text>
@@ -254,27 +252,15 @@ export const MoneyFlow = memo(function MoneyFlow({
       </View>
       {below}
       {available.length > 1 && (
-        <View accessibilityRole="tablist" style={s.views}>
-          {available.map((label) => {
-            const selected = label === chart;
-            return (
-              <ScaleButton
-                key={label}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  if (!selected) {
-                    setChangedChart(true);
-                    onChart(label);
-                  }
-                }}
-                style={s.view}
-              >
-                <Text style={[s.viewText, selected && s.viewTextOn]}>{label}</Text>
-                <AccentRule style={!selected && s.unmarked} />
-              </ScaleButton>
-            );
-          })}
+        <View style={s.views}>
+          <SheetTabs
+            options={available.map((value) => ({ label: value, value }))}
+            value={chart}
+            onChange={(label) => {
+              setChangedChart(true);
+              onChart(label);
+            }}
+          />
         </View>
       )}
       <SolidFade key={chart} play={changedChart} style={available.length === 1 && { marginTop: 8 }}>
@@ -293,7 +279,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         ) : (
           total > 0 &&
           active && (
-            <>
+            <View style={shared.tile}>
               {branches.map((b) => {
                 const on = b === active;
                 const less = b.amount < b.prior;
@@ -311,8 +297,6 @@ export const MoneyFlow = memo(function MoneyFlow({
                           b.key === 'kept' ? 'wallet-outline' : ((b.id && iconOf?.(b.id)) ?? 'shape-outline')
                         }
                         color={b.color}
-                        size={19}
-                        square={30}
                       />
                       <Text style={[s.name, on && s.nameOn]} numberOfLines={2}>
                         {b.name}
@@ -353,13 +337,14 @@ export const MoneyFlow = memo(function MoneyFlow({
                         </View>
                       </SolidFade>
                     )}
-                    {/* The rule under a row is its share of the whole. */}
+                    {/* The bar under a row is its share of the whole. */}
                     <View style={s.track}>
                       <GrowFill
                         animKey={`flow:${periodName}:${b.key}`}
                         pct={(100 * b.amount) / total}
                         style={{
-                          height: 2,
+                          height: 6,
+                          borderRadius: 3,
                           backgroundColor: b.key === 'kept' ? colors.incomeText : colors.data,
                         }}
                       />
@@ -367,7 +352,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                   </View>
                 );
               })}
-            </>
+            </View>
           )
         )}
       </SolidFade>
@@ -377,34 +362,41 @@ export const MoneyFlow = memo(function MoneyFlow({
           title={gap ? 'How the shortfall adds up' : 'How Kept adds up'}
           onClose={() => setSum(false)}
         >
-          {[
-            {
-              label: 'Income',
-              icon: 'arrow-down-left' as const,
-              value: money(income),
-              color: colors.incomeText,
-            },
-            {
-              label: 'Spent, refunds taken off',
-              icon: 'shopping-cart' as const,
-              value: '−' + money(spent),
-              color: colors.textPrimary,
-            },
-            {
-              label: gap ? 'Shortfall' : 'Kept',
-              icon: 'save' as const,
-              value: money(gap || kept),
-              color: outcomeColor,
-            },
-          ].map((row, i) => (
-            <View key={row.label} style={s.sumRow} accessible>
-              {i > 0 && <View style={shared.rowRule} />}
-              <Feather name={row.icon} size={18} color={row.color} style={s.sumIcon} />
-              <Text style={s.name}>{row.label}</Text>
-              <Text style={[s.value, { color: row.color }]}>{row.value}</Text>
-            </View>
-          ))}
-          <Text style={s.copy}>
+          <View style={shared.tile}>
+            {[
+              {
+                label: 'Income',
+                icon: 'arrow-down-left' as const,
+                value: money(income),
+                color: colors.incomeText,
+                tone: 'good' as BadgeTone,
+              },
+              {
+                label: 'Spent, refunds taken off',
+                icon: 'shopping-cart' as const,
+                value: '−' + money(spent),
+                color: colors.textPrimary,
+                tone: 'plain' as BadgeTone,
+              },
+              {
+                label: gap ? 'Shortfall' : 'Kept',
+                icon: 'save' as const,
+                value: money(gap || kept),
+                color: outcomeColor,
+                tone: (gap ? 'bad' : 'good') as BadgeTone,
+              },
+            ].map((row, i) => (
+              <View key={row.label} style={s.sumRow} accessible>
+                {i > 0 && <View style={shared.rowRule} />}
+                <IconBadge tone={row.tone}>
+                  <Feather name={row.icon} size={ROW_GLYPH} color={badgeInk(row.tone)} />
+                </IconBadge>
+                <Text style={s.name}>{row.label}</Text>
+                <Text style={[s.value, { color: row.color }]}>{row.value}</Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[s.copy, s.sumNote]}>
             {excess > 0
               ? `Refunds exceeded spending by ${money(excess)}.`
               : 'Money moved to savings counts as kept.'}
@@ -442,15 +434,20 @@ const s = themedStyles(() =>
     },
     metrics: { flexDirection: 'row', marginTop: 16, marginBottom: 8 },
     metric: { minHeight: 48, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
-    metricBeside: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     metricBelow: {
       marginTop: 10,
       paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
-    caption: { ...EYEBROW, letterSpacing: 1.6, color: theme.colors.textSecondary },
-    coverage: { height: 2, marginBottom: 8, backgroundColor: theme.colors.borderSoft, overflow: 'hidden' },
+    caption: { ...EYEBROW, color: theme.colors.textSecondary },
+    coverage: {
+      height: 8,
+      borderRadius: 4,
+      marginBottom: 8,
+      backgroundColor: theme.colors.track,
+      overflow: 'hidden',
+    },
     before: {
       fontFamily: theme.font.body,
       fontSize: 11,
@@ -466,32 +463,15 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    sumIcon: { width: 30, textAlign: 'center' },
+    sumNote: { marginTop: 12 },
     sumRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
     },
-    views: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 16, marginBottom: 8 },
-    view: {
-      flexGrow: 1,
-      flexBasis: 90,
-      minHeight: 48,
-      paddingHorizontal: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-    },
-    viewText: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
-    },
-    viewTextOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    unmarked: { opacity: 0 },
+    views: { marginTop: 20 },
     plot: { marginTop: 8, marginBottom: 8 },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
     bold: {
@@ -503,12 +483,20 @@ const s = themedStyles(() =>
     branch: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
-      paddingVertical: theme.space.row,
+      paddingTop: theme.space.row,
+      paddingBottom: 9,
     },
-    detail: { paddingLeft: 38, paddingBottom: 8 },
-    track: { height: 2, marginLeft: 38, backgroundColor: theme.colors.borderSoft, overflow: 'hidden' },
+    detail: { paddingLeft: ROW_TEXT, paddingBottom: 8 },
+    track: {
+      height: 6,
+      borderRadius: 3,
+      marginLeft: ROW_TEXT,
+      marginBottom: 12,
+      backgroundColor: theme.colors.track,
+      overflow: 'hidden',
+    },
     name: {
       flex: 1,
       minWidth: 0,

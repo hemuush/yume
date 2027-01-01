@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -50,7 +50,7 @@ export function BudgetGrid({
           </View>
         )}
       </View>
-      <View>
+      <View style={styles.rows}>
         {ordered.map((progress, index) => (
           <BudgetTile
             key={progress.budget.id}
@@ -78,8 +78,9 @@ const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     heading: SECTION_TITLE,
+    rows: tile(),
     legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    tick: { width: 2, height: 8, backgroundColor: theme.colors.today },
+    tick: { width: 2, height: 10, borderRadius: 1, backgroundColor: theme.colors.today },
     legendText: {
       fontFamily: theme.font.body,
       fontSize: 11,

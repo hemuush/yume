@@ -15,6 +15,8 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { StatusBadge } from '@/components/StatusBadge';
 import { EntryHero } from './EntryHero';
 import { SettingsRow } from '@/components/SettingsRow';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -451,9 +453,9 @@ export function TransactionDetailModal({
                 accessibilityLabel={a.label}
                 accessibilityHint={a.sub}
               >
-                <View style={styles.quickIcon}>
-                  <Feather name={a.icon} size={20} color={theme.colors.ink} />
-                </View>
+                <IconBadge>
+                  <Feather name={a.icon} size={ROW_GLYPH} color={badgeInk()} />
+                </IconBadge>
                 <Text style={styles.quickText}>{a.short}</Text>
               </Pressable>
             ))}

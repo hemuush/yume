@@ -11,7 +11,7 @@ import type { LapsedBudget } from '@/db/budgets';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { ROW_GAP } from '@/components/rowMetrics';
 import { SoftLight } from '@/components/SoftLight';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -76,22 +76,17 @@ export function BudgetsEmpty({
           <Text style={styles.heading} accessibilityRole="header">
             Start from last month
           </Text>
-          <View style={styles.card}>
+          <View style={h.card}>
             {suggestions.map((item, index) => (
               <View key={item.categoryId} style={styles.row}>
-                {index > 0 && <View style={[h.rowRule, styles.rule]} />}
-                <CategoryIcon
-                  name={item.categoryIcon}
-                  color={item.categoryColor}
-                  square={ROW_ICON}
-                  size={18}
-                />
+                {index > 0 && <View style={h.rowRule} />}
+                <CategoryIcon name={item.categoryIcon} color={item.categoryColor} />
                 <View style={styles.names}>
                   <Text style={styles.name}>{item.categoryName}</Text>
                   <Text style={styles.spent}>{`${formatMoneyExact(item.spentMinor)} last month`}</Text>
                 </View>
                 <Pressable
-                  style={withPressed(styles.set)}
+                  style={withPressed(h.pill)}
                   hitSlop={8}
                   disabled={continuingId !== null}
                   onPress={() => onStart(item)}
@@ -102,7 +97,7 @@ export function BudgetsEmpty({
                     busy: continuingId === item.categoryId,
                   }}
                 >
-                  <Text style={styles.setText}>{`Set ${formatMoney(item.limitAmountMinor)}`}</Text>
+                  <Text style={h.pillText}>{`Set ${formatMoney(item.limitAmountMinor)}`}</Text>
                 </Pressable>
               </View>
             ))}
@@ -142,7 +137,6 @@ const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     row: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minHeight: 54 },
-    rule: { left: ROW_TEXT },
     names: { flex: 1, minWidth: 0, paddingVertical: theme.space.row },
     name: {
       fontFamily: theme.font.bodyMedium,
@@ -151,15 +145,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     spent: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    set: {
-      minHeight: 36,
-      justifyContent: 'center',
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    setText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     add: { marginHorizontal: SCREEN.gutter, marginTop: 20 },
   })
 );

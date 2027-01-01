@@ -1,7 +1,9 @@
 import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { fieldStyles } from '@/components/fieldStyles';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { EYEBROW, SECTION_TITLE } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -23,14 +25,13 @@ export const styles = themedStyles(() =>
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      minHeight: 48,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      gap: 10,
+      ...fieldStyles.box,
+      borderRadius: theme.radius.pill,
     },
     searchInput: {
       flex: 1,
-      fontSize: 17,
+      fontSize: 15,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
       padding: 0,
@@ -78,10 +79,9 @@ export const styles = themedStyles(() =>
       paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    searchSuggestText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    searchSuggestText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     recentWrap: { alignSelf: 'stretch', marginTop: 14 },
     recentHead: {
       flexDirection: 'row',
@@ -90,11 +90,9 @@ export const styles = themedStyles(() =>
     },
     recentLabel: { ...SECTION_TITLE },
     recentClear: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    recentCard: {},
-    recentRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 52 },
-    // The icon's slot and the gap are the list's own, so the words and the rule start where the entries' names do.
-    recentIcon: { width: 20, alignItems: 'center' },
-    recentDivider: { marginLeft: 36, height: 1, backgroundColor: theme.colors.divider },
+    recentCard: tile(),
+    recentRow: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minHeight: 52 },
+    recentDivider: { marginLeft: ROW_TEXT, height: 1, backgroundColor: theme.colors.divider },
     recentText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
 
     periodBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -107,8 +105,6 @@ export const styles = themedStyles(() =>
       // The last arrow's own room is pulled into the margin, so the arrow stands on the gutter.
       marginRight: -13,
     },
-    // The same for the first tab's padding.
-    scopeTabs: { marginLeft: -15 },
     periodPillStacked: { alignSelf: 'stretch', marginRight: 0 },
     periodInner: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
     // Stacked above the switch, the pill is the full width: the arrows go to its ends and the name between them.
@@ -186,28 +182,24 @@ export const styles = themedStyles(() =>
       maxWidth: '100%',
       paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.picked,
     },
+    // Not a filter itself, so a quiet word without a fill.
+    clearChip: { backgroundColor: 'transparent', paddingHorizontal: 8 },
+    clearChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     // flexShrink: a long label or category name wraps inside the chip instead of pushing it past the screen.
     chipText: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
-      color: theme.colors.textPrimary,
+      color: theme.colors.onPicked,
     },
 
     rowRefund: { fontFamily: theme.font.bodyBold, color: theme.colors.incomeText },
-    // A transaction's actions, as an icon over a word each, between two fine rules (the hint text is the accessibility hint).
-    quickRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      borderTopWidth: 1,
-      borderBottomWidth: 1,
-      borderColor: theme.colors.divider,
-      marginBottom: 8,
-    },
+    // A transaction's actions, a tile each: a badge over a word (the hint text is the accessibility hint).
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 12, marginBottom: 20 },
     quickBtn: {
+      ...tile(),
       flexGrow: 1,
       flexBasis: 96,
       minHeight: 64,
@@ -216,21 +208,20 @@ export const styles = themedStyles(() =>
       // Tight, so that "Schedule" stays whole in a third of a 360 dp phone (see quickMinWidth).
       gap: 6,
       paddingHorizontal: 6,
-      paddingVertical: 8,
+      paddingVertical: 12,
     },
     quickBtnWide: { flexBasis: '100%' },
-    quickIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
     quickText: {
       flexShrink: 1,
       textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
     // Edit, then the bin, which turns into a red "Delete?" on the first tap.
     entryBadges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
     detailFoot: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    detailEdit: { flexGrow: 1, flexBasis: 140, backgroundColor: theme.colors.ink },
+    detailEdit: { flexGrow: 1, flexBasis: 140 },
     deleteBtn: {
       minWidth: 48,
       minHeight: 48,
@@ -247,13 +238,7 @@ export const styles = themedStyles(() =>
     deleteBtnAsk: { backgroundColor: theme.colors.expenseText, borderColor: theme.colors.expenseText },
     deleteAskText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     // A split part's detail: the whole payment, this part in bold.
-    splitCard: {
-      marginBottom: 8,
-      paddingVertical: 12,
-      gap: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
-    },
+    splitCard: { ...tile(), marginBottom: 20, paddingVertical: 14, gap: 8 },
     splitCardTitle: { ...EYEBROW },
     splitPart: {
       flexDirection: 'row',

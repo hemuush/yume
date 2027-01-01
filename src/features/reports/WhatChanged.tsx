@@ -16,6 +16,7 @@ import type { PeriodComparison } from '@/db/reports';
 import type { Category } from '@/types';
 import { categoryChanges, filterSpend, type CategoryChange, type SpendFilter } from './whatChanged';
 import { SheetTabs } from '@/components/SheetTabs';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SPEND_FILTERS } from './SpendFilterChips';
 import type { ComparisonBasis } from './useReportsData';
 import { styles as shared } from './reports.styles';
@@ -32,14 +33,7 @@ function Swing({ diff, max }: { diff: number; max: number }) {
   return (
     <View style={s.swing}>
       <View style={s.axis} />
-      <View
-        style={[
-          s.swingBar,
-          diff > 0
-            ? { left: '50%', width, backgroundColor: theme.colors.expenseText }
-            : { right: '50%', width, backgroundColor: theme.colors.incomeText },
-        ]}
-      />
+      <View style={[s.swingBar, diff > 0 ? [s.swingMore, { width }] : [s.swingLess, { width }]]} />
     </View>
   );
 }
@@ -120,42 +114,43 @@ export function WhatChanged({
           <SheetTabs options={SPEND_FILTERS} value={filter} onChange={onFilter} />
         </View>
         {moved.length === 0 && <Text style={s.none}>No category changed.</Text>}
-        {shown.map((c, i) => {
-          const masked = hideAmounts && !!c.isSensitive;
-          return (
-            <Pressable
-              key={c.categoryId}
-              onPress={() => onPick(c)}
-              style={withPressedTint(accent, s.row)}
-              accessibilityRole="button"
-              accessibilityLabel={`${c.name}, ${formatMaskableMoney(Math.abs(c.diffMinor), { masked })} ${c.diffMinor > 0 ? 'more' : 'less'}. Open`}
-            >
-              {i > 0 && <View style={shared.rowRule} />}
-              <CategoryIcon
-                name={catById.get(c.categoryId)?.icon ?? 'tag'}
-                color={c.color}
-                size={19}
-                square={30}
-              />
-              <View style={s.mid}>
-                <Text style={s.name} numberOfLines={2}>
-                  {c.name}
-                </Text>
-                <Text style={s.sub}>
-                  <Amount minor={c.nowMinor} sensitive={c.isSensitive} />
-                  {c.beforeMinor === 0 ? ' · new' : ''}
+        {shown.length > 0 && (
+          <View style={shared.tile}>
+            {shown.map((c, i) => {
+              const masked = hideAmounts && !!c.isSensitive;
+              return (
+                <Pressable
+                  key={c.categoryId}
+                  onPress={() => onPick(c)}
+                  style={withPressedTint(accent, s.row)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${c.name}, ${formatMaskableMoney(Math.abs(c.diffMinor), { masked })} ${c.diffMinor > 0 ? 'more' : 'less'}. Open`}
+                >
+                  {i > 0 && <View style={shared.rowRule} />}
+                  <CategoryIcon name={catById.get(c.categoryId)?.icon ?? 'tag'} color={c.color} />
+                  <View style={s.mid}>
+                    <Text style={s.name} numberOfLines={2}>
+                      {c.name}
+                    </Text>
+                    <Text style={s.sub}>
+                      <Amount minor={c.nowMinor} sensitive={c.isSensitive} />
+                      {c.beforeMinor === 0 ? ' · new' : ''}
+                    </Text>
+                  </View>
+                  {!stacked && <Swing diff={c.diffMinor} max={max} />}
+                  <Text style={[s.diff, c.diffMinor > 0 ? s.more : s.less]}>{signed(c.diffMinor)}</Text>
+                </Pressable>
+              );
+            })}
+            {rest.length > 0 && (
+              <View style={[s.row, s.rest]} accessible>
+                <View style={shared.rowRule} />
+                <Text style={[s.sub, s.mid]}>{`${rest.length} more`}</Text>
+                <Text style={[s.diff, restDiff > 0 ? s.more : restDiff < 0 && s.less]}>
+                  {signed(restDiff)}
                 </Text>
               </View>
-              {!stacked && <Swing diff={c.diffMinor} max={max} />}
-              <Text style={[s.diff, c.diffMinor > 0 ? s.more : s.less]}>{signed(c.diffMinor)}</Text>
-            </Pressable>
-          );
-        })}
-        {rest.length > 0 && (
-          <View style={[s.row, s.rest]} accessible>
-            <View style={shared.rowRule} />
-            <Text style={[s.sub, s.mid]}>{`${rest.length} more`}</Text>
-            <Text style={[s.diff, restDiff > 0 ? s.more : restDiff < 0 && s.less]}>{signed(restDiff)}</Text>
+            )}
           </View>
         )}
       </View>
@@ -187,12 +182,12 @@ const s = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },
     // No icon of its own, so its words start under the names.
-    rest: { paddingLeft: 38 },
+    rest: { paddingLeft: ROW_TEXT },
     mid: { flex: 1, minWidth: 0 },
     name: {
       fontFamily: theme.font.bodyMedium,
@@ -210,7 +205,19 @@ const s = themedStyles(() =>
       width: 1,
       backgroundColor: theme.colors.borderSoft,
     },
-    swingBar: { position: 'absolute', height: 4 },
+    swingBar: { position: 'absolute', height: 8 },
+    swingMore: {
+      left: '50%',
+      borderTopRightRadius: 4,
+      borderBottomRightRadius: 4,
+      backgroundColor: theme.colors.expenseText,
+    },
+    swingLess: {
+      right: '50%',
+      borderTopLeftRadius: 4,
+      borderBottomLeftRadius: 4,
+      backgroundColor: theme.colors.incomeText,
+    },
     diff: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { Text } from '@/components/Text';
 import { getCachedCurrency } from '@/db/settings';
 import { useFocusEffect } from 'expo-router';
@@ -459,9 +461,9 @@ export function PersonDetailModal({
               onPress={() => openLoan(loan)}
               accessibilityRole="button"
             >
-              <View style={styles.loanIcon}>
-                <CategoryGlyph name="hand-coin-outline" size={19} color={theme.colors.link} />
-              </View>
+              <IconBadge>
+                <CategoryGlyph name="hand-coin-outline" size={ROW_GLYPH} color={badgeInk()} />
+              </IconBadge>
               <View style={styles.detailCopy}>
                 <Text style={styles.rowLabel} numberOfLines={2}>
                   {loan.direction === 'borrowed' ? 'You borrowed' : 'You lent'} ·{' '}

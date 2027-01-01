@@ -4,14 +4,13 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { RowFill } from './RowFill';
 
-/** How tall the mark for today stands: on a row's own rule, and on the line under a screen's figure. */
-const MARK = { row: 8, figure: 18 } as const;
-const LINE = 2;
+/** How tall the mark for today stands: on a row's own bar, and on the one under a screen's figure. */
+const MARK = { row: 12, figure: 16 } as const;
+const LINE = { row: 6, figure: 8 } as const;
 
 /**
- * Progress as a 2dp line: the whole rule is the limit or target, the solid part is what is used or saved, and a
- * thin coral tick is where an even pace would be today. Under a row it is also the divider. Decorative: the words
- * beside it say the same.
+ * Progress as a round-ended bar: the whole bar is the limit or target, the solid part is what is used or saved, and a
+ * thin coral tick is where an even pace would be today. Decorative: the words beside it say the same.
  */
 export function ProgressRule({
   animKey,
@@ -34,25 +33,28 @@ export function ProgressRule({
   style?: StyleProp<ViewStyle>;
 }) {
   const height = MARK[size];
-  const fill = [styles.fill, { backgroundColor: color }];
+  const line = LINE[size];
+  const fill = [{ height: line, borderRadius: line / 2 }, { backgroundColor: color }];
   return (
     <View
-      style={[styles.rail, style]}
+      style={[styles.rail, { height: line, borderRadius: line / 2 }, style]}
       pointerEvents="none"
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {index === undefined ? (
-        <GrowFill animKey={animKey} pct={pct} style={fill} />
-      ) : (
-        <RowFill animKey={animKey} pct={pct} index={index} style={fill} />
-      )}
+      <View style={[styles.clip, { borderRadius: line / 2 }]}>
+        {index === undefined ? (
+          <GrowFill animKey={animKey} pct={pct} style={fill} />
+        ) : (
+          <RowFill animKey={animKey} pct={pct} index={index} style={fill} />
+        )}
+      </View>
       {today != null && (
         <View
           style={[
             styles.today,
-            { height, top: (LINE - height) / 2, left: `${Math.min(100, Math.max(0, today))}%` },
+            { height, top: (line - height) / 2, left: `${Math.min(100, Math.max(0, today))}%` },
           ]}
         />
       )}
@@ -62,8 +64,15 @@ export function ProgressRule({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    rail: { height: LINE, backgroundColor: theme.colors.divider },
-    fill: { height: LINE },
-    today: { position: 'absolute', width: 2, marginLeft: -1, backgroundColor: theme.colors.today },
+    rail: { backgroundColor: theme.colors.track },
+    // The fill slides in under this, so both ends stay round while it grows.
+    clip: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+    today: {
+      position: 'absolute',
+      width: 2,
+      marginLeft: -1,
+      borderRadius: 1,
+      backgroundColor: theme.colors.today,
+    },
   })
 );

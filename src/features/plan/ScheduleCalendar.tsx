@@ -183,7 +183,7 @@ export function ScheduleCalendar({
                   >
                     <View style={[s.day, chosen && s.picked]}>
                       <Text style={[s.dayText, chosen && s.onPicked]}>{Number(iso.slice(8))}</Text>
-                      {iso === today && <AccentRule style={s.todayRule} onInk={chosen} />}
+                      {iso === today && <AccentRule style={s.todayRule} onPicked={chosen} />}
                     </View>
                     <View style={s.mark}>
                       {mark.lateMinor > 0 ? (
@@ -258,9 +258,9 @@ const s = themedStyles(() =>
     },
     cell: { alignItems: 'center', minHeight: 48, paddingVertical: 2 },
     day: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    picked: { backgroundColor: theme.colors.action },
+    picked: { backgroundColor: theme.colors.picked },
     dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
-    onPicked: { color: theme.colors.onInk },
+    onPicked: { color: theme.colors.onPicked },
     todayRule: { position: 'absolute', bottom: 3 },
     mark: { height: 12, alignItems: 'center', justifyContent: 'center' },
     dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.data },
@@ -269,10 +269,7 @@ const s = themedStyles(() =>
     keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     keyText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     detail: {
-      marginTop: 12,
-      paddingTop: 12,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.borderSoft,
+      marginTop: 20,
       alignItems: 'center',
     },
     detailText: {

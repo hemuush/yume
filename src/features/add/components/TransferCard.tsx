@@ -1,6 +1,5 @@
 import { Pressable, View } from 'react-native';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
-import { categoryTone } from '@/lib/categoryTone';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
 import { accountHue, accountIcon } from '@/lib/account';
 import { Text } from '@/components/Text';
@@ -41,17 +40,10 @@ export function TransferCard({
         }
       }
     >
-      <View style={styles.transferIcon}>
-        <CategoryGlyph
-          name={account ? accountIcon(account.type, account.investment) : 'bank-outline'}
-          size={19}
-          color={
-            account
-              ? (categoryTone(accountHue(account.type, accent))?.glyph ?? theme.colors.ink)
-              : theme.colors.textSecondary
-          }
-        />
-      </View>
+      <CategoryIcon
+        name={account ? accountIcon(account.type, account.investment) : 'bank-outline'}
+        color={account && accountHue(account.type, accent)}
+      />
       <View style={styles.transferMid}>
         <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
           {account ? account.name : 'Pick an account'}

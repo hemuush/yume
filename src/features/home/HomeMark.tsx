@@ -1,16 +1,12 @@
-import { View } from 'react-native';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
-import { theme } from '@/constants/theme';
-import { homeRow } from './homeRow';
+import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 
-/**
- * The line icon at the start of a Home row. All of Home's icons are the one blue, so the page keeps to its ink, the
- * logo's sky and the coral of today; a category's own colour is for the lists and charts that compare categories.
- */
-export function HomeMark({ name }: { name: string }) {
+/** The badge at the start of a Home row: sky, or in the tone of what the row says. */
+export function HomeMark({ name, tone = 'plain' }: { name: string; tone?: BadgeTone }) {
   return (
-    <View style={homeRow.mark}>
-      <CategoryGlyph name={name} size={20} color={theme.colors.link} />
-    </View>
+    <IconBadge tone={tone}>
+      <CategoryGlyph name={name} size={ROW_GLYPH} color={badgeInk(tone)} />
+    </IconBadge>
   );
 }

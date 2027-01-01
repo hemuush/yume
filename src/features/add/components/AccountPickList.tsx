@@ -1,6 +1,5 @@
 import { Pressable, View } from 'react-native';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
-import { categoryTone } from '@/lib/categoryTone';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
 import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
 import { Text } from '@/components/Text';
@@ -52,13 +51,7 @@ export function AccountPickList({
                 }),
               }}
             >
-              <View style={styles.transferIcon}>
-                <CategoryGlyph
-                  name={accountIcon(a.type, a.investment)}
-                  size={19}
-                  color={categoryTone(accountHue(a.type, accent))?.glyph ?? theme.colors.ink}
-                />
-              </View>
+              <CategoryIcon name={accountIcon(a.type, a.investment)} color={accountHue(a.type, accent)} />
               <View style={styles.transferMid}>
                 <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
                   {a.name}
@@ -74,7 +67,7 @@ export function AccountPickList({
                 style={styles.pickAmount}
               />
               <View style={styles.pickTick}>
-                {on && <Feather name="check" size={18} color={theme.colors.today} />}
+                {on && <Feather name="check" size={18} color={theme.colors.link} />}
               </View>
             </Pressable>
           </View>

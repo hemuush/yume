@@ -2,7 +2,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { AccentRule } from '@/components/AccentRule';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { hexToRgba } from '@/lib/color';
+import { FIRST_FILL } from '@/lib/color';
 import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
@@ -19,7 +19,7 @@ export function heatShare(minor: number, peak: number): number {
 
 /**
  * The month as a calendar. Under each day is a short rule as long as what was spent that day (longer is more); today is
- * bold over the accent rule, the picked day is a disc of ink, days to come are faint (one with an entry dated ahead can
+ * bold over the accent rule, the picked day is a disc of sky, days to come are faint (one with an entry dated ahead can
  * be picked too), and a small accent dot sits under each day a bill is due. Tapping a day picks it (Activity then lists
  * that day). With amounts hidden every past day has the same rule, so the pattern of spending is not shown either.
  */
@@ -107,7 +107,7 @@ export function ActivityCalendar({
                     styles.circle,
                     // Always a background, even for a plain day (a 1 % tint nobody can see): on Android a view that
                     // gets its first background after it was drawn loses its rounded corners and shows a square.
-                    { backgroundColor: isSelected ? theme.colors.ink : hexToRgba(theme.colors.ink, 0.01) },
+                    { backgroundColor: isSelected ? theme.colors.picked : FIRST_FILL },
                   ]}
                 >
                   <Text
@@ -121,7 +121,7 @@ export function ActivityCalendar({
                     {day}
                   </Text>
                   {date === today ? (
-                    <AccentRule style={styles.todayRule} onInk={isSelected} />
+                    <AccentRule style={styles.todayRule} onPicked={isSelected} />
                   ) : (
                     share > 0 && !isSelected && <View style={[styles.spent, { width: 6 + 12 * share }]} />
                   )}
@@ -161,14 +161,14 @@ const styles = themedStyles(() =>
     day: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     dayFuture: { color: theme.colors.textMuted, opacity: 0.55 },
     dayToday: { fontFamily: theme.font.bodyBold },
-    daySelected: { color: theme.colors.background, fontFamily: theme.font.bodyBold },
+    daySelected: { color: theme.colors.onPicked, fontFamily: theme.font.bodyBold },
     todayRule: { position: 'absolute', bottom: 5, width: 12 },
     spent: {
       position: 'absolute',
-      bottom: 2,
-      height: 2,
-      borderRadius: 1,
-      backgroundColor: theme.colors.ink,
+      bottom: 1,
+      height: 3,
+      borderRadius: 1.5,
+      backgroundColor: theme.colors.data,
     },
     bill: {
       position: 'absolute',

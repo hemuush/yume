@@ -351,22 +351,26 @@ export function TrendChart({
           {longMonth(`${points[selI].month}-01`)}’s biggest
         </Text>
       )}
-      {categories.map((c, i) => (
-        <Pressable
-          key={c.categoryId}
-          onPress={() => onOpenCategory?.(c.categoryId)}
-          style={withPressed(styles.monthRow)}
-          accessibilityRole="button"
-          accessibilityLabel={`${c.name}, ${formatMoney(roundedMinor(c.totalMinor))} in ${points[selI].label}. Open`}
-        >
-          {i > 0 && <View style={styles.rowRule} />}
-          <CategoryIcon name={c.icon} color={c.color} size={19} square={30} />
-          <Text style={styles.monthName} numberOfLines={2}>
-            {c.name}
-          </Text>
-          <Amount minor={roundedMinor(c.totalMinor)} style={styles.monthAmount} />
-        </Pressable>
-      ))}
+      {categories.length > 0 && (
+        <View style={styles.tile}>
+          {categories.map((c, i) => (
+            <Pressable
+              key={c.categoryId}
+              onPress={() => onOpenCategory?.(c.categoryId)}
+              style={withPressed(styles.monthRow)}
+              accessibilityRole="button"
+              accessibilityLabel={`${c.name}, ${formatMoney(roundedMinor(c.totalMinor))} in ${points[selI].label}. Open`}
+            >
+              {i > 0 && <View style={styles.rowRule} />}
+              <CategoryIcon name={c.icon} color={c.color} />
+              <Text style={styles.monthName} numberOfLines={2}>
+                {c.name}
+              </Text>
+              <Amount minor={roundedMinor(c.totalMinor)} style={styles.monthAmount} />
+            </Pressable>
+          ))}
+        </View>
+      )}
       {link && (
         <Pressable
           onPress={link.open}

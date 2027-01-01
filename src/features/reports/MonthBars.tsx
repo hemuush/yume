@@ -28,7 +28,7 @@ export function MonthBars({
       <View style={[styles.plot, { height: TRACK + labelRoom }]}>
         <View style={styles.cols}>
           {months.map((m, i) => {
-            const height = m.totalMinor > 0 ? Math.max(3, (m.totalMinor / peak) * TRACK) : 3;
+            const height = m.totalMinor > 0 ? Math.max(8, (m.totalMinor / peak) * TRACK) : 4;
             return (
               <View
                 key={m.month}
@@ -93,7 +93,7 @@ const styles = themedStyles(() =>
       fontSize: 11,
       color: theme.colors.textSecondary,
     },
-    bar: { width: 3 },
+    bar: { width: 14, borderRadius: 7 },
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,

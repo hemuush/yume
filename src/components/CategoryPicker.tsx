@@ -15,10 +15,7 @@ import { topLevelOnly, childrenOf, searchCategories } from '@/lib/categoryTree';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
-
-/** A row's icon slot and the gap after it: names start 36 in, as in every list of the app. */
-const ROW_ICON = 20;
-const ROW_GAP = 16;
+import { ROW_GAP, ROW_TEXT } from './rowMetrics';
 
 interface Props {
   /** Already filtered to the relevant kind (income/expense) — this component doesn't filter by kind itself. */
@@ -282,7 +279,7 @@ export function CategoryPicker({
   );
 }
 
-/** One category of the whole list: its line icon, its name, and a tick once it is picked. */
+/** One category of the whole list: its badge, its name, and a tick once it is picked. */
 function CategoryRow({
   active,
   name,
@@ -314,7 +311,7 @@ function CategoryRow({
     >
       {divider && <View style={styles.rule} />}
       <View style={[styles.body, dimmed && styles.dimmed]}>
-        <CategoryIcon name={icon} color={color} size={ROW_ICON} square={ROW_ICON} />
+        <CategoryIcon name={icon} color={color} />
         <View style={styles.words}>
           <Text style={styles.name}>{name}</Text>
           {hint && <Text style={styles.hint}>{hint}</Text>}
@@ -335,7 +332,7 @@ const styles = themedStyles(() =>
     rule: {
       position: 'absolute',
       top: 0,
-      left: ROW_ICON + ROW_GAP,
+      left: ROW_TEXT,
       right: 0,
       height: 1,
       backgroundColor: theme.colors.borderSoft,
@@ -345,7 +342,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: ROW_GAP,
-      paddingVertical: theme.space.row,
+      paddingVertical: 8,
     },
     words: { flex: 1, minWidth: 0 },
     name: {
@@ -367,7 +364,7 @@ const styles = themedStyles(() =>
     addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     subGroup: { paddingTop: 12, paddingBottom: 6 },
     // Under the row that opened it, on the line its name starts on.
-    subInRows: { paddingTop: 0, paddingBottom: 12, paddingLeft: ROW_ICON + ROW_GAP },
+    subInRows: { paddingTop: 0, paddingBottom: 12, paddingLeft: ROW_TEXT },
     subGroupLabel: {
       fontSize: 12,
       fontFamily: theme.font.bodyMedium,

@@ -1,12 +1,12 @@
 import { ChangedGlow } from '@/components/ChangedGlow';
 import { Pressable, StyleSheet, View } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Text } from '@/components/Text';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { screenStyles } from '@/components/screenStyles';
 import { LOAN_ATTENTION_DAYS } from './loanTotals';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import type { McIconName } from '@/components/iconName';
 import { theme } from '@/constants/theme';
 import type { LoanProgress } from '@/db/loans';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
@@ -18,10 +18,10 @@ import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Loan } from '@/types';
-import { loanGlyph, loanIcon } from './loanIdentity';
+import { loanIcon } from './loanIdentity';
 
 /**
- * One open loan on the Loans screen, as a row whose rule is how much is repaid. Money you borrowed carries a Pay button
+ * One open loan on the Loans screen, as a row whose bar is how much is repaid. Money you borrowed carries a Pay button
  * only when its EMI is late or due within a week; money you lent always has Received beside its next payment.
  */
 export function LoanTile({
@@ -81,7 +81,6 @@ export function LoanTile({
         id={`loan:${loan.id}`}
         signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
         createdAt={loan.createdAt}
-        radius={0}
       />
       <View style={styles.row}>
         <Pressable
@@ -91,12 +90,7 @@ export function LoanTile({
           accessibilityHint="Opens loan details"
           style={withPressed(styles.body)}
         >
-          <MaterialCommunityIcons
-            accessible={false}
-            name={loanIcon(loan) as McIconName}
-            size={ROW_ICON}
-            color={loanGlyph(hue)}
-          />
+          <CategoryIcon name={loanIcon(loan)} color={hue} />
           <View style={styles.copy}>
             <View style={styles.line}>
               <Text style={styles.name}>{loan.counterparty}</Text>
@@ -127,8 +121,8 @@ export function LoanTile({
             accessibilityHint={`${formatMoney(emi)}, ${when}`}
             style={withPressed(styles.payHit)}
           >
-            <View style={styles.pay}>
-              <Text style={styles.payText}>{action}</Text>
+            <View style={screenStyles.pill}>
+              <Text style={screenStyles.pillText}>{action}</Text>
             </View>
           </Pressable>
         )}
@@ -148,7 +142,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 54,
-      paddingVertical: theme.space.row,
+      paddingTop: theme.space.row,
+      paddingBottom: 9,
     },
     copy: { flex: 1, minWidth: 0 },
     line: {
@@ -189,16 +184,6 @@ const styles = themedStyles(() =>
     late: { color: theme.colors.expenseText },
     repaid: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     payHit: { minHeight: 48, minWidth: 48, justifyContent: 'center' },
-    pay: {
-      minHeight: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    rule: { marginLeft: ROW_TEXT },
+    rule: { marginLeft: ROW_TEXT, marginBottom: 14 },
   })
 );

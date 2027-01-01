@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { useGoldGlow } from '@/hooks/useGoldGlow';
+import { useGlow } from '@/hooks/useGlow';
 import { onSettingsRestored } from '@/lib/dataEvents';
 import { takeJustAdded } from '@/lib/justAdded';
 import { themedStyles } from '@/theme/themedStyles';
@@ -21,14 +21,14 @@ function madeJustNow(createdAt: string | undefined): boolean {
 }
 
 /**
- * The soft gold wash of Home and Activity on a card whose figures just changed, or that was just made. It needs no
- * call where the save happens: the card remembers what it last showed. Make it the card's first child.
+ * The soft wash of Home and Activity on a row whose figures just changed, or that was just made. It needs no call where
+ * the save happens: the row remembers what it last showed. Make it the row's first child; it reaches a little past the
+ * row's words into the tile's own padding.
  */
 export function ChangedGlow({
   id,
   signature,
   createdAt,
-  radius = 0,
 }: {
   /** Which card, e.g. `goal:<id>`. */
   id: string;
@@ -36,9 +36,8 @@ export function ChangedGlow({
   signature: string;
   /** When the thing was made, where it keeps that. */
   createdAt?: string;
-  radius?: number;
 }) {
-  const [glow, start] = useGoldGlow();
+  const [glow, start] = useGlow();
   const check = useEffectEvent(() => {
     const before = seen.get(id);
     seen.delete(id);
@@ -53,11 +52,7 @@ export function ChangedGlow({
 
   if (!glow) return null;
   return (
-    <Animated.View
-      testID="changed-glow"
-      pointerEvents="none"
-      style={[styles.glow, { borderRadius: radius, opacity: glow }]}
-    />
+    <Animated.View testID="changed-glow" pointerEvents="none" style={[styles.glow, { opacity: glow }]} />
   );
 }
 
@@ -65,11 +60,12 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     glow: {
       position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: theme.colors.idGold,
+      top: 2,
+      left: -8,
+      right: -8,
+      bottom: 2,
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.colors.home.selected,
     },
   })
 );

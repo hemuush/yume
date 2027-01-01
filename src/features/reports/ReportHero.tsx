@@ -225,8 +225,8 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     near: { color: theme.colors.warnInk },
-    track: { backgroundColor: homeInk.divider, height: 2, overflow: 'hidden' },
-    fill: { height: 2 },
+    track: { backgroundColor: theme.colors.track, height: 8, borderRadius: 4, overflow: 'hidden' },
+    fill: { height: 8, borderRadius: 4 },
     budgetText: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
@@ -244,7 +244,7 @@ const styles = themedStyles(() =>
     },
     kpisStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
     kpi: { minWidth: 0, alignItems: 'flex-start' },
-    kpiLabel: { ...EYEBROW, letterSpacing: 1.6, color: homeInk.secondary },
+    kpiLabel: { ...EYEBROW, color: homeInk.secondary },
     kpiValue: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,

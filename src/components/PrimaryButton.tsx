@@ -48,8 +48,8 @@ interface Props extends Omit<PressableProps, 'style'> {
 }
 
 /**
- * The one button in the app. Primary is the coral pill;
- * secondary is an outlined one; danger is outlined in red, as a confirm dialog's Delete.
+ * The one button in the app. Primary is the coral pill; secondary is a white one, or a pale sky one inside a row
+ * (`compact`), which often stands on white; danger is a pale red one, as a confirm dialog's Delete.
  */
 export function PrimaryButton({
   title,
@@ -81,7 +81,9 @@ export function PrimaryButton({
   const foreground = textColor
     ? textColor
     : secondary
-      ? theme.colors.textPrimary
+      ? compact
+        ? theme.colors.link
+        : theme.colors.textPrimary
       : variant === 'danger'
         ? theme.colors.expenseText
         : theme.colors.onCoral;
@@ -103,6 +105,7 @@ export function PrimaryButton({
         // Padding follows the font size at half rate; the default (1) leaves the designed 12 / 7.
         { paddingVertical: Math.round((compact ? 7 : 12) * uiScale) },
         variantStyle,
+        secondary && compact && styles.secondaryCompact,
         (icon || loading) && !done && styles.withIcon,
         animatedStyle,
         // Dimmed only when it can't be used: a button that is working or done keeps its full colour.
@@ -159,11 +162,9 @@ const styles = themedStyles(() =>
     leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
     textCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },
     primary: { backgroundColor: theme.colors.coral },
-    danger: { borderWidth: 1, borderColor: theme.colors.expenseText },
-    secondary: {
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
+    danger: { backgroundColor: theme.colors.expenseTint },
+    secondary: { backgroundColor: theme.colors.surface },
+    secondaryCompact: { backgroundColor: theme.colors.primaryTint },
     text: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center', flexShrink: 1 },
     disabled: { opacity: theme.opacity.disabled },
   })

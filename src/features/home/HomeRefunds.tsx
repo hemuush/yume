@@ -13,6 +13,7 @@ import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { toLocalIsoDate } from '@/lib/date';
 import { withPressed } from '@/lib/pressed';
+import { HomeMark } from './HomeMark';
 import { homeRow } from './homeRow';
 import { themedStyles } from '@/theme/themedStyles';
 import { FoldChevron } from '@/components/FoldChevron';
@@ -102,9 +103,7 @@ export function HomeRefunds({
           accessibilityLabel={`${total} refunds pending across ${ordered.length} purchases`}
           style={withPressed(styles.row)}
         >
-          <View style={homeRow.mark}>
-            <Feather name="corner-down-left" size={19} color={theme.colors.link} />
-          </View>
+          <HomeMark name="arrow-u-down-left" />
           <View style={styles.copy}>
             <Text style={styles.title}>{`${total} refunds pending`}</Text>
             <Text style={styles.hint}>{`${ordered.length} purchases · excluded from balance`}</Text>
@@ -158,9 +157,7 @@ export function HomeRefunds({
       accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
       style={withPressed(styles.row)}
     >
-      <View style={homeRow.mark}>
-        <Feather name="corner-down-left" size={19} color={theme.colors.link} />
-      </View>
+      <HomeMark name="arrow-u-down-left" />
       <View style={styles.copy}>
         <Text style={styles.title}>{`${amount} refund pending`}</Text>
         <Text style={[styles.hint, overdue && styles.overdue]}>

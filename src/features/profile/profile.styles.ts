@@ -2,6 +2,8 @@ import { StyleSheet } from 'react-native';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
+import { fieldStyles } from '@/components/fieldStyles';
+import { ROW_GAP, ROW_ICON } from '@/components/rowMetrics';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -27,11 +29,10 @@ export const styles = themedStyles(() =>
     balancePlaceholder: { marginHorizontal: SCREEN.gutter, marginTop: 24, alignItems: 'center', gap: 12 },
     accountActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     layoutButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    tracked: { marginHorizontal: SCREEN.gutter },
     nameInput: {
-      minHeight: 48,
+      ...fieldStyles.box,
       paddingVertical: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
       fontFamily: theme.font.body,
       fontSize: 17,
       color: theme.colors.textPrimary,
@@ -77,9 +78,15 @@ export const styles = themedStyles(() =>
       lineHeight: 18,
       marginBottom: 6,
     },
-    pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 7 },
-    // Past the 44 code and its gap (10, tightened to 8.5).
-    pickerRule: { left: 52.5 },
+    pickerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 10,
+      minHeight: 48,
+      paddingVertical: 7,
+    },
+    // Past the 44 code and its gap.
+    pickerRule: { left: 54 },
     codeBubble: { width: 44, justifyContent: 'center' },
     codeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
 
@@ -105,11 +112,11 @@ export const styles = themedStyles(() =>
     aboutFactRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 48,
       paddingVertical: theme.space.row,
     },
-    aboutFactIcon: { width: 30, alignItems: 'center' },
+    aboutFactIcon: { width: ROW_ICON, alignItems: 'center' },
     aboutFactText: {
       flex: 1,
       fontFamily: theme.font.body,

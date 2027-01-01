@@ -22,7 +22,7 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
-import { SCREEN, flatSection } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -419,7 +419,7 @@ const styles = themedStyles(() =>
     chartCard: { paddingTop: 4 },
     heroAction: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     noLimit: {
-      ...flatSection(),
+      ...tile(),
       marginHorizontal: SCREEN.gutter,
       flexDirection: 'row',
       alignItems: 'center',

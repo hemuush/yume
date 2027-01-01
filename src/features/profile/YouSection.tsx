@@ -14,7 +14,6 @@ import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { Skeleton } from '@/components/Skeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
-import { ListCard } from '@/components/SummaryCard';
 import { SettingsRow } from '@/components/SettingsRow';
 import { Section } from '@/components/Section';
 import { styles } from './profile.styles';
@@ -228,7 +227,7 @@ export function YouSection({
         <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.openAccount} />
       </Section>
 
-      {accounts.length === 0 && showTracked && <ListCard>{trackedCard}</ListCard>}
+      {accounts.length === 0 && showTracked && <View style={styles.tracked}>{trackedCard}</View>}
 
       <View style={{ marginTop: 16 }}>
         <LinkTiles
@@ -241,7 +240,6 @@ export function YouSection({
         >
           <SettingsRow
             compact
-            divider
             icon="file-account-outline"
             tone="sky"
             label="Family sheet"

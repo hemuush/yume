@@ -1,20 +1,21 @@
 import { StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
-import Svg, { Line } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
 import { theme } from '@/constants/theme';
+import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { CONTENT_ENTER } from '@/lib/animation';
 import { SoftLight } from './SoftLight';
 
-const SIZE = 64;
-/** Where each of the twelve marks starts and ends, from the middle. */
-const INNER = 26;
-const OUTER = 32;
+const SIZE = 72;
+/** How far each of the twelve beads stands from the middle, the first one's size and the others'. */
+const RADIUS = 30;
+const FIRST = 5;
+const REST = 3;
 
-const MARKS = Array.from({ length: 12 }, (_, i) => {
+const BEADS = Array.from({ length: 12 }, (_, i) => {
   const angle = -Math.PI / 2 + (i / 12) * 2 * Math.PI;
-  const at = (r: number) => ({ x: SIZE / 2 + Math.cos(angle) * r, y: SIZE / 2 + Math.sin(angle) * r });
-  return { from: at(INNER), to: at(OUTER) };
+  return { x: SIZE / 2 + Math.cos(angle) * RADIUS, y: SIZE / 2 + Math.sin(angle) * RADIUS };
 });
 
 /** What the page is about. Every page shows the same dial, so this only names the page where it is used. */
@@ -22,8 +23,8 @@ export type Scene =
   'ledger' | 'plan' | 'grow' | 'wish' | 'chart' | 'people' | 'search' | 'clear' | 'calendar';
 
 /**
- * What an empty page shows over its words: a small dial like Home's with nothing on it, its first mark lit. On a page the
- * soft light sits behind it (`light`); a sheet has none. Decorative, so it is out of the reading order.
+ * What an empty page shows over its words: a small ring of beads like Home's with nothing on it yet, its first one lit. On
+ * a page the soft light sits behind it (`light`); a sheet has none. Decorative, so it is out of the reading order.
  */
 export function EmptyScene({ light = false }: { scene?: Scene; light?: boolean }) {
   return (
@@ -36,15 +37,13 @@ export function EmptyScene({ light = false }: { scene?: Scene; light?: boolean }
     >
       {light && <SoftLight size={300} />}
       <Svg width={SIZE} height={SIZE}>
-        {MARKS.map(({ from, to }, i) => (
-          <Line
+        {BEADS.map(({ x, y }, i) => (
+          <Circle
             key={i}
-            x1={from.x}
-            y1={from.y}
-            x2={to.x}
-            y2={to.y}
-            stroke={i === 0 ? theme.colors.today : theme.colors.inkOff}
-            strokeWidth={1.6}
+            cx={x}
+            cy={y}
+            r={i === 0 ? FIRST : REST}
+            fill={i === 0 ? theme.colors.coral : homeInk.rest}
           />
         ))}
       </Svg>

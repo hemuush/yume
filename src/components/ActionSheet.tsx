@@ -10,12 +10,10 @@ import { withPressed } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 
 import { themedStyles } from '@/theme/themedStyles';
+import { badgeInk, IconBadge } from './IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from './rowMetrics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
-/** The icon slot and the gap after it: labels start 36 in, as in every list of the app. */
-const ROW_ICON = 20;
-const ROW_GAP = 16;
 
 export interface ActionSheetItem {
   key: string;
@@ -34,7 +32,7 @@ export interface ActionSheetItem {
 }
 
 /**
- * A sheet of ruled icon rows for a menu of actions (risky ones in red); a plain yes/no confirm uses `showAlert`.
+ * A sheet of icon rows, ruled apart, for a menu of actions (risky ones in red); a plain yes/no confirm uses `showAlert`.
  * Built on `ModalSheet` (✕, backdrop, Android back close it); no Cancel row, no cap on action count.
  */
 export function ActionSheet({
@@ -96,14 +94,12 @@ function ActionSheetRow({
     >
       {divider && !pin && <View style={[styles.rule, icon && styles.ruleAfterIcon]} />}
       {item.glyph ? (
-        <CategoryIcon name={item.glyph.name} color={item.glyph.color} size={ROW_ICON} square={ROW_ICON} />
+        <CategoryIcon name={item.glyph.name} color={item.glyph.color} />
       ) : (
         item.icon && (
-          <Feather
-            name={item.icon}
-            size={ROW_ICON}
-            color={item.destructive ? theme.colors.expenseText : theme.colors.textPrimary}
-          />
+          <IconBadge tone={item.destructive ? 'bad' : 'plain'}>
+            <Feather name={item.icon} size={ROW_GLYPH} color={badgeInk(item.destructive ? 'bad' : 'plain')} />
+          </IconBadge>
         )
       )}
       <View style={styles.words}>
@@ -134,7 +130,7 @@ function ActionSheetRow({
       >
         <MaterialCommunityIcons
           name={pin.pinned ? 'pin' : 'pin-outline'}
-          size={ROW_ICON}
+          size={20}
           color={pin.pinned ? theme.colors.today : theme.colors.textMuted}
         />
       </Pressable>
@@ -149,7 +145,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 52,
-      paddingVertical: theme.space.row,
+      paddingVertical: 9,
     },
     pinned: { flexDirection: 'row', alignItems: 'center' },
     rowBesidePin: { flex: 1, minWidth: 0 },
@@ -162,7 +158,7 @@ const styles = themedStyles(() =>
       height: 1,
       backgroundColor: theme.colors.borderSoft,
     },
-    ruleAfterIcon: { left: ROW_ICON + ROW_GAP },
+    ruleAfterIcon: { left: ROW_TEXT },
     words: { flex: 1, minWidth: 0 },
     rowLabel: {
       fontFamily: theme.font.bodyMedium,

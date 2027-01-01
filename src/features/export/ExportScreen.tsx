@@ -10,7 +10,9 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { SCREEN, screenStyles as h } from '@/components/screenStyles';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
+import { SCREEN, screenStyles as h, tile } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
@@ -308,14 +310,14 @@ export default function ExportScreen() {
                 style={styles.format}
               >
                 {choice.value === 'excel' && <View style={h.rowRule} />}
-                <View style={styles.formatIcon}>
-                  <Feather name={choice.icon} size={18} color={theme.colors.link} />
-                </View>
+                <IconBadge>
+                  <Feather name={choice.icon} size={ROW_GLYPH} color={badgeInk()} />
+                </IconBadge>
                 <View style={styles.formatText}>
                   <Text style={styles.formatTitle}>{choice.title}</Text>
                   <Text style={styles.hint}>{choice.hint}</Text>
                 </View>
-                {on && <Feather name="check" size={20} color={theme.colors.textPrimary} />}
+                {on && <Feather name="check" size={20} color={theme.colors.link} />}
               </ScaleButton>
             );
           })}
@@ -348,16 +350,15 @@ const styles = themedStyles(() =>
     card: { gap: 8 },
     // A heading keeps the room above it that every section has (the content's gap makes up the rest).
     label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top - 8 },
-    formats: {},
+    formats: tile(),
     format: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
-      minHeight: 52,
+      columnGap: ROW_GAP,
+      minHeight: 56,
       paddingVertical: theme.space.row,
     },
     formatText: { flex: 1, minWidth: 0 },
-    formatIcon: { width: 30, alignItems: 'center' },
     formatTitle: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
@@ -375,14 +376,13 @@ const styles = themedStyles(() =>
       paddingHorizontal: 14,
       justifyContent: 'center',
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
     backToRange: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 13 },
-    // The picked month is filled with ink, like every other chip.
-    stripChipOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-    stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },
-    stripTextOn: { color: theme.colors.background },
+    // The picked month is filled with the sky, like every other chip.
+    stripChipOn: { backgroundColor: theme.colors.picked },
+    stripText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.home.secondaryText },
+    stripTextOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.onPicked },
     askedEmpty: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -399,8 +399,6 @@ const styles = themedStyles(() =>
       paddingTop: 8,
       gap: 8,
       backgroundColor: theme.colors.background,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.borderSoft,
     },
     stepper: {
       minHeight: 44,

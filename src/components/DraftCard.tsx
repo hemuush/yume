@@ -37,7 +37,7 @@ export function DraftCard({
 }) {
   const mark = (
     <View style={styles.icon}>
-      <CategoryIcon name={icon} color={hue} size={22} square={24} />
+      <CategoryIcon name={icon} color={hue} />
     </View>
   );
   if (per === undefined)

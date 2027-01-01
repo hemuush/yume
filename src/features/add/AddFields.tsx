@@ -73,7 +73,7 @@ export function DetailChip({
       }
       accessibilityLabel={accessibilityLabel}
     >
-      <Feather name={icon} size={16} color={active ? theme.colors.background : theme.colors.ink} />
+      <Feather name={icon} size={16} color={active ? theme.colors.onPicked : theme.colors.link} />
       <Text
         maxFontSizeMultiplier={DOCK_FONT_SCALE}
         style={[styles.detailChipText, active && styles.detailChipTextOn]}
@@ -161,7 +161,7 @@ export function FriendFields({
             accessibilityLabel="Add a person"
           >
             <View style={styles.avatar}>
-              <Feather name="plus" size={18} color={theme.colors.ink} />
+              <Feather name="plus" size={18} color={theme.colors.link} />
             </View>
             <Text style={styles.personName}>Add</Text>
           </Pressable>

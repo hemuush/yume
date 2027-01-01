@@ -17,6 +17,7 @@ import { longDate, longMonthYear, shortMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 import { FoldChevron } from '@/components/FoldChevron';
+import { tile } from '@/components/screenStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -130,7 +131,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Previous year' : 'Previous month'}
             accessibilityState={{ disabled: cannotGoBack }}
           >
-            <Feather name="chevron-left" size={20} color={theme.colors.ink} />
+            <Feather name="chevron-left" size={20} color={theme.colors.link} />
           </AnimatedPressable>
           <Pressable
             onPress={() => {
@@ -142,7 +143,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
           >
             <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
-            <FoldChevron open={pickingMonth} size={14} color={theme.colors.ink} />
+            <FoldChevron open={pickingMonth} size={14} color={theme.colors.link} />
           </Pressable>
           <AnimatedPressable
             onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
@@ -155,7 +156,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Next year' : 'Next month'}
             accessibilityState={{ disabled: cannotGoForward }}
           >
-            <Feather name="chevron-right" size={20} color={theme.colors.ink} />
+            <Feather name="chevron-right" size={20} color={theme.colors.link} />
           </AnimatedPressable>
         </View>
 
@@ -307,7 +308,7 @@ function DayCell({
         >
           {Number(iso.slice(8))}
         </Text>
-        {isToday && <AccentRule style={styles.todayRule} onInk={selected} />}
+        {isToday && <AccentRule style={styles.todayRule} onPicked={selected} />}
       </Animated.View>
     </Pressable>
   );
@@ -315,7 +316,7 @@ function DayCell({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    calendar: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+    calendar: { ...tile(), width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 12 },
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
     header: {
       flexDirection: 'row',
@@ -355,9 +356,9 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: FIRST_FILL,
     },
-    // The picked day or month: an ink disc, as in Activity's calendar.
-    picked: { backgroundColor: theme.colors.ink },
-    onPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.background },
+    // The picked day or month: a sky disc, as in Activity's calendar.
+    picked: { backgroundColor: theme.colors.picked },
+    onPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.onPicked },
     todayRule: { position: 'absolute', bottom: 5, width: 12 },
     dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     dayTextToday: { fontFamily: theme.font.bodyBold },

@@ -239,7 +239,7 @@ export function SettingsSection() {
         label: 'Backup & restore',
         sub: 'Save or bring back',
         icon: 'folder-outline',
-        tone: 'mint',
+        tone: 'good',
         onPress: () => pushOnce('/backup'),
       },
       {
@@ -248,7 +248,7 @@ export function SettingsSection() {
           ? 'Kept for 30 days'
           : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
         icon: 'delete-restore',
-        tone: 'coral',
+        tone: 'bad',
         onPress: () => pushOnce('/recently-deleted'),
       },
       {
@@ -261,7 +261,7 @@ export function SettingsSection() {
               : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
         alert: !!tidyCount,
         icon: 'broom',
-        tone: 'gold',
+        tone: 'warn',
         onPress: () => pushOnce('/tidy-up'),
       },
     ],

@@ -26,7 +26,7 @@ import {
 } from './transactions.helpers';
 import { sameElements } from '@/lib/stableData';
 import { useDayReorder } from './useDayReorder';
-import { GLYPH, MARK, styles } from './TimelineDay.styles';
+import { styles } from './TimelineDay.styles';
 import { investRole } from '@/lib/investment';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { DraggableLine } from './DraggableLine';
@@ -78,9 +78,9 @@ function Amount({
 }
 
 /**
- * One Activity day: its name in spaced capitals with what it spent beside it (left out for one line), then its entries,
- * transfers and value updates after them, ruled apart on the bare page. 2+ same-category entries stack into an openable
- * line; the screen holds open stacks (rows unmount).
+ * One Activity day: its name with what it spent beside it (left out for one line), then a tile with its entries, transfers
+ * and value updates after them, ruled apart. 2+ same-category entries stack into an openable line; the screen holds open
+ * stacks (rows unmount).
  */
 function TimelineDayView({
   date,
@@ -238,12 +238,7 @@ function TimelineDayView({
               {ticked ? (
                 <Tick on={ticked.has(tx.id)} />
               ) : (
-                <CategoryIcon
-                  name={cat?.icon ?? 'tag'}
-                  color={cat?.color ?? theme.colors.textMuted}
-                  square={MARK}
-                  size={GLYPH}
-                />
+                <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color ?? theme.colors.textMuted} />
               )}
             </View>
             <View style={[styles.mid, stacked && styles.wideMid]}>
@@ -298,12 +293,7 @@ function TimelineDayView({
                 {/* A new entry folded into this line glows the line. */}
                 <JustAddedGlow ids={line.items.map((t) => t.id)} surface="activity" />
                 <View style={styles.lead}>
-                  <CategoryIcon
-                    name={cat?.icon ?? 'tag'}
-                    color={cat?.color ?? theme.colors.textMuted}
-                    square={MARK}
-                    size={GLYPH}
-                  />
+                  <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color ?? theme.colors.textMuted} />
                 </View>
                 <View style={[styles.mid, stacked && styles.wideMid]}>
                   <View style={styles.stackMid}>
@@ -452,31 +442,33 @@ function TimelineDayView({
               {selected && <AccentRule style={styles.headRule} />}
             </View>
           )}
-          {shown.map((line, i) => (
-            <DraggableLine
-              key={laneKey(line)}
-              lifted={liftedIndex === i}
-              shift={shiftOf(i)}
-              onHeight={(h) => rememberHeight(line, h)}
-              onMove={moveTo}
-              onEnd={drop}
-              onCancel={cancelDrag}
-            >
-              {renderLine(line, i)}
-            </DraggableLine>
-          ))}
-          {notes.map((note, i) => (
-            <View key={note.id}>
-              {(lines.length > 0 || i > 0) && <View style={styles.separator} />}
-              <ValueNoteLine
-                note={note}
-                name={accountName(note.accountId)}
-                currency={accountCurrency(note.accountId)}
-                masked={hideAmounts && savingsAccountIds.has(note.accountId)}
-                onPress={onPressNote}
-              />
-            </View>
-          ))}
+          <View style={styles.rows}>
+            {shown.map((line, i) => (
+              <DraggableLine
+                key={laneKey(line)}
+                lifted={liftedIndex === i}
+                shift={shiftOf(i)}
+                onHeight={(h) => rememberHeight(line, h)}
+                onMove={moveTo}
+                onEnd={drop}
+                onCancel={cancelDrag}
+              >
+                {renderLine(line, i)}
+              </DraggableLine>
+            ))}
+            {notes.map((note, i) => (
+              <View key={note.id}>
+                {(lines.length > 0 || i > 0) && <View style={styles.separator} />}
+                <ValueNoteLine
+                  note={note}
+                  name={accountName(note.accountId)}
+                  currency={accountCurrency(note.accountId)}
+                  masked={hideAmounts && savingsAccountIds.has(note.accountId)}
+                  onPress={onPressNote}
+                />
+              </View>
+            ))}
+          </View>
         </View>
       </ReanimatedAnimated.View>
     </LayoutAnimationConfig>

@@ -1,5 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import { FIGURE_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
@@ -13,7 +14,7 @@ interface LoanStat {
   late?: boolean;
 }
 
-/** Headline facts in columns parted by rules, side by side; they stack on narrow screens or with larger text. */
+/** Headline facts in even columns, side by side; they stack, ruled apart, on narrow screens or with larger text. */
 export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
   const stacked = useStacked();
   return (
@@ -21,11 +22,7 @@ export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
       {stats.map((s, i) => (
         <View
           key={s.label}
-          style={[
-            styles.cell,
-            stacked && styles.cellStacked,
-            i > 0 && (stacked ? styles.dividerTop : styles.dividerLeft),
-          ]}
+          style={[styles.cell, stacked && styles.cellStacked, i > 0 && stacked && styles.dividerTop]}
         >
           <Text style={styles.label}>{s.label}</Text>
           <Text style={styles.value} numberOfLines={stacked ? undefined : 1} adjustsFontSizeToFit={!stacked}>
@@ -44,17 +41,8 @@ const styles = themedStyles(() =>
     cardStacked: { flexDirection: 'column' },
     cell: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8 },
     cellStacked: { flex: 0, alignItems: 'flex-start', paddingHorizontal: 0 },
-    dividerLeft: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
     dividerTop: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    label: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      lineHeight: 15,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
-    },
+    label: { ...FIGURE_LABEL, fontSize: 12, lineHeight: 17 },
     value: {
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],

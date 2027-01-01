@@ -46,9 +46,9 @@ export function AmountPad({
 }) {
   return (
     <View style={styles.pad}>
-      <View>
+      <View style={padStyles.rows}>
         {ROWS.map((row, r) => (
-          <View key={r} style={[styles.row, r > 0 && styles.ruled]}>
+          <View key={r} style={padStyles.row}>
             {row.map((key) => (
               <KeyButton
                 key={key}
@@ -106,6 +106,7 @@ export function PadButton({
     <AnimatedPressable
       style={[
         styles.key,
+        operator && styles.keyOperator,
         {
           minHeight: Math.max(
             theme.accessibility.minTouchTarget,
@@ -140,19 +141,31 @@ export function PadButton({
   );
 }
 
+/** The room between two keys, across and down. */
+const KEY_GAP = 6;
+
+/** How the keys stand together, here and on the pad docked under a sheet. */
+export const padStyles = themedStyles(() =>
+  StyleSheet.create({
+    rows: { rowGap: KEY_GAP },
+    // Digits keep their places in a right-to-left language, as on every phone's pad.
+    row: { flexDirection: 'row', direction: 'ltr', columnGap: KEY_GAP },
+  })
+);
+
 const styles = themedStyles(() =>
   StyleSheet.create({
     pad: { gap: 8 },
-    // Digits keep their places in a right-to-left language, as on every phone's pad.
-    row: { flexDirection: 'row', direction: 'ltr' },
-    // Plain digits on the page, a fine rule between the rows: no key boxes. The sum keys are in the link colour.
-    ruled: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     actions: { flexDirection: 'row', gap: 12 },
+    // White keys; the sum keys are a pale sky.
     key: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
+      borderRadius: theme.radius.lg,
+      backgroundColor: theme.colors.surface,
     },
+    keyOperator: { backgroundColor: theme.colors.primaryTint },
     keyText: { fontFamily: theme.font.body, fontSize: 22, color: theme.colors.textPrimary },
     keyOperatorText: { color: theme.colors.link },
   })

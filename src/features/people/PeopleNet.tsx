@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
+import { FIGURE_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -45,11 +46,8 @@ export function PeopleNet({
     >
       <FigureBlock label={label} figure={figure} />
       <View style={[styles.sides, stacked && styles.sidesStacked]}>
-        {sides.map((side, i) => (
-          <View
-            key={side.label}
-            style={[styles.side, stacked ? styles.sideStacked : i > 0 && styles.sideNext]}
-          >
+        {sides.map((side) => (
+          <View key={side.label} style={[styles.side, stacked && styles.sideStacked]}>
             <Text style={styles.sideLabel}>{side.label}</Text>
             <Text
               style={[styles.sideFigure, { color: side.color }]}
@@ -72,17 +70,7 @@ const styles = themedStyles(() =>
     sidesStacked: { flexDirection: 'column', gap: 8 },
     side: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4 },
     sideStacked: { flex: 0 },
-    // A fine upright rule between the two sides.
-    sideNext: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
-    sideLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      lineHeight: 15,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
-    },
+    sideLabel: { ...FIGURE_LABEL, fontSize: 12, lineHeight: 17 },
     sideFigure: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,

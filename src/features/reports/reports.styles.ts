@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW, FIGURE, FIGURE_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** The even gap between Reports' blocks. */
@@ -10,11 +11,13 @@ const BLOCK_GAP = SCREEN.sectionGap;
 // Shared by the Reports screen and its pieces (PeriodRow, DayCard, CategoryList, TrendChart and the rest).
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    // The fine rule above a row, starting where the names start: past the 30 icon and its gap (8 tightened to 7).
+    // What a list of rows stands on.
+    tile: tile(),
+    // The fine rule above a row, starting where the names start.
     rowRule: {
       position: 'absolute',
       top: 0,
-      left: 37,
+      left: ROW_TEXT,
       right: 0,
       height: 1,
       backgroundColor: theme.colors.borderSoft,
@@ -90,7 +93,7 @@ export const styles = themedStyles(() =>
     storyPos: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
 
     // The day open under the heatmap.
-    dayCard: {},
+    dayCard: { ...tile(), paddingBottom: 10 },
     dayFoot: {
       marginTop: 4,
       paddingTop: 10,
@@ -149,14 +152,14 @@ export const styles = themedStyles(() =>
     // Few months share the card's whole width; many keep their own and scroll.
     flowChart: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
     flowCol: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 6 },
-    flowBars: { height: 100, flexDirection: 'row', alignItems: 'flex-end', gap: 5 },
-    flowBar: { width: 3 },
+    flowBars: { height: 100, flexDirection: 'row', alignItems: 'flex-end', gap: 3, overflow: 'hidden' },
+    flowBar: { width: 10, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
     flowBarLive: { opacity: 0.55 },
     flowLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     flowLabelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     // The finished months: their heading, then three facts.
     finished: { gap: 10 },
-    stripCard: { flexDirection: 'row' },
+    stripCard: { ...tile(), flexDirection: 'row', paddingVertical: 12 },
     // The picked month's three figures, under the chart.
     stripInCard: { flexDirection: 'row' },
     stripCardStack: { flexDirection: 'column' },
@@ -170,8 +173,7 @@ export const styles = themedStyles(() =>
     },
     stripFull: { flex: 0 },
     stripCellStacked: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    stripCellDivided: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
-    stripLabel: { ...EYEBROW, letterSpacing: 1.2, textAlign: 'center', color: theme.colors.textSecondary },
+    stripLabel: { ...EYEBROW, textAlign: 'center', color: theme.colors.textSecondary },
     stripValue: {
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyMedium,
@@ -187,7 +189,13 @@ export const styles = themedStyles(() =>
 
     // Against your usual: each category's month beside its own earlier months.
     tracksBlock: { marginTop: BLOCK_GAP },
-    trackRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingTop: 8 },
+    trackRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: ROW_GAP,
+      minHeight: 56,
+      paddingVertical: 10,
+    },
     trackMid: { flex: 1, minWidth: 0 },
     trackTop: {
       flexDirection: 'row',
@@ -196,15 +204,16 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 8,
     },
-    trackBar: { height: 8, justifyContent: 'center', marginTop: 4 },
-    trackRail: { height: 2, overflow: 'hidden', backgroundColor: theme.colors.borderSoft },
-    trackFill: { height: 2 },
+    trackBar: { height: 12, justifyContent: 'center', marginTop: 5 },
+    trackRail: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.track },
+    trackFill: { height: 6, borderRadius: 3 },
     trackMark: {
       position: 'absolute',
       top: 0,
       width: 2,
-      height: 8,
+      height: 12,
       marginLeft: -2,
+      borderRadius: 1,
       backgroundColor: theme.colors.today,
     },
     trackName: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
@@ -224,7 +233,7 @@ export const styles = themedStyles(() =>
     monthRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },
@@ -255,8 +264,8 @@ export const styles = themedStyles(() =>
     tidyNudgeLink: { fontFamily: theme.font.bodyMedium, textDecorationLine: 'underline' },
     blockTitle: { ...SECTION_TITLE, marginBottom: SECTION_GAP.bottom },
 
-    catBar: { flexDirection: 'row', height: 4, gap: 3, marginTop: 8, marginBottom: 8 },
-    catBarSeg: { flexBasis: 0, minWidth: 3, borderRadius: 2 },
+    catBar: { flexDirection: 'row', height: 12, gap: 3, marginTop: 8, marginBottom: 14 },
+    catBarSeg: { flexBasis: 0, minWidth: 6, borderRadius: 6 },
     // The switches over the list: spending or income, its labels, and by category or account.
     sumCard: { gap: 4, marginBottom: 4 },
     sumKicker: { ...FIGURE_LABEL },
@@ -284,7 +293,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       minHeight: 52,
-      gap: 8,
+      columnGap: ROW_GAP,
       paddingVertical: theme.space.row,
     },
     catSplitLoading: { paddingVertical: 8 },
@@ -313,7 +322,7 @@ export const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    catDot: { width: 6, height: 6, borderRadius: 3 },
+    catDot: { width: 8, height: 8, borderRadius: 4 },
     catPct: {
       fontFamily: theme.font.body,
       fontSize: 11,
@@ -345,7 +354,7 @@ export const styles = themedStyles(() =>
     dayRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      columnGap: ROW_GAP,
       minHeight: 52,
       paddingVertical: theme.space.row,
     },

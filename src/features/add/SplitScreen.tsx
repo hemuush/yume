@@ -247,8 +247,6 @@ export function SplitScreen() {
                   <CategoryIcon
                     name={cat?.icon ?? 'tag-outline'}
                     color={cat?.color ?? theme.colors.inkHairline}
-                    square={20}
-                    size={19}
                   />
                   <View style={h.mid}>
                     <Text style={[h.title, !cat && styles.placeholder]} numberOfLines={2}>

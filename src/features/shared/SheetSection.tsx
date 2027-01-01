@@ -5,7 +5,7 @@ import { SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** A part of a sheet with a heading of its own: spaced capitals, a quiet note beside them, a fine rule to close it. */
+/** A part of a sheet with a heading of its own, and a quiet note beside it. */
 export function SheetSection({
   title,
   note,
@@ -33,10 +33,7 @@ const styles = themedStyles(() =>
     section: {
       gap: 8,
       paddingTop: 8,
-      paddingBottom: 14,
-      marginBottom: 12,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      marginBottom: 20,
     },
     head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8, rowGap: 2 },
     title: { ...SECTION_TITLE, flexShrink: 1 },

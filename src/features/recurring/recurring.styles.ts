@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
-import { ROW_GAP, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the lists of scheduled entries, their rows and the sheet.
@@ -14,8 +14,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    // The Later, Paused and Not set up yet cards: rows with a hairline between.
-    list: {},
+    // The Later, Paused and Not set up yet tiles: rows with a hairline between.
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: theme.space.row },
     rowMuted: { opacity: 0.6 },
     rowTitle: {
@@ -60,15 +59,6 @@ export const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    make: {
-      minHeight: 36,
-      justifyContent: 'center',
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    makeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     hint: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -93,8 +83,8 @@ export const styles = themedStyles(() =>
       gap: 8,
     },
     rowPanelGrid: { paddingBottom: 12, gap: 8 },
-    // One of the next dates: a fine outline, no fill.
-    nextDate: { borderRadius: theme.radius.md, borderWidth: 1, borderColor: theme.colors.borderSoft },
+    // One of the next dates.
+    nextDate: { borderRadius: theme.radius.md, backgroundColor: theme.colors.primaryTint },
     upcoming: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     endDateRow: {
       flexDirection: 'row',

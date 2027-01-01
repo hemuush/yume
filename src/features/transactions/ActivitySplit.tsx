@@ -61,11 +61,11 @@ export function ActivitySplit({
               accessibilityLabel={`${name}, ${c.percent}% of spending`}
               accessibilityHint={on ? 'Show all entries' : 'Show only these entries'}
             >
-              {/* On the picked chip’s ink the category’s colour would not read, so the dot is the label’s colour. */}
+              {/* On the picked chip’s sky the category’s colour would not read, so the dot is the label’s colour. */}
               <View
                 style={[
                   styles.dot,
-                  { backgroundColor: on ? theme.colors.background : chartColor(category?.color ?? '') },
+                  { backgroundColor: on ? theme.colors.onPicked : chartColor(category?.color ?? '') },
                 ]}
               />
               <Text
@@ -87,14 +87,14 @@ export function ActivitySplit({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    bar: { flexDirection: 'row', gap: 3, height: 4 },
-    part: { minWidth: 4, borderRadius: 2 },
-    rest: { backgroundColor: theme.colors.borderSoft },
+    wrap: { marginTop: 14 },
+    bar: { flexDirection: 'row', gap: 3, height: 8 },
+    part: { minWidth: 8, borderRadius: 4 },
+    rest: { backgroundColor: theme.colors.track },
     faded: { opacity: 0.3 },
     keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
     keysStacked: { flexDirection: 'column' },
-    // An outlined chip like the app's others, sharing the row out evenly; the picked one is filled with ink.
+    // A white chip like the app's others, sharing the row out evenly; the picked one is filled with the sky.
     key: {
       flexGrow: 1,
       flexShrink: 1,
@@ -107,14 +107,13 @@ const styles = themedStyles(() =>
       gap: 4,
       paddingHorizontal: 6,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
     keyStacked: { flexBasis: 'auto' },
-    keyOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-    dot: { width: 6, height: 6, borderRadius: 3 },
-    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
-    nameOn: { color: theme.colors.background },
+    keyOn: { backgroundColor: theme.colors.picked },
+    dot: { width: 7, height: 7, borderRadius: 3.5 },
+    name: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textPrimary },
+    nameOn: { color: theme.colors.onPicked },
     percent: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,

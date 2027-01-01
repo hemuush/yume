@@ -3,8 +3,8 @@ import { theme } from '@/constants/theme';
 import { GrowFill } from './GrowFill';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
-/** How tall the pace mark is; it stands centred on the line whatever the line's height. */
-const MARKER = 10;
+/** How tall the pace mark is; it stands centred on the bar whatever the bar's height. */
+const MARKER = 12;
 
 export type LimitMeterTone = 'ok' | 'near' | 'over';
 
@@ -25,8 +25,8 @@ export function LimitMeter({
   tone,
   marker,
   animKey,
-  trackColor = theme.colors.borderSoft,
-  height = 2,
+  trackColor = theme.colors.track,
+  height = 6,
 }: {
   pct: number;
   tone: LimitMeterTone;
@@ -64,7 +64,6 @@ export function LimitMeter({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // A fine rule with the used part drawn over it.
     track: {
       borderRadius: theme.radius.pill,
     },

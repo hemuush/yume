@@ -1,10 +1,11 @@
 import { View, StyleSheet } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
+import { ROW_GAP, ROW_ICON } from '@/components/rowMetrics';
 import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 import { WEEK_AREA } from './ActivityWeekStrip';
-import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
+import { ROW_H, styles as timeline } from './TimelineDay.styles';
 import { styles as activity } from './transactions.styles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -76,21 +77,21 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
               <Skeleton width={56} height={11} radius={4} />
               <Skeleton width={64} height={9} radius={4} />
             </View>
-            {Array.from({ length: rows }, (_, i) => (
-              <View key={i}>
-                {i > 0 && <View style={timeline.separator} />}
-                <View style={styles.row}>
-                  <View style={styles.slot}>
-                    <Skeleton width={MARK} height={MARK} radius={MARK / 2} />
+            <View style={timeline.rows}>
+              {Array.from({ length: rows }, (_, i) => (
+                <View key={i}>
+                  {i > 0 && <View style={timeline.separator} />}
+                  <View style={styles.row}>
+                    <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
+                    <View style={styles.rowMid}>
+                      <Skeleton width={d === 0 && i === 1 ? 96 : 128} height={13} radius={4} />
+                      <Skeleton width={110} height={10} radius={3} style={{ marginTop: 6 }} />
+                    </View>
+                    <Skeleton width={58} height={13} radius={4} />
                   </View>
-                  <View style={styles.rowMid}>
-                    <Skeleton width={d === 0 && i === 1 ? 96 : 128} height={13} radius={4} />
-                    <Skeleton width={110} height={10} radius={3} style={{ marginTop: 6 }} />
-                  </View>
-                  <Skeleton width={58} height={13} radius={4} />
                 </View>
-              </View>
-            ))}
+              ))}
+            </View>
           </View>
         </View>
       ))}
@@ -131,23 +132,22 @@ const styles = themedStyles(() =>
       paddingHorizontal: SCREEN.gutter,
     },
     filterIcon: { width: 44, height: 44, marginLeft: -12, alignItems: 'center', justifyContent: 'center' },
-    // The real heading: 12 dp above and 4 below a line of small capitals.
+    // The real heading's own room above and below its words.
     head: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
       minHeight: 32,
       paddingTop: 12,
-      paddingBottom: 4,
+      paddingBottom: 9,
     },
     row: {
       ...screenStyles.row,
       minHeight: ROW_H,
       paddingVertical: theme.space.row,
       gap: undefined,
-      columnGap: 16,
+      columnGap: ROW_GAP,
     },
-    slot: { width: MARK, alignItems: 'center', justifyContent: 'center' },
     rowMid: { flex: 1 },
   })
 );

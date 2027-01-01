@@ -12,14 +12,14 @@ import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import type { Transaction } from '@/types';
-import { GLYPH, MARK, styles } from './TimelineDay.styles';
+import { styles } from './TimelineDay.styles';
 import type { ValueNote } from './transactions.helpers';
 
 /** While selecting: a round tick where an entry's icon is. */
 export function Tick({ on }: { on: boolean }) {
   return (
     <View style={[styles.tick, on && styles.tickOn]}>
-      {on && <Feather name="check" size={13} color={theme.colors.background} />}
+      {on && <Feather name="check" size={14} color={theme.colors.onPicked} />}
     </View>
   );
 }
@@ -87,8 +87,6 @@ export function TransferLine({
               role === 'invest' ? 'trending-up' : role === 'withdraw' ? 'trending-down' : 'swap-horizontal'
             }
             color={secondary}
-            square={MARK}
-            size={GLYPH}
           />
         )}
       </View>
@@ -134,7 +132,7 @@ export function ValueNoteLine({
       accessibilityLabel={`${name} value updated to ${value}${change ? `, ${change < 0 ? 'down' : 'up'} ${formatMoney(Math.abs(change), currency)}${since}` : ''}`}
     >
       <View style={styles.lead}>
-        <CategoryIcon name="pencil" color={theme.colors.idGold} square={MARK} size={GLYPH} />
+        <CategoryIcon name="pencil" color={theme.colors.idGold} />
       </View>
       <View style={[styles.mid, stacked && styles.wideMid]}>
         <Text style={styles.name}>

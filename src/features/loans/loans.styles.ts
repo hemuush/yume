@@ -2,23 +2,22 @@ import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { SCREEN, flatSection } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Loans screen and its sheets.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    list: { marginHorizontal: SCREEN.gutter },
-    // Paid-off loans fold under a plain row between rules.
+    list: { ...tile(), marginHorizontal: SCREEN.gutter },
+    // Paid-off loans fold under the head of a tile of their own.
+    closed: { ...tile(), marginHorizontal: SCREEN.gutter, marginTop: SECTION_GAP.top },
     closedHeader: {
       minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginHorizontal: SCREEN.gutter,
-      marginTop: SECTION_GAP.top,
-      ...flatSection(),
+      borderRadius: theme.radius.md,
     },
     closedDivider: {
       flexShrink: 1,
@@ -85,9 +84,9 @@ export const styles = themedStyles(() =>
     progressRow: { flexDirection: 'row', gap: 4, marginBottom: 12 },
     progressSeg: {
       flex: 1,
-      height: 2,
+      height: 4,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.divider,
+      backgroundColor: theme.colors.track,
       overflow: 'hidden',
     },
     // Fades in over the segment as step 2 opens (AddLoanModal).
@@ -96,13 +95,13 @@ export const styles = themedStyles(() =>
     pairRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
     assetRow: {
+      ...tile(),
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
       paddingVertical: 10,
       marginBottom: 12,
-      ...flatSection(),
     },
     assetCopy: { flex: 1, minWidth: 0 },
     assetTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },

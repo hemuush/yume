@@ -46,7 +46,7 @@ export function BudgetHero({
   return (
     <View style={styles.wrap}>
       <View style={styles.identity}>
-        <CategoryIcon name={icon} color={hue} square={20} size={18} />
+        <CategoryIcon name={icon} color={hue} />
         <Text style={styles.title}>{title}</Text>
       </View>
       <FigureBlock

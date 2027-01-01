@@ -7,7 +7,6 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
 import { LoanCard } from './LoanCard';
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { styles } from './loans.styles';
 import { FoldChevron } from '@/components/FoldChevron';
 
@@ -24,7 +23,7 @@ export const ClosedLoans = memo(function ClosedLoans({
   const [open, setOpen] = useState(false);
   const [warm, setWarm] = useState(false);
   return (
-    <>
+    <View style={styles.closed}>
       <Pressable
         onPressIn={() => setWarm(true)}
         onPress={() => {
@@ -40,19 +39,13 @@ export const ClosedLoans = memo(function ClosedLoans({
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={loans.length * 64}>
         {() => (
-          <View style={planWorkspaceCard}>
-            {loans.map((loan, index) => (
-              <LoanCard
-                divider={index > 0}
-                key={loan.id}
-                loan={loan}
-                hue={hues[loan.id]}
-                onPress={() => onOpen(loan)}
-              />
+          <View>
+            {loans.map((loan) => (
+              <LoanCard divider key={loan.id} loan={loan} hue={hues[loan.id]} onPress={() => onOpen(loan)} />
             ))}
           </View>
         )}
       </Collapsible>
-    </>
+    </View>
   );
 });

@@ -4,6 +4,7 @@ import { Text } from '@/components/Text';
 import { Category, Transaction } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
+import { ROW_ICON } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { styles } from './transactions.styles';
@@ -75,7 +76,7 @@ export function TransactionRow({
       onPressIn={onPressIn}
       onPressOut={onPressOut}
     >
-      {divider && <View style={[h.rowRule, local.rule]} />}
+      {divider && <View style={h.rowRule} />}
       {contextCategoryId ? (
         <View
           style={local.dateBadge}
@@ -83,7 +84,7 @@ export function TransactionRow({
           importantForAccessibility="no-hide-descendants"
         >
           <Text style={local.dateDay}>{Number(tx.date.slice(8, 10))}</Text>
-          <Text style={local.dateMonth}>{shortMonth(tx.date).toUpperCase()}</Text>
+          <Text style={local.dateMonth}>{shortMonth(tx.date)}</Text>
         </View>
       ) : (
         <CategoryIcon
@@ -122,23 +123,26 @@ export function TransactionRow({
 
 const local = themedStyles(() =>
   StyleSheet.create({
-    // Past the 40 date and its gap.
-    rule: { left: 47 },
     stacked: { flexWrap: 'wrap', rowGap: 6 },
     wideMid: { flexGrow: 1, flexBasis: '65%' },
     dateBadge: {
-      minWidth: 40,
-      minHeight: 44,
-      padding: 4,
+      minWidth: ROW_ICON,
+      minHeight: 40,
       alignItems: 'center',
       justifyContent: 'center',
     },
     dateDay: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],
       fontSize: 15,
+      lineHeight: 19,
       color: theme.colors.textPrimary,
     },
-    dateMonth: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textSecondary },
+    dateMonth: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 14,
+      color: theme.colors.textSecondary,
+    },
   })
 );

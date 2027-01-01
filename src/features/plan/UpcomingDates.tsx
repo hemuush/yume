@@ -25,7 +25,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 type Mode = 'outgoing' | 'income';
 /** The tallest bar in the card, in dp. */
-const BAR_HEIGHT = 44;
+const BAR_HEIGHT = 56;
 /** Show every scheduled date for this direction. */
 const ALL = 'all';
 
@@ -107,7 +107,7 @@ export function UpcomingDates({
     amount: amount(day),
     muted: !!selected && selected.date !== day.date,
     late: day.date === today && lateToday,
-    height: Math.max(3, Math.round((amount(day) / maxDay) * BAR_HEIGHT)),
+    height: Math.max(8, Math.round((amount(day) / maxDay) * BAR_HEIGHT)),
   }));
   const headLabel = selected
     ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
@@ -325,8 +325,8 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    plot: { height: BAR_HEIGHT + 2, justifyContent: 'flex-end' },
-    bar: { width: 3, borderRadius: 1.5 },
+    plot: { height: BAR_HEIGHT + 4, justifyContent: 'flex-end' },
+    bar: { width: 12, borderRadius: 6 },
     columnDay: {
       marginTop: 4,
       fontFamily: theme.font.body,
@@ -347,8 +347,7 @@ const s = themedStyles(() =>
       width: 44,
       height: 44,
       borderRadius: 22,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
       justifyContent: 'center',
       alignItems: 'center',
     },

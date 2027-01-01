@@ -7,12 +7,13 @@ import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
 import { useBalanceDialSize, useSideDialSize, MONTH_DIAL_SIZE } from './MonthDial';
-import { HOME_MARK, homeRow } from './homeRow';
+import { homeRow } from './homeRow';
 import { accountStyles } from './HomeAccounts';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
 import { TodayRowSkeleton } from './TodayRow';
-import { SCREEN } from '@/components/screenStyles';
+import { ROW_ICON } from '@/components/rowMetrics';
+import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -122,9 +123,9 @@ export function HomeSectionSkeleton({
 /** The first payment as Upcoming draws it, while it loads. */
 export function UpcomingSkeleton() {
   return (
-    <View style={[homeRow.tile, styles.upcoming]}>
+    <View style={screenStyles.card}>
       <View style={homeRow.row}>
-        <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
+        <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
         <View style={[homeRow.copy, styles.lines]}>
           <Skeleton width={130} height={13} radius={4} />
           <Skeleton width={80} height={10} radius={4} />
@@ -142,8 +143,8 @@ export function AccountsSkeleton() {
     <View style={[accountStyles.list, stacked ? accountStyles.stack : accountStyles.grid]}>
       {[0, 1].map((i) => (
         <View key={i} style={!stacked && [accountStyles.cell, i === 1 && accountStyles.cellRight]}>
-          <View style={[homeRow.row, homeRow.tile, accountStyles.tile]}>
-            <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
+          <View style={[homeRow.row, accountStyles.tile]}>
+            <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
             <View style={[homeRow.copy, styles.accountLines]}>
               <Skeleton width={74} height={13} radius={4} />
               <Skeleton width={44} height={10} radius={4} />
@@ -166,7 +167,6 @@ const styles = themedStyles(() =>
     figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
-    upcoming: { marginHorizontal: SCREEN.gutter, paddingVertical: 4 },
     lines: { gap: 6 },
     // As tall as a name, its kind and the balance.
     accountLines: { height: 58, justifyContent: 'space-around' },

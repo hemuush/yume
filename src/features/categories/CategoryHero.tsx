@@ -4,7 +4,7 @@ import { SoftLight } from '@/components/SoftLight';
 import { LimitMeter } from '@/components/LimitMeter';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import type { BudgetProgress } from '@/db/budgets';
@@ -117,11 +117,8 @@ export function CategoryHero({
             ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
             : []),
           ...(perDayMinor != null ? [{ label: 'A day', value: formatMoneyDisplay(perDayMinor) }] : []),
-        ].map((fact, i) => (
-          <View
-            key={fact.label}
-            style={[styles.fact, stacked && styles.factStacked, i > 0 && !stacked && styles.factBeside]}
-          >
+        ].map((fact) => (
+          <View key={fact.label} style={[styles.fact, stacked && styles.factStacked]}>
             <Text style={styles.factLabel}>{fact.label}</Text>
             <Text style={styles.factValue}>{fact.value}</Text>
           </View>
@@ -136,12 +133,11 @@ const styles = themedStyles(() =>
     card: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     label: { ...FIGURE_LABEL },
     figure: { ...FIGURE, marginTop: 4 },
-    facts: { flexDirection: 'row', marginTop: 20 },
+    facts: { ...tile(), flexDirection: 'row', marginTop: 20, paddingVertical: 14 },
     factsStacked: { flexDirection: 'column', gap: 12 },
     fact: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
     factStacked: { flex: 0 },
-    factBeside: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
-    factLabel: { ...EYEBROW, letterSpacing: 1.6, color: theme.colors.textSecondary },
+    factLabel: { ...EYEBROW, color: theme.colors.textSecondary },
     factValue: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,

@@ -24,6 +24,11 @@ export function HeaderPrivacyToggle() {
   );
 }
 
+/** The white disc under a header's icon, a little smaller than the target a finger gets. */
+export function HeaderDisc() {
+  return <View style={styles.disc} pointerEvents="none" />;
+}
+
 export function HeaderIconButton({
   icon,
   onPress,
@@ -52,7 +57,8 @@ export function HeaderIconButton({
       accessibilityLabel={label}
       style={[styles.iconBtn, size != null && { width: size, height: size }, animatedStyle]}
     >
-      <Feather name={icon} size={20} color={theme.colors.textPrimary} />
+      <HeaderDisc />
+      <Feather name={icon} size={18} color={theme.colors.textPrimary} />
       {count != null && count > 0 ? (
         <View style={styles.countBadge}>
           <Text style={styles.countText}>{count}</Text>
@@ -66,17 +72,23 @@ export function HeaderIconButton({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Just the icon on the header, with no disc and no border.
     iconBtn: {
       width: HEADER.actionSize,
       height: HEADER.actionSize,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    disc: {
+      position: 'absolute',
+      width: HEADER.disc,
+      height: HEADER.disc,
+      borderRadius: HEADER.disc / 2,
+      backgroundColor: theme.colors.surface,
+    },
     countBadge: {
       position: 'absolute',
-      top: 4,
-      right: 3,
+      top: 0,
+      right: -1,
       // Grows with the text size instead of clipping a larger count inside a fixed circle.
       minWidth: 17,
       minHeight: 17,
@@ -89,8 +101,8 @@ const styles = themedStyles(() =>
     countText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onCoral },
     badge: {
       position: 'absolute',
-      top: 8,
-      right: 9,
+      top: 4,
+      right: 4,
       width: 8,
       height: 8,
       borderRadius: 4,

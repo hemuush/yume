@@ -10,9 +10,10 @@ import {
 } from 'react-native';
 import Animated, { LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { Text } from './Text';
-import { AccentRule } from './AccentRule';
+import { pickStyles } from './pickStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
+import { FIRST_FILL } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
 import { MOTION } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -22,7 +23,10 @@ const glide = LinearTransition.duration(MOTION.tabSwitch)
   .easing(MOTION.ease)
   .reduceMotion(ReduceMotion.System);
 
-/** A single choice among named values. Measure the real targets so short and long labels
+/** The options are drawn lower than a finger needs; this is the reach above and below them. */
+const SLOP = { top: 5, bottom: 5 } as const;
+
+/** A single choice among named values, drawn like `SegmentedControl`. Measure the real targets so short and long labels
  * can sit together in a scrolling row without moving any neighbouring buttons. */
 export function ChoiceRow<T extends string>({
   options,
@@ -34,6 +38,7 @@ export function ChoiceRow<T extends string>({
   wrap = false,
   fill = false,
   disabled = false,
+  onTile = false,
   describe,
 }: {
   options: readonly { value: T; label: string }[];
@@ -46,6 +51,8 @@ export function ChoiceRow<T extends string>({
   /** Intrinsic options share out any room left in the tray. */
   fill?: boolean;
   disabled?: boolean;
+  /** The row stands on a white tile, not on the page. */
+  onTile?: boolean;
   describe?: (label: string) => string;
 }) {
   const reduce = useReduceMotion();
@@ -58,7 +65,15 @@ export function ChoiceRow<T extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[s.track, wrap && s.wrap, style, disabled && s.disabled]}
+      style={[
+        pickStyles.track,
+        onTile && pickStyles.trackOnTile,
+        wrap && pickStyles.trackTall,
+        s.track,
+        wrap && s.wrap,
+        style,
+        disabled && s.disabled,
+      ]}
     >
       {target && (
         <Animated.View
@@ -66,7 +81,7 @@ export function ChoiceRow<T extends string>({
           pointerEvents="none"
           layout={reduce ? undefined : glide}
           style={[
-            s.selected,
+            pickStyles.picked,
             {
               position: 'absolute',
               // Measured from the physical left, while a `left` style is mirrored right-to-left.
@@ -76,9 +91,7 @@ export function ChoiceRow<T extends string>({
               height: target.height,
             },
           ]}
-        >
-          <AccentRule />
-        </Animated.View>
+        />
       )}
       {options.map((option) => {
         const active = option.value === value;
@@ -117,10 +130,17 @@ export function ChoiceRow<T extends string>({
               haptics.tap();
               onChange(option.value);
             }}
-            style={withPressed([s.option, intrinsic ? s.intrinsic : s.equal, fill && s.fill])}
+            hitSlop={wrap ? undefined : SLOP}
+            style={withPressed([
+              s.option,
+              wrap && s.optionWrapped,
+              intrinsic ? s.intrinsic : s.equal,
+              fill && s.fill,
+              // Its own pill until the row has been measured, and always when it wraps.
+              !target && active && pickStyles.picked,
+            ])}
           >
-            <Text style={[s.text, active && s.active]}>{option.label}</Text>
-            {!target && active && <AccentRule style={s.under} />}
+            <Text style={[pickStyles.word, active && pickStyles.wordPicked]}>{option.label}</Text>
           </Pressable>
         );
       })}
@@ -129,22 +149,19 @@ export function ChoiceRow<T extends string>({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    track: { flexDirection: 'row', padding: 3, gap: 2, borderRadius: theme.radius.pill },
+    track: { flexDirection: 'row', padding: 3, gap: 2 },
     wrap: { flexWrap: 'wrap' },
-    option: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-    equal: { flex: 1, minWidth: 0, paddingHorizontal: 3 },
-    intrinsic: { paddingHorizontal: 12 },
-    fill: { flexGrow: 1 },
-    // Glides to the chosen option and draws only the rule, at its foot.
-    selected: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 4 },
-    under: { position: 'absolute', bottom: 4, alignSelf: 'center' },
-    text: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
+    option: {
+      minHeight: 38,
+      borderRadius: theme.radius.pill,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: FIRST_FILL,
     },
-    active: { color: theme.colors.textPrimary },
+    optionWrapped: { minHeight: 44 },
+    equal: { flex: 1, minWidth: 0, paddingHorizontal: 3 },
+    intrinsic: { paddingHorizontal: 14 },
+    fill: { flexGrow: 1 },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

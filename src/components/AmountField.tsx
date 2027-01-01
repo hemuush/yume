@@ -34,7 +34,7 @@ import { RevealContext } from '@/components/revealContext';
 import { NavBarShade } from '@/components/NavBarShade';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { PadButton } from '@/components/AmountPad';
+import { PadButton, padStyles } from '@/components/AmountPad';
 import { applyPadKey, type PadKey, ungroupAmount } from '@/lib/padMath';
 import { themedStyles } from '@/theme/themedStyles';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -290,9 +290,9 @@ function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNex
     if (next !== value) onChangeText(next);
   };
   return (
-    <View>
+    <View style={padStyles.rows}>
       {ROWS.map((row, r) => (
-        <View key={r} style={[styles.row, r > 0 && styles.ruled]}>
+        <View key={r} style={padStyles.row}>
           {row.map((key) =>
             key === '.' && !slot.current.decimal ? (
               <View key={key} style={styles.gap} />
@@ -421,15 +421,10 @@ const styles = themedStyles(() =>
     dockContent: { flex: 1 },
     screenDock: {
       paddingHorizontal: SCREEN.gutter,
-      paddingTop: 2,
+      paddingTop: 8,
       backgroundColor: theme.colors.background,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.borderSoft,
     },
-    // As in AmountPad: digits keep their places in a right-to-left language.
-    row: { flexDirection: 'row', direction: 'ltr' },
-    ruled: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
+    actions: { flexDirection: 'row', gap: 12, marginTop: 6 },
     gap: { flex: 1 },
     done: { flex: 1, paddingVertical: 12 },
     figure: { fontVariant: ['tabular-nums'] },

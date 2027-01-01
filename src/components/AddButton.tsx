@@ -14,7 +14,7 @@ interface Props extends Omit<PressableProps, 'style'> {
 }
 
 // The small "+ Add" header button shared by Accounts, Loans, Transactions, Categories and People:
-// words in the link colour, no box.
+// words in the link colour on a white pill.
 export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
@@ -38,11 +38,13 @@ export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     btn: {
-      paddingHorizontal: 6,
+      paddingHorizontal: 14,
       minHeight: 36,
       justifyContent: 'center',
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.surface,
     },
-    text: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    text: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

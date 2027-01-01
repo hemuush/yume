@@ -22,14 +22,21 @@ const LIGHT = {
   },
 
   ink: '#182236',
-  // The fill of buttons, the picked pill or tab, switches and progress: the ink on paper, the logo's sky on the dark.
-  action: '#182236',
+  // The cursor, the edge of the field being typed in and a spinner: a blue that reads on paper, the logo's sky on the dark.
+  action: '#245797',
+  // What is picked, everywhere: a tab, a chip, a day, a tick. The logo's sky in both modes, with dark ink on it.
+  picked: brand.primary,
+  onPicked: '#182236',
   // The colour of text or an icon on an ink fill (a picked chip, the dark toast): the paper itself.
   onInk: '#F7F6F2',
   inkSoft: '#475268',
 
   // Sky-blue is the signature accent: the lead role.
   primary: brand.primary,
+  // The empty part of a progress bar.
+  track: '#DCE7F7',
+  // The edge of a control that is off: a switch, an empty tick box.
+  controlOff: '#7E90AC',
   // What a drawing measures with: the month ring's beads, bars and progress lines. The logo's sky, deep enough on paper
   // for a thin line to read.
   data: '#4A85DA',
@@ -150,10 +157,14 @@ const DARK: Palette = {
 
   ink: '#F1F3F8',
   action: '#9EC5FC',
+  picked: brand.primary,
+  onPicked: '#162335',
   onInk: '#162335',
   inkSoft: '#BCC3D0',
 
   primary: brand.primary,
+  track: '#2C3442',
+  controlOff: '#7C8799',
   data: '#9EC5FC',
   primaryTint: '#20334E',
   secondary: brand.secondary,

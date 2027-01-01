@@ -67,8 +67,6 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
         <CategoryIcon
           name={isTransfer ? 'swap-horizontal' : (category?.icon ?? 'tag')}
           color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
-          square={30}
-          size={17}
         />
       </DaysLeftRing>
       <View style={[h.mid, stacked && styles.midStacked]}>

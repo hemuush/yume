@@ -12,7 +12,8 @@ import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { useToday } from '@/hooks/useToday';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { useStacked } from '@/hooks/useStacked';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -24,7 +25,7 @@ import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
 /**
  * One goal as a row: its name and status (where the money sits, the date, or Behind in amber), the share and the
  * monthly pace, with what is saved of the target at the end and a round button (Add money, or for a followed account
- * Move money, the only way its progress moves). The rule under it is its progress, with a coral tick where even saving
+ * Move money, the only way its progress moves). The bar under it is its progress, with a coral tick where even saving
  * would be today for a dated goal. Savings amounts, the progress and the share are withheld while amounts are hidden.
  * Tapping the row opens the goal.
  */
@@ -81,6 +82,7 @@ export const GoalTile = memo(function GoalTile({
               : null;
   const spoken = guidance ? `${status}, ${guidance}` : status;
   const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : undefined;
+  const badge = reached ? 'good' : behind ? 'warn' : 'plain';
   const label = `${following ? 'Move money to' : goal.reservesAccount ? 'Manage reservation for' : 'Add money to'} ${goal.name}`;
   const saved = hideAmounts
     ? formatMaskableMoney(goal.currentAmountMinor, { masked: true })
@@ -93,7 +95,6 @@ export const GoalTile = memo(function GoalTile({
         id={`goal:${goal.id}`}
         signature={`${goal.currentAmountMinor}|${goal.targetAmountMinor}|${goal.name}|${goal.targetDate}`}
         createdAt={goal.createdAt}
-        radius={0}
       />
       <View style={styles.row}>
         <Pressable
@@ -103,13 +104,14 @@ export const GoalTile = memo(function GoalTile({
           onPress={() => onOpen(goal)}
           style={withPressed(styles.details)}
         >
-          <View style={styles.icon} accessible={false} importantForAccessibility="no-hide-descendants">
+          <IconBadge tone={badge}>
             <MaterialCommunityIcons
+              accessible={false}
               name={reached ? 'check' : 'bullseye-arrow'}
-              size={ROW_ICON}
-              color={tone ?? theme.colors.link}
+              size={ROW_GLYPH}
+              color={badgeInk(badge)}
             />
-          </View>
+          </IconBadge>
           <View style={[styles.columns, stacked && styles.columnsStacked]}>
             <View style={styles.names}>
               <Text style={styles.name} numberOfLines={2}>
@@ -157,7 +159,7 @@ export const GoalTile = memo(function GoalTile({
             }}
             style={withPressed([styles.button, blocked && styles.blocked])}
           >
-            <View style={styles.buttonRing}>
+            <View style={styles.buttonDisc}>
               <Feather
                 name={following ? 'arrow-right' : goal.reservesAccount ? 'sliders' : 'plus'}
                 size={16}
@@ -193,10 +195,9 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       columnGap: ROW_GAP,
       minHeight: 48,
-      paddingTop: 12,
-      paddingBottom: 11,
+      paddingTop: theme.space.row,
+      paddingBottom: 9,
     },
-    icon: { width: ROW_ICON, justifyContent: 'center' },
     columns: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
     columnsStacked: { flexDirection: 'column', gap: 4 },
     names: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
@@ -225,19 +226,18 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    // The ring is 36 wide and ends on the gutter; the target reaches past it on the left.
+    // The disc is 36 wide and ends where the figures do; the target reaches past it on the left.
     button: { width: 48, minHeight: 48, alignItems: 'flex-end', justifyContent: 'center' },
-    buttonRing: {
+    buttonDisc: {
       width: 36,
       height: 36,
       borderRadius: 18,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.primaryTint,
       alignItems: 'center',
       justifyContent: 'center',
     },
     blocked: { opacity: theme.opacity.disabled },
-    rule: { marginLeft: ROW_TEXT, marginBottom: 3 },
+    rule: { marginLeft: ROW_TEXT, marginBottom: 14 },
     plainRule: { height: 1, marginLeft: ROW_TEXT, backgroundColor: theme.colors.divider },
   })
 );

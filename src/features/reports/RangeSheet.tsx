@@ -198,12 +198,7 @@ export function RangeSheet({
                   accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
                   testID={`range-day-${iso}`}
                 >
-                  <View
-                    style={[
-                      styles.day,
-                      isEnd && { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-                    ]}
-                  >
+                  <View style={[styles.day, isEnd && { backgroundColor: theme.colors.picked }]}>
                     <Text
                       style={[styles.dayText, future && styles.dayTextDisabled, isEnd && styles.dayTextEnd]}
                     >
@@ -237,12 +232,11 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingVertical: 8,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
-    pickText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    pickOn: { backgroundColor: theme.colors.ink, borderColor: theme.colors.ink },
-    pickTextOn: { color: theme.colors.background },
+    pickText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
+    pickOn: { backgroundColor: theme.colors.picked },
+    pickTextOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.onPicked },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     monthLabel: { ...SECTION_TITLE },
@@ -263,12 +257,10 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: 'transparent',
       backgroundColor: FIRST_FILL,
     },
     today: { position: 'absolute', bottom: 2, width: 12 },
-    dayTextEnd: { fontFamily: theme.font.bodyBold, color: theme.colors.background },
+    dayTextEnd: { fontFamily: theme.font.bodyBold, color: theme.colors.onPicked },
     dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
   })

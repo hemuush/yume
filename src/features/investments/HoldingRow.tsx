@@ -1,6 +1,8 @@
 import { memo } from 'react';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GLYPH } from '@/components/rowMetrics';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
@@ -64,7 +66,11 @@ export const HoldingRow = memo(function HoldingRow({
     .join(' · ');
   return (
     <PlanMoneyRow
-      icon={<Feather name={KIND_ICON[holding.kind ?? 'other']} size={18} color={theme.colors.income} />}
+      icon={
+        <IconBadge tone="good">
+          <Feather name={KIND_ICON[holding.kind ?? 'other']} size={ROW_GLYPH} color={badgeInk('good')} />
+        </IconBadge>
+      }
       title={holding.name}
       subtitle={<Text style={[planRowText.subtitle, holding.stale && planRowText.warn]}>{sub}</Text>}
       value={
