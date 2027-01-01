@@ -1,6 +1,8 @@
 import { recheckSpendAlerts } from './spendAlerts';
 import { getDb, AppDb } from './client';
 import { restoreRow, RowSnapshot } from './undoSnapshot';
+import { releaseRunOn } from './keepDue';
+import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
 import { KEEP_DAYS, DAY_MS, retentionCutoff } from './deletedRetention';
 import type { TransactionRow } from './rows';
 
@@ -195,6 +197,7 @@ export async function restoreDeletedEntry(
 ): Promise<void> {
   const db = await getDb();
   const restored: RowSnapshot['row'][] = [];
+  let released = false;
   await db.withTransactionAsync(async (tx) => {
     const kept = await tx.getFirstAsync<{ snapshot: string }>(
       'SELECT snapshot FROM deleted_entries WHERE id = ? AND deleted_at >= ?',
@@ -255,11 +258,13 @@ export async function restoreDeletedEntry(
         await restoreRow(tx, { table: 'transactions', row });
         // As filed now: a category picked in place of the old one is the one whose budget it counts in.
         restored.push(row);
+        if (await releaseRunOn(tx, entry.id)) released = true;
       }
       await tx.runAsync('DELETE FROM deleted_entries WHERE id = ?', [entry.id]);
     }
   });
   await recheckSpendAlerts(restored);
+  if (released) await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
 }
 
 /** An entry filed somewhere new has to fit there, as one typed in would: the right kind of category, a real transfer. */

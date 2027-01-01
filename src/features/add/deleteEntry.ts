@@ -3,6 +3,7 @@ import { deleteSplit, restoreSplit } from '@/db/splits';
 import { Transaction } from '@/types';
 import { valueKeptNotice } from '@/features/investments/trackedSource';
 import { showAlert } from '@/components/AppDialog';
+import { askKeepDue } from '@/features/recurring/askKeepDue';
 import { haptics } from '@/lib/haptics';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
@@ -60,33 +61,41 @@ export function confirmDeleteEntry({
     );
     return;
   }
-  showAlert(
-    'Delete this entry?',
-    'It moves to Recently deleted for 30 days. Account balances update right away.',
-    [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-          if (!onStart()) return;
-          const notice = await valueKeptNotice(editing);
-          let snapshot;
-          try {
-            snapshot = await deleteTransaction(editing.id);
-          } catch (e) {
-            onError(errorMessage(e));
-            return;
-          }
-          emitTransactionsChanged();
-          if (!onDeleted()) return;
-          haptics.warn();
-          showUndo(notice ?? 'Moved to Recently deleted', async () => {
-            await restoreTransaction(snapshot);
-            emitTransactionsChanged();
-          });
-        },
-      },
-    ]
-  );
+  const remove = async (keepDue: boolean) => {
+    if (!onStart()) return;
+    const notice = await valueKeptNotice(editing);
+    let snapshot;
+    try {
+      snapshot = keepDue
+        ? await deleteTransaction(editing.id, { keepDue })
+        : await deleteTransaction(editing.id);
+    } catch (e) {
+      onError(errorMessage(e));
+      return;
+    }
+    emitTransactionsChanged();
+    if (!onDeleted()) return;
+    haptics.warn();
+    showUndo(notice ?? 'Moved to Recently deleted', async () => {
+      await restoreTransaction(snapshot);
+      emitTransactionsChanged();
+    });
+  };
+  const confirm = () =>
+    showAlert(
+      'Delete this entry?',
+      'It moves to Recently deleted for 30 days. Account balances update right away.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => remove(false) },
+      ]
+    );
+  if (!editing.ruleId) {
+    confirm();
+    return;
+  }
+  void askKeepDue(editing.id).then((choice) => {
+    if (choice === null) confirm();
+    else if (choice !== 'cancelled') void remove(choice === 'keep');
+  });
 }

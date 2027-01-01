@@ -11,6 +11,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { settleOccurrenceOn } from './dueRule';
 import { followPurchaseEditOn, restoreExpectedOn, type ExpectedChange } from './refundPurchase';
 import { recordHoldingLeftOn } from './valuations';
+import { holdRunOn, releaseRunOn } from './keepDue';
 import {
   queueSpendAlerts,
   rearmAfterDelete,
@@ -317,11 +318,11 @@ export async function transactionLinkOn(db: AppDb, id: string): Promise<Transact
  * Deletes a plain transaction and keeps it in Recently deleted for 30 days (`{ keep: false }` is for taking back
  * an add a moment ago, which isn't worth finding later). Refuses loan-payment/person-linked ones (FKs are ON
  * DELETE SET NULL, so a raw delete would orphan the "paid" status or skew a balance): use
- * undoInstallmentPayment / undoPersonTransaction.
+ * undoInstallmentPayment / undoPersonTransaction. `keepDue` makes the scheduled run it recorded due again (./keepDue).
  */
 export async function deleteTransaction(
   id: string,
-  { keep = true }: { keep?: boolean } = {}
+  { keep = true, keepDue = false }: { keep?: boolean; keepDue?: boolean } = {}
 ): Promise<RowSnapshot> {
   const db = await getDb();
   let snapshot: RowSnapshot | null = null;
@@ -339,11 +340,13 @@ export async function deleteTransaction(
     if (captured.row.split_id) throw new Error('This is part of a split. Delete the whole split instead.');
     await tx.runAsync('DELETE FROM transactions WHERE id = ?', [id]);
     if (keep) await keepDeletedEntry(tx, captured);
+    if (keepDue) await holdRunOn(tx, captured.row as unknown as TransactionRow);
     snapshot = captured;
   });
   const deleted = snapshot as unknown as RowSnapshot;
   await rearmAfterDelete(deleted, [deleted.row]);
   await rebuildNotificationsAfterCommit();
+  if (keepDue) await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
   return deleted;
 }
 
@@ -351,13 +354,16 @@ export async function deleteTransaction(
 export async function restoreTransaction(snapshot: RowSnapshot): Promise<void> {
   const db = await getDb();
   let back = false;
+  let released = false;
   await db.withTransactionAsync(async (tx) => {
     // Already back (restored from Recently deleted while Undo was still showing): nothing left to do.
     if (await tx.getFirstAsync('SELECT 1 FROM transactions WHERE id = ?', [String(snapshot.row.id)])) return;
     await assertRestorableEntry(tx, snapshot.row);
     await restoreRow(tx, snapshot);
     await forgetDeletedEntry(tx, String(snapshot.row.id));
+    released = await releaseRunOn(tx, String(snapshot.row.id));
     back = true;
   });
   if (back) await recheckAfterUndo(snapshot, [snapshot.row]);
+  if (released) await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
 }

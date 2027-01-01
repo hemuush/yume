@@ -18,7 +18,6 @@ function setup(ids: string[], extra: Partial<Args> = {}) {
     items,
     date: DATE,
     lines: ids.map(single),
-    transfers: [],
     onReorder: jest.fn().mockResolvedValue(undefined),
     onDragActive: jest.fn(),
     ...extra,
@@ -72,13 +71,6 @@ describe('useDayReorder at the edges', () => {
     await day.drag(0, -500);
     await day.drag(2, 500);
     expect(day.args.onReorder).not.toHaveBeenCalled();
-    day.unmount();
-  });
-
-  it('saves transfers after the moved lines', async () => {
-    const day = setup(['a', 'b'], { transfers: [tx('move', 'transfer')] });
-    await day.drag(1, -500);
-    expect(day.args.onReorder).toHaveBeenCalledWith(DATE, ['b', 'a', 'move']);
     day.unmount();
   });
 

@@ -2,7 +2,7 @@
  * Profile's Settings tab: appearance choices, safety status and grouped preferences retain their actions.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(30000);
 
@@ -275,6 +275,20 @@ describe('Profile · Settings section', () => {
     jest.useFakeTimers();
     await press(tree, 'About Yume');
     finishClosing(tree, 'Works offline. No sign-up, no server.');
+  });
+
+  it('opens the website and the privacy policy from About, and says when a link can’t be opened', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const tree = await render();
+    await press(tree, 'About Yume');
+    await press(tree, 'Website');
+    expect(open).toHaveBeenLastCalledWith('https://hemuush.github.io/yume/');
+    await press(tree, 'Privacy policy');
+    expect(open).toHaveBeenLastCalledWith('https://hemuush.github.io/yume/privacy.html');
+    open.mockRejectedValue(new Error('no browser'));
+    await press(tree, 'Website');
+    expect(showAlert).toHaveBeenLastCalledWith('Couldn’t open this link');
+    open.mockRestore();
   });
 
   it('says notifications are off when the phone blocks them', async () => {

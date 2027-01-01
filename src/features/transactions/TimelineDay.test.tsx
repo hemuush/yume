@@ -337,7 +337,7 @@ describe('TimelineDay', () => {
     act(() => closed.unmount());
   });
 
-  it('moves a line up or down for TalkBack, saving the day with stacks whole and transfers last', async () => {
+  it('moves a line up or down for TalkBack, saving the day with stacks whole', async () => {
     const onReorder = jest.fn().mockResolvedValue(undefined);
     const r = render(new Set(), jest.fn(), jest.fn(), onReorder);
     const travel = byLabel(r, 'Travel,')[0];
@@ -353,6 +353,25 @@ describe('TimelineDay', () => {
     expect(top.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['moveDown']);
     await act(async () => top.props.onAccessibilityAction({ nativeEvent: { actionName: 'moveUp' } }));
     expect(onReorder).not.toHaveBeenCalled();
+  });
+
+  it('moves a transfer up among the other lines', async () => {
+    const onReorder = jest.fn().mockResolvedValue(undefined);
+    const r = render(new Set(), jest.fn(), jest.fn(), onReorder);
+    const transfer = byLabel(r, '₹3,000 moved')[0];
+    await act(async () => transfer.props.onAccessibilityAction({ nativeEvent: { actionName: 'moveUp' } }));
+    expect(onReorder).toHaveBeenCalledWith(DATE, ['t1', 't4', 't3', 't2', 't5']);
+    act(() => r.unmount());
+  });
+
+  it('moves an entry inside an open group, and leaves the group where it was', async () => {
+    const onReorder = jest.fn().mockResolvedValue(undefined);
+    const r = render(new Set([`${DATE}|expense|food`]), jest.fn(), jest.fn(), onReorder);
+    const tea = byLabel(r, 'Food, Tea')[0];
+    expect(tea.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['moveUp']);
+    await act(async () => tea.props.onAccessibilityAction({ nativeEvent: { actionName: 'moveUp' } }));
+    expect(onReorder).toHaveBeenCalledWith(DATE, ['t4', 't1', 't3', 't5', 't2']);
+    act(() => r.unmount());
   });
 
   it('follows the held touch in both directions and only saves a completed move', async () => {

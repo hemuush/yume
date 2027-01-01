@@ -1,9 +1,10 @@
 import { memo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import { showAlert } from '@/components/AppDialog';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { YumeLogo } from '@/components/YumeLogo';
@@ -24,6 +25,32 @@ function AboutFact({ icon, text, first }: { icon: McIconName; text: string; firs
       </View>
       <Text style={styles.aboutFactText}>{text}</Text>
     </View>
+  );
+}
+
+/** yume's own published pages (site/), opened in the phone's browser. */
+const SITE_URL = 'https://hemuush.github.io/yume/';
+const PRIVACY_URL = `${SITE_URL}privacy.html`;
+
+function AboutLink({ icon, text, url }: { icon: McIconName; text: string; url: string }) {
+  const { accent } = useAccent();
+  return (
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        void Linking.openURL(url).catch(() => showAlert('Couldn’t open this link'));
+      }}
+      style={withPressedTint(accent, styles.aboutFactRow)}
+      accessibilityRole="link"
+      accessibilityLabel={text}
+    >
+      <View style={h.rowRule} />
+      <View style={styles.aboutFactIcon}>
+        <MaterialCommunityIcons name={icon} size={17} color={theme.colors.link} />
+      </View>
+      <Text style={styles.aboutLinkText}>{text}</Text>
+      <Feather name="external-link" size={14} color={theme.colors.link} />
+    </Pressable>
   );
 }
 
@@ -61,13 +88,15 @@ export const AboutYume = memo(function AboutYume() {
           <Feather name={aboutOpen ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
         </Pressable>
       </View>
-      <Collapsible open={aboutOpen} warm={warm} estimate={120}>
+      <Collapsible open={aboutOpen} warm={warm} estimate={216}>
         {() => (
           <View>
             <View style={h.card}>
               <AboutFact first icon="wifi-off" text="Works offline. No sign-up, no server." />
               <AboutFact icon="lock-outline" text="Your data stays on this phone unless you save a copy." />
               <AboutFact icon="file-document-outline" text="Backups are plain JSON files you can read." />
+              <AboutLink icon="web" text="Website" url={SITE_URL} />
+              <AboutLink icon="shield-check-outline" text="Privacy policy" url={PRIVACY_URL} />
             </View>
           </View>
         )}

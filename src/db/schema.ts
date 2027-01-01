@@ -324,7 +324,10 @@ CREATE TABLE IF NOT EXISTS recurring_rules (
   anchor_day INTEGER,
   posting_mode TEXT NOT NULL DEFAULT 'automatic' CHECK (posting_mode IN ('automatic','confirm')),
   next_amount_minor INTEGER CHECK (next_amount_minor > 0),
-  scheduled_date TEXT
+  scheduled_date TEXT,
+  -- The run whose entry was deleted to be recorded again (db/keepDue.ts), and that entry. Waits while it is next.
+  held_date TEXT,
+  held_entry_id TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_account_valuations_account ON account_valuations(account_id, date);

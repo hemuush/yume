@@ -171,6 +171,8 @@ export interface PersonLedgerEntryRow {
 /** A row of `recurring_rules`. */
 export interface RecurringRuleRow {
   posting_mode?: 'automatic' | 'confirm';
+  held_date?: string | null;
+  held_entry_id?: string | null;
   /** Not stored: see handEntry.ts. */
   hand_entered?: number;
   next_amount_minor?: number | null;

@@ -106,6 +106,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
 
+    aboutLinkText: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+
     // ---- account modals ----
     // Above a group of choices; a text field has its own label.
     fieldLabel: GROUP_LABEL,

@@ -229,6 +229,7 @@ function validateRows(snapshot: BackupSnapshot) {
       'target_date',
       'next_run_date',
       'scheduled_date',
+      'held_date',
       'end_date',
       'invested_since',
       'maturity_date',
