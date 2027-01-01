@@ -48,7 +48,7 @@ export function FlickCard({ front, back }: { front: ReactNode; back: ReactNode }
     rz.set(0);
   }, [reduce, rx, ry, rz]);
 
-  // eslint-disable-next-line react-hooks/refs -- the refs are only read inside gesture callbacks, see useSwipeStep
+  // eslint-disable-next-line react-hooks/refs -- the refs are only read inside gesture callbacks, see useSwipeDrag
   const [pan] = useState(() => {
     // Each axis folds its turns away as it lands; the card is at rest once both have.
     const land = (axis: 'x' | 'y', angle: number) => {
