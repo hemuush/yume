@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
 import { SwipeView } from '@/components/SwipeView';
 import { Text } from '@/components/Text';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
@@ -245,7 +245,7 @@ export function PeriodPicker({
                     >
                       {future || !spend ? ' ' : total ? compactMoney(total) : '—'}
                     </Text>
-                    {now && <AccentRule style={styles.now} onPicked={isSelected} />}
+                    {now && <AccentDot style={styles.now} onPicked={isSelected} />}
                   </Pressable>
                 );
               })}
@@ -271,7 +271,7 @@ export function PeriodPicker({
                         accessibilityState={{ selected: on, disabled: future }}
                       >
                         <Text style={[styles.weekText, on && styles.onPicked]}>{label}</Text>
-                        {now && <AccentRule style={styles.now} onPicked={on} />}
+                        {now && <AccentDot style={styles.now} onPicked={on} />}
                       </Pressable>
                     );
                   })}
@@ -356,7 +356,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 1,
     },
-    now: { position: 'absolute', bottom: 3, alignSelf: 'center' },
+    now: { position: 'absolute', bottom: 4, alignSelf: 'center' },
     yearCell: {
       width: '31%',
       flexGrow: 1,

@@ -4,6 +4,7 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { Chip } from '@/components/Chip';
+import { fieldStyles } from '@/components/fieldStyles';
 import { Text } from '@/components/Text';
 import { FIELD_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
@@ -36,7 +37,7 @@ export function WishCategoryField({
   return (
     <>
       <Pressable
-        style={withPressed(styles.field)}
+        style={withPressed([fieldStyles.box, styles.field, open && fieldStyles.focused])}
         accessibilityRole="button"
         accessibilityLabel={picked ? `Category: ${picked}` : placeholder}
         accessibilityState={{ expanded: open }}
@@ -63,19 +64,10 @@ export function WishCategoryField({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The same underlined field as a date's, with its label inside the touch area.
-    field: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      minHeight: 48,
-      paddingBottom: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
-    },
-    words: { flex: 1, minWidth: 0, gap: 8 },
-    label: FIELD_LABEL,
-    value: { fontFamily: theme.font.body, fontSize: 17, color: theme.colors.textPrimary },
+    field: { flexDirection: 'row', alignItems: 'center', columnGap: 8, paddingVertical: 10 },
+    words: { flex: 1, minWidth: 0 },
+    label: { ...FIELD_LABEL, marginBottom: 2 },
+    value: { fontFamily: theme.font.body, fontSize: 15, lineHeight: 20, color: theme.colors.textPrimary },
     empty: { color: theme.colors.textMuted },
   })
 );

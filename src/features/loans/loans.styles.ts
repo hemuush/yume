@@ -10,6 +10,9 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     list: { ...tile(), marginHorizontal: SCREEN.gutter },
+    // A list inside a sheet.
+    tile: tile(),
+    rowRule: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     // Paid-off loans fold under the head of a tile of their own.
     closed: { ...tile(), marginHorizontal: SCREEN.gutter, marginTop: SECTION_GAP.top },
     closedHeader: {
@@ -43,8 +46,6 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingVertical: theme.space.row,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
     },
     rowLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     rowSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },

@@ -148,7 +148,11 @@ export function SelectionBar({
       accessibilityLabel={`${label}, ${plural(ids.length, 'entry', 'entries')}`}
       accessibilityState={{ disabled: none || busy }}
     >
-      <Feather name={icon} size={18} color={theme.colors.ink} />
+      <Feather
+        name={icon}
+        size={18}
+        color={icon === 'trash-2' ? theme.colors.expenseText : theme.colors.link}
+      />
       <Text style={styles.actionText}>{label}</Text>
     </Pressable>
   );
@@ -241,7 +245,7 @@ export function SelectionBar({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Laid over the list like the tab bar under it: the page's own colour inside a fine outline.
+    // Laid over the list like the tab bar under it: white, with its soft shade.
     bar: {
       position: 'absolute',
       left: SCREEN.gutter,
@@ -249,15 +253,16 @@ const styles = themedStyles(() =>
       minHeight: 60,
       borderRadius: theme.radius.xl2,
       borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-      paddingLeft: 14,
+      borderColor: theme.colors.floatEdge,
+      boxShadow: theme.colors.floatShade,
+      paddingLeft: 16,
       paddingRight: 8,
       paddingVertical: 6,
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       columnGap: 4,
-      backgroundColor: theme.colors.home.background,
+      backgroundColor: theme.colors.surface,
     },
     count: { flexGrow: 1, minHeight: 44, justifyContent: 'center' },
     countText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },

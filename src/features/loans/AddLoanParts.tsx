@@ -4,7 +4,9 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { useFontScale } from '@/hooks/useFontScale';
+import { HEADER } from '@/components/headerMetrics';
 import type { McIconName } from '@/components/iconName';
+import { tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export interface Option<T extends string> {
@@ -49,15 +51,15 @@ export function OptionCards<T extends string>({
               <MaterialCommunityIcons
                 name={o.icon as McIconName}
                 size={20}
-                color={active ? theme.colors.textPrimary : theme.colors.textMuted}
+                color={active ? theme.colors.onPicked : theme.colors.link}
               />
               {active && !stacked && (
-                <MaterialCommunityIcons name="check" size={18} color={theme.colors.textPrimary} />
+                <MaterialCommunityIcons name="check" size={18} color={theme.colors.onPicked} />
               )}
             </View>
             <View style={stacked && styles.copy}>
               <Text style={[styles.title, active && styles.titleActive]}>{o.title}</Text>
-              <Text style={styles.sub}>{o.sub}</Text>
+              <Text style={[styles.sub, active && styles.subActive]}>{o.sub}</Text>
             </View>
           </Pressable>
         );
@@ -65,6 +67,9 @@ export function OptionCards<T extends string>({
     </View>
   );
 }
+
+/** The discs are smaller than a full touch target: the rest of it lies around them. */
+const STEP_SLOP = (48 - HEADER.disc) / 2;
 
 /** A whole-number count with − and + buttons, kept between 0 and `max`. */
 export function CountStepper({
@@ -92,6 +97,7 @@ export function CountStepper({
         disabled={value <= 0}
         accessibilityRole="button"
         accessibilityLabel={`Fewer ${label}`}
+        hitSlop={STEP_SLOP}
         style={({ pressed }) => [styles.stepBtn, value <= 0 && styles.stepOff, pressed && styles.pressed]}
       >
         <MaterialCommunityIcons name="minus" size={18} color={theme.colors.textPrimary} />
@@ -104,6 +110,7 @@ export function CountStepper({
         disabled={value >= max}
         accessibilityRole="button"
         accessibilityLabel={`More ${label}`}
+        hitSlop={STEP_SLOP}
         style={({ pressed }) => [styles.stepBtn, value >= max && styles.stepOff, pressed && styles.pressed]}
       >
         <MaterialCommunityIcons name="plus" size={18} color={theme.colors.textPrimary} />
@@ -119,28 +126,20 @@ const styles = themedStyles(() =>
     // Shared only side by side: in a column a zero flex basis has no height to share.
     cardShared: { flex: 1, flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start' },
     head: { minHeight: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    card: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-    },
-    // Picked: an ink outline, no fill. The same width, so nothing moves.
-    cardActive: { borderColor: theme.colors.ink },
+    card: { ...tile(), flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
+    // Picked: filled with the sky, as a picked tab or chip is.
+    cardActive: { backgroundColor: theme.colors.picked },
     pressed: { opacity: theme.opacity.pressed },
     copy: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       lineHeight: 20,
-      color: theme.colors.textSecondary,
+      color: theme.colors.textPrimary,
     },
-    titleActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
+    titleActive: { color: theme.colors.onPicked },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    subActive: { color: theme.colors.onPicked },
     stepper: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -149,13 +148,12 @@ const styles = themedStyles(() =>
       marginBottom: 14,
     },
     stepBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: HEADER.disc,
+      height: HEADER.disc,
+      borderRadius: HEADER.disc / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
     },
     stepOff: { opacity: theme.opacity.limit },
     count: {

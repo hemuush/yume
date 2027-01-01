@@ -1,8 +1,8 @@
 import { View, Pressable, StyleSheet } from 'react-native';
-import { AccentRule } from '@/components/AccentRule';
+import { DayBead } from '@/components/DayBead';
+import { DayFace } from '@/components/DayFace';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { FIRST_FILL } from '@/lib/color';
 import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
@@ -12,16 +12,16 @@ import { themedStyles } from '@/theme/themedStyles';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-/** How long the rule under a day is: the share of the month's busiest day, eased so quiet days still show. */
+/** How large the bead under a day is: the share of the month's busiest day, eased so quiet days still show. */
 export function heatShare(minor: number, peak: number): number {
   return peak > 0 && minor > 0 ? Math.pow(Math.min(1, minor / peak), 0.7) : 0;
 }
 
 /**
- * The month as a calendar. Under each day is a short rule as long as what was spent that day (longer is more); today is
- * bold over the accent rule, the picked day is a disc of sky, days to come are faint (one with an entry dated ahead can
- * be picked too), and a small accent dot sits under each day a bill is due. Tapping a day picks it (Activity then lists
- * that day). With amounts hidden every past day has the same rule, so the pattern of spending is not shown either.
+ * The month as a calendar. Under each day is a bead as large as what was spent that day, as on Home's ring: today's is
+ * coral, and an open circle marks a day with a bill due. The picked day is a disc of sky, days to come are faint (one
+ * with an entry dated ahead can be picked too). Tapping a day picks it (Activity then lists that day). With amounts
+ * hidden every past day has the same bead, so the pattern of spending is not shown either.
  */
 export function ActivityCalendar({
   monthStart,
@@ -75,7 +75,7 @@ export function ActivityCalendar({
             const coming = future && minor > 0;
             const disabled = (future && !coming) || inert;
             const isSelected = !disabled && date === selected;
-            const share = hideAmounts ? (future ? 0 : 0.3) : future ? 0 : heatShare(minor, peak);
+            const share = future ? 0 : hideAmounts ? 0.3 : heatShare(minor, peak);
             const day = Number(date.slice(8));
             const hasBill = billDays?.has(date);
             const spoken = [
@@ -102,31 +102,14 @@ export function ActivityCalendar({
                   onSelect(date);
                 }}
               >
-                <View
-                  style={[
-                    styles.circle,
-                    // Always a background, even for a plain day (a 1 % tint nobody can see): on Android a view that
-                    // gets its first background after it was drawn loses its rounded corners and shows a square.
-                    { backgroundColor: isSelected ? theme.colors.picked : FIRST_FILL },
-                  ]}
+                <DayFace
+                  day={day}
+                  today={date === today}
+                  picked={isSelected}
+                  faint={future && !coming && !hasBill}
                 >
-                  <Text
-                    style={[
-                      styles.day,
-                      future && !coming && styles.dayFuture,
-                      date === today && styles.dayToday,
-                      isSelected && styles.daySelected,
-                    ]}
-                  >
-                    {day}
-                  </Text>
-                  {date === today ? (
-                    <AccentRule style={styles.todayRule} onPicked={isSelected} />
-                  ) : (
-                    share > 0 && !isSelected && <View style={[styles.spent, { width: 6 + 12 * share }]} />
-                  )}
-                </View>
-                {hasBill && <View style={styles.bill} />}
+                  <DayBead share={share} today={date === today} bill={hasBill} />
+                </DayFace>
               </Pressable>
             );
           })}
@@ -149,34 +132,6 @@ const styles = themedStyles(() =>
       paddingBottom: 4,
       color: theme.colors.textSecondary,
     },
-    cell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    // Grows with large text, so a two-digit date never breaks inside it.
-    circle: {
-      minWidth: 34,
-      minHeight: 34,
-      borderRadius: theme.radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    day: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
-    dayFuture: { color: theme.colors.textMuted, opacity: 0.55 },
-    dayToday: { fontFamily: theme.font.bodyBold },
-    daySelected: { color: theme.colors.onPicked, fontFamily: theme.font.bodyBold },
-    todayRule: { position: 'absolute', bottom: 5, width: 12 },
-    spent: {
-      position: 'absolute',
-      bottom: 1,
-      height: 3,
-      borderRadius: 1.5,
-      backgroundColor: theme.colors.data,
-    },
-    bill: {
-      position: 'absolute',
-      bottom: 0,
-      width: 4,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: theme.colors.today,
-    },
+    cell: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   })
 );

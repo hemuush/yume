@@ -3,7 +3,7 @@ import { GrowFill } from '@/components/GrowFill';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** A fine line filled to `pct` in `color`. */
+/** A bar filled to `pct` in `color`. */
 export function PaceBar({
   pct,
   color,
@@ -36,12 +36,7 @@ export function PaceBar({
 const frost = themedStyles(() =>
   StyleSheet.create({
     paceWrap: { justifyContent: 'center', marginTop: 2 },
-    paceTrack: {
-      height: 2,
-      borderRadius: 1,
-      backgroundColor: theme.colors.borderSoft,
-      overflow: 'hidden',
-    },
-    paceFill: { height: '100%', borderRadius: 1 },
+    paceTrack: { height: 6, borderRadius: 3, backgroundColor: theme.colors.track, overflow: 'hidden' },
+    paceFill: { height: '100%', borderRadius: 3 },
   })
 );

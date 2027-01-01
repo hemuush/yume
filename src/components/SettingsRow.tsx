@@ -9,7 +9,7 @@ import { screenStyles as h } from '@/components/screenStyles';
 import type { McIconName } from '@/components/iconName';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
-import { badgeInk, IconBadge, type BadgeTone } from './IconBadge';
+import { badgeInk, IconBadge } from './IconBadge';
 import { ROW_GLYPH } from './rowMetrics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -20,7 +20,6 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
  */
 export function SettingsRow({
   icon,
-  iconBg,
   label,
   sub,
   subColor,
@@ -35,8 +34,6 @@ export function SettingsRow({
   compact = false,
 }: {
   icon: string;
-  /** Set where the row says something to notice: its badge is amber. */
-  iconBg?: string;
   label: string;
   sub?: string;
   /** Overrides the sub text colour — used for a "never backed up" nudge, otherwise left at the default muted tone. */
@@ -58,7 +55,6 @@ export function SettingsRow({
   compact?: boolean;
 }) {
   const placeValueBelow = useStacked();
-  const badge: BadgeTone = iconBg ? 'warn' : 'plain';
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron =
     expanded === undefined ? (
@@ -69,8 +65,8 @@ export function SettingsRow({
   const content = (
     <>
       {divider && <View style={h.rowRule} />}
-      <IconBadge tone={badge}>
-        <MaterialCommunityIcons name={icon as McIconName} size={ROW_GLYPH} color={badgeInk(badge)} />
+      <IconBadge>
+        <MaterialCommunityIcons name={icon as McIconName} size={ROW_GLYPH} color={badgeInk()} />
       </IconBadge>
       <View style={h.mid}>
         <Text

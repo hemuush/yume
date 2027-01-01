@@ -15,6 +15,7 @@ import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
+import { screenStyles, tile } from '@/components/screenStyles';
 import { SheetTabs } from '@/components/SheetTabs';
 import { SolidFade } from '@/components/SolidFade';
 
@@ -170,7 +171,7 @@ export const MoneyFlow = memo(function MoneyFlow({
     },
   };
   const metrics = (
-    <>
+    <View style={s.figures}>
       <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
         {(leadsSpent ? [figures.income, figures.kept] : [figures.income, figures.spent]).map((f, index) => (
           <ScaleButton
@@ -214,11 +215,12 @@ export const MoneyFlow = memo(function MoneyFlow({
         accessibilityLabel="Compare spending"
         accessibilityState={{ expanded: compare }}
         onPress={() => setCompare(true)}
-        style={s.compare}
+        hitSlop={6}
+        style={[screenStyles.pill, s.compare]}
       >
-        <Text style={s.linkText}>Compare</Text>
+        <Text style={screenStyles.pillText}>Compare</Text>
       </ScaleButton>
-    </>
+    </View>
   );
   return (
     <View>
@@ -425,14 +427,10 @@ const s = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.link,
     },
-    compare: {
-      minHeight: 44,
-      minWidth: 88,
-      alignSelf: 'center',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    metrics: { flexDirection: 'row', marginTop: 16, marginBottom: 8 },
+    // Income and Kept (or Spent), how much of the one went on the other, and the way to the period before.
+    figures: { ...tile(), marginTop: 16, paddingVertical: 14 },
+    compare: { minWidth: 96, marginTop: 14, alignSelf: 'center', alignItems: 'center' },
+    metrics: { flexDirection: 'row' },
     metric: { minHeight: 48, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
     metricBelow: {
       marginTop: 10,
@@ -444,6 +442,7 @@ const s = themedStyles(() =>
     coverage: {
       height: 8,
       borderRadius: 4,
+      marginTop: 16,
       marginBottom: 8,
       backgroundColor: theme.colors.track,
       overflow: 'hidden',

@@ -5,7 +5,7 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** The garden's height at normal text size. */
-const SCENE_HEIGHT = 296;
+const SCENE_HEIGHT = 276;
 /** How much taller the card gets at double text size, so Suu's note never meets the plants. */
 const LARGE_TEXT_ROOM = 160;
 

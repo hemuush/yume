@@ -129,10 +129,8 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 22,
-      borderWidth: 2,
-      borderColor: 'transparent',
     },
-    iconChoiceActive: { borderColor: theme.colors.ink },
+    iconChoiceActive: { backgroundColor: theme.colors.picked },
     moreIcons: {
       minHeight: 44,
       marginTop: 8,
@@ -160,7 +158,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    colorSwatchActive: { borderColor: theme.colors.ink },
+    colorSwatchActive: { borderColor: theme.colors.data },
     parentChip: {
       minHeight: 48,
       maxWidth: '100%',

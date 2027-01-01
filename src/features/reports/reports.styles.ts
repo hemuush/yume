@@ -150,6 +150,21 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    trendKey: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
+    trendKeyText: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 15,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textSecondary,
+    },
+    projectedDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: theme.colors.coral,
+      opacity: 0.45,
+    },
     trendBlock: { gap: 22 },
 
     // Money in and out: paired bars per month with what was kept under each, then a three-cell summary.

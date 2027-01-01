@@ -2,7 +2,9 @@ import { ChartTouch } from './ChartTouch';
 import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
-import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import { CAPSULE, capsuleFill } from '@/components/Capsule';
+import { DashedKey } from '@/components/DashedLine';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { NetWorthPoint, TrendPoint } from '@/db/reports';
@@ -26,9 +28,9 @@ const PLOT_TOP = 14;
 const PLOT_BOTTOM = 110;
 const LABEL_Y = 138;
 const PAD_X = 14;
-const BAR_WIDTH = 3;
-/** Room above the tallest bar for its amount. */
+/** Room above the bars for their amounts. */
 const BAR_TOP = 24;
+const TRACK = PLOT_BOTTOM - BAR_TOP;
 /** A month's largest categories, named under the spending bars. */
 export interface MonthCategory {
   categoryId: string;
@@ -123,7 +125,11 @@ export function TrendChart({
   const pad = bars ? 0 : (hi - lo) * 0.12 || Math.abs(hi) * 0.1 || 1;
   const top = bars ? BAR_TOP : PLOT_TOP;
   const span = hi - lo + 2 * pad || 1;
-  const y = (v: number) => PLOT_BOTTOM - ((v - (lo - pad)) / span) * (PLOT_BOTTOM - top);
+  // A bar is as full as Home's capsules for the same share of the tallest.
+  const y = (v: number) =>
+    bars
+      ? PLOT_BOTTOM - capsuleFill(v / Math.max(1, hi), TRACK)
+      : PLOT_BOTTOM - ((v - (lo - pad)) / span) * (PLOT_BOTTOM - top);
   const x = (i: number) => PAD_X + (i * (width - 2 * PAD_X)) / Math.max(1, points.length - 1);
   const lastI = points.findLastIndex((p) => p.available);
   // The last point is a month still going: drawn dashed and hollow, and read as "so far".
@@ -165,6 +171,8 @@ export function TrendChart({
   const link = monthLink ? monthLink(selI, points.length) : null;
   const categories = bars ? (monthTop?.(selI) ?? []) : [];
   const spacing = x(1) - x(0);
+  // Many months share the width: their bars keep a gap between them.
+  const barWidth = Math.min(CAPSULE, spacing - 4);
   // Amounts over every bar only while they have room beside each other.
   const valueEverywhere = spacing >= 40;
   const read = [
@@ -222,29 +230,28 @@ export function TrendChart({
                 {points.map((p, i) => {
                   if (!p.available) return null;
                   const on = i === selI;
-                  const height = Math.max(p.value > 0 ? 3 : 2, PLOT_BOTTOM - y(p.value));
+                  const fill = on ? theme.colors.coral : theme.colors.data;
+                  const bar = { x: x(i) - barWidth / 2, width: barWidth, rx: barWidth / 2 };
                   return (
-                    <Rect
-                      key={`b-${i}`}
-                      x={x(i) - BAR_WIDTH / 2}
-                      y={PLOT_BOTTOM - height}
-                      width={BAR_WIDTH}
-                      height={height}
-                      fill={on ? theme.colors.today : theme.colors.data}
-                    />
+                    <G key={`b-${i}`}>
+                      <Rect {...bar} y={BAR_TOP} height={TRACK} fill={theme.colors.track} />
+                      {/* Where the month still going is heading: the same colour, paler, above what is spent so far. */}
+                      {partial && i === lastI && projected != null && projected > p.value && (
+                        <Rect
+                          {...bar}
+                          testID="projected"
+                          y={y(projected)}
+                          height={PLOT_BOTTOM - y(projected)}
+                          fill={fill}
+                          fillOpacity={0.35}
+                        />
+                      )}
+                      {p.value > 0 && (
+                        <Rect {...bar} y={y(p.value)} height={PLOT_BOTTOM - y(p.value)} fill={fill} />
+                      )}
+                    </G>
                   );
                 })}
-                {partial && projected != null && projected > points[lastI].value && (
-                  <Line
-                    x1={x(lastI)}
-                    x2={x(lastI)}
-                    y1={y(projected)}
-                    y2={y(points[lastI].value)}
-                    stroke={theme.colors.today}
-                    strokeWidth={2}
-                    strokeDasharray="2 4"
-                  />
-                )}
                 {avg != null && (
                   <Line
                     x1={PAD_X}
@@ -252,38 +259,25 @@ export function TrendChart({
                     y1={y(avg)}
                     y2={y(avg)}
                     stroke={theme.colors.textMuted}
-                    strokeDasharray="2 5"
-                    strokeWidth={1}
+                    strokeDasharray="3 4"
+                    strokeWidth={1.5}
                   />
                 )}
                 {points.map((p, i) => {
                   if (!p.available || (!valueEverywhere && i !== selI)) return null;
-                  const at =
-                    partial && i === lastI && projected != null ? Math.max(p.value, projected) : p.value;
-                  const amount = compactMoney(roundedMinor(p.value));
-                  const center = Math.max(18, Math.min(width - 18, x(i)));
-                  return [
-                    // The page's own colour behind the amount, so the average line never strikes it through.
-                    <Rect
-                      key={`g-${i}`}
-                      x={center - amount.length * 3.5}
-                      y={y(at) - 16}
-                      width={amount.length * 7}
-                      height={13}
-                      fill={theme.colors.background}
-                    />,
+                  return (
                     <SvgText
                       key={`v-${i}`}
-                      x={center}
-                      y={y(at) - 6}
+                      x={Math.max(18, Math.min(width - 18, x(i)))}
+                      y={BAR_TOP - 8}
                       textAnchor="middle"
                       fontFamily={i === selI ? theme.font.bodyBold : theme.font.body}
                       fontSize={11}
                       fill={i === selI ? theme.colors.textPrimary : theme.colors.textSecondary}
                     >
-                      {amount}
-                    </SvgText>,
-                  ];
+                      {compactMoney(roundedMinor(p.value))}
+                    </SvgText>
+                  );
                 })}
               </>
             ) : (
@@ -311,7 +305,14 @@ export function TrendChart({
                   stroke={theme.colors.borderSoft}
                   strokeWidth={1}
                 />
-                <Circle cx={x(selI)} cy={y(points[selI].value)} r={4.5} fill={theme.colors.today} />
+                <Circle
+                  cx={x(selI)}
+                  cy={y(points[selI].value)}
+                  r={6}
+                  fill={theme.colors.coral}
+                  stroke={theme.colors.surface}
+                  strokeWidth={2}
+                />
               </>
             )}
             {points.map((p, i) => {
@@ -336,13 +337,12 @@ export function TrendChart({
       </ChartTouch>
       {(avg != null || (partial && projected != null)) && (
         <View style={styles.trendHead}>
-          {avg != null && (
-            <Text style={styles.trendRead}>{'┄ Average ' + formatMoneyDisplay(roundedMinor(avg))}</Text>
-          )}
+          {avg != null && <DashedKey>{`Average ${formatMoneyDisplay(roundedMinor(avg))}`}</DashedKey>}
           {partial && projected != null && (
-            <Text style={styles.trendRead}>
-              {'┆ Projected ' + formatMoneyDisplay(roundedMinor(projected))}
-            </Text>
+            <View style={styles.trendKey}>
+              <View style={styles.projectedDot} />
+              <Text style={styles.trendKeyText}>Projected {formatMoneyDisplay(roundedMinor(projected))}</Text>
+            </View>
           )}
         </View>
       )}
@@ -393,7 +393,7 @@ export function TrendChart({
               : 'More finished months are needed for an average. '}
           {partial
             ? bars
-              ? 'The dashed line above this month’s bar is where it is heading at its pace. '
+              ? 'The paler part of this month’s bar is where it is heading at its pace. '
               : 'The dashed segment is the current month so far. '
             : ''}
           {points.some((p) => !p.available) ? 'Gaps are before tracking or in the future.' : ''}

@@ -10,7 +10,7 @@ import { haptics } from '@/lib/haptics';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { withPressed, withPressedTint } from '@/lib/pressed';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { MIN_TREND_POINTS } from './TrendChart';
 import { cashFlowReadLine, displayedKept, keptSummary } from './reportsInsights';
@@ -178,7 +178,7 @@ export function CashFlowCard({
                 <Text style={[styles.flowLabel, on && styles.flowLabelOn]} numberOfLines={1}>
                   {on || (lastI - i) % labelEvery === 0 ? p.label : ''}
                 </Text>
-                <AccentRule style={!on && { opacity: 0 }} />
+                <AccentDot style={!on && { opacity: 0 }} />
               </Pressable>
             );
           })}

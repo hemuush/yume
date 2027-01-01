@@ -3,6 +3,8 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { withPressedTint } from '@/lib/pressed';
@@ -45,13 +47,13 @@ export const SlotCard = memo(function SlotCard({
   return (
     <View style={styles.card} testID={`${kind}-slot`}>
       <View style={styles.head}>
-        <View style={styles.icon}>
+        <IconBadge tone={kind === 'morning' ? 'warn' : 'plain'}>
           <Feather
             name={kind === 'morning' ? 'sun' : 'bell'}
-            size={18}
-            color={kind === 'morning' ? theme.colors.warnInk : theme.colors.link}
+            size={ROW_GLYPH}
+            color={badgeInk(kind === 'morning' ? 'warn' : 'plain')}
           />
-        </View>
+        </IconBadge>
         <View style={h.mid}>
           <Text style={styles.name}>{name}</Text>
           <Text style={styles.sub}>{sub}</Text>
@@ -92,16 +94,15 @@ export const SlotCard = memo(function SlotCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: { paddingVertical: 12, gap: 8 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    head: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     name: {
       fontFamily: theme.font.bodyMedium,
       fontSize: theme.typeSize.row,
       color: theme.colors.textPrimary,
     },
-    icon: { width: 30, alignItems: 'center' },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     // Under the name, past the icon.
-    time: { flexDirection: 'row', alignItems: 'center', gap: 12, marginStart: 38 },
+    time: { flexDirection: 'row', alignItems: 'center', columnGap: 12, marginStart: ROW_TEXT },
     off: { opacity: theme.opacity.disabled },
     step: {
       width: 44,
@@ -109,8 +110,7 @@ const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.background,
     },
     clock: {
       flexShrink: 1,
@@ -125,7 +125,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 16,
-      marginStart: 38,
+      marginStart: ROW_TEXT,
       color: theme.colors.textSecondary,
     },
   })

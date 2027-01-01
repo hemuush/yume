@@ -54,9 +54,9 @@ const LIGHT = {
   // The logo's dot: the Add button and the "free to spend" arc, the only warm accent.
   coral: brand.dot,
   onCoral: '#182236',
-  // The mark of today and of what is chosen: thin lines only (a tick, the rule under a tab). The logo's dot,
-  // deepened on paper so a 2 dp line still reads.
-  today: '#C14B39',
+  // The mark of today where it is a thin line or a small dot: the logo's dot, deepened on paper so it still reads.
+  // Anything larger is `coral`.
+  today: '#DB5A41',
   // The one soft light behind a screen's main figure.
   glow: '#9EC5FC',
 

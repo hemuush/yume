@@ -5,7 +5,7 @@ import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** The sheet's one figure: the account and its kind in small capitals, its balance, and the line that explains it. */
+/** The sheet's one figure: the account and its kind, its balance, and the line that explains it. */
 export function AccountFigure({
   name,
   kind,

@@ -184,7 +184,11 @@ export function AddCategoryModal({
       accessibilityState={{ selected: icon === iconName }}
       style={withPressed([styles.iconChoice, icon === iconName && styles.iconChoiceActive])}
     >
-      <CategoryGlyph name={iconName} color={theme.colors.ink} size={22} />
+      <CategoryGlyph
+        name={iconName}
+        color={icon === iconName ? theme.colors.onPicked : theme.colors.ink}
+        size={22}
+      />
     </Pressable>
   );
   return (

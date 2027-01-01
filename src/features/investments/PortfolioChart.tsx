@@ -163,7 +163,7 @@ function Lines({
               points={line((p) => p.valueMinor)}
               fill="none"
               stroke={color}
-              strokeWidth={1.8}
+              strokeWidth={3}
               strokeLinecap="round"
               strokeLinejoin="round"
             />
@@ -177,7 +177,14 @@ function Lines({
                 strokeWidth={1}
               />
             )}
-            <Circle cx={x(dot.date)} cy={y(dot.valueMinor)} r={4.5} fill={theme.colors.today} />
+            <Circle
+              cx={x(dot.date)}
+              cy={y(dot.valueMinor)}
+              r={6}
+              fill={theme.colors.coral}
+              stroke={theme.colors.surface}
+              strokeWidth={2}
+            />
           </Svg>
         </ChartTouch>
       )}

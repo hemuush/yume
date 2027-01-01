@@ -5,20 +5,22 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { SoftLight } from '@/components/SoftLight';
 import { CountUpAmount } from '@/components/CountUpAmount';
+import { DashedKey } from '@/components/DashedLine';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePeriodSlide } from './usePeriodSlide';
 import { FoldChevron } from '@/components/FoldChevron';
 
 /**
- * Activity's top: what was spent in the period as the screen's one large figure on the soft light, how it compares with
- * the period before, (children) the calendar or the week's columns, where the money went, and a last line with the
- * daily average and the link to Insights. Only the figures glide in. The calendar already follows the finger.
+ * Activity's top: what was spent in the period as the screen's one large figure on the soft light and how it compares
+ * with the period before; then, on one tile, (children) the calendar or the week's capsules, where the money went, and a
+ * last line with the daily average and the link to Insights. Only the figures glide in. The calendar already follows the
+ * finger.
  */
 export function ActivityHero({
   periodKey,
@@ -58,7 +60,7 @@ export function ActivityHero({
   calendarOpen?: boolean;
   onToggleCalendar?: () => void;
   selectedDateLabel?: string;
-  /** The week's daily average, drawn dotted across its columns; 0 leaves it out. */
+  /** The week's daily average, drawn dashed across its capsules; 0 leaves it out. */
   averageMinor?: number;
   onInsights: () => void;
   children?: React.ReactNode;
@@ -111,44 +113,46 @@ export function ActivityHero({
           </Text>
         ) : null}
       </View>
-      {children && viewScope === 'month' && onToggleCalendar && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={calendarAction}
-          accessibilityState={{ expanded: calendarOpen }}
-          onPressIn={() => setWarm(true)}
-          onPress={() => {
-            haptics.tap();
-            onToggleCalendar();
-          }}
-          style={withPressed(styles.calendarToggle)}
-        >
-          <Text style={styles.toggleText}>{calendarAction}</Text>
-          <FoldChevron open={calendarOpen} size={15} color={theme.colors.link} />
-        </Pressable>
-      )}
-      {children &&
-        (viewScope === 'week' ? (
-          <View style={styles.weekChart}>{children}</View>
-        ) : (
-          <Collapsible open={calendarOpen} warm={warm} estimate={300}>
-            {() => <View style={styles.calendar}>{children}</View>}
-          </Collapsible>
-        ))}
-      {footer}
-      <View style={styles.foot}>
-        <Text style={styles.average}>
-          {averageMinor > 0 ? `Dotted: average ${formatMoneyDisplay(averageMinor)} a day` : ''}
-        </Text>
-        <Pressable
-          onPress={onInsights}
-          hitSlop={8}
-          style={withPressed(styles.insights)}
-          accessibilityRole="button"
-          accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
-        >
-          <Text style={styles.insightsText}>Insights</Text>
-        </Pressable>
+      <View style={styles.panel}>
+        {children && viewScope === 'month' && onToggleCalendar && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={calendarAction}
+            accessibilityState={{ expanded: calendarOpen }}
+            onPressIn={() => setWarm(true)}
+            onPress={() => {
+              haptics.tap();
+              onToggleCalendar();
+            }}
+            style={withPressed(styles.calendarToggle)}
+          >
+            <Text style={styles.toggleText}>{calendarAction}</Text>
+            <FoldChevron open={calendarOpen} size={15} color={theme.colors.link} />
+          </Pressable>
+        )}
+        {children &&
+          (viewScope === 'week' ? (
+            <View style={styles.weekChart}>{children}</View>
+          ) : (
+            <Collapsible open={calendarOpen} warm={warm} estimate={300}>
+              {() => <View style={styles.calendar}>{children}</View>}
+            </Collapsible>
+          ))}
+        {footer}
+        <View style={styles.foot}>
+          <View style={styles.average}>
+            {averageMinor > 0 && <DashedKey>{`Average ${formatMoneyDisplay(averageMinor)} a day`}</DashedKey>}
+          </View>
+          <Pressable
+            onPress={onInsights}
+            hitSlop={8}
+            style={withPressed(styles.insights)}
+            accessibilityRole="button"
+            accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
+          >
+            <Text style={styles.insightsText}>Insights</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -163,7 +167,8 @@ const styles = themedStyles(() =>
     figure: { ...FIGURE },
     changeText: { ...FIGURE_SUB },
     changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
-    weekChart: { marginTop: 8 },
+    panel: { ...tile(), marginTop: 10 },
+    weekChart: { marginTop: 12 },
     calendar: { paddingBottom: 6 },
     calendarToggle: {
       minHeight: 44,
@@ -174,13 +179,7 @@ const styles = themedStyles(() =>
     },
     toggleText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    average: {
-      flex: 1,
-      fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 15,
-      color: theme.colors.textSecondary,
-    },
+    average: { flex: 1, alignItems: 'flex-start' },
     insights: { minHeight: 44, justifyContent: 'center' },
     insightsText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })

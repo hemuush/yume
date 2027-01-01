@@ -1,4 +1,4 @@
-import { SCREEN, tile } from '@/components/screenStyles';
+import { SCREEN, screenStyles, tile } from '@/components/screenStyles';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { useState } from 'react';
@@ -16,6 +16,9 @@ import { dayMonth } from '@/lib/dateLabels';
 import { useToday } from '@/hooks/useToday';
 import { PLAN_DAYS } from './planOverview';
 import type { AccountShortfall } from './accountShortfalls';
+
+/** The pill is 36 tall: the rest of a full touch target lies around it. */
+const SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 
 function summary(gap: AccountShortfall, today: string) {
   return (
@@ -90,17 +93,24 @@ export function ShortfallNotice({ gaps, today }: { gaps: AccountShortfall[]; tod
 export function AccountShortfallNote({ gap, onClose }: { gap: AccountShortfall; onClose: () => void }) {
   const today = useToday();
   return (
-    <View style={s.group}>
-      <Text style={s.heading}>{summary(gap, today)}</Text>
-      <PrimaryButton
-        compact
-        variant="secondary"
-        title="Review schedule"
-        onPress={() => {
-          onClose();
-          pushOnce('/recurring');
-        }}
-      />
+    <View style={s.note}>
+      <IconBadge tone="bad">
+        <Feather name="alert-circle" size={ROW_GLYPH} color={badgeInk('bad')} />
+      </IconBadge>
+      <View style={s.noteWords}>
+        <Text style={s.noteText}>{summary(gap, today)}</Text>
+        <ScaleButton
+          accessibilityRole="button"
+          hitSlop={SLOP}
+          style={[screenStyles.pill, s.noteAction]}
+          onPress={() => {
+            onClose();
+            pushOnce('/recurring');
+          }}
+        >
+          <Text style={screenStyles.pillText}>Review schedule</Text>
+        </ScaleButton>
+      </View>
     </View>
   );
 }
@@ -118,6 +128,22 @@ const s = themedStyles(() =>
       paddingVertical: 8,
     },
     label: { flex: 1, fontFamily: theme.font.bodyMedium, color: theme.colors.expenseText, fontSize: 13 },
+    note: {
+      ...tile(),
+      flexDirection: 'row',
+      columnGap: ROW_GAP,
+      marginTop: 4,
+      marginBottom: 12,
+      paddingVertical: 12,
+    },
+    noteWords: { flex: 1, minWidth: 0, rowGap: 10 },
+    noteText: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.expenseText,
+    },
+    noteAction: { alignSelf: 'flex-start' },
     heading: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText, fontSize: 15 },
     detail: { fontFamily: theme.font.body, color: theme.colors.textSecondary, fontSize: 13, lineHeight: 19 },
     body: { gap: 16 },

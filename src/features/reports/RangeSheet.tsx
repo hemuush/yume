@@ -4,10 +4,11 @@ import { Text } from '@/components/Text';
 import { SwipeView } from '@/components/SwipeView';
 import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
+import { tile } from '@/components/screenStyles';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { haptics } from '@/lib/haptics';
 import { gridRows } from '@/lib/gridRows';
 import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
@@ -140,78 +141,89 @@ export function RangeSheet({
       <Text style={styles.instruction} accessibilityLiveRegion="polite">
         {end ? 'Choose a start day, then an end day.' : `Start: ${dayMonthYear(start)}. Choose an end day.`}
       </Text>
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => stepMonth(-1)}
-          hitSlop={10}
-          style={withPressed(styles.navBtn)}
-          accessibilityRole="button"
-          accessibilityLabel="Previous month"
-        >
-          <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
-        </Pressable>
-        <Text style={styles.monthLabel} accessibilityLiveRegion="polite">
-          {monthTitle}
-        </Text>
-        <Pressable
-          onPress={() => canNext && stepMonth(1)}
-          disabled={!canNext}
-          accessibilityState={{ disabled: !canNext }}
-          hitSlop={10}
-          style={withPressed([styles.navBtn, !canNext && { opacity: theme.opacity.limit }])}
-          accessibilityRole="button"
-          accessibilityLabel="Next month"
-        >
-          <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
-        </Pressable>
-      </View>
-
-      {/* A sideways drag on the grid turns the month, like the arrows. */}
-      <SwipeView testID="range-swipe" onStep={stepMonth} canStepForward={canNext}>
-        <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {WEEKDAYS.map((w, i) => (
-            <Text key={i} style={[styles.slot, styles.weekday]}>
-              {w}
-            </Text>
-          ))}
+      <View style={styles.calendar}>
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => stepMonth(-1)}
+            hitSlop={10}
+            style={withPressed(styles.navBtn)}
+            accessibilityRole="button"
+            accessibilityLabel="Previous month"
+          >
+            <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
+          </Pressable>
+          <Text style={styles.monthLabel} accessibilityLiveRegion="polite">
+            {monthTitle}
+          </Text>
+          <Pressable
+            onPress={() => canNext && stepMonth(1)}
+            disabled={!canNext}
+            accessibilityState={{ disabled: !canNext }}
+            hitSlop={10}
+            style={withPressed([styles.navBtn, !canNext && { opacity: theme.opacity.limit }])}
+            accessibilityRole="button"
+            accessibilityLabel="Next month"
+          >
+            <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
+          </Pressable>
         </View>
-        {weeks.map((week, r) => (
-          <View key={r} style={styles.row}>
-            {week.map((iso, c) => {
-              if (iso === null) return <View key={`blank-${c}`} style={styles.slot} />;
-              const future = iso > today;
-              const isEnd = iso === start || iso === end;
-              const inside = !!end && iso > start && iso < end;
-              return (
-                <Pressable
-                  key={iso}
-                  style={withPressed([
-                    styles.slot,
-                    styles.cell,
-                    inside && { backgroundColor: theme.colors.primaryTint },
-                  ])}
-                  disabled={future}
-                  onPress={() => tapDay(iso)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isEnd || inside, disabled: future }}
-                  accessibilityLabel={dayMonthYear(iso)}
-                  accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
-                  testID={`range-day-${iso}`}
-                >
-                  <View style={[styles.day, isEnd && { backgroundColor: theme.colors.picked }]}>
-                    <Text
-                      style={[styles.dayText, future && styles.dayTextDisabled, isEnd && styles.dayTextEnd]}
-                    >
-                      {Number(iso.slice(8))}
-                    </Text>
-                    {iso === today && !isEnd && <AccentRule style={styles.today} />}
-                  </View>
-                </Pressable>
-              );
-            })}
+
+        {/* A sideways drag on the grid turns the month, like the arrows. */}
+        <SwipeView testID="range-swipe" onStep={stepMonth} canStepForward={canNext}>
+          <View
+            style={styles.row}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {WEEKDAYS.map((w, i) => (
+              <Text key={i} style={[styles.slot, styles.weekday]}>
+                {w}
+              </Text>
+            ))}
           </View>
-        ))}
-      </SwipeView>
+          {weeks.map((week, r) => (
+            <View key={r} style={styles.row}>
+              {week.map((iso, c) => {
+                if (iso === null) return <View key={`blank-${c}`} style={styles.slot} />;
+                const future = iso > today;
+                const isEnd = iso === start || iso === end;
+                const inside = !!end && iso > start && iso < end;
+                return (
+                  <Pressable
+                    key={iso}
+                    style={withPressed([
+                      styles.slot,
+                      styles.cell,
+                      inside && { backgroundColor: theme.colors.primaryTint },
+                    ])}
+                    disabled={future}
+                    onPress={() => tapDay(iso)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isEnd || inside, disabled: future }}
+                    accessibilityLabel={dayMonthYear(iso)}
+                    accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
+                    testID={`range-day-${iso}`}
+                  >
+                    <View style={[styles.day, isEnd && { backgroundColor: theme.colors.picked }]}>
+                      <Text
+                        style={[
+                          styles.dayText,
+                          future && styles.dayTextDisabled,
+                          iso === today && styles.dayTextToday,
+                          isEnd && styles.dayTextEnd,
+                        ]}
+                      >
+                        {Number(iso.slice(8))}
+                      </Text>
+                      {iso === today && <AccentDot style={styles.today} onPicked={isEnd} />}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
+        </SwipeView>
+      </View>
     </ModalSheet>
   );
 }
@@ -237,6 +249,7 @@ const styles = themedStyles(() =>
     pickText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     pickOn: { backgroundColor: theme.colors.picked },
     pickTextOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.onPicked },
+    calendar: { ...tile(), paddingBottom: 10 },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     monthLabel: { ...SECTION_TITLE },
@@ -259,9 +272,10 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: FIRST_FILL,
     },
-    today: { position: 'absolute', bottom: 2, width: 12 },
+    today: { position: 'absolute', bottom: 3 },
     dayTextEnd: { fontFamily: theme.font.bodyBold, color: theme.colors.onPicked },
     dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
+    dayTextToday: { fontFamily: theme.font.bodyBold },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
   })
 );

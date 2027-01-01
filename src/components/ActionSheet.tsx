@@ -26,6 +26,10 @@ export interface ActionSheetItem {
   detail?: string;
   /** A figure at the end of the row, already formatted. */
   amount?: string;
+  /** The one of a list of choices that is on: a tick follows its name. */
+  picked?: boolean;
+  /** What is read out for the row, where its parts alone do not say enough. */
+  spoken?: string;
   destructive?: boolean;
   /** A pin at the end of the row, pressed on its own: it leaves the sheet open. */
   pin?: { pinned: boolean; label: string; onPress: () => void };
@@ -92,6 +96,8 @@ function ActionSheetRow({
       onPressOut={onPressOut}
       style={[styles.row, pin && styles.rowBesidePin, animatedStyle]}
       accessibilityRole="button"
+      accessibilityLabel={item.spoken}
+      accessibilityState={item.picked != null ? { selected: item.picked } : undefined}
     >
       {divider && !pin && <View style={[styles.rule, icon && styles.ruleAfterIcon]} />}
       {item.glyph ? (
@@ -104,7 +110,10 @@ function ActionSheetRow({
         )
       )}
       <View style={styles.words}>
-        <Text style={[styles.rowLabel, item.destructive && styles.rowLabelDestructive]}>{item.label}</Text>
+        <View style={styles.name}>
+          <Text style={[styles.rowLabel, item.destructive && styles.rowLabelDestructive]}>{item.label}</Text>
+          {item.picked && <Feather name="check" size={16} color={theme.colors.link} />}
+        </View>
         {!!item.detail && <Text style={styles.detail}>{item.detail}</Text>}
         {stacked && !!item.amount && <Text style={styles.amount}>{item.amount}</Text>}
       </View>
@@ -132,7 +141,7 @@ function ActionSheetRow({
         <MaterialCommunityIcons
           name={pin.pinned ? 'pin' : 'pin-outline'}
           size={20}
-          color={pin.pinned ? theme.colors.today : theme.colors.textMuted}
+          color={pin.pinned ? theme.colors.link : theme.colors.textMuted}
         />
       </Pressable>
     </View>
@@ -163,7 +172,9 @@ const styles = themedStyles(() =>
     },
     ruleAfterIcon: { left: ROW_TEXT },
     words: { flex: 1, minWidth: 0 },
+    name: { flexDirection: 'row', alignItems: 'center', columnGap: 6 },
     rowLabel: {
+      flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: theme.typeSize.row,
       lineHeight: 20,

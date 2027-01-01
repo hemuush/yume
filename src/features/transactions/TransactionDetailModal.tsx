@@ -345,7 +345,7 @@ export function TransactionDetailModal({
                   <Feather
                     name="trash-2"
                     size={18}
-                    color={askDelete ? theme.colors.onInk : theme.colors.expense}
+                    color={askDelete ? theme.colors.onInk : theme.colors.expenseText}
                   />
                   {askDelete && (
                     <Text style={styles.deleteAskText}>{tx.splitId ? 'Delete split?' : 'Delete?'}</Text>
@@ -466,7 +466,6 @@ export function TransactionDetailModal({
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
               icon="note-text-outline"
-              iconBg={theme.colors.idGold}
               field
               label={tx.type === 'expense' || tx.isRefund ? 'Label' : 'Note'}
               sub={tx.note}
@@ -478,7 +477,6 @@ export function TransactionDetailModal({
           <View style={[h.card, h.cardInSheet]}>
             <SettingsRow
               icon="calendar-sync"
-              iconBg={theme.colors.idGold}
               field
               label="From Scheduled"
               sub={from.name}

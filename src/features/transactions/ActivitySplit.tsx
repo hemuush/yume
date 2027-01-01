@@ -87,14 +87,15 @@ export function ActivitySplit({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 14 },
+    wrap: { marginTop: 12 },
     bar: { flexDirection: 'row', gap: 3, height: 8 },
     part: { minWidth: 8, borderRadius: 4 },
     rest: { backgroundColor: theme.colors.track },
     faded: { opacity: 0.3 },
     keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
     keysStacked: { flexDirection: 'column' },
-    // A white chip like the app's others, sharing the row out evenly; the picked one is filled with the sky.
+    // A chip in the page's own colour, as the tile is white; three share the row evenly, and the picked one is filled
+    // with the sky.
     key: {
       flexGrow: 1,
       flexShrink: 1,
@@ -107,7 +108,7 @@ const styles = themedStyles(() =>
       gap: 4,
       paddingHorizontal: 6,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.background,
     },
     keyStacked: { flexBasis: 'auto' },
     keyOn: { backgroundColor: theme.colors.picked },

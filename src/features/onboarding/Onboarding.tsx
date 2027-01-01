@@ -1,6 +1,5 @@
 import { useStacked } from '@/hooks/useStacked';
 import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
-import { themeInk } from '@/theme/interactionColors';
 import { useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
@@ -23,8 +22,8 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { theme } from '@/constants/theme';
 import { FIELD_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
-import { useAccent } from '@/theme/AccentContext';
+import { fieldStyles } from '@/components/fieldStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { YumeLogo } from '@/components/YumeLogo';
 import { withPressed } from '@/lib/pressed';
@@ -63,8 +62,6 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
   const insets = useSafeAreaInsets();
   const stacked = useStacked();
   const [name, setName] = useState('');
@@ -272,7 +269,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 Your name
               </Text>
               <TextInput
-                style={[styles.nameInput, nameFocused && styles.nameInputFocused]}
+                style={[fieldStyles.box, styles.nameInput, nameFocused && fieldStyles.focused]}
                 placeholder="What should Yume call you?"
                 accessibilityLabel="Your name"
                 placeholderTextColor={theme.colors.textMuted}
@@ -307,8 +304,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={starter.name}
                       >
-                        <View style={[styles.check, on && { backgroundColor: ink, borderColor: ink }]}>
-                          {on && <Feather name="check" size={13} color={theme.colors.onInk} />}
+                        <View style={[styles.check, on && styles.checkOn]}>
+                          {on && <Feather name="check" size={13} color={theme.colors.onPicked} />}
                         </View>
                         <CategoryIcon name={starter.icon} color={starter.color} />
                         <Text style={styles.accountName}>{starter.name}</Text>
@@ -421,20 +418,19 @@ const styles = themedStyles(() =>
     },
     subtitle: { ...FIGURE_SUB, marginTop: 4 },
     label: { ...SECTION_TITLE, marginTop: 22, marginBottom: 7 },
-    fieldLabel: { ...FIELD_LABEL, marginTop: 22 },
-    nameInput: {
-      minHeight: 48,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
-      fontFamily: theme.font.body,
-      fontSize: 17,
-      color: theme.colors.textPrimary,
-    },
-    nameInputFocused: { borderBottomColor: theme.colors.action },
-    card: {},
+    fieldLabel: { ...FIELD_LABEL, marginTop: 24, marginBottom: 8 },
+    nameInput: { fontFamily: theme.font.body, fontSize: 15, color: theme.colors.textPrimary },
+    card: tile(),
     divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    accountRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    accountHead: { flex: 1, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+    accountRow: { flexDirection: 'row', alignItems: 'center', columnGap: 8 },
+    accountHead: {
+      flex: 1,
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 10,
+      minWidth: 0,
+    },
     // Large text: the balance goes under the name, where a whole amount fits.
     accountRowStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     accountName: {
@@ -447,17 +443,19 @@ const styles = themedStyles(() =>
       width: 24,
       height: 24,
       borderRadius: 12,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      borderWidth: 1.5,
+      borderColor: theme.colors.controlOff,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: FIRST_FILL,
     },
+    checkOn: { borderColor: theme.colors.picked, backgroundColor: theme.colors.picked },
     balance: {
       width: 104,
       minHeight: 44,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      paddingHorizontal: 12,
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.colors.background,
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,

@@ -10,7 +10,8 @@ import { SwitchRow } from '@/components/SwitchRow';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
+import { fieldStyles } from '@/components/fieldStyles';
 import { showAlert } from '@/components/AppDialog';
 import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
@@ -55,6 +56,7 @@ export default function FamilySheetScreen() {
   const [data, setData] = useState(NONE);
   const [prefs, setPrefs] = useState(DEFAULT_FAMILY_SHEET);
   const [busy, setBusy] = useState(false);
+  const [writing, setWriting] = useState(false);
   // The newest choices, readable at once; `dirty` while the note has typing that is not saved yet.
   const held = useRef(DEFAULT_FAMILY_SHEET);
   const dirty = useRef(false);
@@ -174,8 +176,9 @@ export default function FamilySheetScreen() {
             placement="section"
           />
         )}
-        <View>
+        <View style={styles.choices}>
           <SwitchRow
+            grouped
             title="What you have"
             hint={counted(data.have, 'account', 'No accounts yet')}
             value={prefs.have}
@@ -183,6 +186,8 @@ export default function FamilySheetScreen() {
             disabled={!loaded}
           />
           <SwitchRow
+            grouped
+            divider
             title="What you owe"
             hint={oweHint}
             value={prefs.owe}
@@ -190,6 +195,8 @@ export default function FamilySheetScreen() {
             disabled={!loaded}
           />
           <SwitchRow
+            grouped
+            divider
             title="Owed to you"
             hint={counted(data.owed, 'balance', 'Nobody owes you')}
             value={prefs.owed}
@@ -197,6 +204,8 @@ export default function FamilySheetScreen() {
             disabled={!loaded}
           />
           <SwitchRow
+            grouped
+            divider
             title="Amounts"
             hint="Off lists names only"
             value={prefs.amounts}
@@ -210,13 +219,15 @@ export default function FamilySheetScreen() {
         </Text>
         <TextInput
           accessibilityLabel="Papers and anything else"
-          style={styles.note}
+          style={[fieldStyles.box, writing && fieldStyles.focused, styles.note]}
           value={prefs.note}
           onChangeText={(note) => {
             dirty.current = true;
             change({ note });
           }}
+          onFocus={() => setWriting(true)}
           onBlur={() => {
+            setWriting(false);
             if (dirty.current) void save();
           }}
           editable={loaded}
@@ -284,32 +295,22 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     content: { paddingHorizontal: SCREEN.gutter, paddingTop: theme.layout.screenTopGap, paddingBottom: 24 },
     label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top, marginBottom: SECTION_GAP.bottom },
-    fieldLabel: { ...FIELD_LABEL, marginTop: 16 },
+    choices: tile(),
+    fieldLabel: { ...FIELD_LABEL, marginTop: 20, marginBottom: 8 },
     note: {
-      minHeight: 48,
       marginBottom: 16,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
+      paddingVertical: 12,
       fontFamily: theme.font.body,
-      fontSize: 17,
-      lineHeight: 24,
+      fontSize: 15,
+      lineHeight: 22,
       color: theme.colors.textPrimary,
     },
-    paper: {
-      alignSelf: 'center',
-      overflow: 'hidden',
-      borderRadius: theme.radius.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
-    },
+    paper: { alignSelf: 'center', overflow: 'hidden', borderRadius: theme.radius.xl },
     footer: {
       paddingHorizontal: SCREEN.gutter,
       paddingTop: 8,
       gap: 6,
       backgroundColor: theme.colors.background,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.borderSoft,
     },
     foot: {
       fontFamily: theme.font.body,

@@ -1,21 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, {
-  cancelAnimation,
-  useSharedValue,
-  useAnimatedStyle,
-  withTiming,
-} from 'react-native-reanimated';
-import Svg, { Line } from 'react-native-svg';
+import { Capsule, capsuleFill } from '@/components/Capsule';
+import { DASHED_LINE, DashedKey, DashedLine } from '@/components/DashedLine';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { haptics } from '@/lib/haptics';
-import { timing } from '@/lib/animation';
 import { Collapsible } from '@/components/Collapsible';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { DURATIONS } from '@/lib/motionTimings';
 import { withPressed } from '@/lib/pressed';
 import { weekdayDayMonth, shortMonth, longWeekdayDayMonth, longMonth } from '@/lib/dateLabels';
 import { defaultBar, monthBars, weekBars, SpendBar } from './spendBarData';
@@ -26,22 +18,16 @@ import { themedStyles } from '@/theme/themedStyles';
 
 type Range = 'week' | 'month';
 
-/** The tallest a capsule's fill gets, and the least a day with any spending shows: a full round. */
+/** How tall a capsule is. */
 const TRACK_H = 72;
-const FILL_MIN = 14;
-/** How wide a capsule is. */
-const BAR = 14;
-/** How thick the daily goal's dashed line is. */
-const GOAL_LINE = 1.5;
 /** Seven names share the card's width: larger, "Today" would break in the middle. */
 const LABEL_FONT_SCALE = 1.15;
 /** A day this many times the daily goal is a one-off, not a slip: said calmly. */
 const BIG_DAY_FACTOR = 4;
 
-/** A column's height: the square root keeps small days visible beside a very large one. */
-function fillHeight(minor: number, maxMinor: number): number {
-  if (minor <= 0 || maxMinor <= 0) return 0;
-  return FILL_MIN + Math.sqrt(minor / maxMinor) * (TRACK_H - FILL_MIN);
+/** How full a capsule is: the square root keeps small days visible beside a very large one. */
+function fillShare(minor: number, maxMinor: number): number {
+  return minor <= 0 || maxMinor <= 0 ? 0 : Math.sqrt(minor / maxMinor);
 }
 
 function Column({
@@ -57,18 +43,6 @@ function Column({
   selected: boolean;
   onSelect: () => void;
 }) {
-  const reduce = useReduceMotion();
-  const target = fillHeight(bar.totalMinor, maxMinor);
-  // A column shows at its height at once; a new value (another day's spending) just glides there.
-  const height = useSharedValue(target);
-  useEffect(() => {
-    height.value = reduce ? target : withTiming(target, timing(DURATIONS.standard));
-    return () => cancelAnimation(height);
-  }, [target, reduce, height]);
-  // Slides up inside its capsule, which clips it: its top stays round at any height.
-  const fillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: TRACK_H - height.value }],
-  }));
   return (
     <Pressable
       style={withPressed(styles.col)}
@@ -77,9 +51,7 @@ function Column({
       accessibilityState={{ selected }}
       accessibilityLabel={`${dateLabel}, ${formatMoneyDisplay(bar.totalMinor)}`}
     >
-      <View style={styles.track}>
-        <Animated.View style={[styles.fill, selected && styles.fillOn, fillStyle]} />
-      </View>
+      <Capsule share={fillShare(bar.totalMinor, maxMinor)} height={TRACK_H} on={selected} />
       <Text
         style={[styles.label, selected && styles.labelOn]}
         numberOfLines={1}
@@ -110,23 +82,6 @@ function dayChip(
   if (spent > goal * BIG_DAY_FACTOR) return { text: 'A big day', tone: 'due' };
   if (spent > goal) return { text: `${formatMoneyDisplay(spent - goal)} over`, tone: 'due' };
   return { text: `${formatMoneyDisplay(goal - spent)} left`, tone: 'neutral' };
-}
-
-/** The daily goal's dashes, as wide as what holds them. */
-function GoalLine() {
-  return (
-    <Svg width="100%" height={GOAL_LINE}>
-      <Line
-        x1="0"
-        y1={GOAL_LINE / 2}
-        x2="100%"
-        y2={GOAL_LINE / 2}
-        stroke={theme.colors.textMuted}
-        strokeWidth={GOAL_LINE}
-        strokeDasharray="3 4"
-      />
-    </Svg>
-  );
 }
 
 /**
@@ -172,7 +127,10 @@ export function SpendBars({
   const goal = range === 'week' ? goalMinor : null;
   const maxMinor = Math.max(0, goal ?? 0, ...bars.map((b) => b.totalMinor));
   // With no day past the goal the line runs along the very top: kept inside the capsules' height.
-  const goalH = goal != null && goal > 0 ? Math.min(fillHeight(goal, maxMinor), TRACK_H - GOAL_LINE) : null;
+  const goalH =
+    goal != null && goal > 0
+      ? Math.min(capsuleFill(fillShare(goal, maxMinor), TRACK_H), TRACK_H - DASHED_LINE)
+      : null;
   const selectedIndex = bars.findIndex((bar) => bar.key === selectedKey);
   const selectedBar = bars[selectedIndex];
   const isToday = range === 'week' && selectedKey === today;
@@ -255,9 +213,9 @@ export function SpendBars({
           <View
             testID="goal-line"
             pointerEvents="none"
-            style={[styles.goalLine, { top: TRACK_H - goalH - GOAL_LINE / 2 }]}
+            style={[styles.goalLine, { top: TRACK_H - goalH - DASHED_LINE / 2 }]}
           >
-            <GoalLine />
+            <DashedLine />
           </View>
         )}
       </View>
@@ -267,10 +225,7 @@ export function SpendBars({
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <View style={styles.goalSwatch}>
-            <GoalLine />
-          </View>
-          <Text style={styles.goalText}>Daily goal {compactMoney(goal)}</Text>
+          <DashedKey>{`Daily goal ${compactMoney(goal)}`}</DashedKey>
         </View>
       )}
     </View>
@@ -317,22 +272,7 @@ const styles = themedStyles(() =>
     },
     bars: { flexDirection: 'row', columnGap: 4, marginTop: 12 },
     col: { flex: 1, minWidth: 0, alignItems: 'center', rowGap: 8 },
-    track: {
-      width: BAR,
-      height: TRACK_H,
-      borderRadius: BAR / 2,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.track,
-    },
-    fill: {
-      height: TRACK_H,
-      width: BAR,
-      borderTopLeftRadius: BAR / 2,
-      borderTopRightRadius: BAR / 2,
-      backgroundColor: theme.colors.data,
-    },
-    fillOn: { backgroundColor: theme.colors.coral },
-    goalLine: { position: 'absolute', left: 0, right: 0, height: GOAL_LINE },
+    goalLine: { position: 'absolute', left: 0, right: 0, height: DASHED_LINE },
     label: {
       alignSelf: 'stretch',
       textAlign: 'center',
@@ -343,8 +283,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
     },
     labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    goalKey: { flexDirection: 'row', alignItems: 'center', columnGap: 6, paddingTop: 2, paddingBottom: 12 },
-    goalSwatch: { width: 17, height: GOAL_LINE },
-    goalText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    goalKey: { paddingTop: 2, paddingBottom: 12 },
   })
 );

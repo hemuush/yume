@@ -11,7 +11,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { SheetFlow } from '@/components/SheetFlow';
 import { ErrorNotice } from '@/components/ErrorBanner';
 import { Skeleton } from '@/components/Skeleton';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { homeRow } from './homeRow';
 import { ROW_ICON } from '@/components/rowMetrics';
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
@@ -452,7 +452,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     footerBtn: { flexGrow: 1, flexBasis: 140 },
-    latest: { marginTop: 4 },
+    latest: { ...tile(), marginTop: 10 },
     latestLoading: { minHeight: SCREEN.rowMinHeight },
     latestLines: { gap: 6 },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },

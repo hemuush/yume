@@ -33,7 +33,8 @@ export const styles = themedStyles(() =>
     },
     dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
     // The chart’s picked day or week: a short accent rule under its heading, taking no room, so the list answers the tap.
-    headRule: { position: 'absolute', left: 0, bottom: 5 },
+    // In the page's margin, level with the day's name.
+    headDot: { position: 'absolute', left: -11, bottom: 15 },
     dayLabel: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayTotal: {
       maxWidth: '100%',

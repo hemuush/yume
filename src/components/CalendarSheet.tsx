@@ -3,7 +3,7 @@ import { SwipeView } from '@/components/SwipeView';
 import { View, Pressable, Animated, StyleSheet, ScrollView, ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SECTION_TITLE } from '@/constants/textStyles';
@@ -308,7 +308,7 @@ function DayCell({
         >
           {Number(iso.slice(8))}
         </Text>
-        {isToday && <AccentRule style={styles.todayRule} onPicked={selected} />}
+        {isToday && <AccentDot style={styles.todayDot} onPicked={selected} />}
       </Animated.View>
     </Pressable>
   );
@@ -359,7 +359,7 @@ const styles = themedStyles(() =>
     // The picked day or month: a sky disc, as in Activity's calendar.
     picked: { backgroundColor: theme.colors.picked },
     onPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.onPicked },
-    todayRule: { position: 'absolute', bottom: 5, width: 12 },
+    todayDot: { position: 'absolute', bottom: 3 },
     dayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     dayTextToday: { fontFamily: theme.font.bodyBold },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },

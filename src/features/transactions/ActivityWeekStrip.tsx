@@ -1,6 +1,6 @@
 import { View, Pressable, StyleSheet } from 'react-native';
-import Svg, { Line } from 'react-native-svg';
-import { AccentRule } from '@/components/AccentRule';
+import { Capsule, capsuleFill } from '@/components/Capsule';
+import { DASHED_LINE, DashedLine } from '@/components/DashedLine';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -12,13 +12,12 @@ import { parseLocalIsoDate } from '@/lib/date';
 import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** The tallest column's height, and the room above it for that day's amount. */
-const BAR_MAX = 88;
-export const WEEK_AREA = BAR_MAX + 22;
-/** The least a day with any spending shows. */
-const BAR_MIN = 4;
-/** Every past day's height while amounts are hidden. */
-const BAR_HIDDEN = 28;
+/** A day's capsule, and the line of amounts above the seven of them. */
+export const WEEK_TRACK = 72;
+const AMOUNTS = 20;
+export const WEEK_AREA = AMOUNTS + WEEK_TRACK;
+/** How full every past day's capsule is while amounts are hidden. */
+const HIDDEN_SHARE = 0.25;
 
 interface StripDay {
   /** YYYY-MM-DD. */
@@ -52,10 +51,10 @@ export function weekAverageMinor(days: StripDay[], hideAmounts: boolean): number
 }
 
 /**
- * The week as seven thin columns, each wearing what its day spent, with a dotted line across them at the daily
- * average (`ActivityHero` names it below). Today's column is in the accent. Picking a day rests the others and puts
- * the short accent rule under its name. Days to come are faint. With amounts hidden every past day's column is alike,
- * with no amounts or average. Tapping a day picks it.
+ * The week as seven capsules, like Home's last 7 days: each as full as what its day spent, with the amount above it and
+ * a dashed line across them at the daily average (`ActivityHero` names it below). The picked day is in the logo's coral,
+ * today while none is picked. Days to come are empty. With amounts hidden every past day is alike, with no amounts or
+ * average. Tapping a day picks it.
  */
 export function ActivityWeekStrip({
   days,
@@ -74,7 +73,6 @@ export function ActivityWeekStrip({
   const elapsed = days.filter((d) => !d.future);
   const peak = Math.max(1, ...elapsed.map((d) => d.totalMinor));
   const average = weekAverageMinor(days, hideAmounts);
-  const averageHeight = (average / peak) * BAR_MAX;
   return (
     <View pointerEvents={inert ? 'none' : 'auto'}>
       <View style={styles.row}>
@@ -83,12 +81,8 @@ export function ActivityWeekStrip({
           const isSelected = day.key === selected;
           const coming = !!day.comingMinor;
           const disabled = (day.future && !coming) || !!inert;
-          const height = hideAmounts
-            ? BAR_HIDDEN
-            : day.totalMinor > 0
-              ? Math.max(BAR_MIN, (day.totalMinor / peak) * BAR_MAX)
-              : 0;
-          const resting = selected != null && !isSelected;
+          const share = day.future ? 0 : hideAmounts ? HIDDEN_SHARE : Math.max(0, day.totalMinor) / peak;
+          const on = selected ? isSelected : day.today;
           return (
             <Pressable
               key={day.key}
@@ -110,37 +104,22 @@ export function ActivityWeekStrip({
                   : `, ${formatMoneyDisplay(day.comingMinor ?? day.totalMinor)}`
               }`}
             >
-              <View style={styles.area}>
-                {!day.future && height > 0 && (
-                  <>
-                    {!hideAmounts && (
-                      <Text
-                        style={[styles.amount, resting && styles.quiet]}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.8}
-                        maxFontSizeMultiplier={1.15}
-                      >
-                        {compactMoney(day.totalMinor)}
-                      </Text>
-                    )}
-                    <View
-                      style={[
-                        styles.bar,
-                        { height },
-                        day.today && styles.barToday,
-                        resting && styles.barResting,
-                      ]}
-                    />
-                  </>
+              <View style={styles.amountLine}>
+                {share > 0 && !hideAmounts && (
+                  <Text
+                    style={[styles.amount, on && styles.labelOn]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                    maxFontSizeMultiplier={1.15}
+                  >
+                    {compactMoney(day.totalMinor)}
+                  </Text>
                 )}
               </View>
+              <Capsule share={share} height={WEEK_TRACK} on={on} />
               <Text
-                style={[
-                  styles.name,
-                  (selected ? isSelected : day.today) && styles.labelOn,
-                  day.future && !coming && styles.faint,
-                ]}
+                style={[styles.name, on && styles.labelOn, day.future && !coming && styles.faint]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -148,25 +127,20 @@ export function ActivityWeekStrip({
               >
                 {day.today ? 'Today' : SHORT_DAY[dt.getDay()]}
               </Text>
-              <View style={styles.mark}>{isSelected && <AccentRule />}</View>
             </Pressable>
           );
         })}
       </View>
       {average > 0 && (
-        <View pointerEvents="none" style={[styles.average, { top: WEEK_AREA - averageHeight }]}>
-          <Svg width="100%" height={2}>
-            <Line
-              x1="0"
-              y1="1"
-              x2="100%"
-              y2="1"
-              stroke={theme.colors.textMuted}
-              strokeWidth={1}
-              strokeDasharray="2 5"
-              opacity={0.6}
-            />
-          </Svg>
+        <View
+          testID="week-average"
+          pointerEvents="none"
+          style={[
+            styles.average,
+            { top: WEEK_AREA - capsuleFill(average / peak, WEEK_TRACK) - DASHED_LINE / 2 },
+          ]}
+        >
+          <DashedLine />
         </View>
       )}
     </View>
@@ -177,22 +151,16 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: { flexDirection: 'row' },
     day: { flex: 1, minWidth: 0, alignItems: 'center' },
-    area: { alignSelf: 'stretch', height: WEEK_AREA, alignItems: 'center', justifyContent: 'flex-end' },
-    bar: { width: 3, borderRadius: 1.5, backgroundColor: theme.colors.data },
-    barToday: { backgroundColor: theme.colors.today },
-    barResting: { opacity: 0.35 },
-    average: { position: 'absolute', left: 0, right: 0, height: 2 },
+    amountLine: { alignSelf: 'stretch', height: AMOUNTS, justifyContent: 'flex-start' },
+    average: { position: 'absolute', left: 0, right: 0, height: DASHED_LINE },
     amount: {
-      alignSelf: 'stretch',
       textAlign: 'center',
-      marginBottom: 4,
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 14,
       fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
+      color: theme.colors.textSecondary,
     },
-    quiet: { color: theme.colors.textMuted },
     name: {
       alignSelf: 'stretch',
       textAlign: 'center',
@@ -204,7 +172,5 @@ const styles = themedStyles(() =>
     },
     labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     faint: { color: theme.colors.textMuted, opacity: 0.6 },
-    // Held whether or not a day is picked, so picking one moves nothing.
-    mark: { height: 8, justifyContent: 'center' },
   })
 );

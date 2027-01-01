@@ -346,11 +346,17 @@ export function ThisMonthHero({
   const spentOnDay = (iso: string) =>
     (displayed.spendingTrend?.daily ?? []).reduce((sum, d) => (d.date === iso ? sum + d.totalMinor : sum), 0);
   const daySpent = dayIso ? spentOnDay(dayIso) : 0;
-  const dayLabel = (day: number) => {
+  const dayRow = (day: number) => {
     const iso = `${displayed.spendingTrend?.today.slice(0, 8)}${String(day).padStart(2, '0')}`;
     const label = weekdayDayMonth(iso);
-    const bill = displayed.billDays?.includes(day) ? ', bill due' : '';
-    return hideAmounts ? `${label}${bill}` : `${label}, ${formatMoney(spentOnDay(iso))} spent${bill}`;
+    const bill = displayed.billDays?.includes(day);
+    const amount = hideAmounts ? undefined : formatMoney(spentOnDay(iso));
+    return {
+      label,
+      amount,
+      detail: bill ? 'Bill due' : undefined,
+      spoken: [label, amount && `${amount} spent`, bill && 'bill due'].filter(Boolean).join(', '),
+    };
   };
   const ringCaption = dayIso
     ? daySpent > 0
@@ -665,8 +671,8 @@ export function ThisMonthHero({
               const day = dayOf - index;
               return {
                 key: String(day),
-                label: dayLabel(day),
-                icon: pickedDay === day ? ('check' as const) : undefined,
+                ...dayRow(day),
+                picked: pickedDay === day,
                 onPress: () => {
                   stopLinger();
                   setSelDay({ month: dialMonth, day });

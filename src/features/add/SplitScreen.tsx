@@ -410,9 +410,14 @@ const styles = themedStyles(() =>
       paddingHorizontal: 10,
       paddingVertical: 6,
     },
-    // An amount that can be typed; the one being typed into has an ink edge.
-    boxEdge: { borderRadius: 10, borderWidth: 1, borderColor: theme.colors.borderSoft },
-    boxLive: { borderColor: theme.colors.ink },
+    // An amount that can be typed is a soft field on the tile; the one being typed into has a blue edge.
+    boxEdge: {
+      borderRadius: theme.radius.md,
+      borderWidth: 1.5,
+      borderColor: 'transparent',
+      backgroundColor: theme.colors.background,
+    },
+    boxLive: { borderColor: theme.colors.action },
     boxRow: { flexDirection: 'row', alignItems: 'center' },
     boxText: {
       fontFamily: theme.font.bodyBold,

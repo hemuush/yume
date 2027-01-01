@@ -98,7 +98,7 @@ function PlantSvg({ pos, size }: { pos: number; size: number }) {
                   cy={stemTopY - 7}
                   rx={4}
                   ry={7}
-                  fill={theme.colors.today}
+                  fill={theme.colors.coral}
                   transform={`rotate(${angle} 22 ${stemTopY})`}
                 />
               ))}

@@ -2,7 +2,10 @@ import { I18nManager, StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useDrawnValue } from '@/hooks/useDrawnValue';
 
-// Keep the track layout fixed while the fill scales from its leading edge.
+/**
+ * The filled part of a bar. It is always the whole bar long and slides in from the leading edge, so its end stays round at
+ * any width; the track it lies in must clip it (`overflow: 'hidden'`).
+ */
 export function GrowFill({
   animKey,
   pct,
@@ -15,10 +18,9 @@ export function GrowFill({
   style?: StyleProp<ViewStyle>;
 }) {
   const value = useDrawnValue(animKey, Math.min(100, Math.max(0, pct)));
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: value.value / 100 }] }));
-  return (
-    <Animated.View
-      style={[style, { width: '100%', transformOrigin: I18nManager.isRTL ? 'right' : 'left' }, animatedStyle]}
-    />
-  );
+  const away = I18nManager.isRTL ? 1 : -1;
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${away * (100 - value.value)}%` as const }],
+  }));
+  return <Animated.View style={[style, { width: '100%' }, animatedStyle]} />;
 }

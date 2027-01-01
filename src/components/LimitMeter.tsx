@@ -44,11 +44,13 @@ export function LimitMeter({
   const fillStyle = [styles.fill, { backgroundColor: TONE_FILL[tone] }];
   return (
     <View style={[styles.track, { height, backgroundColor: trackColor }]}>
-      {animKey ? (
-        <GrowFill animKey={animKey} pct={clamped} style={fillStyle} />
-      ) : (
-        <View style={[fillStyle, { width: `${clamped}%` }]} />
-      )}
+      <View style={styles.clip}>
+        {animKey ? (
+          <GrowFill animKey={animKey} pct={clamped} style={fillStyle} />
+        ) : (
+          <View style={[fillStyle, { width: `${clamped}%` }]} />
+        )}
+      </View>
       {/* Where the fill would be today if the limit were spent evenly (budget pace): the today mark. */}
       {marker != null && (
         <View
@@ -67,6 +69,8 @@ const styles = themedStyles(() =>
     track: {
       borderRadius: theme.radius.pill,
     },
+    // The fill slides in under this; the mark over it stands out on both sides.
+    clip: { ...StyleSheet.absoluteFill, borderRadius: theme.radius.pill, overflow: 'hidden' },
     fill: { height: '100%', borderRadius: theme.radius.pill, overflow: 'hidden' },
     marker: {
       position: 'absolute',

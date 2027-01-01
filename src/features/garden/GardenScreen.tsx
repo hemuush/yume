@@ -1,4 +1,3 @@
-import { ScaleButton } from '@/components/ScaleButton';
 import Animated from 'react-native-reanimated';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { useCallback, useRef, useState } from 'react';
@@ -19,6 +18,7 @@ import { GardenMonthCard } from './GardenMonthCard';
 import { buildGardenMonth } from './gardenMonth';
 import { gardenFrame, useSceneHeight } from './gardenFrame';
 import { GardenScene } from './GardenScene';
+import { GardenToday } from './GardenToday';
 import { FlickCard } from './FlickCard';
 import { GardenMonthBack } from './GardenMonthBack';
 import { theme } from '@/constants/theme';
@@ -26,7 +26,7 @@ import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { toMinor, formatMoney, formatMoneyDisplay } from '@/lib/money';
+import { toMinor } from '@/lib/money';
 import { styles } from './garden.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -54,7 +54,6 @@ export default function GardenScreen() {
     private: boolean;
     series: DailyGoalStreakPoint[];
   } | null>(null);
-  const todaySpentMinor = todaySpend?.minor ?? 0;
   const { hideAmounts } = usePrivacy();
   const series = todaySpend?.private === hideAmounts ? todaySpend.series : [];
   // The first-run goal form, right in the empty garden rather than directions to Settings.
@@ -200,43 +199,17 @@ export default function GardenScreen() {
                         today={today}
                         // Empty only while the days are read again after amounts are hidden or shown.
                         note={series.length > 0 ? noteFor(stageToday, streakToday) : 'Adding up your days…'}
-                        spentMinor={todaySpentMinor}
-                        goalMinor={dailyGoalMinor}
-                        showSun={todaySpend?.private === hideAmounts && !hideAmounts}
                         suuPose={streakToday > 0 ? 'default' : 'sleepy'}
                       />
                     }
                     back={<GardenMonthBack month={month} today={today} />}
                   />
-                  <View style={styles.todayRow}>
-                    <View style={styles.todayText}>
-                      {todaySpend?.private === hideAmounts ? (
-                        <>
-                          <Text style={styles.todayFigure}>
-                            {todaySpentMinor <= dailyGoalMinor
-                              ? `${formatMoney(dailyGoalMinor - todaySpentMinor)} left today`
-                              : `${formatMoney(todaySpentMinor - dailyGoalMinor)} over today’s goal`}
-                          </Text>
-                          <Text style={styles.summaryGoal}>
-                            Spent {formatMoneyDisplay(todaySpentMinor)} · goal {formatMoney(dailyGoalMinor)} a
-                            day
-                          </Text>
-                        </>
-                      ) : (
-                        <Text style={styles.summaryGoal}>
-                          Daily goal · under {formatMoney(dailyGoalMinor)}
-                        </Text>
-                      )}
-                    </View>
-                    <ScaleButton
-                      accessibilityRole="button"
-                      accessibilityLabel="Change daily goal"
-                      style={styles.editGoal}
-                      onPress={() => setEditingGoal(true)}
-                    >
-                      <Text style={styles.editGoalText}>Edit goal</Text>
-                    </ScaleButton>
-                  </View>
+                  <GardenToday
+                    goalMinor={dailyGoalMinor}
+                    spentMinor={todaySpend?.private === hideAmounts ? todaySpend.minor : null}
+                    showBar={todaySpend?.private === hideAmounts && !hideAmounts}
+                    onEditGoal={() => setEditingGoal(true)}
+                  />
                   {hideAmounts && (
                     <Text style={styles.introHint}>Sensitive spending isn’t counted here.</Text>
                   )}

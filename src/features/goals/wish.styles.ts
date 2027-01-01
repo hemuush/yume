@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { tile } from '@/components/screenStyles';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -17,14 +18,8 @@ export const wishStyles = themedStyles(() =>
     // The optional fields glide open under their button, which brings the gap above them.
     optional: { gap: 10, paddingTop: 10 },
     meta: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
-    // Notes about the money, set apart by a rule on the left instead of a box.
-    panel: {
-      gap: 5,
-      paddingVertical: 4,
-      paddingLeft: 12,
-      borderLeftWidth: 2,
-      borderLeftColor: theme.colors.borderSoft,
-    },
+    // Notes about the money, on a tile of their own.
+    panel: { ...tile(), gap: 6, paddingVertical: 12 },
     line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
     match: {
       paddingVertical: 10,

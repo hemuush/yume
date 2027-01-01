@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
 import { Amount } from '@/components/Amount';
 import { CountUpAmount } from '@/components/CountUpAmount';
+import { tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { EYEBROW, FIGURE, FIGURE_LABEL } from '@/constants/textStyles';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -83,113 +84,120 @@ export function ReportHero({
           <Text style={styles.kpiSub}>{`${money(perDayMinor)} a day`}</Text>
         )}
       </View>
-      {spentMinor >= 0 && previousSpentMinor >= 0 && (
-        <View style={styles.chart}>
-          {[spentMinor, previousSpentMinor].map((value, i) => (
-            <View key={i} style={{ gap: 5 }}>
-              <View style={styles.budgetHead}>
-                <Text style={styles.kpiSub}>
-                  {i
-                    ? sameDays
-                      ? comparedTo.charAt(0).toUpperCase() + comparedTo.slice(1)
-                      : comparedTo
-                    : periodName + (inProgress ? ' so far' : '')}
-                </Text>
-                <Text style={styles.balance}>{money(value)}</Text>
+      <View style={styles.panel}>
+        {spentMinor >= 0 && previousSpentMinor >= 0 && (
+          <View style={styles.chart}>
+            {[spentMinor, previousSpentMinor].map((value, i) => (
+              <View key={i} style={{ gap: 5 }}>
+                <View style={styles.budgetHead}>
+                  <Text style={styles.kpiSub}>
+                    {i
+                      ? sameDays
+                        ? comparedTo.charAt(0).toUpperCase() + comparedTo.slice(1)
+                        : comparedTo
+                      : periodName + (inProgress ? ' so far' : '')}
+                  </Text>
+                  <Text style={styles.balance}>{money(value)}</Text>
+                </View>
+                <View style={styles.track}>
+                  <GrowFill
+                    animKey={`spend:${animKey}:${i}`}
+                    pct={(value / scale) * 100}
+                    style={[
+                      styles.fill,
+                      { backgroundColor: i ? theme.colors.otherSlice : theme.colors.data },
+                    ]}
+                  />
+                </View>
               </View>
-              <View style={styles.track}>
-                <GrowFill
-                  animKey={`spend:${animKey}:${i}`}
-                  pct={(value / scale) * 100}
-                  style={[styles.fill, { backgroundColor: i ? theme.colors.otherSlice : theme.colors.data }]}
-                />
-              </View>
-            </View>
-          ))}
-          <Text style={styles.kpiSub}>
-            {inProgress
-              ? sameDays
-                ? 'Both count the same number of days.'
-                : 'The previous period includes all days.'
-              : difference === 0
-                ? 'Spending was unchanged.'
-                : money(Math.abs(difference)) + (difference > 0 ? ' more spent' : ' less spent')}
-          </Text>
-        </View>
-      )}
-      {coverage != null && (
-        <View style={styles.ruler} accessible>
-          <View style={styles.track}>
-            <GrowFill
-              animKey={`coverage:${animKey}`}
-              pct={coverage}
-              style={[styles.fill, { backgroundColor: kept < 0 ? homeInk.negative : theme.colors.data }]}
-            />
-          </View>
-          <Text style={styles.kpiSub}>
-            {kept < 0
-              ? 'Income covered ' + coveredPct(incomeMinor, spentMinor) + '% of spending'
-              : spentPct + '% of income spent'}
-          </Text>
-        </View>
-      )}
-      <View style={[styles.kpis, stacked && styles.kpisStacked]}>
-        <View style={[styles.kpi, share(1.25)]}>
-          <Text style={styles.kpiLabel}>Income</Text>
-          <Amount
-            minor={roundedMinor(incomeMinor)}
-            style={styles.kpiValue}
-            numberOfLines={stacked ? undefined : 1}
-            adjustsFontSizeToFit={!stacked}
-          />
-          {/* A period still going is not like for like with the whole one before, so a percentage ("↓ 65%") would alarm
-              for nothing: it says what the other one came to, and the reader sets the two side by side. */}
-          {inProgress && previousIncomeMinor > 0 && (
+            ))}
             <Text style={styles.kpiSub}>
-              {`${money(previousIncomeMinor)} ${sameDays ? '' : 'in '}${comparedTo}`}
-            </Text>
-          )}
-          {!inProgress && incomeChange != null && incomeChange !== 0 && (
-            <Text style={[styles.kpiSub, incomeChange > 0 && styles.good]}>
-              {`${incomeChange > 0 ? '↑' : '↓'} ${Math.abs(incomeChange)}% vs ${comparedTo}`}
-            </Text>
-          )}
-        </View>
-        <View style={[styles.kpi, share(1)]}>
-          <Text style={styles.kpiLabel}>{kept < 0 ? 'Shortfall' : 'Kept'}</Text>
-          <Text
-            style={[styles.kpiValue, kept < 0 ? styles.bad : styles.good]}
-            numberOfLines={stacked ? undefined : 1}
-            adjustsFontSizeToFit={!stacked}
-          >
-            {kept < 0 ? '−' : ''}
-            {money(Math.abs(kept))}
-          </Text>
-          <Text style={styles.kpiSub}>
-            {keptPct != null ? `${Math.abs(keptPct)}% of income` : 'No income recorded'}
-          </Text>
-        </View>
-      </View>
-      {budget && (
-        <View style={styles.budget} accessible accessibilityLabel={budgetSpoken(budget)}>
-          <View style={styles.budgetHead}>
-            <Text style={styles.budgetText}>{`${budget.count} budget${budget.count === 1 ? '' : 's'}`}</Text>
-            <Text style={[styles.balance, over && styles.bad, near && styles.near]}>
-              {budgetBalance(budget)}
+              {inProgress
+                ? sameDays
+                  ? 'Both count the same number of days.'
+                  : 'The previous period includes all days.'
+                : difference === 0
+                  ? 'Spending was unchanged.'
+                  : money(Math.abs(difference)) + (difference > 0 ? ' more spent' : ' less spent')}
             </Text>
           </View>
-          <View style={styles.track}>
-            <GrowFill
-              animKey={`report-budget:${animKey}`}
-              pct={used * 100}
-              style={[styles.fill, { backgroundColor: barColor }]}
+        )}
+        {coverage != null && (
+          <View style={styles.ruler} accessible>
+            <View style={styles.track}>
+              <GrowFill
+                animKey={`coverage:${animKey}`}
+                pct={coverage}
+                style={[styles.fill, { backgroundColor: kept < 0 ? homeInk.negative : theme.colors.data }]}
+              />
+            </View>
+            <Text style={styles.kpiSub}>
+              {kept < 0
+                ? 'Income covered ' + coveredPct(incomeMinor, spentMinor) + '% of spending'
+                : spentPct + '% of income spent'}
+            </Text>
+          </View>
+        )}
+        <View style={[styles.kpis, stacked && styles.kpisStacked]}>
+          <View style={[styles.kpi, share(1.25)]}>
+            <Text style={styles.kpiLabel}>Income</Text>
+            <Amount
+              minor={roundedMinor(incomeMinor)}
+              style={styles.kpiValue}
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
             />
+            {/* A period still going is not like for like with the whole one before, so a percentage ("↓ 65%") would alarm
+              for nothing: it says what the other one came to, and the reader sets the two side by side. */}
+            {inProgress && previousIncomeMinor > 0 && (
+              <Text style={styles.kpiSub}>
+                {`${money(previousIncomeMinor)} ${sameDays ? '' : 'in '}${comparedTo}`}
+              </Text>
+            )}
+            {!inProgress && incomeChange != null && incomeChange !== 0 && (
+              <Text style={[styles.kpiSub, incomeChange > 0 && styles.good]}>
+                {`${incomeChange > 0 ? '↑' : '↓'} ${Math.abs(incomeChange)}% vs ${comparedTo}`}
+              </Text>
+            )}
           </View>
-          <Text
-            style={styles.budgetText}
-          >{`${money(budget.spentMinor)} of ${money(budget.limitMinor)} used`}</Text>
+          <View style={[styles.kpi, share(1)]}>
+            <Text style={styles.kpiLabel}>{kept < 0 ? 'Shortfall' : 'Kept'}</Text>
+            <Text
+              style={[styles.kpiValue, kept < 0 ? styles.bad : styles.good]}
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
+            >
+              {kept < 0 ? '−' : ''}
+              {money(Math.abs(kept))}
+            </Text>
+            <Text style={styles.kpiSub}>
+              {keptPct != null ? `${Math.abs(keptPct)}% of income` : 'No income recorded'}
+            </Text>
+          </View>
         </View>
-      )}
+        {budget && (
+          <View style={styles.budget} accessible accessibilityLabel={budgetSpoken(budget)}>
+            <View style={styles.budgetHead}>
+              <Text
+                style={styles.budgetText}
+              >{`${budget.count} budget${budget.count === 1 ? '' : 's'}`}</Text>
+              <Text style={[styles.balance, over && styles.bad, near && styles.near]}>
+                {budgetBalance(budget)}
+              </Text>
+            </View>
+            <View style={styles.track}>
+              <GrowFill
+                animKey={`report-budget:${animKey}`}
+                pct={used * 100}
+                style={[styles.fill, { backgroundColor: barColor }]}
+              />
+            </View>
+            <Text
+              style={styles.budgetText}
+            >{`${money(budget.spentMinor)} of ${money(budget.limitMinor)} used`}</Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -207,10 +215,12 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginBottom: 8 },
     lead: { alignItems: 'center', marginTop: 8, marginBottom: 16 },
-    chart: { gap: 10, paddingBottom: 12 },
+    // Everything under the figure, on one tile.
+    panel: { ...tile(), paddingVertical: 14, rowGap: 14 },
+    chart: { rowGap: 10 },
     leadLabel: FIGURE_LABEL,
     figure: { ...FIGURE },
-    budget: { marginTop: 12, marginBottom: 4, gap: 6 },
+    budget: { gap: 6, paddingTop: 14, borderTopWidth: 1, borderTopColor: homeInk.divider },
     budgetHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -233,12 +243,12 @@ const styles = themedStyles(() =>
       color: homeInk.secondary,
       textAlign: 'left',
     },
-    ruler: { gap: 5, paddingBottom: 8 },
+    ruler: { gap: 5 },
     kpis: {
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 8,
-      paddingTop: 8,
+      paddingTop: 14,
       borderTopWidth: 1,
       borderTopColor: homeInk.divider,
     },

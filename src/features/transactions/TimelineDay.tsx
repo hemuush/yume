@@ -1,7 +1,7 @@
 import { Fragment, memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -134,7 +134,7 @@ function TimelineDayView({
   /** Tapping a value update (opens the investments page). */
   onPressNote?: (note: ValueNote) => void;
   accountCurrency?: (id: string) => string;
-  /** The chart's picked day: a short accent rule under its heading, so the list answers the tap. */
+  /** In the chart's picked bar: the accent dot stands before its heading, so the list answers the tap. */
   selected?: boolean;
   /** Off the card's own heading: the day bar above the list already names the day and its total. */
   hideHeading?: boolean;
@@ -426,6 +426,7 @@ function TimelineDayView({
               accessibilityRole="header"
               accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
             >
+              {selected && <AccentDot style={styles.headDot} />}
               <Text style={styles.dayLabel}>{dateInHeading ? `${label} · ${dateLabel}` : label}</Text>
               {showTotal && (
                 <Text style={styles.dayTotal}>
@@ -439,7 +440,6 @@ function TimelineDayView({
                       ))}
                 </Text>
               )}
-              {selected && <AccentRule style={styles.headRule} />}
             </View>
           )}
           <View style={styles.rows}>

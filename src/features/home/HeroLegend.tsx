@@ -1,5 +1,5 @@
 import { View, Pressable, StyleSheet } from 'react-native';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FIGURE_LABEL } from '@/constants/textStyles';
@@ -58,7 +58,7 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
               {amount}
             </Text>
             {/* Always there, so picking a figure moves nothing. */}
-            {!stacked && !column && <AccentRule style={!it.selected && legendStyles.ruleOff} />}
+            {!stacked && !column && <AccentDot style={!it.selected && legendStyles.dotOff} />}
           </Container>
         );
       })}
@@ -107,6 +107,6 @@ export const legendStyles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     amountStacked: { flexShrink: 1, textAlign: 'right' },
-    ruleOff: { opacity: 0 },
+    dotOff: { opacity: 0 },
   })
 );

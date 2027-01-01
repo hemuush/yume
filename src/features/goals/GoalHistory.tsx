@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { tile } from '@/components/screenStyles';
 import { listGoalActivity, type GoalActivity } from '@/db/goalHistory';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
@@ -73,40 +74,46 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
       <Text accessibilityRole="header" style={styles.title}>
         Progress history
       </Text>
-      {rows.map((row, index) => (
-        <View key={row.id} style={[styles.row, index > 0 && styles.divider]}>
-          <View style={styles.copy}>
-            <Text style={styles.label}>
-              {row.kind === 'reservation'
-                ? row.amount_minor > 0
-                  ? 'Reserved'
-                  : 'Released'
-                : row.amount_minor > 0
-                  ? 'Added'
-                  : 'Withdrawn'}
-            </Text>
-            <Text style={styles.hint}>
-              {dayMonthYear(
-                toLocalIsoDate(
-                  new Date(
-                    row.created_at.includes('T') ? row.created_at : row.created_at.replace(' ', 'T') + 'Z'
-                  )
-                )
-              )}
-            </Text>
-          </View>
-          <View style={styles.amounts}>
-            <Text style={[styles.amount, !hideAmounts && row.amount_minor > 0 && styles.added]}>
-              {hideAmounts
-                ? formatMaskableMoney(0, { currency: row.currency, masked: true })
-                : `${row.amount_minor > 0 ? '+' : '−'}${formatMoney(Math.abs(row.amount_minor), row.currency)}`}
-            </Text>
-            <Text style={styles.hint}>
-              {hideAmounts ? 'Balance hidden' : `${formatMoney(row.balance_after_minor, row.currency)} after`}
-            </Text>
-          </View>
+      {rows.length > 0 && (
+        <View style={styles.list}>
+          {rows.map((row, index) => (
+            <View key={row.id} style={[styles.row, index > 0 && styles.divider]}>
+              <View style={styles.copy}>
+                <Text style={styles.label}>
+                  {row.kind === 'reservation'
+                    ? row.amount_minor > 0
+                      ? 'Reserved'
+                      : 'Released'
+                    : row.amount_minor > 0
+                      ? 'Added'
+                      : 'Withdrawn'}
+                </Text>
+                <Text style={styles.hint}>
+                  {dayMonthYear(
+                    toLocalIsoDate(
+                      new Date(
+                        row.created_at.includes('T') ? row.created_at : row.created_at.replace(' ', 'T') + 'Z'
+                      )
+                    )
+                  )}
+                </Text>
+              </View>
+              <View style={styles.amounts}>
+                <Text style={[styles.amount, !hideAmounts && row.amount_minor > 0 && styles.added]}>
+                  {hideAmounts
+                    ? formatMaskableMoney(0, { currency: row.currency, masked: true })
+                    : `${row.amount_minor > 0 ? '+' : '−'}${formatMoney(Math.abs(row.amount_minor), row.currency)}`}
+                </Text>
+                <Text style={styles.hint}>
+                  {hideAmounts
+                    ? 'Balance hidden'
+                    : `${formatMoney(row.balance_after_minor, row.currency)} after`}
+                </Text>
+              </View>
+            </View>
+          ))}
         </View>
-      ))}
+      )}
       {!busy && !error && rows.length === 0 && <Text style={styles.hint}>No changes yet.</Text>}
       {busy && <LoadingRows label="Loading history" rows={rows.length > 0 ? 1 : 3} />}
       {(error || (more && rows.length > 0)) && (
@@ -123,8 +130,9 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { gap: 4, paddingTop: 12 },
+    wrap: { rowGap: 10, paddingTop: 12 },
     title: SECTION_TITLE,
+    list: tile(),
     hint: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     label: {
       fontFamily: theme.font.bodyMedium,

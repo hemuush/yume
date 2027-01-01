@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { MAX_FONT_SCALE, Text } from '@/components/Text';
+import { screenStyles, tile } from '@/components/screenStyles';
 import { Skeleton } from '@/components/Skeleton';
 import { SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
@@ -10,7 +11,9 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION, timing } from '@/lib/animation';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** An account's money in and out over a period: a bar for each side, what it was made of, and the net. */
+const BAR = 8;
+
+/** An account's money in and out over a period, on one tile: a bar for each side, what it was made of, and the net. */
 export function AccountFlowPanel({
   flow,
   when,
@@ -58,31 +61,27 @@ export function AccountFlowPanel({
           ownShare={flow && flow.outMinor > 0 ? flow.expenseMinor / flow.outMinor : 1}
           detail={flow ? detail(flow.expenseMinor, 'Spent', flow.transferOutMinor, 'to your accounts') : ''}
           color={theme.colors.textPrimary}
-          fillColor={theme.colors.textPrimary}
+          fillColor={theme.colors.data}
         />
+        <View style={[styles.netRow, screenStyles.divider]}>
+          <Text style={[styles.flowLabel, { width: labelWidth }]}>Net</Text>
+          {flow ? (
+            <Text
+              style={[
+                styles.netValue,
+                net > 0 && { color: theme.colors.incomeText },
+                net < 0 && { color: theme.colors.expenseText },
+              ]}
+            >
+              {net > 0 ? '+' : net < 0 ? '−' : ''}
+              {money(Math.abs(net))}
+            </Text>
+          ) : (
+            <LoadingValue label="Net" />
+          )}
+          {flow && !!netLine && <Text style={styles.netText}>{netLine}</Text>}
+        </View>
       </View>
-      {!flow && (
-        <View style={styles.netRow}>
-          <Text style={[styles.netLabel, { width: labelWidth }]}>Net</Text>
-          <LoadingValue label="Net" />
-        </View>
-      )}
-      {flow && (
-        <View style={styles.netRow}>
-          <Text style={[styles.netLabel, { width: labelWidth }]}>Net</Text>
-          <Text
-            style={[
-              styles.netValue,
-              net > 0 && { color: theme.colors.incomeText },
-              net < 0 && { color: theme.colors.expenseText },
-            ]}
-          >
-            {net > 0 ? '+' : net < 0 ? '−' : ''}
-            {money(Math.abs(net))}
-          </Text>
-          {!!netLine && <Text style={styles.netText}>{netLine}</Text>}
-        </View>
-      )}
     </>
   );
 }
@@ -108,7 +107,7 @@ function useFlowLabelWidth() {
 }
 
 /**
- * One in/out line: label, amount, what it was made of, and a fine bar under it sized against the larger of the two sides.
+ * One in/out line: label, amount, what it was made of, and a bar under it sized against the larger of the two sides.
  * Bar is full colour for real income/spending, pale for transfers between your own accounts (pass-through).
  */
 function FlowRow({
@@ -139,7 +138,7 @@ function FlowRow({
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: grow.value }] }));
 
   return (
-    <View>
+    <View style={styles.flow}>
       <View style={styles.flowRow}>
         <Text style={[styles.flowLabel, { width: labelWidth }]}>{label}</Text>
         {value === null ? (
@@ -151,7 +150,6 @@ function FlowRow({
         )}
       </View>
       {!!detail && <Text style={styles.flowDetail}>{detail}</Text>}
-      {/* The row’s own rule is its bar. */}
       <View style={styles.track}>
         <Animated.View style={[styles.fill, fillStyle]}>
           <View style={{ flex: ownShare, backgroundColor: fillColor }} />
@@ -166,18 +164,20 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     label: SECTION_TITLE,
     sectionGap: { marginTop: 18 },
-    flows: { gap: 6, marginTop: 4 },
+    flows: { ...tile(), marginTop: 10, paddingTop: 12 },
     loadingValue: { marginLeft: 'auto' },
-    flowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 },
+    flow: { paddingBottom: 18 },
+    flowRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 24 },
     flowLabel: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
     track: {
-      height: 2,
-      borderRadius: 1,
-      backgroundColor: theme.colors.divider,
+      height: BAR,
+      marginTop: 8,
+      borderRadius: BAR / 2,
+      backgroundColor: theme.colors.track,
       overflow: 'hidden',
     },
     fill: {
@@ -192,21 +192,16 @@ const styles = themedStyles(() =>
     flowDetail: {
       fontFamily: theme.font.body,
       fontSize: 12,
+      lineHeight: 17,
       color: theme.colors.textMuted,
-      paddingBottom: 6,
     },
     netRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 8,
-      minHeight: 44,
-      marginTop: 4,
-    },
-    netLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
+      minHeight: 48,
+      paddingVertical: 8,
     },
     netValue: {
       fontFamily: theme.font.bodyMedium,

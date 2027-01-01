@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
+import { tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** How far past its share today must be before it is shown in the warning colour. */
@@ -25,8 +26,10 @@ export function todayPace(spentMinor: number, budgetMinor: number) {
   };
 }
 
+const BAR = 8;
+
 /**
- * What can be spent a day from here on, under the main figure. It is an estimate,
+ * What can be spent a day from here on, on a tile under the main figure. It is an estimate,
  * separate from the user's daily spending goal. Current month only.
  */
 export function AllowanceTile({
@@ -96,13 +99,15 @@ export function AllowanceTile({
 const styles = themedStyles(() =>
   StyleSheet.create({
     tile: {
+      ...tile(),
       alignSelf: 'stretch',
       flexShrink: 1,
-      paddingTop: 8,
-      paddingBottom: 2,
-      gap: 4,
+      marginTop: 12,
+      paddingTop: 14,
+      paddingBottom: 14,
+      gap: 10,
     },
-    today: { gap: 4 },
+    today: { gap: 8 },
     todayRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -114,12 +119,12 @@ const styles = themedStyles(() =>
     todayOver: { fontFamily: theme.font.bodyMedium, color: summaryInk.negative },
     track: {
       flexDirection: 'row',
-      height: 2,
-      borderRadius: 1,
+      height: BAR,
+      borderRadius: BAR / 2,
       overflow: 'hidden',
-      backgroundColor: theme.colors.divider,
+      backgroundColor: theme.colors.track,
     },
-    fill: { borderRadius: 1, backgroundColor: theme.colors.data },
+    fill: { borderRadius: BAR / 2, backgroundColor: theme.colors.data },
     fillOver: { backgroundColor: summaryInk.negative },
     todayText: { fontFamily: theme.font.body, fontSize: 13, color: summaryInk.secondary },
     text: {

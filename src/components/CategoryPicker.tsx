@@ -316,7 +316,7 @@ function CategoryRow({
           <Text style={styles.name}>{name}</Text>
           {hint && <Text style={styles.hint}>{hint}</Text>}
         </View>
-        {active && <Feather name="check" size={18} color={theme.colors.today} />}
+        {active && <Feather name="check" size={18} color={theme.colors.link} />}
       </View>
     </Pressable>
   );
