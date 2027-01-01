@@ -140,7 +140,7 @@ const styles = themedStyles(() =>
       flexShrink: 1,
       minWidth: 0,
       flexDirection: 'row',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       alignItems: 'center',
     },
     rule: { marginLeft: ROW_TEXT },

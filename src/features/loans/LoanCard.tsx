@@ -6,7 +6,7 @@ import type { McIconName } from '@/components/iconName';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
-import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
 import { loanGlyph, loanIcon } from './loanIdentity';
 
@@ -51,9 +51,8 @@ export function LoanCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: { paddingVertical: 4 },
-    // Past the icon and its gap (16, tightened to 13.5).
-    rule: { left: ROW_ICON + 13.5 },
-    details: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: ROW_GAP },
+    rule: { left: ROW_TEXT },
+    details: { minHeight: 48, flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     copy: { flex: 1, minWidth: 0 },
     name: {
       fontFamily: theme.font.bodyMedium,

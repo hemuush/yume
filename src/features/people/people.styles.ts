@@ -18,7 +18,7 @@ export const styles = themedStyles(() =>
     personRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      columnGap: 12,
       paddingVertical: 10,
       minHeight: 54,
     },

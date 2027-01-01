@@ -319,7 +319,13 @@ const s = themedStyles(() =>
     heading: SECTION_TITLE,
     list: {},
     wish: { minHeight: 54 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, paddingVertical: 10, minHeight: 52 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: ROW_GAP,
+      paddingVertical: 10,
+      minHeight: 52,
+    },
     rule: { marginLeft: ROW_TEXT },
     plainRule: {
       height: 1,

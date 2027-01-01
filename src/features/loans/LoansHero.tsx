@@ -171,7 +171,7 @@ const styles = themedStyles(() =>
     strip: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       minHeight: 54,
       marginTop: 14,
       marginHorizontal: SCREEN.gutter,

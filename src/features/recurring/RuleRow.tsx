@@ -16,6 +16,7 @@ import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { joinSub } from '@/lib/categoryLabel';
 import { gluePiece, noBreak } from '@/lib/keepTogether';
 import { useStacked } from '@/hooks/useStacked';
+import { RowRule } from '@/features/shared/RowRule';
 
 /**
  * One rule in the Later or Paused card: category icon, what and when, amount, and a pause switch. Tapping
@@ -82,13 +83,9 @@ export function RuleRow({
     <Animated.View
       layout={ROW_LAYOUT}
       exiting={ROW_EXIT}
-      style={[
-        styles.row,
-        stacked && styles.ruleStacked,
-        index > 0 && styles.rowDivider,
-        muted && styles.rowMuted,
-      ]}
+      style={[styles.row, stacked && styles.ruleStacked, muted && styles.rowMuted]}
     >
+      {index > 0 && <RowRule />}
       <ScaleButton
         style={[styles.ruleMain, stacked && styles.ruleMainStacked]}
         onPress={onPress}

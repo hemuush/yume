@@ -11,7 +11,7 @@ import type { LapsedBudget } from '@/db/budgets';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { ROW_GAP, ROW_ICON } from '@/features/shared/rowMetrics';
+import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/features/shared/rowMetrics';
 import { SoftLight } from '@/components/SoftLight';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -141,9 +141,8 @@ const styles = themedStyles(() =>
       marginTop: SECTION_GAP.top,
       marginBottom: SECTION_GAP.bottom,
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: ROW_GAP, minHeight: 54 },
-    // Past the icon and its gap (16, tightened to 13.5).
-    rule: { left: ROW_ICON + 13.5 },
+    row: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minHeight: 54 },
+    rule: { left: ROW_TEXT },
     names: { flex: 1, minWidth: 0, paddingVertical: 8 },
     name: {
       fontFamily: theme.font.bodyMedium,

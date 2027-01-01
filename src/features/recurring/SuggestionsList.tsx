@@ -14,6 +14,7 @@ import { SectionHead } from './SectionHead';
 import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { categorySentence } from '@/lib/categoryLabel';
+import { RowRule } from '@/features/shared/RowRule';
 
 /**
  * "Not set up yet": subscriptions and monthly charges that don't have a rule.
@@ -34,7 +35,8 @@ export function SuggestionsList({
       <SectionHead title="Not set up yet" />
       <ListCard style={[styles.list, planWorkspaceCard]}>
         {suggestions.map((s, i) => (
-          <MovingRow key={s.key} style={[styles.suggestion, i > 0 && styles.rowDivider]}>
+          <MovingRow key={s.key} style={styles.suggestion}>
+            {i > 0 && <RowRule />}
             <View style={styles.suggestionHead}>
               <CategoryIcon name={s.icon} color={s.color} square={ROW_ICON} size={18} />
               <View style={styles.ruleCopy}>

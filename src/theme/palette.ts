@@ -82,7 +82,7 @@ const LIGHT = {
   // This is the default edge for cards, chips, inputs and sheets; `border` (ink) is the rare exception.
   borderSoft: '#D7DAE0',
   // A fainter line for dividers inside a card (Home's legend, the glance card's rows).
-  divider: '#E3E5E9',
+  divider: '#D7DAE0',
 
   // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
   collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
@@ -186,7 +186,7 @@ const DARK: Palette = {
   idGoldDeep: '#E0AC3F',
 
   borderSoft: '#323844',
-  divider: '#2B303B',
+  divider: '#323844',
 
   // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
   collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },

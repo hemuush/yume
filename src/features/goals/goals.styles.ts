@@ -62,7 +62,7 @@ export const styles = themedStyles(() =>
     followOpt: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: ROW_GAP,
+      columnGap: ROW_GAP,
       minHeight: 48,
       paddingVertical: 10,
       borderTopWidth: 1,
