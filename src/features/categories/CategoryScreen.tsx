@@ -36,7 +36,6 @@ import { longMonthYear } from '@/lib/dateLabels';
 import { useReturnOrPush } from '@/hooks/useReturnOrPush';
 import { timesLabel } from '@/features/reports/visits';
 import { MonthBars } from '@/features/reports/MonthBars';
-import { compactMoney } from '@/lib/compactMoney';
 import { SplitBreakdown } from '@/features/reports/SplitBreakdown';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
@@ -289,7 +288,7 @@ export default function CategoryScreen() {
 
               <Section
                 title="Last 6 months"
-                subtitle={usual != null && usual > 0 ? `usually ${compactMoney(usual)}` : undefined}
+                subtitle={usual != null && usual > 0 ? `Usually ${formatMoneyDisplay(usual)}` : undefined}
               >
                 <ListCard style={styles.chartCard}>
                   <MonthBars months={overview.months} usualMinor={usual} />

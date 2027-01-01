@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
-import Feather from '@expo/vector-icons/Feather';
 import { CountUpAmount } from '@/components/CountUpAmount';
+import { tile } from '@/components/screenStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
@@ -83,26 +83,15 @@ export function TransactionsHeadline({
           minimumFontScale={0.5}
         />
         {!narrowed && change != null && change !== 0 && (
-          <View
-            style={styles.change}
-            accessible
-            accessibilityLabel={`${formatMoney(Math.abs(change))} ${change > 0 ? 'more' : 'less'} than ${compareLabel}`}
-          >
-            <Feather
-              name={change > 0 ? 'arrow-up-right' : 'arrow-down-right'}
-              size={12}
-              color={change > 0 ? theme.colors.expenseText : theme.colors.incomeText}
-            />
-            <Text style={styles.changeText}>
-              <Text style={[styles.changeValue, change > 0 ? styles.expense : styles.income]}>
-                {formatMoney(Math.abs(change))} {change > 0 ? 'more' : 'less'}
-              </Text>{' '}
-              than {compareLabel}
-            </Text>
-          </View>
+          <Text style={styles.change}>
+            <Text style={[styles.changeValue, change > 0 ? styles.expense : styles.income]}>
+              {formatMoney(Math.abs(change))} {change > 0 ? 'more' : 'less'}
+            </Text>{' '}
+            than {compareLabel}
+          </Text>
         )}
       </View>
-      <View style={styles.chart}>
+      <View style={styles.panel}>
         <SpendBarChart
           bars={bars}
           onPressDay={onPressDay}
@@ -110,20 +99,21 @@ export function TransactionsHeadline({
           dates={viewScope === 'week'}
           averageMinor={narrowed ? null : averageMinor}
         />
+        {/* Money in less spending is what went to savings, so neither shows while amounts are hidden. */}
+        {!hideAmounts && !narrowed && incomeMinor > 0 && (
+          <FigureFacts
+            style={styles.facts}
+            facts={[
+              { label: 'Money in', value: formatMoney(incomeMinor), color: theme.colors.incomeText },
+              {
+                label: 'Left',
+                value: `${net > 0 ? '+' : net < 0 ? '−' : ''}${formatMoney(Math.abs(net))}`,
+                color: net > 0 ? theme.colors.incomeText : net < 0 ? theme.colors.expenseText : undefined,
+              },
+            ]}
+          />
+        )}
       </View>
-      {/* Money in less spending is what went to savings, so neither shows while amounts are hidden. */}
-      {!hideAmounts && !narrowed && incomeMinor > 0 && (
-        <FigureFacts
-          facts={[
-            { label: 'Money in', value: formatMoney(incomeMinor), color: theme.colors.incomeText },
-            {
-              label: 'Left',
-              value: `${net > 0 ? '+' : net < 0 ? '−' : ''}${formatMoney(Math.abs(net))}`,
-              color: net > 0 ? theme.colors.incomeText : net < 0 ? theme.colors.expenseText : undefined,
-            },
-          ]}
-        />
-      )}
     </ReanimatedAnimated.View>
   );
 }
@@ -134,16 +124,11 @@ const styles = themedStyles(() =>
     lead: { alignItems: 'center', minWidth: 0, paddingTop: 12, paddingBottom: 8 },
     kicker: { ...FIGURE_LABEL },
     figure: { ...FIGURE, alignSelf: 'stretch' },
-    change: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-    },
-    changeText: { ...FIGURE_SUB, flexShrink: 1 },
+    change: FIGURE_SUB,
     changeValue: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
-    chart: { marginTop: 12 },
+    // The bars, and under a rule what came in and what is left of it.
+    panel: { ...tile(), marginTop: 4, paddingTop: 10, paddingBottom: 14 },
+    facts: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.colors.divider },
     income: { color: theme.colors.incomeText },
     expense: { color: theme.colors.expenseText },
   })

@@ -63,8 +63,11 @@ describe('Spent card', () => {
     const all = texts(tree);
     expect(all.some((t) => t === '₹9,174 more')).toBe(true);
     expect(all.some((t) => t.endsWith('than same days last week'))).toBe(true);
-    // An up arrow beside it: more spent.
-    expect(tree.root.findAll((n) => n.props.name === 'arrow-up-right').length).toBeGreaterThan(0);
+    // In the colour of money going out: more spent.
+    const more = tree.root
+      .findAllByType(Text)
+      .find((t) => [t.props.children].flat().join('') === '₹9,174 more')!;
+    expect(StyleSheet.flatten(more.props.style).color).toBe(theme.colors.expenseText);
     expect(all.some((t) => t.includes('%'))).toBe(false);
   });
 

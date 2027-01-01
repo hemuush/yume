@@ -3,6 +3,7 @@ import { Capsule, capsuleFill } from '@/components/Capsule';
 import { DASHED_LINE, DashedKey, DashedLine } from '@/components/DashedLine';
 import { Text, MAX_FONT_SCALE } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { compactMoney } from '@/lib/compactMoney';
 import { longMonth, weekdayDayMonth } from '@/lib/dateLabels';
 import { formatMoney } from '@/lib/money';
 import type { SpendBar } from './spendChart';
@@ -12,15 +13,16 @@ import { withPressed } from '@/lib/pressed';
 
 /** How tall a capsule is. */
 const TRACK = 64;
-/** Height kept over the capsules for the picked day's amount. */
+/** Height kept over the capsules for their amounts. */
 const AMOUNT_ROOM = 22;
 /** The amount stops growing here, so one over the last column stays on one line and inside the sheet. */
 const AMOUNT_FONT_SCALE = 1.3;
 
 /**
- * One capsule per period (a day in Week, a calendar week in Month), as full as what it spent; the picked one is in the
- * logo's coral with its exact amount above it, today while none is picked. Tapping calls `onPressDay` (no
- * fetching/filtering here); bar counts stay small (7 / ~5): no dense mode.
+ * One capsule per period (a day in Week, a calendar week in Month), as full as what it spent, with its amount in short
+ * above it. Today's is in the logo's coral; a picked one takes that colour and shows its exact amount, which needs the
+ * room of the others'. Tapping calls `onPressDay` (no fetching/filtering here); bar counts stay small (7 / ~5): no dense
+ * mode.
  */
 export function SpendBarChart({
   bars,
@@ -86,15 +88,19 @@ export function SpendBarChart({
               accessibilityState={{ selected }}
               accessibilityLabel={`${dates ? weekdayDayMonth(bar.key) : `${bar.label} ${longMonth(bar.key)}`}, ${bar.totalMinor > 0 ? `spent ${formatMoney(bar.totalMinor)}` : 'nothing spent'}`}
             >
-              {selected && (
-                // Wider than its column, so it is centred over the capsule by its own box. The bar reads it out.
+              {(selected || (!picked && bar.totalMinor > 0)) && (
+                // An exact one is wider than its column, so it is centred over the capsule by its own box. The bar reads it out.
                 <View
                   style={[styles.amountBox, { bottom: rowHeight - amountRoom }]}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                 >
-                  <Text style={styles.amount} numberOfLines={1} maxFontSizeMultiplier={AMOUNT_FONT_SCALE}>
-                    {formatMoney(bar.totalMinor)}
+                  <Text
+                    style={[styles.amount, on && styles.labelOn]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
+                  >
+                    {selected ? formatMoney(bar.totalMinor) : compactMoney(bar.totalMinor)}
                   </Text>
                 </View>
               )}
@@ -151,11 +157,11 @@ const styles = themedStyles(() =>
     labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amountBox: { position: 'absolute', left: -36, right: -36, alignItems: 'center' },
     amount: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 18,
       fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
+      color: theme.colors.textSecondary,
     },
     average: { position: 'absolute', left: 0, right: 0, height: DASHED_LINE },
     key: { marginTop: 10, alignItems: 'center' },

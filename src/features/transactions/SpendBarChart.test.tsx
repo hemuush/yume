@@ -39,15 +39,17 @@ function chart(selectedKey: string | null, onPressDay = jest.fn()) {
 }
 
 describe('SpendBarChart week', () => {
-  it('shows no amount until a day is tapped, then the tapped day’s amount', () => {
-    expect(texts(chart(null).r)).not.toContain('₹13484');
+  it('shows every day’s amount in short, and the tapped day’s exact one', () => {
+    const none = texts(chart(null).r);
+    expect(none).toEqual(expect.arrayContaining(['₹13k', '₹175']));
+    expect(none).not.toContain('₹13484');
     expect(texts(chart('2026-10-01').r)).toContain('₹13484');
   });
 
-  it('shows the amount of one day only', () => {
+  it('leaves the room to the tapped day’s amount alone', () => {
     const all = texts(chart('2026-10-02').r);
     expect(all).toContain('₹175');
-    expect(all).not.toContain('₹13484');
+    expect(all.filter((t) => t.startsWith('₹'))).toHaveLength(1);
   });
 
   it('does not caption the dimmed days from the neighbouring month; the period row names the dates', () => {
@@ -122,12 +124,10 @@ describe('SpendBarChart calm chart', () => {
     return r;
   };
 
-  it('puts the date under the weekday and an amount only over the picked day', () => {
+  it('puts the date under the weekday, and no amount over a day with nothing spent', () => {
     const none = texts(render(null));
     expect(none).toEqual(expect.arrayContaining(['1', '2', '3']));
-    expect(none).not.toContain('₹13484');
-    expect(none).not.toContain('₹13k');
-    expect(texts(render('2026-10-01'))).toContain('₹13484');
+    expect(none).not.toContain('₹0');
   });
 
   it('draws the average as a dashed line named under the chart, and nothing without one', () => {

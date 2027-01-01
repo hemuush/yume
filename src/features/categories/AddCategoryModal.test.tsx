@@ -30,7 +30,7 @@ jest.mock('@/components/CategoryIcon', () => ({ CategoryIcon: () => null }));
 
 import { AddCategoryModal } from './AddCategoryModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { SheetLink } from '@/components/ModalSheet';
 import { CATEGORY_COLOR_PALETTE } from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
@@ -100,8 +100,8 @@ const field = (t: ReactTestRenderer, label: string) =>
   t.root.findAllByProps({ testID: 'name' }).find((n) => n.props.label === label)!;
 const type = (t: ReactTestRenderer, name: string) =>
   act(async () => field(t, 'Name').props.onChangeText(name));
-/** The icon in the disc beside the name: the sheet's one live preview of the picked colour and icon. */
-const preview = (t: ReactTestRenderer) => byId(t, 'preview').findByType(CategoryGlyph).props.name;
+/** The badge beside the name: the sheet's one live preview of the picked colour and icon. */
+const preview = (t: ReactTestRenderer) => byId(t, 'preview').findByType(CategoryIcon).props.name;
 const COFFEE = '\u2615';
 
 afterEach(() => {

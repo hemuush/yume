@@ -105,14 +105,7 @@ export const styles = themedStyles(() =>
     },
     identityRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
     // FormInput ends in a 12 dp margin of its own and its field is 48 dp tall: 16 puts the disc's middle on the field's.
-    identityDisc: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: 16,
-    },
+    identityDisc: { marginBottom: 14 },
     identityName: { flex: 1, minWidth: 0 },
     appearance: {
       marginVertical: 8,

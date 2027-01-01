@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View, Pressable, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { Text } from '@/components/Text';
 import { createCategory, updateCategory } from '@/db/ledger';
 import { Category, CategoryKind } from '@/types';
@@ -189,7 +190,7 @@ export function AddCategoryModal({
       >
         <CategoryGlyph
           name={iconName}
-          color={icon === iconName ? theme.colors.onPicked : theme.colors.ink}
+          color={icon === iconName ? theme.colors.onPicked : theme.colors.link}
           size={22}
         />
       </Pressable>
@@ -214,10 +215,10 @@ export function AddCategoryModal({
       }
     >
       {!isSystem && !category && <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />}
-      {/* The picked colour and icon live here, beside the name, instead of a separate preview card. */}
+      {/* The category as every list will show it, beside its name, instead of a separate preview card. */}
       <View style={styles.identityRow}>
-        <View testID="preview" style={[styles.identityDisc, { backgroundColor: color }]}>
-          <CategoryGlyph name={icon} color={theme.colors.onFlat} size={20} />
+        <View testID="preview" style={styles.identityDisc}>
+          <CategoryIcon name={icon} color={color} square={44} />
         </View>
         <View style={styles.identityName}>
           <FormInput
