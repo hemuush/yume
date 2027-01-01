@@ -110,7 +110,7 @@ export function TrendChart({
           available: t.recorded !== false,
           month: t.month,
         }));
-  const color = theme.colors.ink;
+  const color = theme.colors.data;
   const avg = showing === 'spend' ? baseline : null;
   const projected =
     showing === 'spend' && projectedMinor != null && projectedMinor > 0 ? projectedMinor : null;
@@ -230,7 +230,7 @@ export function TrendChart({
                       y={PLOT_BOTTOM - height}
                       width={BAR_WIDTH}
                       height={height}
-                      fill={on ? theme.colors.today : theme.colors.ink}
+                      fill={on ? theme.colors.today : theme.colors.data}
                     />
                   );
                 })}

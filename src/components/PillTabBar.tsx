@@ -271,8 +271,10 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingHorizontal: 6,
       backgroundColor: theme.colors.surface,
+      // It floats over the page, so it alone casts a shade; on the dark page, where a shade does not show, an edge.
       borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      borderColor: theme.colors.floatEdge,
+      boxShadow: theme.colors.floatShade,
     },
     tabs: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     pillStacked: { flex: 1 },

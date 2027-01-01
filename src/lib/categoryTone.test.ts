@@ -30,6 +30,16 @@ it('is a pale wash in light mode and a deep one in dark', () => {
   expect(lightness(dark.fill)).toBeLessThan(40);
 });
 
+it('gives every hue the same weight on paper, none near black', () => {
+  applyScheme('light');
+  for (const color of colours) {
+    const ratio = contrastRatio(categoryTone(color)!.glyph, categoryTone(color)!.fill);
+    expect({ color, even: ratio >= 4.5 && ratio < 5 }).toEqual({ color, even: true });
+    const mark = contrastRatio(chartColor(color), getPalette().background);
+    expect({ color, even: mark >= 3 && mark < 3.3 }).toEqual({ color, even: true });
+  }
+});
+
 it('leaves a colour that is not hex, or none, to the neutral tile', () => {
   expect(categoryTone('rebeccapurple')).toBeNull();
   expect(categoryTone('')).toBeNull();
@@ -54,7 +64,7 @@ it('keeps chart colours legible on both tracks and preserves colours that alread
   expect(chartColor('#AFF')).toBe('#AFF');
   applyScheme('light');
   for (const color of [...colours, '#fff', '#FFFF00', '#0F0']) {
-    expect(contrastRatio(chartColor(color), getPalette().surface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(chartColor(color), getPalette().background)).toBeGreaterThanOrEqual(3);
   }
   expect(chartColor('#001133')).toBe('#001133');
 });

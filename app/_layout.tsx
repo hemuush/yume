@@ -16,7 +16,7 @@ import * as SplashScreen from 'expo-splash-screen';
 // Scoped per-weight imports (not the package root) so Metro bundles only the font files used; the root
 // import pulls in every weight of the family. The other three weights are not imported at all: the widgets
 // already put them in the APK (see registerEmbeddedFonts).
-import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
+import { Archivo_500Medium } from '@expo-google-fonts/archivo/500Medium';
 import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
 import { getDb } from '@/db/client';
 import { registerEmbeddedFonts } from '@/lib/embeddedFonts';
@@ -103,7 +103,7 @@ function RootGate() {
   // Bumped by "Retry" so the startup effect runs again after a failed database start.
   const [startAttempt, setStartAttempt] = useState(0);
   const [fontsLoaded, fontsError] = useFonts({
-    Archivo_700Bold,
+    Archivo_500Medium,
     Fredoka_500Medium,
   });
 

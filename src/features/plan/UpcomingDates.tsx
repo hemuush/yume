@@ -211,7 +211,7 @@ export function UpcomingDates({
                             ? theme.colors.expense
                             : mode === 'income'
                               ? theme.colors.incomeText
-                              : theme.colors.ink,
+                              : theme.colors.data,
                         },
                       ]}
                     />

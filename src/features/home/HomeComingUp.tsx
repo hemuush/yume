@@ -15,9 +15,8 @@ import { roundedMinor } from '@/lib/round';
 import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
-import { accountHue, accountIcon } from '@/lib/account';
-import { useAccent } from '@/theme/AccentContext';
-import { HOME_MARK, homeRow } from './homeRow';
+import { accountIcon } from '@/lib/account';
+import { homeRow } from './homeRow';
 import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';
@@ -37,7 +36,6 @@ function PaymentRow({
   repeatDate: boolean;
 }) {
   const { item } = entry;
-  const { accent } = useAccent();
   // The oldest payment may be from an earlier month, and then the rest are not all this month's.
   const late = item.sortDate.slice(0, 7) < useToday().slice(0, 7);
   const moreMinor = part ? part.totalMinor - item.amountMinor : 0;
@@ -66,16 +64,15 @@ function PaymentRow({
       date={item.sortDate}
       actionLabel={item.pinned && item.payable ? 'Pay' : item.urgent ? 'Review' : undefined}
       payInline
-      icon={item.icon ?? paymentIcon(item, accent)}
+      icon={item.icon ?? paymentIcon(item)}
     />
   );
 }
 
-/** An EMI is drawn as the bank it goes to and a card bill as a card, each in the colour its account has elsewhere. */
-function paymentIcon(item: ComingUpItem['item'], accent: string) {
+/** An EMI is drawn as the bank it goes to and a card bill as a card. */
+function paymentIcon(item: ComingUpItem['item']) {
   if (!item.payable) return undefined;
-  const type = item.key.startsWith('loan-') ? 'bank' : 'credit_card';
-  return { name: accountIcon(type), color: accountHue(type, accent) };
+  return accountIcon(item.key.startsWith('loan-') ? 'bank' : 'credit_card');
 }
 
 type DuePart = { count: number; totalMinor: number };
@@ -171,7 +168,7 @@ export function HomeComingUp({
           </Pressable>
         )}
         {/* No layout animation on these rows: the panels among them animate their own height, frame by frame. */}
-        <View>
+        <View style={[homeRow.tile, styles.list]}>
           {first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
               <PaymentRow entry={first} repeatDate={false} part={stillToPayParts?.get(first.key)} />
@@ -185,7 +182,7 @@ export function HomeComingUp({
                 .join('. ')}
               style={withPressed(homeRow.row)}
             >
-              <View style={styles.mark}>
+              <View style={homeRow.mark}>
                 <Feather name="check-circle" size={20} color={theme.colors.incomeText} />
               </View>
               <View style={homeRow.copy}>
@@ -280,6 +277,7 @@ export function HomeComingUp({
 const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter },
+    list: { paddingVertical: 4 },
     foot: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -296,6 +294,5 @@ const styles = themedStyles(() =>
     retry: { minHeight: 48, justifyContent: 'center' },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18 },
     refunds: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    mark: { width: HOME_MARK, alignItems: 'center' },
   })
 );

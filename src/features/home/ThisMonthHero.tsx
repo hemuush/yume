@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize, useSideDialSize } from './MonthDial';
-import { daysInMonthOf } from './dialTicks';
+import { daysInMonthOf } from './dialDays';
 import { SoftLight } from '@/components/SoftLight';
 import { SolidFade } from '@/components/SolidFade';
 import { ActionSheet } from '@/components/ActionSheet';

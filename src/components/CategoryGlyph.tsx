@@ -28,8 +28,12 @@ export function CategoryGlyph({ name, size, color }: { name: string; size: numbe
   return <MaterialCommunityIcons name={outlineOf(name) as McIconName} size={size} color={color} />;
 }
 
+/** Line versions that the font keeps under another name. */
+const LINE_NAME: Record<string, string> = { 'key-variant': 'key-outline' };
+
 /** The line version of a built-in icon where the font has one (`home` → `home-outline`); the quiet look draws lines. */
 function outlineOf(name: string): string {
+  if (LINE_NAME[name]) return LINE_NAME[name];
   const glyphs = MaterialCommunityIcons.glyphMap as Record<string, number> | undefined;
   if (!glyphs || name.endsWith('-outline') || glyphs[`${name}-outline`] === undefined) return name;
   return `${name}-outline`;

@@ -49,7 +49,7 @@ export const TodayRow = memo(function TodayRow({
   const over = hasGoal && spentMinor > goalMinor;
   const pace = !hasGoal && free ? todayPace(free.spentMinor, free.budgetMinor) : null;
   const alarm = over || !!pace?.alarm;
-  const lineColor = alarm ? homeInk.negative : share >= NEAR ? theme.colors.warnInk : homeInk.text;
+  const lineColor = alarm ? homeInk.negative : share >= NEAR ? theme.colors.warnInk : theme.colors.data;
   const filled = Math.min(100, (pace ? pace.share : share) * 100);
   const title = hasGoal
     ? over
@@ -147,7 +147,7 @@ export function TodayRowSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 8 },
+    wrap: { marginTop: 10 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     main: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center' },
@@ -161,7 +161,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       columnGap: 7,
     },
-    track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: theme.colors.divider },
+    track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: theme.colors.home.selected },
     fill: { height: 4, borderRadius: 2 },
     title: {
       fontFamily: theme.font.bodyBold,

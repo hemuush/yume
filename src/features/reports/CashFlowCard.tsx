@@ -169,7 +169,7 @@ export function CashFlowCard({
                   <FlowBar
                     animKey={`flow:${p.month ?? p.label}:${i}:out`}
                     heightPx={p.recorded === false ? 0 : height(p.expenseMinor)}
-                    color={theme.colors.ink}
+                    color={theme.colors.data}
                     narrow={narrow}
                     live={live}
                   />
@@ -188,7 +188,7 @@ export function CashFlowCard({
             <Text style={styles.flowLegendText}>In</Text>
           </View>
           <View style={styles.flowLegendItem}>
-            <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.ink }]} />
+            <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.data }]} />
             <Text style={styles.flowLegendText}>Out</Text>
           </View>
         </View>

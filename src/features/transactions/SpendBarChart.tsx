@@ -94,7 +94,7 @@ export function SpendBarChart({
   averageMinor?: number | null;
 }) {
   // One colour for every day, so the chart reads as shape; today is in the accent, and a picked day rests the others.
-  const ink = theme.colors.ink;
+  const plain = theme.colors.data;
   const maxTotal = Math.max(1, ...bars.map((b) => b.totalMinor));
   // The day labels have fixed line heights; they grow with the text size so a larger font is not clipped,
   // and the row grows by the same amount so the bars keep their room.
@@ -173,7 +173,7 @@ export function SpendBarChart({
                   heightPct={heightPct}
                   style={[
                     styles.stack,
-                    { backgroundColor: bar.isCurrent ? theme.colors.today : ink },
+                    { backgroundColor: bar.isCurrent ? theme.colors.today : plain },
                     picked && !selected && styles.stackResting,
                   ]}
                 >

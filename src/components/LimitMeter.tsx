@@ -8,11 +8,11 @@ const MARKER = 10;
 
 export type LimitMeterTone = 'ok' | 'near' | 'over';
 
-// One ink for every bar, red only once the limit is passed: how close it is shows in the words beside it, and the pace
+// One colour for every bar, red only once the limit is passed: how close it is shows in the words beside it, and the pace
 // mark shows where an even pace would be today.
 const TONE_FILL = themedValue<Record<LimitMeterTone, string>>(() => ({
-  ok: theme.colors.ink,
-  near: theme.colors.ink,
+  ok: theme.colors.data,
+  near: theme.colors.data,
   over: theme.colors.expense,
 }));
 

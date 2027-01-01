@@ -15,6 +15,7 @@ jest.mock('@/theme/AccentContext', () => ({
 }));
 
 import { HomeAccounts } from './HomeAccounts';
+import { theme } from '@/constants/theme';
 import type { Account } from '@/types';
 
 const texts = (r: ReactTestRenderer) =>
@@ -194,13 +195,39 @@ it('ends the list with Add account', () => {
   expect(add).toHaveBeenCalledTimes(1);
 });
 
-it('starts the rows on the section heading’s own edge', () => {
+it('stands each account on a tile of its own, with nothing drawn around it', () => {
   const tree = render({ accounts: [account('sbi', 'bank', 207_800)] });
-  const row = tree.root.find(
+  const tile = tree.root.find(
     (n) => String(n.props.accessibilityLabel).startsWith('sbi,') && n.props.onPress && n.props.style
   );
-  expect(StyleSheet.flatten(row.props.style).paddingHorizontal).toBeUndefined();
+  const style = StyleSheet.flatten(tile.props.style);
+  expect(style.backgroundColor).toBe(theme.colors.surface);
+  expect(style.borderWidth).toBeUndefined();
   act(() => tree.unmount());
+});
+
+it('puts Add account beside an odd last account, and on a line of its own under full rows', () => {
+  const dimensions = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 800, fontScale: 1, scale: 1 });
+  try {
+    const width = (count: number) => {
+      const tree = render({
+        accounts: Array.from({ length: count }, (_, i) => account(`Bank ${i}`, 'bank', (i + 1) * 100)),
+      });
+      const add = tree.root.find((n) => n.props.onPress && n.props.accessibilityLabel === 'Add an account');
+      let holder = add.parent;
+      while (holder && StyleSheet.flatten(holder.props.style)?.width === undefined) holder = holder.parent;
+      const found = StyleSheet.flatten(holder!.props.style).width;
+      act(() => tree.unmount());
+      return found;
+    };
+    expect(width(1)).toBe('50%');
+    expect(width(2)).toBe('100%');
+    expect(width(3)).toBe('50%');
+  } finally {
+    dimensions.mockRestore();
+  }
 });
 
 it('shows the account kind and keeps a masked balance out of the spoken label', () => {

@@ -205,7 +205,7 @@ export const MoneyFlow = memo(function MoneyFlow({
             <GrowFill
               animKey={`income-spent:${periodName}`}
               pct={Math.min(100, (100 * spent) / income)}
-              style={{ height: 2, backgroundColor: gap ? colors.expenseText : colors.ink }}
+              style={{ height: 2, backgroundColor: gap ? colors.expenseText : colors.data }}
             />
           </View>
           <Text style={s.under}>{keptSub}</Text>
@@ -360,7 +360,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                         pct={(100 * b.amount) / total}
                         style={{
                           height: 2,
-                          backgroundColor: b.key === 'kept' ? colors.incomeText : colors.ink,
+                          backgroundColor: b.key === 'kept' ? colors.incomeText : colors.data,
                         }}
                       />
                     </View>

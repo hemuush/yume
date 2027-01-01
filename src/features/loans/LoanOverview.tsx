@@ -120,7 +120,7 @@ export function LoanOverview({
                   >
                     <Path
                       d={balanceLinePath(payoff.balances, LINE_WIDTH, LINE_HEIGHT - 4)}
-                      stroke={theme.colors.ink}
+                      stroke={theme.colors.data}
                       strokeWidth={1.8}
                       fill="none"
                       strokeLinecap="round"

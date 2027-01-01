@@ -17,7 +17,7 @@ export function ProgressRule({
   animKey,
   pct,
   index,
-  color = theme.colors.ink,
+  color = theme.colors.data,
   today,
   size = 'row',
   style,

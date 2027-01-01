@@ -8,15 +8,13 @@ import { themedValue } from '@/theme/themedStyles';
  */
 
 /**
- * A section heading above a list: Home's "Upcoming", Categories' groups. Small, spaced capitals in the ink, like a
- * title card: it names the block, the block's own line under it says how much.
+ * A section heading above a list: Home's "Upcoming", Categories' groups. Plain words in the ink: it names the block, the
+ * block's own line under it says how much.
  */
 export const SECTION_TITLE = themedValue<TextStyle>(() => ({
   fontFamily: theme.font.bodyBold,
-  fontSize: 11,
-  lineHeight: 16,
-  letterSpacing: 2.2,
-  textTransform: 'uppercase',
+  fontSize: 15,
+  lineHeight: 20,
   color: theme.colors.textPrimary,
 }));
 
@@ -24,14 +22,12 @@ export const SECTION_TITLE = themedValue<TextStyle>(() => ({
 export const SECTION_GAP = { top: 28, bottom: 10 } as const;
 
 /**
- * A small uppercase label: a figure's caption ("SPENT", "YOU OWE"), a
- * divider inside a list ("PAUSED", "CLOSED"), a group of settings rows.
+ * A small quiet label: a figure's caption ("Spent", "You owe"), a divider inside a list ("Paused", "Closed"), a group of
+ * settings rows.
  */
 export const EYEBROW = themedValue<TextStyle>(() => ({
-  fontFamily: theme.font.bodyBold,
-  fontSize: 11,
-  letterSpacing: 2.5,
-  textTransform: 'uppercase',
+  fontFamily: theme.font.bodyMedium,
+  fontSize: 12,
   color: theme.colors.textMuted,
 }));
 
@@ -43,13 +39,11 @@ export const FIELD_LABEL = themedValue<TextStyle>(() => ({
   color: theme.colors.textSecondary,
 }));
 
-/** The small spaced capitals above a screen's main figure ("LEFT AFTER BILLS"). */
+/** The quiet words above a screen's main figure ("Left after bills"). */
 export const FIGURE_LABEL = themedValue<TextStyle>(() => ({
-  fontFamily: theme.font.bodyMedium,
-  fontSize: 11,
-  lineHeight: 16,
-  letterSpacing: 3,
-  textTransform: 'uppercase',
+  fontFamily: theme.font.body,
+  fontSize: 13,
+  lineHeight: 18,
   textAlign: 'center',
   color: theme.colors.textSecondary,
 }));

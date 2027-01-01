@@ -143,7 +143,7 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       backgroundColor: theme.colors.borderSoft,
     },
-    spent: { position: 'absolute', top: 0, height: 2, backgroundColor: theme.colors.ink },
+    spent: { position: 'absolute', top: 0, height: 2, backgroundColor: theme.colors.data },
     added: { position: 'absolute', top: 0, height: 2, backgroundColor: theme.colors.today },
     note: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     entry: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },

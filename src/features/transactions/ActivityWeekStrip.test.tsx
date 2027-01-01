@@ -137,8 +137,8 @@ describe('ActivityWeekStrip', () => {
         .filter((f) => f.width === 3);
     const r = render({ selected: null });
     expect(columns(r).map((c) => c.backgroundColor)).toEqual([
-      theme.colors.ink,
-      theme.colors.ink,
+      theme.colors.data,
+      theme.colors.data,
       theme.colors.today,
     ]);
     expect(columns(r)[1].height).toBeGreaterThan(columns(r)[2].height as number);

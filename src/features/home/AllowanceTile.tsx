@@ -119,7 +119,7 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       backgroundColor: theme.colors.divider,
     },
-    fill: { borderRadius: 1, backgroundColor: summaryInk.text },
+    fill: { borderRadius: 1, backgroundColor: theme.colors.data },
     fillOver: { backgroundColor: summaryInk.negative },
     todayText: { fontFamily: theme.font.body, fontSize: 13, color: summaryInk.secondary },
     text: {

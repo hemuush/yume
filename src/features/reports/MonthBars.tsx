@@ -10,7 +10,7 @@ const TRACK = 72;
 
 /**
  * Monthly totals as thin labelled columns: value above each, the period's own (last) month in the accent and
- * earlier ones in ink, "—" for an empty month, and a line at the usual month when there is one.
+ * earlier ones in blue, "—" for an empty month, and a line at the usual month when there is one.
  */
 export function MonthBars({
   months,
@@ -54,7 +54,7 @@ export function MonthBars({
                         m.totalMinor > 0
                           ? i === last
                             ? theme.colors.today
-                            : theme.colors.ink
+                            : theme.colors.data
                           : theme.colors.borderSoft,
                     },
                   ]}

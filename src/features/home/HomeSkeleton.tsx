@@ -6,8 +6,9 @@ import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
-import { useBalanceDialSize, MONTH_DIAL_SIZE } from './MonthDial';
+import { useBalanceDialSize, useSideDialSize, MONTH_DIAL_SIZE } from './MonthDial';
 import { HOME_MARK, homeRow } from './homeRow';
+import { accountStyles } from './HomeAccounts';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
 import { TodayRowSkeleton } from './TodayRow';
@@ -21,7 +22,9 @@ export function ThisMonthHeroSkeleton() {
   const innerWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   const stacked = useStacked();
   const balanceSize = useBalanceDialSize();
-  const dialSize = stacked ? MONTH_DIAL_SIZE : balanceSize;
+  const sideSize = useSideDialSize();
+  const beside = !stacked && sideSize != null;
+  const dialSize = stacked ? MONTH_DIAL_SIZE : beside ? sideSize : balanceSize;
   const figure = (
     <View style={styles.figure}>
       <Skeleton width={100} height={11} radius={4} />
@@ -29,26 +32,48 @@ export function ThisMonthHeroSkeleton() {
       <Skeleton width={140} height={11} radius={4} />
     </View>
   );
+  // The ring’s own room, empty: it draws itself in when the figures arrive.
+  const dial = (
+    <View style={[styles.dial, { height: dialSize }, beside && { width: dialSize }]}>
+      {!stacked && figure}
+    </View>
+  );
+  const legend = (
+    <View style={[legendStyles.list, stacked && legendStyles.listStacked, beside && legendStyles.column]}>
+      {[0, 1, 2].map((i) => (
+        <View
+          key={i}
+          style={[
+            legendStyles.metric,
+            stacked && legendStyles.metricStacked,
+            beside && legendStyles.metricColumn,
+          ]}
+        >
+          <View style={styles.label}>
+            <Skeleton width={46} height={11} radius={4} />
+          </View>
+          <View style={styles.amount}>
+            <Skeleton width={65} height={15} radius={4} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
   return (
     <>
       <View style={hero.card}>
         <View style={hero.bar}>
           <View style={styles.stepSlot} />
-          <Skeleton width={Math.min(170, innerWidth)} height={11} radius={4} />
+          <Skeleton width={Math.min(140, innerWidth)} height={11} radius={4} />
           <View style={styles.stepSlot} />
         </View>
         <View style={hero.body}>
           {stacked && figure}
-          {/* The ring’s own room, empty: it draws itself in when the figures arrive. */}
-          <View style={[styles.dial, { height: dialSize }]}>{!stacked && figure}</View>
-          <View style={[legendStyles.list, stacked && legendStyles.listStacked]}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={[legendStyles.metric, stacked && legendStyles.metricStacked]}>
-                <Skeleton width={46} height={11} radius={4} />
-                <Skeleton width={65} height={17} radius={4} />
-              </View>
-            ))}
+          <View style={[hero.dialTop, beside && hero.dialBeside]}>
+            {beside && legend}
+            {dial}
           </View>
+          {!beside && legend}
         </View>
         <View style={[hero.linkRow, styles.links]}>
           {[0, 1, 2, 3].map((i) => (
@@ -94,20 +119,36 @@ export function HomeSectionSkeleton({
   );
 }
 
-/** Two rows as Upcoming and the accounts draw them, while they load. */
-export function HomeRowsSkeleton({ rows = 2 }: { rows?: number }) {
+/** The first payment as Upcoming draws it, while it loads. */
+export function UpcomingSkeleton() {
   return (
-    <View style={styles.rows}>
-      {Array.from({ length: rows }, (_, i) => (
-        <View key={i}>
-          {i > 0 && <View style={homeRow.divider} />}
-          <View style={homeRow.row}>
+    <View style={[homeRow.tile, styles.upcoming]}>
+      <View style={homeRow.row}>
+        <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
+        <View style={[homeRow.copy, styles.lines]}>
+          <Skeleton width={130} height={13} radius={4} />
+          <Skeleton width={80} height={10} radius={4} />
+        </View>
+        <Skeleton width={64} height={13} radius={4} />
+      </View>
+    </View>
+  );
+}
+
+/** Two accounts as their tiles draw them, while they load. */
+export function AccountsSkeleton() {
+  const stacked = useStacked();
+  return (
+    <View style={[accountStyles.list, stacked ? accountStyles.stack : accountStyles.grid]}>
+      {[0, 1].map((i) => (
+        <View key={i} style={!stacked && [accountStyles.cell, i === 1 && accountStyles.cellRight]}>
+          <View style={[homeRow.row, homeRow.tile, accountStyles.tile]}>
             <Skeleton width={HOME_MARK} height={HOME_MARK} circle />
-            <View style={[homeRow.copy, styles.lines]}>
-              <Skeleton width={130} height={13} radius={4} />
-              <Skeleton width={80} height={10} radius={4} />
+            <View style={[homeRow.copy, styles.accountLines]}>
+              <Skeleton width={74} height={13} radius={4} />
+              <Skeleton width={44} height={10} radius={4} />
+              <Skeleton width={62} height={13} radius={4} />
             </View>
-            <Skeleton width={64} height={13} radius={4} />
           </View>
         </View>
       ))}
@@ -123,7 +164,11 @@ const styles = themedStyles(() =>
     stepSlot: { width: 44, height: 44 },
     links: { minHeight: 44, alignItems: 'center' },
     figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
-    rows: { marginHorizontal: SCREEN.gutter },
+    label: { height: 18, justifyContent: 'center' },
+    amount: { height: 22, justifyContent: 'center' },
+    upcoming: { marginHorizontal: SCREEN.gutter, paddingVertical: 4 },
     lines: { gap: 6 },
+    // As tall as a name, its kind and the balance.
+    accountLines: { height: 58, justifyContent: 'space-around' },
   })
 );

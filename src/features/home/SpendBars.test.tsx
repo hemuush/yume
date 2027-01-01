@@ -55,7 +55,7 @@ const heights = (r: ReactTestRenderer) =>
 const FULL = 60;
 const smaller = (ratio: number) => 14 + Math.sqrt(ratio) * (FULL - 14);
 
-it('draws the columns in ink and the picked one in today’s colour, without changing spending heights', () => {
+it('draws the columns in the data colour and the picked one in today’s, without changing spending heights', () => {
   const tree = render([{ date: '2026-10-17', totalMinor: 10000 }], '2026-10-17');
   const colours = fills(tree).map((n) => {
     const inner = n.findAll(
@@ -64,7 +64,7 @@ it('draws the columns in ink and the picked one in today’s colour, without cha
     return StyleSheet.flatten(inner.props.style).backgroundColor;
   });
   expect(colours).toHaveLength(7);
-  expect(colours.filter((c) => c === theme.colors.ink)).toHaveLength(6);
+  expect(colours.filter((c) => c === theme.colors.data)).toHaveLength(6);
   expect(colours.filter((c) => c === theme.colors.today)).toHaveLength(1);
   expect(heights(tree)).toEqual([0, 0, 0, 0, 0, 0, FULL]);
 });

@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { homeInk as summaryInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
-import { flatSection, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
@@ -28,26 +28,25 @@ export const styles = themedStyles(() =>
     },
     stepOff: { opacity: theme.opacity.disabled },
     balanceLabel: FIGURE_LABEL,
-    // One quiet bar: the month's links share its width, a fine rule between them.
+    // One soft bar: the month's links share its width, with room between them instead of rules.
     linkRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
-      borderRadius: theme.radius.lg,
-      marginTop: 8,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.surface,
+      paddingHorizontal: 6,
+      marginTop: 10,
     },
     link: {
       flexGrow: 1,
       minHeight: 44,
       minWidth: 44,
       maxWidth: '100%',
-      paddingHorizontal: 6,
+      paddingHorizontal: 3,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    linkRuled: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     linkText: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: summaryInk.link },
     linkTextOn: { fontFamily: theme.font.bodyBold, color: summaryInk.text },
     footer: {
@@ -105,8 +104,14 @@ export const styles = themedStyles(() =>
     },
     insightsText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.link },
 
-    // The sum is rows on the page between two fine rules.
-    working: { ...flatSection(), marginTop: 2, marginBottom: 10, paddingVertical: 6 },
+    // The sum is rows on a tile of its own, as the sections under the card are.
+    working: {
+      borderRadius: theme.radius.xl,
+      backgroundColor: theme.colors.surface,
+      marginTop: 10,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+    },
     workingRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -131,10 +136,11 @@ export const styles = themedStyles(() =>
     workingLabelTotal: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     workingValue: {
       fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
+    workingValueTotal: { fontFamily: theme.font.bodyBold },
     workingValueDue: { color: theme.colors.dueInk },
   })
 );

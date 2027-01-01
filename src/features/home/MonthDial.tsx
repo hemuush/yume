@@ -10,10 +10,10 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { themedStyles } from '@/theme/themedStyles';
-import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
-import { dayAtPoint, daysInMonthOf, dialTicks } from './dialTicks';
+import { dayAtPoint, daysInMonthOf, dialDays } from './dialDays';
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -22,41 +22,51 @@ import { SCREEN } from '@/components/screenStyles';
 
 const VIEW = 330;
 const CENTER = VIEW / 2;
-const RADIUS = 140;
+/** Where the beads' middles sit, and the day numbers outside them. */
+const RADIUS = 136;
+const NUMBER_AT = RADIUS + 19;
 export const MONTH_DIAL_SIZE = 200;
 const MIN_BALANCE_DIAL_SIZE = 280;
-/** How far the picked day's tick stands out of the ring. */
-const LIFT = 5;
-/** Outside the rim: today's dot and the bill dots, then the day numbers. */
-const DOT_AT = RADIUS + 9;
-const NUMBER_AT = RADIUS + 18;
+const MAX_BALANCE_DIAL_SIZE = 300;
+/** The least today's bead shows at, whatever it has spent so far. */
+const TODAY_MIN = 6;
+/** How much the picked day's bead swells, and how much of that the days on either side of it do. */
+const SWELL = 4;
+const SWELL_NEAR = [1, 0.4, 0.15];
+/** The open bead of a day with a bill due; on a day with a bead of its own it goes around that one. */
+const BILL_R = 5;
+const BILL_GAP = 4;
 /** The days named around the ring, about a week apart. */
 const NAMED_DAYS = [1, 8, 16, 24];
 /** A ring smaller than this (large text moves the balance out of it) has no room for readable day numbers. */
 const NAMED_FROM_SIZE = 240;
-/** While the ring draws in, how many days' worth of the sweep one tick takes to reach full strength. */
+/** The day numbers' size on the phone, whatever size the ring is drawn at. */
+const NUMBER_SIZE = 11;
+/** While the ring draws in, how many days' worth of the sweep one bead takes to reach its full size. */
 const FADE_DAYS = 8;
 /** How much the ring grows while a finger is reading days off it. */
 const HELD_SCALE = 1.05;
 
-const AnimatedLine = Animated.createAnimatedComponent(Line);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 /** One slow ring leaving today's dot. */
 const PULSE_MS = 2800;
 
 /** The one thing on the ring that keeps moving. Still, and not drawn, with reduced motion. */
-function TodayPulse({ cx, cy, color }: { cx: number; cy: number; color: string }) {
+function TodayPulse({ cx, cy, r, color }: { cx: number; cy: number; r: number; color: string }) {
   const out = useSharedValue(0);
   useEffect(() => {
     out.set(withRepeat(withTiming(1, { duration: PULSE_MS, easing: Easing.out(Easing.quad) }), -1));
   }, [out]);
-  const ring = useAnimatedProps(() => ({ r: 4 + out.get() * 6, strokeOpacity: 0.45 * (1 - out.get()) }));
+  const ring = useAnimatedProps(() => ({ r: r + out.get() * 7, strokeOpacity: 0.5 * (1 - out.get()) }));
   return <AnimatedCircle cx={cx} cy={cy} animatedProps={ring} stroke={color} strokeWidth={1} fill="none" />;
 }
 
-/** The ring around the balance is as wide as the page's own column, up to the size it is drawn at. */
+/** The ring around the balance takes the page's own column, up to a size that leaves it room to breathe. */
 export function useBalanceDialSize() {
-  return Math.min(VIEW, Math.max(MIN_BALANCE_DIAL_SIZE, useContentWidth() - 2 * SCREEN.gutter));
+  return Math.min(
+    MAX_BALANCE_DIAL_SIZE,
+    Math.max(MIN_BALANCE_DIAL_SIZE, useContentWidth() - 2 * SCREEN.gutter)
+  );
 }
 
 /** The figures' column beside the ring, and the smallest ring that still names its days and holds the balance. */
@@ -70,58 +80,47 @@ export function useSideDialSize(): number | null {
   return size >= NAMED_FROM_SIZE ? Math.min(MAX_SIDE_DIAL, size) : null;
 }
 
-/** One day's line, from the rim inwards. */
-function Tick({
-  angle,
-  length,
-  lifted,
+/** One day's bead. */
+function Bead({
+  cx,
+  cy,
+  radius,
+  swell,
   glide = false,
   still,
   color,
-  width,
   day,
   total,
   shown,
 }: {
-  angle: number;
-  length: number;
-  /** The picked day stands out of the ring. */
-  lifted: boolean;
-  /** Today's tick: a change in its length is shown growing. */
+  cx: number;
+  cy: number;
+  radius: number;
+  /** 0 to 1: the picked day swells, and the days beside it a little. */
+  swell: number;
+  /** Today's bead: a change in its size is shown growing. */
   glide?: boolean;
   /** Reduced motion: everything changes at once. */
   still: boolean;
   color: string;
-  width: number;
   day: number;
   total: number;
   /** 0 to 1 as the ring draws in, clockwise from the 1st. */
   shown: SharedValue<number>;
 }) {
-  const up = useSharedValue(lifted ? 1 : 0);
-  const reach = useSharedValue(length);
+  const up = useSharedValue(swell);
+  const size = useSharedValue(radius);
   useLayoutEffect(() => {
-    up.set(still ? Number(lifted) : withTiming(Number(lifted), timing(DURATIONS.lift)));
-  }, [lifted, still, up]);
+    up.set(still ? swell : withTiming(swell, timing(DURATIONS.lift)));
+  }, [swell, still, up]);
   useLayoutEffect(() => {
-    reach.set(still || !glide ? length : withTiming(length, timing(DURATIONS.spendGlide)));
-  }, [length, glide, still, reach]);
-  const cos = Math.cos(angle);
-  const sin = Math.sin(angle);
+    size.set(still || !glide ? radius : withTiming(radius, timing(DURATIONS.spendGlide)));
+  }, [radius, glide, still, size]);
   const drawn = useAnimatedProps(() => {
-    const out = up.get() * LIFT;
-    const x2 = CENTER + cos * (RADIUS + out);
-    const y2 = CENTER + sin * (RADIUS + out);
-    const line = reach.get() + out;
-    return {
-      x1: x2 - cos * line,
-      y1: y2 - sin * line,
-      x2,
-      y2,
-      strokeOpacity: Math.min(1, Math.max(0, (shown.get() * (total + FADE_DAYS) - (day - 1)) / FADE_DAYS)),
-    };
+    const here = Math.min(1, Math.max(0, (shown.get() * (total + FADE_DAYS) - (day - 1)) / FADE_DAYS));
+    return { r: size.get() * here + up.get() * SWELL, fillOpacity: here };
   });
-  return <AnimatedLine animatedProps={drawn} stroke={color} strokeWidth={width} strokeLinecap="round" />;
+  return <AnimatedCircle cx={cx} cy={cy} animatedProps={drawn} fill={color} />;
 }
 
 /** Where a day sits on the ring: the 1st at the top, then clockwise. */
@@ -129,7 +128,13 @@ function dayAngle(day: number, total: number): number {
   return -Math.PI / 2 + ((day - 1) / total) * 2 * Math.PI;
 }
 
-/** The drawing alone. Memoised: a tap elsewhere on the month card must not draw sixty lines again. */
+/** How many days lie between two days of the ring, the shorter way round. */
+function daysApart(a: number, b: number, total: number): number {
+  const apart = Math.abs(a - b);
+  return Math.min(apart, total - apart);
+}
+
+/** The drawing alone. Memoised: a tap elsewhere on the month card must not draw every bead again. */
 const DialRing = memo(function DialRing({
   daily,
   today,
@@ -161,10 +166,23 @@ const DialRing = memo(function DialRing({
     shown.set(withTiming(1, { duration: DURATIONS.ringDraw, easing: Easing.linear }));
   }, [month, reduceMotion, shown]);
   const ink = homeInk;
-  const ticks = dialTicks(daily, today);
-  const total = ticks.length;
   const bills = new Set(billDays);
   const todayDay = currentMonth ? Number(today.slice(8, 10)) : null;
+  const total = daysInMonthOf(today);
+  const days = dialDays(daily, today).map((d) => {
+    const angle = dayAngle(d.day, total);
+    const isToday = d.day === todayDay;
+    return {
+      ...d,
+      isToday,
+      bill: bills.has(d.day),
+      radius: isToday ? Math.max(TODAY_MIN, d.radius) : d.radius,
+      x: CENTER + Math.cos(angle) * RADIUS,
+      y: CENTER + Math.sin(angle) * RADIUS,
+    };
+  });
+  const todayAt = days.find((d) => d.isToday);
+  const numberSize = (NUMBER_SIZE * VIEW) / size;
   return (
     <Svg
       width={size}
@@ -172,70 +190,56 @@ const DialRing = memo(function DialRing({
       viewBox={`0 0 ${VIEW} ${VIEW}`}
       accessible
       accessibilityRole="image"
-      accessibilityLabel={`${progressLabel}. Longer ticks show higher daily spending.${bills.size ? ' Dots mark bills due.' : ''}`}
+      accessibilityLabel={`${progressLabel}. Bigger dots show higher daily spending.${bills.size ? ' Open dots mark bills due.' : ''}`}
     >
-      {ticks.map((t) => {
-        const isToday = currentMonth && t.state === 'today';
-        const picked = t.day === selectedDay;
-        const line = {
-          angle: dayAngle(t.day, total),
-          length: t.length,
-          lifted: picked,
-          glide: isToday,
-          still: reduceMotion,
-          width: picked ? 3.4 : isToday ? 2.5 : 1.6,
-          day: t.day,
-          total,
-          shown,
-        };
+      {todayAt && !reduceMotion && (
+        <TodayPulse cx={todayAt.x} cy={todayAt.y} r={todayAt.radius} color={theme.colors.coral} />
+      )}
+      {days.map((d) => {
+        // A day to come with a bill due is its open bead alone.
+        if (d.bill && d.state === 'future') return null;
+        const picked = d.day === selectedDay;
         return (
-          <Tick
-            key={t.day}
-            {...line}
-            color={isToday && !picked ? ink.today : t.state === 'future' ? ink.rest : ink.text}
+          <Bead
+            key={d.day}
+            cx={d.x}
+            cy={d.y}
+            radius={d.radius}
+            swell={selectedDay == null ? 0 : (SWELL_NEAR[daysApart(d.day, selectedDay, total)] ?? 0)}
+            glide={d.isToday}
+            still={reduceMotion}
+            day={d.day}
+            total={total}
+            shown={shown}
+            color={
+              picked ? ink.text : d.isToday ? theme.colors.coral : d.state === 'future' ? ink.rest : ink.tick
+            }
           />
         );
       })}
-      {ticks
-        .filter((t) => bills.has(t.day))
-        .map((t) => {
-          const angle = dayAngle(t.day, total);
-          return (
-            <Circle
-              key={`b${t.day}`}
-              // Today already has its own dot there, so a bill due today sits just outside it.
-              cx={CENTER + Math.cos(angle) * (t.day === todayDay ? NUMBER_AT : DOT_AT)}
-              cy={CENTER + Math.sin(angle) * (t.day === todayDay ? NUMBER_AT : DOT_AT)}
-              r={2.5}
-              fill={theme.colors.dueInk}
-            />
-          );
-        })}
-      {todayDay != null && !reduceMotion && (
-        <TodayPulse
-          cx={CENTER + Math.cos(dayAngle(todayDay, total)) * DOT_AT}
-          cy={CENTER + Math.sin(dayAngle(todayDay, total)) * DOT_AT}
-          color={ink.today}
-        />
-      )}
-      {todayDay != null && (
-        <Circle
-          cx={CENTER + Math.cos(dayAngle(todayDay, total)) * DOT_AT}
-          cy={CENTER + Math.sin(dayAngle(todayDay, total)) * DOT_AT}
-          r={4}
-          fill={ink.today}
-        />
-      )}
-      {/* Today’s own number is in the line above the ring, so its dot stands there alone. */}
+      {days
+        .filter((d) => d.bill)
+        .map((d) => (
+          <Circle
+            key={`b${d.day}`}
+            cx={d.x}
+            cy={d.y}
+            r={d.state === 'future' ? BILL_R : d.radius + BILL_GAP}
+            fill="none"
+            stroke={ink.bill}
+            strokeWidth={1.8}
+          />
+        ))}
+      {/* Today’s own number is in the line above the ring, so its bead stands there alone. */}
       {(size >= NAMED_FROM_SIZE ? NAMED_DAYS : [])
         .filter((day) => day !== todayDay)
         .map((day) => (
           <SvgText
             key={`n${day}`}
             x={CENTER + Math.cos(dayAngle(day, total)) * NUMBER_AT}
-            y={CENTER + Math.sin(dayAngle(day, total)) * NUMBER_AT + 4}
+            y={CENTER + Math.sin(dayAngle(day, total)) * NUMBER_AT + numberSize * 0.36}
             fontFamily={theme.font.body}
-            fontSize={11}
+            fontSize={numberSize}
             fill={ink.secondary}
             textAnchor="middle"
           >
@@ -247,9 +251,10 @@ const DialRing = memo(function DialRing({
 });
 
 /**
- * The month as a ring of ticks (tap a day to read it), one per day starting at the top and running clockwise. A tick's
- * length is what was spent that day; today's is coral with a dot outside it, days still to come are short and faint, and
- * a small amber dot marks each day a bill falls due. The 1st, 8th, 16th and 24th are named. At larger text sizes the balance moves out of the ring.
+ * The month as a ring of beads (tap a day to read it), one per day starting at the top and running clockwise. The more a
+ * day spent, the bigger its bead; today's is the logo's coral dot, days still to come are small and faint, and an open
+ * bead marks each day a bill falls due. The 1st, 8th, 16th and 24th are named. At larger text sizes the balance moves
+ * out of the ring.
  */
 export function MonthDial({
   daily,
@@ -275,7 +280,7 @@ export function MonthDial({
   balance?: React.ReactNode;
   /** The ring's size when it shares its line with the figures; left out, it takes the page's column. */
   balanceDialSize?: number;
-  /** The day picked on the ring; its tick is drawn dark and the figure in the middle speaks for it. */
+  /** The day picked on the ring; its bead is drawn dark and swells, and the figure in the middle speaks for it. */
   selectedDay?: number | null;
   /** Tapping a day (a day already spent, not one to come) picks it, tapping it again clears it. */
   onSelectDay?: (day: number) => void;
@@ -390,7 +395,7 @@ export function MonthDial({
 const styles = themedStyles(() =>
   StyleSheet.create({
     dial: { alignSelf: 'center' },
-    hit: { width: 20, height: 44, marginTop: 12 },
+    hit: { width: 20, height: 44, marginTop: 4 },
     center: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 54 },
   })
 );

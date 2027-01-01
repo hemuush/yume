@@ -13,7 +13,7 @@ import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { toLocalIsoDate } from '@/lib/date';
 import { withPressed } from '@/lib/pressed';
-import { HOME_MARK, homeRow } from './homeRow';
+import { homeRow } from './homeRow';
 import { themedStyles } from '@/theme/themedStyles';
 import { FoldChevron } from '@/components/FoldChevron';
 
@@ -102,8 +102,8 @@ export function HomeRefunds({
           accessibilityLabel={`${total} refunds pending across ${ordered.length} purchases`}
           style={withPressed(styles.row)}
         >
-          <View style={styles.icon}>
-            <Feather name="corner-down-left" size={19} color={theme.colors.ink} />
+          <View style={homeRow.mark}>
+            <Feather name="corner-down-left" size={19} color={theme.colors.link} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.title}>{`${total} refunds pending`}</Text>
@@ -129,7 +129,7 @@ export function HomeRefunds({
                   style={withPressed(styles.row)}
                 >
                   {/* Holds the mark’s place, so each purchase starts where the total above it does. */}
-                  <View style={styles.icon} />
+                  <View style={homeRow.mark} />
                   <View style={styles.copy}>
                     <Text style={styles.title}>{r.label}</Text>
                     <Text style={[styles.hint, overdue && styles.overdue]}>
@@ -158,8 +158,8 @@ export function HomeRefunds({
       accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
       style={withPressed(styles.row)}
     >
-      <View style={styles.icon}>
-        <Feather name="corner-down-left" size={19} color={theme.colors.ink} />
+      <View style={homeRow.mark}>
+        <Feather name="corner-down-left" size={19} color={theme.colors.link} />
       </View>
       <View style={styles.copy}>
         <Text style={styles.title}>{`${amount} refund pending`}</Text>
@@ -207,7 +207,6 @@ const styles = themedStyles(() =>
     retry: { minHeight: 36 },
     // The mark and text line up with the bills above.
     row: { ...homeRow.row, flexWrap: 'wrap', minHeight: ROW_HEIGHT },
-    icon: { width: HOME_MARK, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 100 },
     title: homeRow.title,
     hint: homeRow.sub,

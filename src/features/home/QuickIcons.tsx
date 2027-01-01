@@ -38,6 +38,8 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
 ];
 const ICON = 22;
+/** The soft tile an icon stands on. */
+const TILE = 48;
 
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
@@ -49,8 +51,8 @@ export const QuickIcons = memo(function QuickIcons({
   const compact = useStacked();
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
-  // Allow for the icon, gap and padding before placing Categories beside it.
-  const labelSpace = (width - 2 * SCREEN.gutter) / columns - ICON - 8 - 6;
+  // Allow for the tile, gap and padding before placing Categories beside it.
+  const labelSpace = (width - 2 * SCREEN.gutter) / columns - TILE - 8 - 6;
   const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
   const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
@@ -67,8 +69,10 @@ export const QuickIcons = memo(function QuickIcons({
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <Skeleton width={ICON} height={ICON} radius={6} />
-                  <Skeleton width={45} height={11} radius={4} />
+                  <View style={styles.tile} />
+                  <View style={styles.labelLine}>
+                    <Skeleton width={45} height={11} radius={4} />
+                  </View>
                 </View>
               );
             const badge = s.key === 'bills' ? billsDue : 0;
@@ -85,8 +89,8 @@ export const QuickIcons = memo(function QuickIcons({
                 }}
                 style={itemStyle}
               >
-                <View style={styles.mark}>
-                  <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.ink} />
+                <View style={styles.tile}>
+                  <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
                   {badge > 0 && (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{badge}</Text>
@@ -113,32 +117,32 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on the page, under one fine rule.
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      paddingTop: 12,
-      gap: 4,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.divider,
-    },
+    // Eight line icons, each on its own soft tile.
+    card: { marginHorizontal: SCREEN.gutter, gap: 12 },
     row: { flexDirection: 'row' },
     item: {
       flex: 1,
       minWidth: 0,
-      minHeight: 60,
-      paddingVertical: 4,
       paddingHorizontal: 3,
       justifyContent: 'center',
       alignItems: 'center',
-      gap: 6,
+      gap: 7,
     },
     inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
-    mark: { width: ICON, height: ICON },
+    labelLine: { height: 15, justifyContent: 'center' },
+    tile: {
+      width: TILE,
+      height: TILE,
+      borderRadius: theme.radius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.surface,
+    },
     badge: {
       position: 'absolute',
-      top: -8,
-      right: -11,
+      top: -5,
+      right: -5,
       minWidth: 18,
       minHeight: 18,
       paddingHorizontal: 4,

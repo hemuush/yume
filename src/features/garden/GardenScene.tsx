@@ -128,7 +128,7 @@ const styles = themedStyles(() =>
     },
     dayLabelToday: { fontFamily: theme.font.bodyBold, color: homeInk.text },
     track: { height: 2, backgroundColor: theme.colors.divider },
-    fill: { height: 2, backgroundColor: theme.colors.ink },
+    fill: { height: 2, backgroundColor: theme.colors.data },
     fillOver: { backgroundColor: theme.colors.expenseText },
     daySub: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
   })

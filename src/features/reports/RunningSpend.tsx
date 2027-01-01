@@ -147,7 +147,7 @@ export const RunningSpend = memo(function RunningSpend({
             ) : null}
             <Path
               d={current}
-              stroke={theme.colors.ink}
+              stroke={theme.colors.data}
               strokeWidth={1.8}
               strokeLinejoin="round"
               fill="none"

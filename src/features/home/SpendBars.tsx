@@ -95,7 +95,7 @@ function Column({
           <View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: selected ? theme.colors.today : theme.colors.ink },
+              { backgroundColor: selected ? theme.colors.today : theme.colors.data },
             ]}
           />
         </Animated.View>
@@ -133,7 +133,7 @@ function dayChip(spent: number, goal: number | null): { text: string; tone: 'ok'
 }
 
 /**
- * Home's spending week (or, in a past month, its weeks) as fine ink columns, the picked one in the
+ * Home's spending week (or, in a past month, its weeks) as fine columns, the picked one in the
  * colour of today: an empty day keeps its foot, and a dashed tick on every column marks the daily goal.
  * The row above reads the picked day (it starts on today) against the goal; tapping it, when there is a goal,
  * opens how the allowance works.
@@ -251,8 +251,8 @@ export function SpendBars({
           <LimitMeter
             pct={(selectedSpent / goal) * 100}
             tone={selectedSpent > goal ? 'near' : 'ok'}
-            trackColor={theme.colors.divider}
-            height={2}
+            trackColor={theme.colors.home.selected}
+            height={4}
           />
         </View>
       )}

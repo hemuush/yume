@@ -278,7 +278,7 @@ export default function GoalsWorkspace() {
         listInset={headerHeight}
         summary={
           !wishlist && !showArchived && !hideAmounts && activeGoals.length > 0 ? (
-            <HeaderSummary figure={formatMoney(totals.savedMinor)} rest="saved" dot={theme.colors.ink} />
+            <HeaderSummary figure={formatMoney(totals.savedMinor)} rest="saved" dot={theme.colors.data} />
           ) : undefined
         }
         title="Goals"

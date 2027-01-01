@@ -58,7 +58,7 @@ function TrackRow({
                 styles.trackFill,
                 {
                   width: `${(r.nowMinor / scale) * 100}%`,
-                  backgroundColor: r.pct > 105 ? theme.colors.warnInk : theme.colors.ink,
+                  backgroundColor: r.pct > 105 ? theme.colors.warnInk : theme.colors.data,
                 },
               ]}
             />

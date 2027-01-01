@@ -14,8 +14,10 @@ const LIGHT = {
   divider: '#1822361C',
   faint: '#18223666',
   chip: PALETTES.light.home.selected,
-  tick: '#2F61A4',
-  rest: '#A5B9D3',
+  // The month ring: a day gone by, a day to come, and the open bead of a day with a bill due.
+  tick: PALETTES.light.data,
+  rest: '#B9CFEE',
+  bill: '#2F61A4',
   today: '#C14B39',
 };
 const DARK = {
@@ -30,8 +32,9 @@ const DARK = {
   divider: PALETTES.dark.inkHairline,
   faint: '#F5F6F866',
   chip: PALETTES.dark.home.selected,
-  tick: PALETTES.dark.primary,
-  rest: '#496587',
+  tick: PALETTES.dark.data,
+  rest: '#40577B',
+  bill: PALETTES.dark.data,
   today: PALETTES.dark.coral,
 };
 /** Both modes' roles, for the contrast test. */

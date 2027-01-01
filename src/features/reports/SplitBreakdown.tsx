@@ -96,7 +96,7 @@ const styles = themedStyles(() =>
     visits: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     share: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     track: { height: 2, backgroundColor: theme.colors.borderSoft },
-    fill: { height: 2, backgroundColor: theme.colors.ink },
+    fill: { height: 2, backgroundColor: theme.colors.data },
     amount: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

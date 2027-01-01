@@ -23,7 +23,7 @@ export interface LegendItem {
   selected?: boolean;
 }
 
-/** The month's figures as columns under the ring, fine rules between them; one under another at large text. */
+/** The month's figures as columns under the ring, spaced apart; one under another, ruled, at large text. */
 export function HeroLegend({ items, column = false }: { items: LegendItem[]; column?: boolean }) {
   const stacked = useStacked();
   return (
@@ -33,9 +33,7 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
         const amount = formatMoney(it.minor);
         const box = [
           legendStyles.metric,
-          i > 0 && !column && legendStyles.metricRule,
           column && legendStyles.metricColumn,
-          column && i > 0 && legendStyles.metricStackedRule,
           stacked && legendStyles.metricStacked,
           stacked && i > 0 && legendStyles.metricStackedRule,
         ];
@@ -86,7 +84,6 @@ export const legendStyles = themedStyles(() =>
       justifyContent: 'center',
       gap: 3,
     },
-    metricRule: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
     metricStacked: {
       flex: 0,
       maxWidth: undefined,
@@ -95,13 +92,12 @@ export const legendStyles = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 12,
       paddingHorizontal: 0,
-      borderLeftWidth: 0,
     },
     metricStackedRule: {
       borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
-    label: { ...FIGURE_LABEL, flexShrink: 1, letterSpacing: 2 },
+    label: { ...FIGURE_LABEL, flexShrink: 1 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amount: {
       fontFamily: theme.font.bodyMedium,

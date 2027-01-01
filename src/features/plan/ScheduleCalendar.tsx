@@ -263,7 +263,7 @@ const s = themedStyles(() =>
     onPicked: { color: theme.colors.onInk },
     todayRule: { position: 'absolute', bottom: 3 },
     mark: { height: 12, alignItems: 'center', justifyContent: 'center' },
-    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.ink },
+    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.data },
     late: { backgroundColor: theme.colors.expense },
     key: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 16, marginTop: 8 },
     keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

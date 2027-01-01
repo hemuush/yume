@@ -14,7 +14,7 @@ export function budgetState(progress: BudgetProgress, today: string): BudgetRowS
 /** The solid colour of a budget's bar in each state. Read while drawing, so it follows the colour mode. */
 export function stateColor(state: BudgetRowState): string {
   if (state === 'over') return theme.colors.expenseText;
-  return state === 'ahead' ? theme.colors.warnInk : theme.colors.ink;
+  return state === 'ahead' ? theme.colors.warnInk : theme.colors.data;
 }
 
 /** Over first (the largest overage leading), then ahead of pace (the fullest leading), then the rest. */

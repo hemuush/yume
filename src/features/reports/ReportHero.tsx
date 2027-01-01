@@ -52,7 +52,7 @@ export function ReportHero({
   const used = budget && budget.limitMinor > 0 ? budget.spentMinor / budget.limitMinor : 0;
   const over = budget != null && used > 1;
   const near = budget != null && !over && used >= NEAR_BUDGET;
-  const barColor = over ? homeInk.negative : near ? theme.colors.warnInk : homeInk.text;
+  const barColor = over ? homeInk.negative : near ? theme.colors.warnInk : theme.colors.data;
   // Side by side, the three columns share the row; stacked (a narrow phone or large text) they are as tall as
   // their own content. A zero flex basis in a column has no height to share, so the lines drew over each other.
   const share = (grow: number) => (stacked ? null : { flexGrow: grow, flexShrink: 1, flexBasis: 0 });
@@ -101,7 +101,7 @@ export function ReportHero({
                 <GrowFill
                   animKey={`spend:${animKey}:${i}`}
                   pct={(value / scale) * 100}
-                  style={[styles.fill, { backgroundColor: i ? homeInk.secondary : homeInk.text }]}
+                  style={[styles.fill, { backgroundColor: i ? theme.colors.otherSlice : theme.colors.data }]}
                 />
               </View>
             </View>
@@ -123,7 +123,7 @@ export function ReportHero({
             <GrowFill
               animKey={`coverage:${animKey}`}
               pct={coverage}
-              style={[styles.fill, { backgroundColor: kept < 0 ? homeInk.negative : homeInk.text }]}
+              style={[styles.fill, { backgroundColor: kept < 0 ? homeInk.negative : theme.colors.data }]}
             />
           </View>
           <Text style={styles.kpiSub}>

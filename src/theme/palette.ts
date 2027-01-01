@@ -9,11 +9,11 @@ const brand: Record<keyof typeof BRAND, string> = BRAND;
 
 const LIGHT = {
   background: '#F0F8FF',
-  surface: '#F8F8FF',
+  surface: '#FFFFFF',
   surfaceAlt: '#E5E9F0',
   home: {
     background: '#F0F8FF',
-    surface: '#F8F8FF',
+    surface: '#FFFFFF',
     control: '#E2E5EF',
     selected: '#D9E7FC',
     pressed: '#CCDDF3',
@@ -30,6 +30,9 @@ const LIGHT = {
 
   // Sky-blue is the signature accent: the lead role.
   primary: brand.primary,
+  // What a drawing measures with: the month ring's beads, bars and progress lines. The logo's sky, deep enough on paper
+  // for a thin line to read.
+  data: '#4A85DA',
   primaryTint: '#E6F0FF',
   secondary: brand.secondary,
   secondaryTint: '#DFF5ED',
@@ -101,7 +104,7 @@ const LIGHT = {
   // The soft tray under the month card's figures (Today, pace).
   tray: '#E9EBEF',
   // The chosen pill of a segmented switch, and the track of a meter.
-  pill: '#F8F8FF',
+  pill: '#FFFFFF',
   trayTrack: '#D6DCE5',
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
   otherSlice: '#818DA4',
@@ -114,6 +117,9 @@ const LIGHT = {
   inkLine: 'rgba(24,34,54,0.16)',
   // Ink for an "off" state or a faint chart line that still has to be seen (~1.9:1 on the card).
   inkOff: 'rgba(24,34,54,0.28)',
+  // What sets the floating tab bar off from the page it is over: its edge and its shade.
+  floatEdge: '#FFFFFF',
+  floatShade: '0px 6px 20px rgba(36,87,151,0.14)',
   // The dimmed backdrop behind every sheet and dialog: warm ink, light
   // enough that you still see where you were (calm sheets).
   scrim: 'rgba(24,34,54,0.3)',
@@ -148,6 +154,7 @@ const DARK: Palette = {
   inkSoft: '#BCC3D0',
 
   primary: brand.primary,
+  data: '#9EC5FC',
   primaryTint: '#20334E',
   secondary: brand.secondary,
   secondaryTint: '#193732',
@@ -208,6 +215,8 @@ const DARK: Palette = {
   inkHairline: 'rgba(255,255,255,0.12)',
   inkLine: 'rgba(255,255,255,0.18)',
   inkOff: 'rgba(255,255,255,0.3)',
+  floatEdge: '#323844',
+  floatShade: '0px 0px 0px transparent',
   scrim: 'rgba(0,0,0,0.55)',
 };
 

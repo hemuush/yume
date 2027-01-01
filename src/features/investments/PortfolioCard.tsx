@@ -42,7 +42,7 @@ export const PortfolioCard = memo(function PortfolioCard({
       points={shown}
       currency={currency}
       masked={masked}
-      color={theme.colors.ink}
+      color={theme.colors.data}
       controls={
         // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
         <ChoiceRow

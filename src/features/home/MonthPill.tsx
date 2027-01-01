@@ -142,10 +142,9 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 4,
       minHeight: HEADER.actionSize,
-      paddingHorizontal: 12,
+      paddingHorizontal: 14,
       borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
       maxWidth: 140,
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.ink, flexShrink: 1 },
@@ -153,11 +152,10 @@ const styles = themedStyles(() =>
     pillLine: {
       flex: 1,
       justifyContent: 'center',
-      maxWidth: undefined,
+      maxWidth: '100%',
       paddingHorizontal: 0,
-      borderWidth: 0,
+      backgroundColor: 'transparent',
     },
-    // Spaced capitals like the other labels, a little closer so the year fits between the arrows.
-    pillTextLine: { ...FIGURE_LABEL, letterSpacing: 1.6, color: theme.colors.ink },
+    pillTextLine: { ...FIGURE_LABEL, color: theme.colors.ink },
   })
 );
