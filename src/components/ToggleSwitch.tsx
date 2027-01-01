@@ -81,7 +81,7 @@ const styles = themedStyles(() =>
       width: 32,
       height: 20,
       borderRadius: 10,
-      borderWidth: 1.2,
+      borderWidth: 1,
       borderColor: theme.colors.textSecondary,
       justifyContent: 'center',
     },

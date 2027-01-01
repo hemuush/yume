@@ -26,7 +26,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 8,
       paddingLeft: ROW_TEXT,
-      borderBottomWidth: 2,
+      borderBottomWidth: 1,
       borderBottomColor: theme.colors.divider,
     },
 
@@ -73,7 +73,7 @@ export const styles = themedStyles(() =>
       width: ROW_ICON,
       height: ROW_ICON,
       borderRadius: ROW_ICON / 2,
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderColor: theme.colors.textSecondary,
       alignItems: 'center',
       justifyContent: 'center',

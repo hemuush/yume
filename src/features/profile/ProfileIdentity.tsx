@@ -120,7 +120,7 @@ const local = themedStyles(() =>
       width: 34,
       height: 34,
       borderRadius: 17,
-      borderWidth: 1.2,
+      borderWidth: 1,
       borderColor: theme.colors.ink,
       alignItems: 'center',
       justifyContent: 'center',

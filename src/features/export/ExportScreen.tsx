@@ -14,7 +14,7 @@ import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
-import { SECTION_TITLE, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { SECTION_TITLE, FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SoftLight } from '@/components/SoftLight';
 import { useAccent } from '@/theme/AccentContext';
@@ -346,7 +346,8 @@ const styles = themedStyles(() =>
     scroll: { flex: 1 },
     content: { paddingHorizontal: SCREEN.gutter, gap: 8 },
     card: { gap: 8 },
-    label: { ...SECTION_TITLE, marginTop: 4 },
+    // A heading keeps the room above it that every section has (the content's gap makes up the rest).
+    label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top - 8 },
     formats: {},
     format: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
     formatText: { flex: 1, minWidth: 0 },

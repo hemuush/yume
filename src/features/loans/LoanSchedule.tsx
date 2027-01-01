@@ -216,7 +216,7 @@ const styles = themedStyles(() =>
     marker: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
     markerPaid: {},
     markerNext: { borderWidth: 2, borderColor: theme.colors.today },
-    markerFuture: { borderWidth: 1.5, borderColor: theme.colors.borderSoft },
+    markerFuture: { borderWidth: 1, borderColor: theme.colors.borderSoft },
     overdueTag: { color: theme.colors.expenseText },
     nextTag: { color: theme.colors.textPrimary },
   })
