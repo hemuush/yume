@@ -59,6 +59,7 @@ jest.mock('@/db/dueRule', () => ({
 }));
 const mockPins: { current: any[] } = { current: [] };
 jest.mock('@/db/settings', () => ({
+  ...jest.requireActual('@/db/currencyCache'),
   getPinnedRepeats: jest.fn(async () => mockPins.current),
   setRepeatPinned: jest.fn(async (entry: any, on: boolean) => (mockPins.current = on ? [entry] : [])),
   repeatKey: (e: any) => `${e.type}:${e.accountId}:${e.categoryId}:${e.amountMinor}`,
