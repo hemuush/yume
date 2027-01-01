@@ -19,6 +19,9 @@ import { AddButton } from './AddButton';
 import { ROW_GAP, ROW_TEXT } from './rowMetrics';
 import { tile } from './screenStyles';
 
+/** Phones up to this wide give four quick chips and "All" three rows instead of two. */
+const NARROW = 380;
+
 interface Props {
   /** Already filtered to the relevant kind (income/expense) — this component doesn't filter by kind itself. */
   categories: Category[];
@@ -63,9 +66,9 @@ export function CategoryPicker({
   onAddCategory,
 }: Props) {
   const topLevel = topLevelOnly(categories);
-  // With large text there is room for one quick chip fewer.
-  const { fontScale } = useWindowDimensions();
-  const reflow = Math.min(MAX_FONT_SCALE, fontScale) > theme.accessibility.reflowFontScale;
+  // With large text, or on a narrow phone, there is room for one quick chip fewer: "All" stays on the second row.
+  const { fontScale, width } = useWindowDimensions();
+  const fewer = width < NARROW || Math.min(MAX_FONT_SCALE, fontScale) > theme.accessibility.reflowFontScale;
   const dimmed = (id: string) => !!dimmedIds?.includes(id);
   const [query, setQuery] = useState('');
   const [allOpen, setAllOpen] = useState(false);
@@ -142,7 +145,7 @@ export function CategoryPicker({
   );
 
   if (quick) {
-    const QUICK_COUNT = reflow ? 3 : 4;
+    const QUICK_COUNT = fewer ? 3 : 4;
     const owner = (id: string | null) => {
       const c = categories.find((x) => x.id === id);
       return c ? (c.parentId ?? c.id) : null;

@@ -1,13 +1,14 @@
 import { memo } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { AddButton } from '@/components/AddButton';
+import { EmptyState } from '@/components/EmptyState';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { formatMoneyDisplay } from '@/lib/money';
 import { accountTypeLabel, accountIcon } from '@/lib/account';
-import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
 import { SCREEN, tile } from '@/components/screenStyles';
@@ -48,20 +49,13 @@ export function HomeAccounts({
   };
   if (accounts.length === 0) {
     return (
-      <Section compact title="Your accounts">
-        <Pressable
-          onPress={add}
-          style={withPressed([homeRow.row, accountStyles.first])}
-          accessibilityRole="button"
-          accessibilityLabel="Add an account"
-        >
-          <HomeMark name="plus" />
-          <View style={homeRow.copy}>
-            <Text style={homeRow.title}>Add your first account</Text>
-            <Text style={homeRow.sub}>Start with a bank account, cash or a wallet.</Text>
-          </View>
-        </Pressable>
-      </Section>
+      <EmptyState
+        scene="ledger"
+        title="Add your first account"
+        subtitle="Start with a bank account, cash or a wallet."
+      >
+        <PrimaryButton title="Add an account" onPress={add} />
+      </EmptyState>
     );
   }
   // An account with nothing in it (under 50 paise either way) still has its row, after the ones that hold or owe
@@ -179,7 +173,6 @@ export const accountStyles = themedStyles(() =>
     cellRight: { paddingRight: 0, paddingLeft: 5 },
     // Two tiles side by side stay as tall as each other, whatever a long name does to one.
     tile: { ...tile(), flexGrow: 1, paddingVertical: 12 },
-    first: { ...tile(), marginHorizontal: SCREEN.gutter, paddingVertical: 10 },
     addTile: {
       flexGrow: 1,
       minHeight: 48,

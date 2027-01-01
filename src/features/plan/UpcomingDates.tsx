@@ -123,6 +123,8 @@ export function UpcomingDates({
     mode === 'outgoing' && paid && !selected && paidMinor + leftThisMonthMinor > 0
       ? `This month: ${formatMoney(paidMinor, currency)} paid · ${formatMoney(leftThisMonthMinor, currency)} left`
       : null;
+  // With nothing listed and nothing paid, the page below says so on its own: a ₹0 over it would only say it twice.
+  const bare = dates.length === 0 && paidHere.length === 0;
   const headSub = (
     <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
       {visibleCount === 0
@@ -147,122 +149,124 @@ export function UpcomingDates({
         value={mode}
         onChange={(value) => onSelectionChange({ ...selection, mode: value })}
       />
-      <View>
-        {(dates.length > 1 || paidHere.length > 0) && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Choose scheduled date"
-            accessibilityState={{ expanded: pickerOpen }}
-            onPress={() => setPickerOpen(true)}
-            style={withPressed(s.calendar)}
-          >
-            <HeaderDisc />
-            <Feather name="calendar" size={18} color={theme.colors.link} />
-          </Pressable>
-        )}
-        {/* A sideways drag on the total moves between Money out and Money in. The chart scrolls, so it is left out. */}
-        <SwipeView
-          testID="runway-swipe"
-          onStep={(dir) => onSelectionChange({ ...selection, mode: dir > 0 ? 'income' : 'outgoing' })}
-          canStepForward={mode === 'outgoing'}
-          canStepBack={mode === 'income'}
-        >
-          <FigureBlock
-            label={headLabel}
-            figure={
-              <Text
-                style={figureStyle}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                accessibilityLiveRegion="polite"
-              >
-                {formatMoney(visibleTotal, currency)}
-              </Text>
-            }
-            sub={headSub}
-          />
-        </SwipeView>
-        {columns.length > 0 && (
-          <ScrollView
-            testID="runway-chart"
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={s.chart}
-            contentContainerStyle={s.columns}
-          >
-            {columns.map((column) => {
-              const day = column.date === today ? 'Today' : dayMonth(column.date);
-              const value = formatMoney(column.amount, currency);
-              return (
-                <Pressable
-                  key={column.date}
-                  testID={`runway-day-${column.date}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${day}, ${value}`}
-                  accessibilityState={{ selected: column.picked }}
-                  // Tapping the picked day again goes back to every date.
-                  onPress={() => pickDate(column.picked ? ALL : column.date)}
-                  style={withPressedTint(accent, s.column)}
-                >
-                  <Text style={[s.columnValue, column.picked && s.columnPicked]}>{value}</Text>
-                  <Capsule
-                    share={column.amount / maxDay}
-                    height={TRACK}
-                    on={column.picked}
-                    color={
-                      column.late
-                        ? theme.colors.expense
-                        : mode === 'income'
-                          ? theme.colors.incomeText
-                          : undefined
-                    }
-                  />
-                  <Text style={[s.columnDay, column.picked && s.columnPicked]}>{day}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-        {selected && (
-          <View style={s.picked}>
-            {dates.length > 1 ? (
-              <View style={s.stepRow}>
-                {([-1, 1] as const).map((delta) => {
-                  const day = dates[index + delta];
-                  return (
-                    <ScaleButton
-                      key={delta}
-                      accessibilityRole="button"
-                      accessibilityLabel={delta < 0 ? 'Previous scheduled date' : 'Next scheduled date'}
-                      accessibilityState={{ disabled: !day }}
-                      disabled={!day}
-                      onPress={() => day && pickDate(day.date)}
-                      style={[s.step, !day && s.disabled]}
-                    >
-                      <Feather
-                        name={delta < 0 ? 'chevron-left' : 'chevron-right'}
-                        size={18}
-                        color={theme.colors.ink}
-                      />
-                    </ScaleButton>
-                  );
-                })}
-              </View>
-            ) : (
-              <View />
-            )}
+      {!bare && (
+        <View>
+          {(dates.length > 1 || paidHere.length > 0) && (
             <Pressable
-              testID={`${mode}-day-all`}
               accessibilityRole="button"
-              accessibilityLabel="Show all dates"
-              onPress={() => pickDate(ALL)}
-              style={withPressedTint(accent, s.showAll)}
+              accessibilityLabel="Choose scheduled date"
+              accessibilityState={{ expanded: pickerOpen }}
+              onPress={() => setPickerOpen(true)}
+              style={withPressed(s.calendar)}
             >
-              <Text style={s.showAllText}>Show all</Text>
+              <HeaderDisc />
+              <Feather name="calendar" size={18} color={theme.colors.link} />
             </Pressable>
-          </View>
-        )}
-      </View>
+          )}
+          {/* A sideways drag on the total moves between Money out and Money in. The chart scrolls, so it is left out. */}
+          <SwipeView
+            testID="runway-swipe"
+            onStep={(dir) => onSelectionChange({ ...selection, mode: dir > 0 ? 'income' : 'outgoing' })}
+            canStepForward={mode === 'outgoing'}
+            canStepBack={mode === 'income'}
+          >
+            <FigureBlock
+              label={headLabel}
+              figure={
+                <Text
+                  style={figureStyle}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  accessibilityLiveRegion="polite"
+                >
+                  {formatMoney(visibleTotal, currency)}
+                </Text>
+              }
+              sub={headSub}
+            />
+          </SwipeView>
+          {columns.length > 0 && (
+            <ScrollView
+              testID="runway-chart"
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={s.chart}
+              contentContainerStyle={s.columns}
+            >
+              {columns.map((column) => {
+                const day = column.date === today ? 'Today' : dayMonth(column.date);
+                const value = formatMoney(column.amount, currency);
+                return (
+                  <Pressable
+                    key={column.date}
+                    testID={`runway-day-${column.date}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${day}, ${value}`}
+                    accessibilityState={{ selected: column.picked }}
+                    // Tapping the picked day again goes back to every date.
+                    onPress={() => pickDate(column.picked ? ALL : column.date)}
+                    style={withPressedTint(accent, s.column)}
+                  >
+                    <Text style={[s.columnValue, column.picked && s.columnPicked]}>{value}</Text>
+                    <Capsule
+                      share={column.amount / maxDay}
+                      height={TRACK}
+                      on={column.picked}
+                      color={
+                        column.late
+                          ? theme.colors.expense
+                          : mode === 'income'
+                            ? theme.colors.incomeText
+                            : undefined
+                      }
+                    />
+                    <Text style={[s.columnDay, column.picked && s.columnPicked]}>{day}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+          {selected && (
+            <View style={s.picked}>
+              {dates.length > 1 ? (
+                <View style={s.stepRow}>
+                  {([-1, 1] as const).map((delta) => {
+                    const day = dates[index + delta];
+                    return (
+                      <ScaleButton
+                        key={delta}
+                        accessibilityRole="button"
+                        accessibilityLabel={delta < 0 ? 'Previous scheduled date' : 'Next scheduled date'}
+                        accessibilityState={{ disabled: !day }}
+                        disabled={!day}
+                        onPress={() => day && pickDate(day.date)}
+                        style={[s.step, !day && s.disabled]}
+                      >
+                        <Feather
+                          name={delta < 0 ? 'chevron-left' : 'chevron-right'}
+                          size={18}
+                          color={theme.colors.ink}
+                        />
+                      </ScaleButton>
+                    );
+                  })}
+                </View>
+              ) : (
+                <View />
+              )}
+              <Pressable
+                testID={`${mode}-day-all`}
+                accessibilityRole="button"
+                accessibilityLabel="Show all dates"
+                onPress={() => pickDate(ALL)}
+                style={withPressedTint(accent, s.showAll)}
+              >
+                <Text style={s.showAllText}>Show all</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      )}
       {mode === 'outgoing' && !!shortfalls?.length && <ShortfallNotice gaps={shortfalls} today={today} />}
       {pickerOpen && (
         <ScheduleCalendar

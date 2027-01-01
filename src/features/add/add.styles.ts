@@ -320,6 +320,7 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surface,
     },
+    detailChipWhole: { flexShrink: 0 },
     detailChipText: {
       flexShrink: 1,
       fontFamily: theme.font.body,

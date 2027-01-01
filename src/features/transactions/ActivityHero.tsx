@@ -126,7 +126,7 @@ export function ActivityHero({
           </Text>
         ) : null}
       </View>
-      <View style={styles.panel}>
+      <View style={[styles.panel, monthHead && styles.panelMonth]}>
         {monthHead && (
           <View style={styles.foot}>
             <Pressable
@@ -180,6 +180,8 @@ const styles = themedStyles(() =>
     changeText: { ...FIGURE_SUB },
     changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
     panel: { ...tile(), marginTop: 10 },
+    // It ends with the split, where a week's ends with its foot row.
+    panelMonth: { paddingBottom: 14 },
     weekChart: { marginTop: 12 },
     calendar: { paddingBottom: 6 },
     calendarToggle: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },

@@ -7,6 +7,7 @@ import { previousWindowRange } from '@/lib/period';
 import { ActivityIndicator, View } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
+import { REPORT_LIGHT } from '@/components/SoftLight';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
@@ -276,7 +277,9 @@ export const OverviewTab = memo(function OverviewTab({
       <>
         {(showCalendar || hasActivity) && summary}
         {daySheet}
-        {!showCalendar && !hasActivity && <EmptyState scene="chart" title="Nothing spent in this period" />}
+        {!showCalendar && !hasActivity && (
+          <EmptyState scene="chart" title="Nothing spent in this period" lightHeight={REPORT_LIGHT} />
+        )}
       </>
     );
   }

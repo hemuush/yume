@@ -41,11 +41,14 @@ export function DetailChip({
   label,
   active,
   disabled,
+  whole,
   onPress,
   accessibilityLabel,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
   label: string;
+  /** A short fixed word ("Today", "Label") stays whole: the chip with the long name beside it gives the room. */
+  whole?: boolean;
   /** A chip that's a switch: on, it's filled and announced as checked. */
   active?: boolean;
   /** Can't be used with what's already chosen (Split alongside Money back): dimmed, in the same place. */
@@ -64,6 +67,7 @@ export function DetailChip({
       hitSlop={{ top: 4, bottom: 4 }}
       style={withPressedTint(accent, [
         styles.detailChip,
+        whole && styles.detailChipWhole,
         active && styles.selectedControl,
         disabled && styles.detailChipDisabled,
       ])}

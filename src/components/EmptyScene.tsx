@@ -26,7 +26,15 @@ export type Scene =
  * What an empty page shows over its words: a small ring of beads like Home's with nothing on it yet, its first one lit. On
  * a page the soft light sits behind it (`light`); a sheet has none. Decorative, so it is out of the reading order.
  */
-export function EmptyScene({ light = false }: { scene?: Scene; light?: boolean }) {
+export function EmptyScene({
+  light = false,
+  lightHeight,
+}: {
+  scene?: Scene;
+  light?: boolean;
+  /** A flatter light, close under an edge that would cut the full one off. */
+  lightHeight?: number;
+}) {
   return (
     <Animated.View
       entering={CONTENT_ENTER}
@@ -35,7 +43,7 @@ export function EmptyScene({ light = false }: { scene?: Scene; light?: boolean }
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {light && <SoftLight size={300} />}
+      {light && <SoftLight size={300} height={lightHeight} />}
       <Svg width={SIZE} height={SIZE}>
         {BEADS.map(({ x, y }, i) => (
           <Circle

@@ -58,6 +58,7 @@ export function WishSummary({
         {!item.purchase && !item.archived && !!item.account && !underfunded && item.price > 0 && (
           <ProgressRule
             animKey={'wish-summary:' + item.id}
+            size="figure"
             pct={(100 * item.reserved) / item.price}
             color={item.reserved >= item.price ? theme.colors.incomeText : undefined}
             style={{ marginTop: 18 }}

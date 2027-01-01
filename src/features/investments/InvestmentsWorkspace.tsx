@@ -28,6 +28,7 @@ import { theme } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useStableCallback } from '@/hooks/useStableCallback';
+import { useStacked } from '@/hooks/useStacked';
 import { toLocalIsoDate } from '@/lib/date';
 import { formatMaskableMoney } from '@/lib/money';
 import { investHref } from '@/lib/investRoutes';
@@ -49,6 +50,7 @@ export default function InvestmentsWorkspace() {
   const { accounts, categories, rules, currency, history, loaded, hasData, loadError, reload } =
     useInvestmentsData();
   const pull = usePullRefresh(reload, headerHeight);
+  const stacked = useStacked();
   const today = toLocalIsoDate(new Date());
 
   const portfolio = useMemo(() => buildPortfolio(accounts, currency, today), [accounts, currency, today]);
@@ -157,15 +159,13 @@ export default function InvestmentsWorkspace() {
                     <View style={styles.mainActions}>
                       <PrimaryButton
                         title="Invest money"
-                        icon="trending-up"
-                        style={styles.mainAction}
+                        style={[styles.mainAction, stacked && styles.mainActionWide]}
                         onPress={() => choose('invest')}
                       />
                       <PrimaryButton
                         title="Update values"
-                        icon="edit-3"
                         variant="secondary"
-                        style={styles.mainAction}
+                        style={[styles.mainAction, stacked && styles.mainActionWide]}
                         onPress={sheets.openUpdate}
                       />
                     </View>
@@ -269,5 +269,7 @@ const styles = themedStyles(() =>
       marginTop: theme.space.xl,
     },
     mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
+    // At large text one under the other, as on Home.
+    mainActionWide: { flexBasis: '100%' },
   })
 );

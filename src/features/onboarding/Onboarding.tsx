@@ -307,7 +307,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                         <View style={[styles.check, on && styles.checkOn]}>
                           {on && <Feather name="check" size={13} color={theme.colors.onPicked} />}
                         </View>
-                        <CategoryIcon name={starter.icon} color={starter.color} />
+                        <CategoryIcon name={starter.icon} />
                         <Text style={styles.accountName}>{starter.name}</Text>
                       </Pressable>
                       {on && (

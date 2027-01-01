@@ -107,7 +107,7 @@ export function CashHero({
         <Text style={styles.sub}>{sub}</Text>
       </View>
       {!masked && shares.length > 1 && <ShareBar shares={shares} />}
-      {children}
+      <View style={styles.under}>{children}</View>
     </View>
   );
 }
@@ -118,7 +118,9 @@ const styles = themedStyles(() =>
     label: FIGURE_LABEL,
     figure: { ...FIGURE, marginTop: 4 },
     sub: FIGURE_SUB,
-    shares: { gap: 10, marginTop: 20, marginBottom: 16 },
+    shares: { gap: 10, marginTop: 20 },
+    // The same air under the figure whether or not the share bar is drawn between them.
+    under: { marginTop: 16 },
     bar: { flexDirection: 'row', gap: 3, height: 10 },
     // A sliver stays visible however small its share.
     barPart: { flexBasis: 10, borderRadius: 5 },

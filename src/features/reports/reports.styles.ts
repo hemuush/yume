@@ -292,7 +292,7 @@ export const styles = themedStyles(() =>
     catBar: { flexDirection: 'row', height: 12, gap: 3, marginTop: 8, marginBottom: 14 },
     catBarSeg: { flexBasis: 0, minWidth: 6, borderRadius: 6 },
     // The switches over the list: spending or income, its labels, and by category or account.
-    sumCard: { gap: 4, marginBottom: 4 },
+    sumCard: { gap: 10, marginBottom: 10 },
     sumKicker: { ...FIGURE_LABEL },
     backToSummary: {
       flexDirection: 'row',

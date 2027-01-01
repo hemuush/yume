@@ -94,7 +94,7 @@ export function TransferLine({
         <Text style={styles.name}>{text.title}</Text>
         <Text style={styles.sub}>{text.sub}</Text>
       </View>
-      <Text style={styles.amount} numberOfLines={1}>
+      <Text style={[styles.amount, stacked && styles.amountUnder]} numberOfLines={1}>
         {amount}
       </Text>
     </Pressable>

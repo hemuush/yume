@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
@@ -10,17 +11,11 @@ import { listBudgetSuggestions, type BudgetSuggestion } from '@/db/budgetSuggest
 import type { LapsedBudget } from '@/db/budgets';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
-import { ProgressRule } from '@/features/shared/ProgressRule';
 import { ROW_GAP } from '@/components/rowMetrics';
-import { SoftLight } from '@/components/SoftLight';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** How full the two example rows are drawn, and where their line for today sits. */
-const EXAMPLES = [62, 38];
-const EXAMPLE_TODAY = 87;
-
 /**
- * Budgets with nothing set and nothing to carry over: a picture of how a row fills, the categories that cost most
+ * Budgets with nothing set and nothing to carry over: the empty page every screen has, then the categories that cost most
  * last month with a limit to start each from, and the form for any other.
  */
 export function BudgetsEmpty({
@@ -53,24 +48,9 @@ export function BudgetsEmpty({
   }, [periodMonth, hideAmounts]);
   return (
     <View>
-      <View style={[styles.card, styles.intro]}>
-        <SoftLight />
-        <Text accessibilityRole="header" style={styles.title}>
-          No budgets yet
-        </Text>
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {EXAMPLES.map((pct) => (
-            <ProgressRule
-              key={pct}
-              animKey={`budget-example:${pct}`}
-              pct={pct}
-              today={EXAMPLE_TODAY}
-              style={styles.example}
-            />
-          ))}
-        </View>
-        <Text style={styles.hint}>Set a limit and its row fills as you spend.</Text>
-      </View>
+      <EmptyState scene="plan" title="No budgets yet" subtitle="Set a limit and its bar fills as you spend.">
+        {suggestions.length === 0 && <PrimaryButton title="Add a budget" onPress={onAdd} />}
+      </EmptyState>
       {suggestions.length > 0 && (
         <>
           <Text style={styles.heading} accessibilityRole="header">
@@ -102,34 +82,17 @@ export function BudgetsEmpty({
               </View>
             ))}
           </View>
+          <View style={styles.add}>
+            <PrimaryButton title="Add a budget" onPress={onAdd} />
+          </View>
         </>
       )}
-      <View style={styles.add}>
-        <PrimaryButton title="Add a budget" onPress={onAdd} />
-      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter },
-    intro: { marginTop: theme.layout.screenTopGap, paddingVertical: 28, paddingHorizontal: 24, gap: 8 },
-    title: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      lineHeight: 24,
-      textAlign: 'center',
-      color: theme.colors.textPrimary,
-    },
-    example: { marginVertical: 12 },
-    hint: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      textAlign: 'center',
-      color: theme.colors.textSecondary,
-    },
     heading: {
       ...SECTION_TITLE,
       marginHorizontal: SCREEN.gutter,

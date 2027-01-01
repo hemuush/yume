@@ -118,7 +118,7 @@ export function PrimaryButton({
         ...(loading ? { busy: true } : {}),
         disabled: unavailable,
       }}
-      // Both variants have a 48dp minimum height; slop gives tightly spaced controls extra reach.
+      // The full button is 48 dp tall and the compact one 36; slop takes both past the touch target.
       hitSlop={compact ? HIT_SLOP_COMPACT : HIT_SLOP}
       {...rest}
     >
@@ -157,7 +157,8 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       minHeight: 48,
     },
-    baseCompact: { paddingHorizontal: 14 },
+    // As tall as every other small pill (see `screenStyles.pill`); its touch area reaches past it.
+    baseCompact: { minHeight: 36, paddingHorizontal: 14 },
     withIcon: { flexDirection: 'row', gap: 8 },
     leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
     textCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },

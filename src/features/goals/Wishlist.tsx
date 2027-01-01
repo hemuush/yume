@@ -149,7 +149,12 @@ export function Wishlist({
               </Text>
             )}
             {saved > 0 && !data.underfunded.size && (
-              <ProgressRule animKey="wishlist-total" pct={(100 * saved) / total} style={s.heroRule} />
+              <ProgressRule
+                animKey="wishlist-total"
+                size="figure"
+                pct={(100 * saved) / total}
+                style={s.heroRule}
+              />
             )}
           </FigureBlock>
         </View>

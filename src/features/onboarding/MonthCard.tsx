@@ -15,8 +15,8 @@ import { ordinalDay } from './starterMonth';
 
 /** The two rows of the month card: an amount and the day of the month it lands. */
 const MONTH_ROWS = [
-  { key: 'pay', label: 'Take-home pay', dayWord: 'Paid on the', icon: 'briefcase', tone: 'primary' },
-  { key: 'rent', label: 'Rent', dayWord: 'Due on the', icon: 'home', tone: 'expense' },
+  { key: 'pay', label: 'Take-home pay', dayWord: 'Paid on the', icon: 'briefcase' },
+  { key: 'rent', label: 'Rent', dayWord: 'Due on the', icon: 'home' },
 ] as const;
 export type MonthRowKey = (typeof MONTH_ROWS)[number]['key'];
 
@@ -59,10 +59,7 @@ export function MonthCard({
       {MONTH_ROWS.map((row, i) => (
         <View key={row.key} style={styles.row}>
           {i > 0 && <View style={h.rowRule} />}
-          <CategoryIcon
-            name={row.icon}
-            color={row.tone === 'primary' ? theme.colors.primary : theme.colors.expenseText}
-          />
+          <CategoryIcon name={row.icon} />
           <View style={styles.mid}>
             <View style={[styles.line, stacked && styles.lineStacked]}>
               <Text style={[styles.label, stacked && styles.labelStacked]}>{row.label}</Text>

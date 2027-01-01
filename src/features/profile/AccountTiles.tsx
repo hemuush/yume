@@ -15,7 +15,7 @@ import { withPressedTint } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { ROW_GAP } from '@/components/rowMetrics';
+import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { screenStyles as h, SCREEN, tile } from '@/components/screenStyles';
 import type { Account } from '@/types';
 import { useStacked } from '@/hooks/useStacked';
@@ -150,7 +150,7 @@ const AccountTile = memo(function AccountTile({
           </Text>
         </View>
       </View>
-      <View style={[styles.foot, inline && styles.inlineFoot]}>
+      <View style={[styles.foot, inline && styles.inlineFoot, compact && !inline && styles.footUnder]}>
         <Amount
           minor={minor}
           currency={account.currency}
@@ -219,6 +219,8 @@ const styles = themedStyles(() =>
       rowGap: 3,
       marginTop: 'auto',
     },
+    // A list row at large text: the balance goes under the name, in the name's own column.
+    footUnder: { marginLeft: ROW_TEXT },
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,

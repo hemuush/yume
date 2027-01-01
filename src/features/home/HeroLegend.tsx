@@ -86,7 +86,7 @@ export const legendStyles = themedStyles(() =>
     },
     metricStacked: {
       flex: 0,
-      maxWidth: undefined,
+      maxWidth: '100%',
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',

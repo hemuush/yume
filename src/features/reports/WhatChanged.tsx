@@ -164,7 +164,7 @@ const s = themedStyles(() =>
     head: { gap: 8, marginBottom: 6 },
     title: { marginBottom: 0 },
     basis: { minWidth: 184, flexShrink: 1 },
-    top: { gap: 4, paddingTop: 4 },
+    top: { gap: 10, paddingTop: 4 },
     headline: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

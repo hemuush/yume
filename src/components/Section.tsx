@@ -12,10 +12,13 @@ import { useStacked } from '@/hooks/useStacked';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * Centres the 48-high tap target on the title's 22-high line; the target still reaches above it. Not in the sheet below:
- * `themedStyles` tightens vertical margins, which would leave the link 2 dp under the title's middle.
+ * Centres the 48-high tap target on the title's 22-high line, which it reaches past without making the heading taller: a
+ * section has the same air over its tile with a link as without one. With a line under the title only the top is pulled in.
+ * Not in the sheet below: `themedStyles` tightens vertical margins, which would leave the link 2 dp under the title's middle.
  */
-const SEE_ALL_ON_TITLE = { marginTop: (22 - 48) / 2 };
+const OVER_TITLE = (22 - 48) / 2;
+const SEE_ALL_ON_TITLE = { marginTop: OVER_TITLE };
+const SEE_ALL_ALONE = { marginVertical: OVER_TITLE };
 
 /**
  * Titled Home block with optional "See all"; `badge` adds a count after the title (Needs you). `heading`
@@ -57,6 +60,7 @@ export function Section({
           !!subtitle && !stacked && styles.headTop,
           compact && { marginBottom: 6 },
           stacked && styles.headStacked,
+          stacked && right != null && styles.headStackedRight,
         ]}
       >
         {heading ?? (
@@ -84,7 +88,7 @@ export function Section({
             accessibilityLabel={`${actionLabel}, ${title}`}
             style={[
               styles.seeAll,
-              !!subtitle && !stacked && SEE_ALL_ON_TITLE,
+              !stacked && (subtitle ? SEE_ALL_ON_TITLE : SEE_ALL_ALONE),
               stacked && styles.seeAllStacked,
               animatedStyle,
             ]}
@@ -114,6 +118,8 @@ const styles = themedStyles(() =>
     // With a line under the title, "See all" lines up with the title, not the middle of both lines.
     headTop: { alignItems: 'flex-start' },
     headStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
+    // A drawn button needs air under the title; "See all" brings its own, being 48 tall around its words.
+    headStackedRight: { gap: 8 },
     titleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     titleRowStacked: { flex: 0, width: '100%' },
     titleCol: { flexShrink: 1, minWidth: 0, gap: 1 },

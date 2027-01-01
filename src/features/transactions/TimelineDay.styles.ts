@@ -78,6 +78,7 @@ export const styles = themedStyles(() =>
     // Large text: the amount wraps under the name.
     wrapLine: { flexWrap: 'wrap', rowGap: 6 },
     wideMid: { flexGrow: 1, flexBasis: '70%' },
+    amountUnder: { marginLeft: ROW_TEXT },
     mid: h.mid,
     stackMid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     stackChip: {

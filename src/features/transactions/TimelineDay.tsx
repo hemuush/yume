@@ -69,8 +69,12 @@ function Amount({
   masked: boolean;
   currency: string;
 }) {
+  const stacked = useStacked();
   return (
-    <Text style={[styles.amount, type === 'income' && styles.income]} numberOfLines={1}>
+    <Text
+      style={[styles.amount, stacked && styles.amountUnder, type === 'income' && styles.income]}
+      numberOfLines={1}
+    >
       {type === 'income' ? '+' : type === 'expense' ? '−' : ''}
       {formatMaskableMoney(minor, { masked, currency, exact: true })}
     </Text>

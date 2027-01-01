@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { Category, Transaction } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
-import { ROW_ICON } from '@/components/rowMetrics';
+import { ROW_ICON, ROW_TEXT } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { styles } from './transactions.styles';
@@ -112,7 +112,12 @@ export function TransactionRow({
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        style={[h.amount, { maxWidth: '100%', flexShrink: 1 }, tx.type === 'income' && h.income]}
+        style={[
+          h.amount,
+          { maxWidth: '100%', flexShrink: 1 },
+          stacked && local.amountUnder,
+          tx.type === 'income' && h.income,
+        ]}
       >
         {tx.type === 'expense' ? '−' : tx.type === 'income' ? '+' : ''}
         <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive} exact />
@@ -125,6 +130,8 @@ const local = themedStyles(() =>
   StyleSheet.create({
     stacked: { flexWrap: 'wrap', rowGap: 6 },
     wideMid: { flexGrow: 1, flexBasis: '65%' },
+    // Under the name, in the name's own column.
+    amountUnder: { marginLeft: ROW_TEXT },
     dateBadge: {
       minWidth: ROW_ICON,
       minHeight: 40,

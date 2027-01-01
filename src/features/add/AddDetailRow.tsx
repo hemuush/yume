@@ -80,12 +80,14 @@ export function AddDetailRow({
         )}
         <DetailChip
           icon="calendar"
+          whole
           label={date === today ? 'Today' : date === yesterday ? 'Yesterday' : dateChipLabel(date)}
           onPress={onPickDate}
           accessibilityLabel={`Date, ${dateChipLabel(date)}. Change`}
         />
         <DetailChip
           icon={type === 'expense' ? 'tag' : 'edit-3'}
+          whole={!note.trim()}
           label={note.trim() || (type === 'expense' ? 'Label' : 'Note')}
           onPress={() => onNoteEditing(true)}
           accessibilityLabel={

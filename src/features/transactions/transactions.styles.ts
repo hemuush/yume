@@ -155,7 +155,7 @@ export const styles = themedStyles(() =>
     typeFilterRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: 4,
+      marginTop: 10,
       marginHorizontal: SCREEN.gutter,
       gap: 6,
     },
