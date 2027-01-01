@@ -11,7 +11,7 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { AccentRule } from '@/components/AccentRule';
-import { SoftLight } from '@/components/SoftLight';
+import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { MIN_TREND_POINTS } from './TrendChart';
 import { cashFlowReadLine, displayedKept, keptSummary } from './reportsInsights';
 import { styles } from './reports.styles';
@@ -102,7 +102,7 @@ export function CashFlowCard({
   return (
     <View style={styles.trendBlock}>
       <View style={styles.trendReadTray}>
-        <SoftLight />
+        <SoftLight height={REPORT_LIGHT} />
         <Text style={styles.trendLabel}>
           {selKept < 0 ? 'Shortfall' : 'Kept'} · {points[selI].label}
           {selLive ? ' so far' : ''}

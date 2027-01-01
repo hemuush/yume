@@ -235,6 +235,7 @@ export default function InvestmentsWorkspace() {
                         <SettingsRow
                           icon="plus"
                           label="Add a SIP"
+                          compact
                           sub={sips.length === 0 ? 'The same amount every month' : undefined}
                           onPress={() => choose('sip')}
                           divider={sips.length > 0}

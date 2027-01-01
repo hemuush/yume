@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { AccentRule } from '@/components/AccentRule';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { SoftLight } from '@/components/SoftLight';
+import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { styles as shared } from './reports.styles';
@@ -231,7 +231,7 @@ export const MoneyFlow = memo(function MoneyFlow({
           accessibilityValue={leadsSpent ? spokenValue(spent, before.spent) : undefined}
           onPress={leadsSpent ? figures.spent.onPress : figures.kept.onPress}
         >
-          <SoftLight />
+          <SoftLight height={REPORT_LIGHT} />
           <Text style={s.eyebrow}>
             {leadsSpent ? `Spent${so}` : `${gap ? 'Shortfall' : 'Kept'} · ${periodName}${so}`}
           </Text>

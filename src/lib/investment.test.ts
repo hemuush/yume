@@ -9,6 +9,7 @@ import {
   gainLabel,
   ageLabel,
   valueReminderLine,
+  investLines,
 } from './investment';
 import type { Account, AccountInvestment } from '@/types';
 
@@ -103,4 +104,11 @@ describe('valueReminderLine', () => {
     expect(valueReminderLine([acct('Index fund', old)], '2026-10-15')).toBeNull();
     expect(valueReminderLine([acct('Index fund', inv())], '2026-10-02')).toBeNull();
   });
+});
+
+it('says SIP once when the posted entry’s note is already SIP', () => {
+  const lines = investLines({ accountId: 'a', toAccountId: 'b', note: 'SIP', ruleId: 'r' }, 'invest', (id) =>
+    id === 'a' ? 'SBI' : 'Groww'
+  );
+  expect(lines.sub).toBe('SIP · from SBI');
 });

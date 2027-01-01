@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { SoftLight } from '@/components/SoftLight';
+import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { Amount } from '@/components/Amount';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -179,7 +179,7 @@ export const BreakdownTab = memo(function BreakdownTab({
 
   const heading = (
     <View style={styles.breakdownContext}>
-      <SoftLight />
+      <SoftLight height={REPORT_LIGHT} />
       <Text style={styles.sumKicker} accessibilityRole="header">
         {income ? 'Where it came from' : 'Where it went'}
       </Text>

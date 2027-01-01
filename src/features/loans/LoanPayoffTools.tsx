@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { SCREEN, flatSection } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { payoffMonthShort } from '@/lib/loanPayoff';
 import { themedStyles } from '@/theme/themedStyles';
@@ -46,7 +46,7 @@ export function LoanPayoffTools({ timeline, shares }: { timeline?: Timeline | nu
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    timeline: { marginHorizontal: SCREEN.gutter, marginTop: 8, ...flatSection(), borderTopWidth: 0 },
+    timeline: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     lanes: { gap: 14, paddingBottom: 14 },
     lane: { gap: 6 },
     laneHead: {

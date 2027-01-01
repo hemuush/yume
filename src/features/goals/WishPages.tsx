@@ -60,7 +60,7 @@ export function WishSummary({
             animKey={'wish-summary:' + item.id}
             pct={(100 * item.reserved) / item.price}
             color={item.reserved >= item.price ? theme.colors.incomeText : undefined}
-            style={{ marginTop: 18, marginHorizontal: 24 }}
+            style={{ marginTop: 18 }}
           />
         )}
       </FigureBlock>

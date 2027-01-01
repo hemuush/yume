@@ -1,5 +1,5 @@
 import { ChartTouch } from './ChartTouch';
-import { SoftLight } from '@/components/SoftLight';
+import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Svg, { Circle, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
@@ -179,7 +179,7 @@ export function TrendChart({
     <View style={styles.trendCard}>
       <View style={styles.trendReadTray}>
         <View accessible accessibilityLabel={read} testID="trend-read">
-          <SoftLight />
+          <SoftLight height={REPORT_LIGHT} />
           <Text style={styles.trendLabel}>
             {points[selI].label}
             {partial && selI === lastI ? ' so far' : ''}
