@@ -103,6 +103,13 @@ it('limits the list to eight accounts while leaving the full list reachable', ()
   const tree = render({
     accounts: Array.from({ length: 10 }, (_, i) => account(`Bank ${i}`, 'bank', (i + 1) * 100)),
   });
+  expect(texts(tree)).not.toContain('Bank 3');
+  expect(texts(tree)).toContain('+5 · Bank');
+  act(() =>
+    tree.root
+      .find((n) => n.props.onPress && n.props.accessibilityLabel === '5 more accounts. Show them')
+      .props.onPress()
+  );
   expect(texts(tree)).toContain('Bank 7');
   expect(texts(tree)).not.toContain('Bank 8');
   expect(

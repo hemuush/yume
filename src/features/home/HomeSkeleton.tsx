@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
-import { useBalanceDialSize, MONTH_DIAL_SIZE } from './MonthDial';
+import { BALANCE_DIAL_SIZE, MONTH_DIAL_SIZE } from './MonthDial';
 import { HOME_MARK, homeRow } from './homeRow';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
@@ -20,8 +20,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export function ThisMonthHeroSkeleton() {
   const innerWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   const stacked = useStacked();
-  const balanceSize = useBalanceDialSize();
-  const dialSize = stacked ? MONTH_DIAL_SIZE : balanceSize;
+  const dialSize = stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE;
   const figure = (
     <View style={styles.figure}>
       <Skeleton width={100} height={11} radius={4} />

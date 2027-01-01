@@ -163,7 +163,6 @@ export function HomeHeader({
         distance={distance}
         collapsedHeight={bandHeight > 0 && rowBottom > 0 ? rowBottom + COLLAPSED_BOTTOM_PAD : 0}
         barColor={theme.colors.home.background}
-        fadeEdge={false}
       />
       <View
         style={[styles.band, { paddingTop: contentTop }]}

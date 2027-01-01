@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
-import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize } from './MonthDial';
+import { MonthDial, MONTH_DIAL_SIZE, BALANCE_DIAL_SIZE } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SoftLight } from '@/components/SoftLight';
 import { SolidFade } from '@/components/SolidFade';
@@ -116,7 +116,6 @@ export function ThisMonthHero({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const balanceDialSize = useBalanceDialSize();
   const { displayed, slideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
     todaySpentMinor,
@@ -416,7 +415,7 @@ export function ThisMonthHero({
   );
   return (
     <View>
-      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : balanceDialSize) : 130 }]}>
+      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE) : 130 }]}>
         <SoftLight size={dial ? 460 : 380} />
       </View>
       <View style={styles.card}>

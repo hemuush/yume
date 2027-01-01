@@ -8,8 +8,8 @@ import { styles } from './hero.styles';
 
 /** The figure shrinks a step as it grows, so a long amount stays inside the ring. */
 function ringFontSize(amount: string): number {
-  if (amount.length <= 9) return 46;
-  return amount.length <= 12 ? 40 : 34;
+  if (amount.length <= 9) return 40;
+  return amount.length <= 12 ? 34 : 30;
 }
 
 /**

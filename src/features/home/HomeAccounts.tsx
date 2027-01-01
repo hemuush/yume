@@ -1,7 +1,9 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import Feather from '@expo/vector-icons/Feather';
 import { Amount } from '@/components/Amount';
+import { Collapsible } from '@/components/Collapsible';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -10,6 +12,7 @@ import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
+import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
@@ -19,6 +22,18 @@ import { HOME_MARK, homeRow } from './homeRow';
 
 /** Accounts listed on Home; the rest are one tap away under "See all". */
 const PREVIEW_ACCOUNTS = 8;
+/** Rows shown before the rest fold. A list of four shows whole: folding would hide one row to draw another. */
+const SHOWN_ACCOUNTS = 3;
+/** About the height of one account row and its line. */
+const ROW_ESTIMATE = 53;
+/** What the folded line calls the accounts it holds. */
+const TYPE_WORD: Record<Account['type'], string> = {
+  bank: 'Bank',
+  cash: 'Cash',
+  wallet: 'Wallet',
+  credit_card: 'Card',
+  savings: 'Savings',
+};
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 
 /** The accounts as rows (everyday accounts first, then savings), each with its own currency and savings privacy. */
@@ -38,6 +53,8 @@ export function HomeAccounts({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   const add = () => {
     haptics.tap();
     onAddAccount();
@@ -71,6 +88,10 @@ export function HomeAccounts({
     0,
     PREVIEW_ACCOUNTS
   );
+  const folds = preview.length > SHOWN_ACCOUNTS + 1;
+  const shown = folds ? preview.slice(0, SHOWN_ACCOUNTS) : preview;
+  const rest = folds ? preview.slice(SHOWN_ACCOUNTS) : [];
+  const restWords = [...new Set(rest.map((a) => TYPE_WORD[a.type]))].join(', ');
   // Money you can reach today: bank, cash and wallet balances in the default currency, an overdrawn one taken off.
   // Savings, investments and cards stay out, so the line never reveals a hidden savings figure.
   const inHand = accounts.filter(
@@ -92,20 +113,50 @@ export function HomeAccounts({
       actionLabel="See all"
     >
       <View style={styles.list}>
-        {preview.map((a, i) => (
+        {shown.map((a, i) => (
           <View key={a.id}>
             {i > 0 && <View style={homeRow.divider} />}
             <AccountRow account={a} accent={accent} onOpen={onOpenAccount} />
           </View>
         ))}
-        <Pressable
-          onPress={add}
-          accessibilityRole="button"
-          accessibilityLabel="Add an account"
-          style={withPressed(homeRow.link)}
-        >
-          <Text style={homeRow.linkText}>+ Add account</Text>
-        </Pressable>
+        <Collapsible open={open && rest.length > 0} warm={warm} estimate={rest.length * ROW_ESTIMATE}>
+          {() =>
+            rest.map((a) => (
+              <View key={a.id}>
+                <View style={homeRow.divider} />
+                <AccountRow account={a} accent={accent} onOpen={onOpenAccount} />
+              </View>
+            ))
+          }
+        </Collapsible>
+        <View style={rest.length > 0 && styles.pair}>
+          {rest.length > 0 && (
+            <Pressable
+              onPressIn={() => setWarm(true)}
+              onPress={() => {
+                haptics.tap();
+                setOpen((was) => !was);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={open ? 'Show fewer accounts' : `${rest.length} more accounts. Show them`}
+              accessibilityState={{ expanded: open }}
+              style={withPressed([homeRow.link, styles.fold])}
+            >
+              <Text style={homeRow.linkText} numberOfLines={1}>
+                {open ? 'Show less' : `+${rest.length} · ${restWords}`}
+              </Text>
+              <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.link} />
+            </Pressable>
+          )}
+          <Pressable
+            onPress={add}
+            accessibilityRole="button"
+            accessibilityLabel="Add an account"
+            style={withPressed([homeRow.link, rest.length > 0 && styles.paired])}
+          >
+            <Text style={homeRow.linkText}>+ Add account</Text>
+          </Pressable>
+        </View>
       </View>
     </Section>
   );
@@ -171,6 +222,10 @@ const AccountRow = memo(function AccountRow({
 const styles = themedStyles(() =>
   StyleSheet.create({
     list: { marginHorizontal: SCREEN.gutter },
+    // "+4" and Add account on one line; large text lets Add drop below.
+    pair: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+    fold: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8 },
+    paired: { paddingLeft: 0 },
     // Large text: the balance goes under the name and has the row's width.
     amountStacked: { maxWidth: '100%', textAlign: 'left' },
   })
