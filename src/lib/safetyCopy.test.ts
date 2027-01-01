@@ -107,6 +107,21 @@ describe('restore safety copy', () => {
     expect(await getSafetyCopyInfo()).toBeNull();
   });
 
+  it('brings Recently deleted back with an undone restore', async () => {
+    await mockTestDb.runAsync('INSERT INTO deleted_entries (id, snapshot, deleted_at) VALUES (?, ?, ?)', [
+      'gone',
+      '{}',
+      '2026-09-20T10:00:00.000Z',
+    ]);
+    const ids = async () =>
+      (await mockTestDb.getAllAsync<{ id: string }>('SELECT id FROM deleted_entries')).map((row) => row.id);
+    await restoreKeepingSafetyCopy(otherPhone);
+    expect(await ids()).toEqual([]);
+    await undoLastRestore();
+    expect(await ids()).toEqual(['gone']);
+    await mockTestDb.runAsync('DELETE FROM deleted_entries');
+  });
+
   it('keeps a copy of the current data, restores, and undo puts the original back exactly', async () => {
     expect(await notes()).toEqual(['Old lunch', 'Today dinner']);
     const before = await buildBackupSnapshot();

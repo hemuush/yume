@@ -10,7 +10,7 @@ export { KEEP_DAYS, purgeExpiredDeletedEntries } from './deletedRetention';
 
 /**
  * Entries wait here 30 days holding the exact row Undo captured, so restore keeps id, date and account.
- * Ordinary entries only (loan/person ones undo from their screens); not in backups, and a restore clears it.
+ * Ordinary entries only (loan/person ones undo from their screens); not in backups. A restore clears it, and Undo restore puts it back.
  */
 
 /** Keeps a just-deleted entry. Runs on the handle it's given, so it can join the delete's own transaction. */

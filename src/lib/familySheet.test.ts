@@ -97,3 +97,11 @@ it('reads a saved choice, and falls back to the defaults for anything broken', (
   const long = JSON.stringify({ note: 'x'.repeat(FAMILY_NOTE_MAX + 5) });
   expect(parseFamilySheetPrefs(long).note).toHaveLength(FAMILY_NOTE_MAX);
 });
+
+it('leaves out a loan that has not started', () => {
+  const sheet = buildFamilyData(
+    { currency: 'INR', accounts: [], people: [], loans: [loan({ id: 'later', startDate: '2026-11-01' })] },
+    '2026-10-01'
+  );
+  expect(sheet.owe).toEqual([]);
+});

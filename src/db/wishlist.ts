@@ -33,14 +33,17 @@ export interface Wish extends WishDraft {
   actual: number | null;
   bought: string | null;
   paidFrom: string | null;
+  /** When the linked expense went to Recently deleted; null if it is not there. */
+  purchaseDeletedAt?: string | null;
 }
 const selectWish = `SELECT g.id,g.created_at createdAt,g.name,pref.reminder_date reminder,g.target_amount_minor price,g.target_date target,g.linked_account_id account,
  g.reserved_amount_minor reserved,g.archived,w.revision,w.priority,w.note,w.product_url url,w.category_id category,
- w.purchase_id purchase,t.amount_minor actual,t.date bought,a.name paidFrom
+ w.purchase_id purchase,t.amount_minor actual,t.date bought,a.name paidFrom,del.deleted_at purchaseDeletedAt
  FROM wishlist_items w JOIN savings_goals g ON g.id=w.goal_id
  LEFT JOIN wish_preferences pref ON pref.goal_id=g.id
  LEFT JOIN transactions t ON t.id=w.purchase_id AND t.type='expense'
- LEFT JOIN accounts a ON a.id=t.account_id`;
+ LEFT JOIN accounts a ON a.id=t.account_id
+ LEFT JOIN deleted_entries del ON del.id=w.purchase_id`;
 
 export async function listWishes() {
   return (await getDb()).getAllAsync<Wish>(

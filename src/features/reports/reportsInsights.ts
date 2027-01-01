@@ -332,7 +332,8 @@ export const displayedKept = (p: CashFlowPoint) => roundedMinor(p.incomeMinor) -
 
 /** How much of a month's income was kept, as a %; null when it had no income. */
 function keptRatePct(p: CashFlowPoint): number | null {
-  return p.incomeMinor > 0 ? Math.round((keptOf(p) / p.incomeMinor) * 100) : null;
+  // 100 less the rounded share spent, as Overview says it, so an exact half reads the same on both.
+  return p.incomeMinor > 0 ? 100 - Math.round((p.expenseMinor / p.incomeMinor) * 100) : null;
 }
 
 /** Fewer finished months than this and an average or a "best month" says nothing. */

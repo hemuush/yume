@@ -17,6 +17,7 @@ import { errorMessage } from '@/lib/errorMessage';
 import { toLocalIsoDate } from '@/lib/date';
 import { getCategoryOverview, usualMonthly, type CategoryOverview } from '@/db/reports';
 import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
+import { countedRange } from '@/db/countedRange';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { getDefaultCurrency } from '@/db/settings';
 import type { Account, Category, DateRange, Transaction } from '@/types';
@@ -76,7 +77,7 @@ export function CategoryDetail({
           categoryId,
           includeSubcategories: true,
           fromDate: start,
-          toDate: end,
+          toDate: countedRange({ start, end }).end,
         }),
         listAccounts(true),
         listCategories(true),

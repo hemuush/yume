@@ -5,6 +5,7 @@ import {
   buildBackupSnapshotOn,
   restoreFromSnapshotOn,
   BackupSnapshot,
+  DeletedRow,
   RestoreResult,
   RESTORE_RECOVERY_KEY,
 } from './backup';
@@ -27,6 +28,8 @@ interface SafetyCopyFile {
   transactions: number;
   accounts: number;
   snapshot: BackupSnapshot;
+  /** The Recently deleted list of that moment. Backups never hold it; copies from before this have none. */
+  recentlyDeleted?: DeletedRow[];
 }
 
 export interface SafetyCopyInfo {
@@ -109,7 +112,7 @@ async function restoreWithCopyOn(
   db: AppDb,
   snapshot: BackupSnapshot,
   committed: CommittedPending | null,
-  opts: { source?: 'safety-copy' } = {}
+  opts: { source?: 'safety-copy'; recentlyDeleted?: DeletedRow[] } = {}
 ): Promise<RestoreResult & { undoAvailable: boolean }> {
   // A failed move can leave the active recovery in either slot. Keep it until the next restore commits.
   const nextName = committed?.file.name === PENDING_NAME ? ALTERNATE_PENDING_NAME : PENDING_NAME;
@@ -125,6 +128,9 @@ async function restoreWithCopyOn(
       transactions: current.tables.transactions?.length ?? 0,
       accounts: current.tables.accounts?.length ?? 0,
       snapshot: current,
+      recentlyDeleted: await db.getAllAsync<DeletedRow>(
+        'SELECT id, snapshot, deleted_at FROM deleted_entries'
+      ),
     };
     await writeVerified(nextPending, payload);
   } catch (e) {
@@ -137,6 +143,7 @@ async function restoreWithCopyOn(
     result = await restoreFromSnapshotOn(db, snapshot, {
       recoveryId: restoreId,
       source: opts.source,
+      recentlyDeleted: opts.recentlyDeleted,
       recoverPurchases: opts.source !== 'safety-copy',
     });
   } catch (e) {
@@ -233,6 +240,9 @@ export async function undoLastRestore(): Promise<RestoreResult & { undoAvailable
   return db.exclusiveAsync(async (xdb) => {
     const { pending, copy } = await recovery(xdb);
     if (!copy) throw new Error('There is no earlier data to put back.');
-    return restoreWithCopyOn(xdb, copy.snapshot, pending, { source: 'safety-copy' });
+    return restoreWithCopyOn(xdb, copy.snapshot, pending, {
+      source: 'safety-copy',
+      recentlyDeleted: copy.recentlyDeleted,
+    });
   });
 }

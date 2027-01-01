@@ -197,8 +197,11 @@ export function ThisMonthHero({
   const headNeg = slices.hasIncome && freeMinor < 0;
   // Keep the caption about deductions; the disclosure retains the full income/carryover sum.
   const fromSavings = !hideAmounts && displayed.savingsMinor < 0;
+  const refundOnly = !slices.hasIncome && !spentOnly && (displayed.refundOverMinor ?? 0) > 0;
   const headCaption = !slices.hasIncome
-    ? 'Add income to see what is left'
+    ? refundOnly
+      ? 'a refund came in and carries to next month'
+      : 'Add income to see what is left'
     : over && !hasDue
       ? 'more went out than came in'
       : displayed.surplusMinor < 0 && !hasDue

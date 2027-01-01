@@ -7,14 +7,14 @@ Yume targets Android with Expo SDK 58, React Native 0.88 and React 19.3.0. Read 
 | Setting            | Source and value                                                                                |
 | ------------------ | ----------------------------------------------------------------------------------------------- |
 | Expo owner/project | [app.json](app.json): `@hemant.shrma.3004/yume`, project `e61e3321-7ddb-466a-b323-afe516d8d229` |
-| Android identity   | `com.yume.app`, app version `1.0.0`, local version code `1`                                     |
+| Android identity   | `com.yume.app`, app version `1.0.0`, local version code `108`                                     |
 | Version policy     | [eas.json](eas.json): local versions, `autoIncrement: false` in both profiles                   |
 | Preview            | Internal installable APK, `arm64-v8a` only                                                      |
 | Production         | Android App Bundle; store submission is a separate action                                       |
 
 The [October account setup record](docs/reports/EAS_ACCOUNT_SETUP_2026_10_23.md) documents the signing key approved for the earlier EAS project. Verify the configured project's Android signing key before distributing an APK upgrade. If the key differs from the installed APK's key, export a backup before uninstalling, then restore it after installing the new build. Preserve a secure offline keystore backup and keep keys, passwords, access tokens and credentials.json out of Git.
 
-Advance the local Android version code deliberately before a subsequent store release that requires a higher code. Do not reset versioning or credentials merely because an account or username was recreated.
+The highest code an earlier `com.yume.app` build carried was 107 (28 September 2026), so 108 is the first that installs over any of them. Raise it by hand before each later release. Do not reset versioning or credentials merely because an account or username was recreated.
 
 ## Install and validate
 

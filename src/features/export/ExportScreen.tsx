@@ -70,14 +70,15 @@ export default function ExportScreen() {
   const load = useCallback(async () => {
     const cur = await getDefaultCurrency();
     const [list, inRange] = await Promise.all([
-      listEntryMonths(cur, hideAmounts),
+      listEntryMonths(cur, hideAmounts, today),
       range ? readRangePreview(cur, range, hideAmounts) : null,
     ]);
     setMonths(list);
     if (inRange) setRangePreview(inRange);
     // Keep a still-valid choice across reloads; otherwise open on the latest month.
     setPeriod((old) =>
-      old && (old.kind === 'all' || (old.kind === 'range' ? inRange : previewFor(list, old))?.count !== 0)
+      old &&
+      (old.kind === 'all' || (old.kind === 'range' ? inRange : previewFor(list, old, today))?.count !== 0)
         ? old
         : openPeriod(list, old?.kind ?? 'month', today)
     );
@@ -90,11 +91,11 @@ export default function ExportScreen() {
         ? { count: 0, spentMinor: 0 }
         : period.kind === 'range'
           ? rangePreview
-          : previewFor(months, period),
-    [months, period, rangePreview]
+          : previewFor(months, period, today),
+    [months, period, rangePreview, today]
   );
   const askedEmpty =
-    loaded && asked && (asked.kind === 'range' ? rangePreview : previewFor(months, asked)).count === 0;
+    loaded && asked && (asked.kind === 'range' ? rangePreview : previewFor(months, asked, today)).count === 0;
   const older = period ? stepPeriod(months, period, -1) : null;
   const newer = period ? stepPeriod(months, period, 1) : null;
 
@@ -307,6 +308,11 @@ export default function ExportScreen() {
             );
           })}
         </View>
+        {format === 'excel' && hideAmounts && (
+          <Text style={styles.note} accessibilityLiveRegion="polite">
+            The Excel file shows savings and investment amounts, even while they are hidden here.
+          </Text>
+        )}
         <Text style={styles.note}>Built on your phone. Nothing is uploaded.</Text>
       </ReanimatedAnimated.ScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>

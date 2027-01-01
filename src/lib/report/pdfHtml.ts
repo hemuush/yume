@@ -152,7 +152,11 @@ function changeLine(r: Report, now: number, before: number, higherIsGood: boolea
 function hero(r: Report): Fixed {
   const cur = r.currency;
   const net = netShown(r.incomeMinor, r.spentMinor);
-  const kept = r.incomeMinor > 0 ? Math.max(0, Math.min(1, net / r.incomeMinor)) : 0;
+  // What is left of 100 after the rounded share spent, as the app says it.
+  const kept =
+    r.incomeMinor > 0
+      ? Math.max(0, Math.min(1, (100 - Math.round(((r.incomeMinor - net) / r.incomeMinor) * 100)) / 100))
+      : 0;
   const headline =
     net < 0 ? 'Spent more than came in by' : r.incomeMinor > 0 ? 'Kept' : 'No money in, nothing spent';
   const sentence =

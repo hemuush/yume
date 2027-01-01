@@ -79,7 +79,7 @@ export function GoalOverviewModal({
           name={goal.name}
           kicker={
             hideAmounts
-              ? `Savings goal · of ${formatMoney(goal.targetAmountMinor)}`
+              ? 'Savings goal'
               : done
                 ? 'Savings goal'
                 : `Savings goal · ${percentText(goal.currentAmountMinor, goal.targetAmountMinor)} of ${formatMoney(goal.targetAmountMinor)}`

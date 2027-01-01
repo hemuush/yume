@@ -71,7 +71,8 @@ export function buildFamilyData(
     (isCard ? data.owe : data.have).push(line);
   }
   for (const loan of loans) {
-    if (loan.status === 'closed') continue;
+    // A loan that has not started is not owed yet, as on You and in Reports.
+    if (loan.status === 'closed' || loan.startDate > today) continue;
     const lent = loan.direction === 'lent';
     (lent ? data.owed : data.owe).push({
       key: `loan:${loan.id}`,

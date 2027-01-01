@@ -33,6 +33,8 @@ const AMOUNT_FONT_SCALE = 1.5;
 const YEAR_PEEK = 40;
 /** Years to come that get a chip each, when an entry is dated ahead. */
 const YEARS_AHEAD = 5;
+/** The same the other way: an entry dated further back keeps its own year, without the ones between. */
+const YEARS_BACK = 30;
 const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
 
 /**
@@ -113,13 +115,14 @@ export function PeriodPicker({
   const lastYear = Number(last.slice(0, 4));
   const years: number[] = [];
   for (
-    let y = Math.min(firstYear, selected.year, thisYear);
+    let y = Math.max(Math.min(firstYear, selected.year, thisYear), thisYear - YEARS_BACK);
     y <= Math.min(lastYear, thisYear + YEARS_AHEAD);
     y++
   )
     years.push(y);
   // An entry dated far off (usually a typo) keeps its own year, without a chip for every year on the way.
-  for (const y of [selected.year, lastYear].sort((a, b) => a - b)) if (!years.includes(y)) years.push(y);
+  for (const y of [firstYear, selected.year, lastYear]) if (!years.includes(y)) years.push(y);
+  years.sort((a, b) => a - b);
 
   const yearTotal = (y: number) => {
     let t = 0;

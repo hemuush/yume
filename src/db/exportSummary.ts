@@ -1,4 +1,6 @@
 import { getDb } from './client';
+import { countedRange } from './countedRange';
+import { toLocalIsoDate } from '@/lib/date';
 import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
 
 export interface EntryMonth {
@@ -13,9 +15,13 @@ export interface EntryMonth {
 /**
  * One row per month that has entries, so the export picker offers only real months and can say what is in them.
  * `excludeSensitive` (amounts are hidden) leaves savings and investments out of the spending, as Reports does;
- * the count stays that of the file, which holds every entry.
+ * the count stays that of the file, which holds every entry. This month counts up to `today`, as its file does.
  */
-export async function listEntryMonths(currency: string, excludeSensitive = false): Promise<EntryMonth[]> {
+export async function listEntryMonths(
+  currency: string,
+  excludeSensitive = false,
+  today = toLocalIsoDate(new Date())
+): Promise<EntryMonth[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ month: string; count: number; spent: number | null }>(
     `SELECT substr(t.date, 1, 7) AS month,
@@ -24,9 +30,10 @@ export async function listEntryMonths(currency: string, excludeSensitive = false
                      THEN ${SPEND_AMOUNT} ELSE 0 END) AS spent
      FROM transactions t
      LEFT JOIN accounts a ON a.id = t.account_id
+     WHERE t.date <= ? OR substr(t.date, 1, 7) > ?
      GROUP BY month
      ORDER BY month DESC`,
-    [currency]
+    [currency, today, today.slice(0, 7)]
   );
   return rows
     .filter((r) => /^\d{4}-\d{2}$/.test(r.month))
@@ -65,7 +72,7 @@ export async function readRangePreview(
      FROM transactions t
      LEFT JOIN accounts a ON a.id = t.account_id
      WHERE t.date BETWEEN ? AND ?`,
-    [currency, range.from, range.to]
+    [currency, range.from, countedRange({ start: range.from, end: range.to }).end]
   );
   return { count: row?.count ?? 0, spentMinor: Math.max(0, row?.spent ?? 0) };
 }

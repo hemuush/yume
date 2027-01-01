@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SheetLink } from '@/components/SheetActions';
 import type { Wish } from '@/db/wishlist';
+import { retentionCutoff } from '@/db/deletedRetention';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
 import { validProductUrl } from '@/lib/productLink';
@@ -41,7 +42,9 @@ export function WishSummary({
                 dayMonthYear(item.bought) +
                 ' · planned ' +
                 money(item.price)
-              : 'Its expense was deleted. Restore it from Recently deleted, or unlink it.'
+              : item.purchaseDeletedAt && item.purchaseDeletedAt >= retentionCutoff(new Date())
+                ? 'Its expense was deleted. Restore it from Recently deleted, or unlink it.'
+                : 'Its expense was deleted. Unlink it to open this wish again.'
             : item.archived
               ? 'Removed · no funds held'
               : item.account

@@ -31,7 +31,7 @@ export function GoalDraftHero({
       name={name}
       kicker={
         hideAmounts
-          ? `${label} · of ${formatMoney(targetMinor)}`
+          ? label
           : done
             ? `${label} · Reached`
             : `${label} · ${percentText(savedMinor, targetMinor)} of ${formatMoney(targetMinor)}`

@@ -33,6 +33,14 @@ describe('suuLine', () => {
     expect(suuLine(null, 15)).toContain('Spending up');
   });
 
+  describe('with some of the income hidden', () => {
+    it('says nothing that leans on how much came in', () => {
+      expect(suuLine(-400, -5, null, true, true)).toBe(`Spending down ${formatPctChange(5)} on last month.`);
+      expect(suuLine(0, 0, null, true, true)).toBe('Spending is level with last month.');
+      expect(suuLine(-400, 9, 'Food', true, true)).toContain('mostly Food');
+    });
+  });
+
   describe('with savings amounts hidden', () => {
     it('never names a saved or kept share', () => {
       for (const line of [suuLine(72, -3, null, true), suuLine(8, -2, null, true)]) {

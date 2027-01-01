@@ -14,6 +14,7 @@ import { budgetState, stateColor } from './budgetRowState';
 import { monthDayInfo } from './budgetsOverview';
 import type { BudgetProgress } from '@/db/budgets';
 import { listTransactions } from '@/db/ledger';
+import { countedRange } from '@/db/countedRange';
 import type { Account, Category, Transaction } from '@/types';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { isSavingsEntry } from '@/lib/privateSummary';
@@ -73,7 +74,10 @@ export function BudgetDetailModal({
       spendingOnly: true,
       currency,
       fromDate: `${periodMonth}-01`,
-      toDate: `${periodMonth}-${new Date(year, month, 0).getDate()}`,
+      toDate: countedRange({
+        start: `${periodMonth}-01`,
+        end: `${periodMonth}-${new Date(year, month, 0).getDate()}`,
+      }).end,
       limit: RECENT_LIMIT,
     }).then(
       (rows) => {
