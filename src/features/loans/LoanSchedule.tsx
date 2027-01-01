@@ -18,6 +18,7 @@ import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { SheetLink } from '@/components/SheetActions';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const YEAR_BATCH = 5;
 
@@ -142,11 +143,7 @@ export function LoanSchedule({
               <Text style={styles.yearSub}>
                 {y.paidCount} of {y.payments.length} paid
               </Text>
-              <MaterialCommunityIcons
-                name={open ? 'chevron-up' : 'chevron-down'}
-                size={18}
-                color={theme.colors.textMuted}
-              />
+              <FoldChevron open={open} size={18} color={theme.colors.textMuted} />
             </Pressable>
             <Collapsible open={open} warm={warmYear === y.year} estimate={y.payments.length * 48}>
               {() => (

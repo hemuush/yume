@@ -5,7 +5,6 @@ import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
 import { View, RefreshControl } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { SearchBox } from '@/components/SearchBox';
 import { Text } from '@/components/Text';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
@@ -29,6 +28,7 @@ import { createPeopleSheets } from './peopleSheetsStore';
 import { usePeopleData } from './usePeopleData';
 import { styles } from './people.styles';
 import { PeopleSkeleton } from '@/components/PageSkeletons';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /**
  * Friends & Family: informal, interest-free IOUs. Reached from Home's shortcuts and
@@ -177,11 +177,7 @@ export default function PeopleScreen() {
                         <Text style={styles.settledSummary}>
                           {settled.length === 1 ? '1 person' : `${settled.length} people`}, all square
                         </Text>
-                        <MaterialCommunityIcons
-                          name={settledOpen ? 'chevron-up' : 'chevron-down'}
-                          size={18}
-                          color={theme.colors.textMuted}
-                        />
+                        <FoldChevron open={settledOpen} size={18} color={theme.colors.textMuted} />
                       </ScaleButton>
                     )}
                     <Collapsible open={!folds || settledOpen} warm={warm} estimate={settled.length * 56}>

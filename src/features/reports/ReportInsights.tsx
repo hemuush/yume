@@ -10,6 +10,7 @@ import { MoonPhase } from './MoonPhase';
 import type { StoryAction, StoryCard } from './reportsInsights';
 import { styles as shared } from './reports.styles';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** The slot each read's mark sits in, as wide as a row's icon. */
 const MARK = 30;
@@ -107,7 +108,7 @@ export function ReportInsights({
           <Text style={s.moreText}>
             {expanded ? 'Show less' : 'See all ' + insights.length + ' insights'}
           </Text>
-          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.link} />
+          <FoldChevron open={expanded} size={16} color={theme.colors.link} />
         </Pressable>
       )}
     </View>

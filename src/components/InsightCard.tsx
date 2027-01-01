@@ -7,6 +7,7 @@ import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** One line of a financial summary, straight on the page: a rule under it, no box. */
 export function InsightRow({
@@ -68,7 +69,7 @@ export function InsightDisclosure({
         style={withPressed(insight.disclosure)}
       >
         <Text style={insight.link}>{title}</Text>
-        <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
+        <FoldChevron open={open} size={16} color={theme.colors.textSecondary} />
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={120}>
         <View style={insight.content}>{children}</View>

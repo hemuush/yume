@@ -3,13 +3,13 @@ import { withPressedTint } from '@/lib/pressed';
 import { Collapsible } from '@/components/Collapsible';
 import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { Loan } from '@/types';
 import { LoanCard } from './LoanCard';
 import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { styles } from './loans.styles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** Paid-off loans, folded under a "Closed" heading. Whether they show is its own state, so opening it redraws only this. */
 export const ClosedLoans = memo(function ClosedLoans({
@@ -36,11 +36,7 @@ export const ClosedLoans = memo(function ClosedLoans({
         style={withPressedTint(theme.colors.link, styles.closedHeader)}
       >
         <Text style={styles.closedDivider}>Closed · {loans.length}</Text>
-        <MaterialCommunityIcons
-          name={open ? 'chevron-up' : 'chevron-down'}
-          size={18}
-          color={theme.colors.textMuted}
-        />
+        <FoldChevron open={open} size={18} color={theme.colors.textMuted} />
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={loans.length * 64}>
         {() => (

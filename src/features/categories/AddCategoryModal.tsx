@@ -30,6 +30,7 @@ import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { showPrivacyReminderWarning } from '@/lib/privacyReminderFeedback';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** Icons shown before "Browse all icons". */
 const PREVIEW_ICON_COUNT = 24;
@@ -312,11 +313,7 @@ export function AddCategoryModal({
           style={withPressed(styles.moreIcons)}
         >
           <Text style={styles.moreIconsText}>{showAllIcons ? 'Show less' : 'Browse all icons'}</Text>
-          <Feather
-            name={showAllIcons ? 'chevron-up' : 'chevron-down'}
-            size={15}
-            color={theme.colors.textSecondary}
-          />
+          <FoldChevron open={showAllIcons} size={15} color={theme.colors.textSecondary} />
         </Pressable>
       </View>
       <SwitchRow

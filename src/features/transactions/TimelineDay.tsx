@@ -1,7 +1,6 @@
 import { Fragment, memo, useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
-import Feather from '@expo/vector-icons/Feather';
 import { AccentRule } from '@/components/AccentRule';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -35,6 +34,7 @@ import { Tick, tickProps, TransferLine, ValueNoteLine } from './TimelineLines';
 import { withPressedTint } from '@/lib/pressed';
 import { categoryPath, categorySpoken, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { useStacked } from '@/hooks/useStacked';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** About how tall one entry under an open group is (its 44-point minimum and the hairline above it). */
 const SUB_LINE_ESTIMATE = 46;
@@ -311,11 +311,7 @@ function TimelineDayView({
                     {line.items.every((t) => t.isRefund) && <StatusBadge label="Refund" tone="complete" />}
                     <View style={styles.stackChip}>
                       <Text style={styles.stackCount}>{line.items.length}</Text>
-                      <Feather
-                        name={open ? 'chevron-up' : 'chevron-down'}
-                        size={13}
-                        color={theme.colors.textSecondary}
-                      />
+                      <FoldChevron open={open} size={13} color={theme.colors.textSecondary} />
                     </View>
                   </View>
                   <Text style={styles.sub}>

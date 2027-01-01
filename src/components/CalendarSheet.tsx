@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
-import ReanimatedAnimated from 'react-native-reanimated';
-import { useSwipeDrag } from '@/hooks/useSwipeDrag';
+import { SwipeView } from '@/components/SwipeView';
 import { View, Pressable, Animated, StyleSheet, ScrollView, ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -17,6 +16,7 @@ import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date
 import { longDate, longMonthYear, shortMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -102,14 +102,6 @@ export function CalendarSheet({
   const cannotGoBack = pickingMonth ? y <= firstYear : minDate != null && viewMonth <= minDate.slice(0, 7);
   const cannotGoForward = pickingMonth ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
 
-  // A sideways drag on the grid turns the month (or the year, in the month picker), like the chevrons.
-  const swipe = useSwipeDrag(
-    (dir) => (pickingMonth ? setViewMonth(`${y + dir}-${viewMonth.slice(5)}`) : stepMonth(dir)),
-    !cannotGoForward,
-    !cannotGoBack,
-    `${visible}:${pickingMonth}`
-  );
-
   return (
     <ModalSheet visible={visible} onClose={onClose} title={title}>
       <View style={styles.calendar}>
@@ -150,7 +142,7 @@ export function CalendarSheet({
             accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
           >
             <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
-            <Feather name={pickingMonth ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.ink} />
+            <FoldChevron open={pickingMonth} size={14} color={theme.colors.ink} />
           </Pressable>
           <AnimatedPressable
             onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
@@ -167,7 +159,14 @@ export function CalendarSheet({
           </AnimatedPressable>
         </View>
 
-        <ReanimatedAnimated.View testID="calendar-swipe" style={swipe.dragStyle} {...swipe.panHandlers}>
+        {/* A sideways drag on the grid turns the month (the year, in the month picker), like the chevrons. */}
+        <SwipeView
+          testID="calendar-swipe"
+          onStep={(dir) => (pickingMonth ? setViewMonth(`${y + dir}-${viewMonth.slice(5)}`) : stepMonth(dir))}
+          canStepForward={!cannotGoForward}
+          canStepBack={!cannotGoBack}
+          contextKey={String(pickingMonth)}
+        >
           {pickingMonth ? (
             <>
               <ScrollView
@@ -264,7 +263,7 @@ export function CalendarSheet({
               ))}
             </>
           )}
-        </ReanimatedAnimated.View>
+        </SwipeView>
       </View>
     </ModalSheet>
   );

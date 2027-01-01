@@ -1,4 +1,3 @@
-import Feather from '@expo/vector-icons/Feather';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -17,6 +16,7 @@ import type { LargestExpense } from '@/db/reports';
 import type { Category } from '@/types';
 import { styles } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 
 /** Fewer entries than this and a "top 5" is just the list. */
 const BIGGEST_MIN_ENTRIES = 3;
@@ -72,7 +72,7 @@ export function BiggestSpends({
             <Text style={{ fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link }}>
               {expanded ? 'Show less' : `See all ${items.length}`}
             </Text>
-            <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.link} />
+            <FoldChevron open={expanded} size={14} color={theme.colors.link} />
           </Pressable>
         ) : (
           <Text style={styles.storyPos}>Top {shown.length}</Text>

@@ -20,6 +20,7 @@ import { Chip } from '@/components/Chip';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
+import { FoldChevron } from '@/components/FoldChevron';
 
 const GRANULARITIES = [
   { key: 'month', label: 'Month', menuLabel: 'Month' },
@@ -221,11 +222,7 @@ export function PeriodStepper({
         >
           {cursor.granularity === 'custom' ? windowLabel(cursor) : periodShortLabel(cursor)}
         </Text>
-        <Feather
-          name={expanded ? 'chevron-up' : 'chevron-down'}
-          color={theme.colors.textSecondary}
-          size={14}
-        />
+        <FoldChevron open={expanded} size={14} color={theme.colors.textSecondary} />
       </Pressable>
       <Pressable
         onPress={() => change(stepWindow(cursor, 1))}
