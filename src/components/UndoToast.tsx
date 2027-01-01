@@ -217,7 +217,7 @@ function ToastView({
     () =>
       PanResponder.create({
         // Down and mostly vertical; a tap stays with Undo.
-        onMoveShouldSetPanResponder: (_, g) => g.dy > 6 && g.dy > Math.abs(g.dx),
+        onMoveShouldSetPanResponder: (_, g) => g.dy > 10 && g.dy > Math.abs(g.dx),
         onPanResponderMove: (_, g) => move(g.dy),
         onPanResponderRelease: (_, g) => release(g.dy),
         onPanResponderTerminate: () => release(0),

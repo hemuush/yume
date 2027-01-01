@@ -226,12 +226,14 @@ export default function CategoriesScreen() {
           <SwipeView
             testID="categories-swipe"
             onStep={(dir) => {
-              if (searching || showArchived) return;
               Keyboard.dismiss();
               setKind(dir > 0 ? 'income' : 'expense');
+              // Deep in one list, the other one starts at its tabs.
+              scrollRef.current?.scrollTo?.({ y: 0, animated: false });
             }}
-            canStepForward={!searching && !showArchived && kind === 'expense'}
-            canStepBack={!searching && !showArchived && kind === 'income'}
+            canStepForward={kind === 'expense'}
+            canStepBack={kind === 'income'}
+            off={searching || showArchived}
           >
             <LayoutAnimationConfig key={showArchived ? 'archived' : searching ? 'search' : kind} skipExiting>
               {searching || showArchived ? (

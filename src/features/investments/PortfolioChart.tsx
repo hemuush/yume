@@ -104,7 +104,7 @@ function Lines({
 }) {
   const [width, setWidth] = useState(0);
   // The update a finger is reading; none until the chart is touched.
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const first = points[0].date;
   const span = Math.max(1, daysBetween(first, points[points.length - 1].date));
@@ -118,15 +118,18 @@ function Lines({
   const line = (pick: (p: SeriesPoint) => number) =>
     points.map((p) => `${x(p.date).toFixed(1)},${y(pick(p)).toFixed(1)}`).join(' ');
   const last = points[points.length - 1];
-  const read = picked === null ? null : (points[picked] ?? null);
+  // By date, not position: a new update or a moved window must not slide the readout to another one.
+  const read = points.find((p) => p.date === picked) ?? null;
   const dot = read ?? last;
   const pickAt = (locationX: number) => {
+    // A screen reader's activation carries no position.
+    if (!Number.isFinite(locationX)) return;
     let next = 0;
     for (let i = 1; i < points.length; i++)
       if (Math.abs(x(points[i].date) - locationX) < Math.abs(x(points[next].date) - locationX)) next = i;
-    if (next === picked) return;
+    if (points[next].date === picked) return;
     haptics.tap();
-    setPicked(next);
+    setPicked(points[next].date);
   };
   const figure = (v: number) => formatMaskableMoney(v, { currency, masked });
   const label = `Worth ${formatMaskableMoney(last.valueMinor, { currency, masked })}, put in ${formatMaskableMoney(last.putInMinor, { currency, masked })}, from ${dayMonthYear(first)} to ${dayMonthYear(last.date)}`;
@@ -139,7 +142,7 @@ function Lines({
       accessibilityLabel={label}
     >
       {width > 0 && (
-        <ChartTouch onPick={pickAt} accessible={false} testID="portfolio-touch">
+        <ChartTouch onPick={pickAt} accessible={false} focusable={false} testID="portfolio-touch">
           <Svg width={width} height={HEIGHT} pointerEvents="none">
             <Line
               x1={PAD}
