@@ -249,7 +249,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         </ScaleButton>
         {refunds > 0 && <Text style={s.under}>{money(refunds)} in refunds offset category spending.</Text>}
         {excess > 0 && <Text style={s.under}>Refunds exceeded spending by {money(excess)}.</Text>}
-        {!leadsSpent && metrics}
+        {!leadsSpent && <View style={s.figuresBelow}>{metrics}</View>}
         {leadsSpent && chart === 'Pace' && <View style={s.plot}>{timeline}</View>}
       </View>
       {below}
@@ -270,7 +270,7 @@ export const MoneyFlow = memo(function MoneyFlow({
           <>
             {calendar}
             {/* Income, Kept with its sum, and Compare stay in reach here too; without spending they are above. */}
-            {leadsSpent && metrics}
+            {leadsSpent && <View style={s.figuresBelow}>{metrics}</View>}
           </>
         ) : chart === 'Pace' ? (
           leadsSpent ? (
@@ -421,7 +421,8 @@ const s = themedStyles(() =>
     under: FIGURE_SUB,
     adds: { ...LINK, marginTop: 10, textAlign: 'center' },
     // Income and Kept (or Spent), how much of the one went on the other, and the way to the period before.
-    figures: { ...tile(), marginTop: 16, paddingVertical: 14 },
+    figures: { ...tile(), paddingVertical: 14 },
+    figuresBelow: { marginTop: 16 },
     compare: { minWidth: 96, marginTop: 14, alignSelf: 'center', alignItems: 'center' },
     metrics: { flexDirection: 'row' },
     metric: { minHeight: 48, paddingHorizontal: 8, alignItems: 'center', gap: 2 },
@@ -464,7 +465,7 @@ const s = themedStyles(() =>
       minHeight: 52,
     },
     views: { marginTop: 20 },
-    plot: { marginTop: 8, marginBottom: 8 },
+    plot: { marginTop: 18, marginBottom: 8 },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
     bold: {
       fontFamily: theme.font.bodyMedium,

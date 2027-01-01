@@ -94,6 +94,23 @@ export function readableShade(hex: string, on: string, ratio: number, mostSatura
   return hslToHex(h, calm, lightness);
 }
 
+/**
+ * A hue as a badge on a dark ground: a deep disc at one lightness and at most `mostSaturated`, so no colour is a brighter
+ * or a darker spot than another, and the mark on it, the deepest shade from 74 up that reads at `ratio`.
+ */
+export function darkBadge(
+  hex: string,
+  lightness: number,
+  mostSaturated: number,
+  ratio: number
+): { fill: string; glyph: string } {
+  const [h, s] = hexToHsl(hex);
+  const fill = hslToHex(h, Math.min(s, mostSaturated), lightness);
+  let light = 74;
+  while (light < 100 && contrastRatio(hslToHex(h, s, light), fill) < ratio) light += 1;
+  return { fill, glyph: hslToHex(h, s, light) };
+}
+
 /** #RGB/#RRGGBB to an 'rgba(r, g, b, alpha)' string at the given alpha. */
 export function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '');

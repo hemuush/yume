@@ -4,7 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_ICON } from '@/components/rowMetrics';
-import { LINK } from '@/constants/textStyles';
+import { LINK, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
@@ -115,7 +115,7 @@ export function ReportInsights({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginTop: 16, marginBottom: 8 },
+    block: { marginTop: SECTION_GAP.top },
     tile: { paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', columnGap: ROW_GAP },
     content: { flex: 1, gap: 2 },
     more: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },

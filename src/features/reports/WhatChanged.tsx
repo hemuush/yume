@@ -94,7 +94,7 @@ export function WhatChanged({
           What changed
         </Text>
         {inProgress && (
-          <View style={s.basis}>
+          <View style={[s.basis, stacked && s.basisStacked]}>
             <SegmentedControl<ComparisonBasis>
               options={[
                 { label: 'Same days', value: 'same' },
@@ -128,16 +128,20 @@ export function WhatChanged({
                   {i > 0 && <View style={shared.rowRule} />}
                   <CategoryIcon name={catById.get(c.categoryId)?.icon ?? 'tag'} color={c.color} />
                   <View style={s.mid}>
-                    <Text style={s.name} numberOfLines={2}>
-                      {c.name}
-                    </Text>
-                    <Text style={s.sub}>
-                      <Amount minor={c.nowMinor} sensitive={c.isSensitive} />
-                      {c.beforeMinor === 0 ? ' · new' : ''}
-                    </Text>
+                    <View style={s.line}>
+                      <Text style={[s.name, s.mid]} numberOfLines={2}>
+                        {c.name}
+                      </Text>
+                      <Text style={[s.diff, c.diffMinor > 0 ? s.more : s.less]}>{signed(c.diffMinor)}</Text>
+                    </View>
+                    <View style={s.line}>
+                      <Text style={[s.sub, s.mid]}>
+                        <Amount minor={c.nowMinor} sensitive={c.isSensitive} />
+                        {c.beforeMinor === 0 ? ' · new' : ''}
+                      </Text>
+                      {!stacked && <Swing diff={c.diffMinor} max={max} />}
+                    </View>
                   </View>
-                  {!stacked && <Swing diff={c.diffMinor} max={max} />}
-                  <Text style={[s.diff, c.diffMinor > 0 ? s.more : s.less]}>{signed(c.diffMinor)}</Text>
                 </Pressable>
               );
             })}
@@ -162,7 +166,9 @@ const s = themedStyles(() =>
     block: { marginTop: 16 },
     head: { gap: 8, marginBottom: 6 },
     title: { marginBottom: 0 },
-    basis: { minWidth: 184, flexShrink: 1 },
+    // As wide as both choices need; on a line of its own with larger text, where it takes the whole of it.
+    basis: { minWidth: 200, flexShrink: 1 },
+    basisStacked: { flexBasis: '100%' },
     top: { gap: 10, paddingTop: 2, marginBottom: 10 },
     headline: {
       fontFamily: theme.font.body,
@@ -188,6 +194,7 @@ const s = themedStyles(() =>
     // No icon of its own, so its words start under the names.
     rest: { paddingLeft: ROW_TEXT },
     mid: { flex: 1, minWidth: 0 },
+    line: { flexDirection: 'row', alignItems: 'center', columnGap: 10 },
     name: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
@@ -195,7 +202,8 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    swing: { width: 76, height: 18, justifyContent: 'center' },
+    // Under the amount it draws: to the right of the middle is more, to the left less.
+    swing: { width: 96, height: 16, justifyContent: 'center' },
     axis: {
       position: 'absolute',
       left: '50%',

@@ -120,18 +120,8 @@ export const GoalTile = memo(function GoalTile({
               <Text style={[styles.status, !!tone && styles.statusStrong, !!tone && { color: tone }]}>
                 {status}
               </Text>
-              {(!hideAmounts || guidance) && (
-                <View style={styles.guide}>
-                  {!hideAmounts && (
-                    <Text style={[styles.status, !!tone && { color: tone }]}>
-                      {percentText(goal.currentAmountMinor, goal.targetAmountMinor)}
-                    </Text>
-                  )}
-                  {!hideAmounts && !!guidance && <Text style={styles.status}>·</Text>}
-                  {!!guidance && (
-                    <Text style={[styles.status, (behind || blocked) && styles.warn]}>{guidance}</Text>
-                  )}
-                </View>
+              {!!guidance && (
+                <Text style={[styles.status, (behind || blocked) && styles.warn]}>{guidance}</Text>
               )}
             </View>
             <View style={[styles.amounts, stacked && styles.amountsStacked]}>
@@ -175,6 +165,7 @@ export const GoalTile = memo(function GoalTile({
         <ProgressRule
           animKey={`goal-tile:${goal.id}`}
           pct={percent}
+          end={percentText(goal.currentAmountMinor, goal.targetAmountMinor)}
           color={tone}
           today={
             // Not in a plan's first days: at the very start of the bar the mark says nothing.
@@ -219,7 +210,6 @@ const styles = themedStyles(() =>
     },
     statusStrong: { fontFamily: theme.font.bodyMedium },
     warn: { color: theme.colors.warnInk },
-    guide: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 4 },
     amounts: { flexShrink: 0, maxWidth: '50%', alignItems: 'flex-end' },
     amountsStacked: { maxWidth: '100%', alignItems: 'flex-start' },
     saved: {
@@ -240,7 +230,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     blocked: { opacity: theme.opacity.disabled },
-    rule: { marginLeft: ROW_TEXT, marginBottom: 14 },
+    rule: { marginLeft: ROW_TEXT, marginBottom: 12 },
     plainRule: { height: 1, marginLeft: ROW_TEXT, backgroundColor: theme.colors.divider },
   })
 );

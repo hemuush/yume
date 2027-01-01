@@ -21,7 +21,7 @@ import type { Loan } from '@/types';
 import { loanIcon } from './loanIdentity';
 
 /**
- * One open loan on the Loans screen, as a row whose bar is how much is repaid. Money you borrowed carries a Pay button
+ * One open loan on the Loans screen, as a row whose bar, with its words at the end, is how much is repaid. Money you borrowed carries a Pay button
  * only when its EMI is late or due within a week; money you lent always has Received beside its next payment.
  */
 export function LoanTile({
@@ -64,7 +64,7 @@ export function LoanTile({
     : `${late ? `${when} · ${formatMoney(manyLate ? progress!.overdueMinor! : emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
   // An EMI due today is as pressing as a late one, in the same red as on Home and Plan.
   const pressing = late || days === 0;
-  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}${foot ? ', ' + foot : ''}`;
+  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}, ${repaid} repaid${foot ? ', ' + foot : ''}`;
   // Lent money can always be marked received; an EMI of yours offers Pay once it is late or close.
   const urgent = late || soon;
   const action = borrowed ? (urgent ? (manyLate ? 'Pay oldest' : 'Pay') : null) : dueDate ? 'Received' : null;
@@ -98,17 +98,15 @@ export function LoanTile({
                 <CountUpAmount minor={left} style={styles.amount} />
               )}
             </View>
-            <View style={styles.line}>
-              {borrowed ? (
-                <>
-                  <Text style={footTone}>{foot}</Text>
-                  <Text style={styles.repaid}>{repaid} repaid</Text>
-                </>
-              ) : (
-                <Text style={styles.foot}>Lent · {repaid} repaid</Text>
-              )}
-            </View>
-            {!borrowed && !!foot && <Text style={footTone}>{foot}</Text>}
+            {borrowed ? (
+              !!foot && <Text style={footTone}>{foot}</Text>
+            ) : (
+              <Text style={styles.foot}>
+                Lent
+                {!!foot && ' · '}
+                {!!foot && <Text style={footTone}>{foot}</Text>}
+              </Text>
+            )}
           </View>
         </Pressable>
         {action && (
@@ -125,7 +123,12 @@ export function LoanTile({
           </Pressable>
         )}
       </View>
-      <ProgressRule animKey={`loan-repaid:${loan.id}`} pct={fraction * 100} style={styles.rule} />
+      <ProgressRule
+        animKey={`loan-repaid:${loan.id}`}
+        pct={fraction * 100}
+        end={`${repaid} repaid`}
+        style={styles.rule}
+      />
     </View>
   );
 }
@@ -180,8 +183,7 @@ const styles = themedStyles(() =>
     footStrong: { fontFamily: theme.font.bodyMedium },
     soon: { color: theme.colors.warnInk },
     late: { color: theme.colors.expenseText },
-    repaid: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     payHit: { minHeight: 48, minWidth: 48, justifyContent: 'center' },
-    rule: { marginLeft: ROW_TEXT, marginBottom: 14 },
+    rule: { marginLeft: ROW_TEXT, marginBottom: 12 },
   })
 );

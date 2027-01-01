@@ -80,7 +80,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     waiting: { color: theme.colors.textMuted },
-    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 5 },
+    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 3 },
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
   })
 );

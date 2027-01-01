@@ -1,7 +1,7 @@
-import { getPalette } from '@/theme/palette';
 /** A category's icon tile: a wash of its own colour with a deep glyph on it, readable for every colour offered, in both modes. */
 import { CATEGORY_COLOR_PALETTE } from '@/constants/theme';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
+import { getPalette } from '@/theme/palette';
 import { applyScheme } from '@/theme/scheme';
 import { contrastRatio, hexToHsl } from './color';
 import { categoryTone, chartColor } from './categoryTone';
@@ -37,6 +37,20 @@ it('gives every hue the same weight on paper, none near black', () => {
     expect({ color, even: ratio >= 4.5 && ratio < 5 }).toEqual({ color, even: true });
     const mark = contrastRatio(chartColor(color), getPalette().background);
     expect({ color, even: mark >= 3 && mark < 3.3 }).toEqual({ color, even: true });
+  }
+});
+
+it('stands out from the card in the dark as the app’s own badge does, never as a darker hole in it', () => {
+  applyScheme('dark');
+  const { surface, primaryTint } = getPalette();
+  const own = contrastRatio(primaryTint, surface);
+  for (const color of colours) {
+    const { fill } = categoryTone(color)!;
+    expect({ color, lifted: hexToHsl(fill)[2] > hexToHsl(surface)[2] }).toEqual({ color, lifted: true });
+    expect({ color, even: Math.abs(contrastRatio(fill, surface) - own) < 0.5 }).toEqual({
+      color,
+      even: true,
+    });
   }
 });
 

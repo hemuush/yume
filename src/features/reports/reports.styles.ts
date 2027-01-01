@@ -110,7 +110,7 @@ export const styles = themedStyles(() =>
     },
 
     // Biggest spends: the period's largest single expenses, in the day card's row.
-    bigBlock: { marginTop: 16, marginBottom: BLOCK_GAP },
+    bigBlock: { marginVertical: BLOCK_GAP },
     bigFootStrong: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
 
     // Trends: one line chart with a Spending / Net worth switch.

@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
+import { tile } from '@/components/screenStyles';
 import { shortWeekday } from '@/lib/dateLabels';
 import { stageForStreak, stageLabel } from '@/lib/gardenGrowth';
 import type { DailyGoalStreakPoint } from '@/db/reports';
@@ -16,8 +17,8 @@ import { GardenPlant } from './GardenPlant';
 const POT_FONT_SCALE = 1.5;
 
 /**
- * The garden itself: the streak as the screen's figure with Suu's note under it, then the last few days' plants on
- * their soil, today's the tallest. `GardenToday`, under it, has today's allowance.
+ * The garden itself: the streak as the screen's figure with Suu's note under it, then a tile with the last few days'
+ * plants on their soil, today's the tallest. `GardenToday`, under it, has today's allowance.
  */
 export function GardenScene({
   days,
@@ -88,13 +89,20 @@ export function GardenScene({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    scene: { justifyContent: 'space-between', gap: 16 },
+    scene: { gap: 20 },
     label: FIGURE_LABEL,
     figure: FIGURE,
     note: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
     noteText: { ...FIGURE_SUB, flexShrink: 1 },
     noteLabel: { fontFamily: theme.font.bodyMedium },
-    bed: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+    bed: {
+      ...tile(),
+      flexGrow: 1,
+      paddingVertical: 14,
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+    },
     pot: { flex: 1, alignItems: 'center', minWidth: 0 },
     soil: { width: 40, height: 4, borderRadius: 2, backgroundColor: theme.colors.track },
     soilToday: { width: 52, backgroundColor: theme.colors.coral },
