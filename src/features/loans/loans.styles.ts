@@ -99,18 +99,6 @@ export const styles = themedStyles(() =>
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
     // A field's own label beside one, so the two are on one line, and the tabs in the middle of the field's height.
     pairLabel: { ...FIELD_LABEL, marginBottom: 8 },
-    assetRow: {
-      ...tile(),
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      paddingVertical: 10,
-      marginBottom: 12,
-    },
-    assetCopy: { flex: 1, minWidth: 0 },
-    assetTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    assetHint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
     forecast: { paddingBottom: 12, gap: 4 },
     payoffAxis: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },

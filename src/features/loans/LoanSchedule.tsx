@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { allocateRoundedMinor } from '@/lib/round';
@@ -200,7 +201,7 @@ const styles = themedStyles(() =>
     year: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     yearSub: { flex: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     paidFold: { minHeight: 48, justifyContent: 'center' },
-    paidFoldText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    paidFoldText: LINK,
     row: { columnGap: 12 },
     content: { flex: 1, minWidth: 0 },
     payment: { flexDirection: 'row', alignItems: 'center', gap: 8 },

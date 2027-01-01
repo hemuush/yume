@@ -13,6 +13,7 @@ import { useUndoToast } from '@/components/UndoToast';
 import { showAlert } from '@/components/AppDialog';
 import { useFieldError } from '@/hooks/useFieldError';
 import { FormError } from '@/components/FormError';
+import { LINK } from '@/constants/textStyles';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { formatMaskableMoney, inputMinor, toMinor } from '@/lib/money';
@@ -307,7 +308,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
     },
     pressed: { opacity: theme.opacity.pressed },
-    estimateText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    estimateText: LINK,
     estimateHint: {
       fontFamily: theme.font.body,
       fontSize: 12,

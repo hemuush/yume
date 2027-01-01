@@ -383,7 +383,7 @@ it('offers one refund action with separate received and expected choices', async
     expect([...new Set(named.map((n) => n.props.accessibilityLabel))]).toEqual(['Refund options']);
     act(() => rows(tree, 'Refund options')[0].props.onPress());
     const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
-    expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Received now', 'Expecting later']);
+    expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Expecting later', 'Received now']);
     act(() => buttons.find((b) => b.text === 'Received now')!.onPress!());
     // Recorded on the purchase itself, never as a loose entry that could be saved a second time.
     expect(router.push).not.toHaveBeenCalled();

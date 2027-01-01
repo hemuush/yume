@@ -5,7 +5,7 @@ import { ErrorNotice } from '@/components/ErrorBanner';
 import { PaceBar } from '@/components/Frost';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { cardUsage, cardUsageColor, HIGH_USE_PCT } from '@/lib/cardUsage';
+import { cardUsage, cardUsageColor, HIGH_USE_PCT, usageInk } from '@/lib/cardUsage';
 import { dayMonth } from '@/lib/dateLabels';
 import type { AccountCardCycle } from '@/db/cardCycles';
 import type { Account } from '@/types';
@@ -26,7 +26,10 @@ export function CardUsageBar({ account, money }: { account: Account; money: (min
         accessibilityLabel={`${used} percent of the credit limit used`}
       />
       <Text style={styles.usageLine}>
-        <Text style={styles.usageBold}>{used}%</Text> of {money(usage.limitMinor)} used ·{' '}
+        <Text style={[styles.usageBold, { color: usageInk(usage) ?? theme.colors.textPrimary }]}>
+          {used}%
+        </Text>{' '}
+        of {money(usage.limitMinor)} used ·{' '}
         {usage.availableMinor < 0
           ? `${money(-usage.availableMinor)} over the limit`
           : `${money(usage.availableMinor)} available`}

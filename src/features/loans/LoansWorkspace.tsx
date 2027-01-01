@@ -150,7 +150,7 @@ export default function LoansWorkspace() {
         listInset={headerHeight}
         summary={
           totals.youOweMinor > 0 ? (
-            <HeaderSummary figure={formatMoney(totals.youOweMinor)} rest="to repay" dot={theme.colors.ink} />
+            <HeaderSummary figure={formatMoney(totals.youOweMinor)} rest="to repay" />
           ) : undefined
         }
         title="Loans"

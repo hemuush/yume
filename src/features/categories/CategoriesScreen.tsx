@@ -117,11 +117,7 @@ export default function CategoriesScreen() {
         listInset={headerHeight}
         summary={
           !showArchived && categories.length > 0 ? (
-            <HeaderSummary
-              figure={String(expenseCount + incomeCount)}
-              rest="active"
-              dot={theme.colors.slice.free}
-            />
+            <HeaderSummary figure={String(expenseCount + incomeCount)} rest="active" />
           ) : undefined
         }
         title="Categories"

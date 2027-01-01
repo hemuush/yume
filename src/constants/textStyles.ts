@@ -39,6 +39,17 @@ export const FIELD_LABEL = themedValue<TextStyle>(() => ({
   color: theme.colors.textSecondary,
 }));
 
+/**
+ * The words of a plain link ("See all", "More options", "Show full week"): a tap that opens something or shows more, with
+ * no pill round it. In the links' blue and never heavier than the title it stands beside.
+ */
+export const LINK = themedValue<TextStyle>(() => ({
+  fontFamily: theme.font.bodyMedium,
+  fontSize: 13,
+  lineHeight: 18,
+  color: theme.colors.link,
+}));
+
 /** The quiet words above a screen's main figure ("Left after bills"). */
 export const FIGURE_LABEL = themedValue<TextStyle>(() => ({
   fontFamily: theme.font.body,

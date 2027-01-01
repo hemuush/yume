@@ -8,7 +8,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ROW_GAP } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccent } from '@/theme/AccentContext';
@@ -230,6 +230,6 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     all: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    allText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    allText: LINK,
   })
 );

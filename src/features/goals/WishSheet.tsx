@@ -188,7 +188,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         </View>
       }
     >
-      <SolidFade key={page} style={s.body} pointerEvents={pending || saved ? 'none' : 'auto'}>
+      <SolidFade key={page} pointerEvents={pending || saved ? 'none' : 'auto'}>
         {item && page !== 'edit' && (
           <WishSummary item={item} sourceName={source?.name} underfunded={data.underfunded.has(item.id)} />
         )}
@@ -225,12 +225,12 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         )}
         {page === 'link' && (
           <>
-            <Text style={s.meta}>Pick the expense you already recorded.</Text>
-            {match && (
-              <Text style={s.title}>
-                {match.label} · {money(match.amount)} · {dayMonthYear(match.date)} · {match.account}
-              </Text>
-            )}
+            {/* The picked one is named here too: it can be on a page of the list that is not open. */}
+            <Text style={s.hint}>
+              {match
+                ? `Picked · ${match.label} · ${money(match.amount)} · ${dayMonthYear(match.date)} · ${match.account}`
+                : 'Pick the expense you already recorded.'}
+            </Text>
             <ExpensePicker selected={match} onPick={setMatch} />
           </>
         )}

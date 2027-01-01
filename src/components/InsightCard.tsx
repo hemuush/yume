@@ -63,11 +63,16 @@ export function InsightDisclosure({
   children,
   initiallyOpen = false,
   onTile = false,
+  estimate = 120,
+  onToggle,
 }: {
   title: string;
   children: ReactNode;
   initiallyOpen?: boolean;
   onTile?: boolean;
+  /** Roughly how tall what it holds is, for the first time it opens. */
+  estimate?: number;
+  onToggle?: () => void;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   const [warm, setWarm] = useState(false);
@@ -80,6 +85,7 @@ export function InsightDisclosure({
         onPressIn={() => setWarm(true)}
         onPress={() => {
           haptics.tap();
+          onToggle?.();
           setOpen((v) => !v);
         }}
         style={withPressed([insight.disclosure, !onTile && insight.disclosureTile])}
@@ -87,7 +93,7 @@ export function InsightDisclosure({
         <Text style={insight.link}>{title}</Text>
         <FoldChevron open={open} size={16} color={theme.colors.textSecondary} />
       </Pressable>
-      <Collapsible open={open} warm={warm} estimate={120}>
+      <Collapsible open={open} warm={warm} estimate={estimate}>
         <View style={[insight.content, !onTile && insight.contentOnPage]}>{children}</View>
       </Collapsible>
     </View>

@@ -2,7 +2,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { chartColor } from '@/lib/categoryTone';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
@@ -135,7 +135,7 @@ const styles = themedStyles(() =>
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     eyebrow: SECTION_TITLE,
     edit: { minHeight: 44, justifyContent: 'center' },
-    editText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    editText: LINK,
     lines: { gap: 8 },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     dot: { width: 6, height: 6, borderRadius: 3 },
@@ -154,6 +154,6 @@ const styles = themedStyles(() =>
       marginTop: 12,
       paddingVertical: 4,
     },
-    removeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    removeText: LINK,
   })
 );

@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { AccentDot } from '@/components/AccentDot';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ModalSheet } from '@/components/ModalSheet';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { getSpendByMonth } from '@/db/reports';
 import { compactMoney } from '@/lib/compactMoney';
@@ -382,7 +383,7 @@ const styles = themedStyles(() =>
     },
     weekText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
     retry: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
-    retryText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    retryText: LINK,
     current: {
       minHeight: 48,
       borderRadius: theme.radius.pill,

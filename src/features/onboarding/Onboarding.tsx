@@ -21,7 +21,7 @@ import { AccountType } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { FIELD_LABEL, FIGURE_SUB, LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { fieldStyles } from '@/components/fieldStyles';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { SoftLight } from '@/components/SoftLight';
@@ -492,6 +492,6 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 6,
     },
-    restoreLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    restoreLinkText: LINK,
   })
 );

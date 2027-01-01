@@ -6,7 +6,7 @@ import { BRAND } from '@/theme/brand';
  * depending on what RemoteViews can't render (font objects, StyleSheet.create()). Hex values synced by hand.
  */
 export const widgetColor = {
-  // The light palette's text, edge and tray colours (palette.ts); widgetTheme.test.ts keeps the two the same.
+  // The light palette's text and edge colours (palette.ts); widgetTheme.test.ts keeps the two the same.
   ink: '#182236',
   inkSoft: '#475268',
   textMuted: '#565F73',

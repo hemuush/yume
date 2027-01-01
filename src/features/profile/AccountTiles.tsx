@@ -7,7 +7,7 @@ import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { GainPill } from '@/features/investments/GainPill';
 import { theme } from '@/constants/theme';
-import { cardUsage, cardUsageColor } from '@/lib/cardUsage';
+import { cardUsage, cardUsageColor, usageInk } from '@/lib/cardUsage';
 import { accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -164,7 +164,11 @@ const AccountTile = memo(function AccountTile({
           adjustsFontSizeToFit
         />
         {account.investment && !archived && <GainPill account={account} moneyOnly />}
-        {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% used</Text>}
+        {usage && !archived && (
+          <Text style={[styles.usage, { color: usageInk(usage) ?? theme.colors.textSecondary }]}>
+            {Math.round(usage.pct)}% used
+          </Text>
+        )}
         {usage && !archived && !inline && (
           <View style={styles.usageTrack}>
             <GrowFill

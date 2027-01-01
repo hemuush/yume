@@ -103,7 +103,7 @@ it.each(['light', 'dark'] as const)('keeps chart labels and selected days legibl
   const c = PALETTES[mode];
   for (const [ink, fill] of [
     [c.link, c.home.selected],
-    [c.accentInk, c.surface],
+    [c.textSecondary, c.surface],
     [c.onCoral, c.coral],
     [c.onInk, c.ink],
   ]) {

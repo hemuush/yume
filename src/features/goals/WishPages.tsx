@@ -1,10 +1,12 @@
-import { theme } from '@/constants/theme';
+import type { ComponentProps } from 'react';
+import { Linking, View } from 'react-native';
 import { FigureBlock } from '@/features/shared/FigureBlock';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { Linking, View } from 'react-native';
+import { screenStyles as h } from '@/components/screenStyles';
+import { SettingsRow } from '@/components/SettingsRow';
 import { Text } from '@/components/Text';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { SheetLink } from '@/components/SheetActions';
+import { theme } from '@/constants/theme';
 import type { Wish } from '@/db/wishlist';
 import { retentionCutoff } from '@/db/deletedRetention';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -66,16 +68,17 @@ export function WishSummary({
         )}
       </FigureBlock>
       {underfunded && (
-        <Text style={s.error}>
+        <Text style={s.problem}>
           This account is unavailable or no longer covers all reservations. Review it before buying.
         </Text>
       )}
-      {item.target && <Text style={s.meta}>Target · {dayMonthYear(item.target)}</Text>}
     </View>
   );
 }
 
-/** The first page of a saved wish: its prices, note and link, and what can be done with it. */
+type Row = Omit<ComponentProps<typeof SettingsRow>, 'divider' | 'compact'>;
+
+/** The first page of a saved wish: its dates, its link and its prices as rows on one tile, and what can be done with it. */
 export function WishDetails({
   item,
   today,
@@ -87,39 +90,47 @@ export function WishDetails({
   onPage: (page: WishPage) => void;
   onError: (message: string) => void;
 }) {
+  const openLink = () => {
+    const failed = () => onError('Couldn’t open this link.');
+    if (validProductUrl(item.url)) void Linking.openURL(item.url).catch(failed);
+    else failed();
+  };
+  const rows: Row[] = [];
+  if (!item.archived && !item.purchase)
+    rows.push(
+      { icon: 'pencil-outline', label: 'Edit or set money aside', onPress: () => onPage('edit') },
+      {
+        icon: 'link-variant',
+        label: 'Link an expense',
+        sub: 'If you have already recorded it',
+        onPress: () => onPage('link'),
+      }
+    );
+  if (item.url) rows.push({ icon: 'open-in-new', label: 'Open product link', onPress: openLink });
+  if (item.target)
+    rows.push({ icon: 'calendar-blank-outline', label: 'Buy by', value: dayMonthYear(item.target) });
+  if (item.reminder && item.reminder >= today)
+    rows.push({ icon: 'bell-outline', label: 'Reminder', value: dayMonthYear(item.reminder) });
   return (
     <>
-      {item.reminder && item.reminder >= today && (
-        <Text style={s.meta}>Reminder · {dayMonthYear(item.reminder)}</Text>
+      {rows.length > 0 && (
+        <View style={[h.card, h.cardInSheet]}>
+          {rows.map((row, i) => (
+            <SettingsRow key={row.label} compact divider={i > 0} {...row} />
+          ))}
+        </View>
       )}
       <Prices item={item} />
-      {!!item.note && <Text style={s.meta}>{item.note}</Text>}
-      {!!item.url && (
-        <PrimaryButton
-          variant="secondary"
-          title="Open product link"
-          onPress={() => {
-            const failed = () => onError('Couldn’t open this link.');
-            if (validProductUrl(item.url)) void Linking.openURL(item.url).catch(failed);
-            else failed();
-          }}
-        />
+      {!!item.note && (
+        <View style={[h.card, h.cardInSheet, s.note]}>
+          <Text style={s.meta}>Note</Text>
+          <Text style={s.noteText}>{item.note}</Text>
+        </View>
       )}
-      {item.archived && <SheetLink label="Delete for good" onPress={() => onPage('delete')} />}
-      {!item.archived && (
-        <>
-          {!item.purchase && (
-            <>
-              <PrimaryButton
-                variant="secondary"
-                title="Edit or set money aside"
-                onPress={() => onPage('edit')}
-              />
-              <PrimaryButton variant="secondary" title="Link an expense" onPress={() => onPage('link')} />
-            </>
-          )}
-          <SheetLink label="Remove wish" onPress={() => onPage('remove')} />
-        </>
+      {item.archived ? (
+        <SheetLink label="Delete for good" onPress={() => onPage('delete')} />
+      ) : (
+        <SheetLink label="Remove wish" onPress={() => onPage('remove')} />
       )}
     </>
   );
@@ -135,5 +146,5 @@ const CONFIRM_NOTES: Partial<Record<WishPage, string>> = {
 /** What a removal, restore, unlink or delete does, said before its button. */
 export function WishConfirmNote({ page }: { page: WishPage }) {
   const note = CONFIRM_NOTES[page];
-  return note ? <Text style={s.meta}>{note}</Text> : null;
+  return note ? <Text style={s.hint}>{note}</Text> : null;
 }

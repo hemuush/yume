@@ -144,13 +144,7 @@ export default function GardenScreen() {
               collapse={collapse}
               listInset={headerHeight}
               summary={
-                streakToday > 0 ? (
-                  <HeaderSummary
-                    figure={`${streakToday}-day`}
-                    rest="streak"
-                    dot={theme.colors.secondaryDeep}
-                  />
-                ) : undefined
+                streakToday > 0 ? <HeaderSummary figure={`${streakToday}-day`} rest="streak" /> : undefined
               }
             />
             <Animated.ScrollView

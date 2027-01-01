@@ -3,7 +3,7 @@ import { AmountField } from '@/components/AmountField';
 import { Chip } from '@/components/Chip';
 import { DateField } from '@/components/DateField';
 import { Text } from '@/components/Text';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import type { Wish } from '@/db/wishlist';
 import { formatMoneyExact as money } from '@/lib/money';
 import { AllocationPreview } from './AllocationPreview';
@@ -42,7 +42,7 @@ export function WishBuyForm({
         }}
       />
       {paid > 0 && paid !== item.price && (
-        <Text style={s.meta}>
+        <Text style={s.hint}>
           {money(Math.abs(item.price - paid))} {paid < item.price ? 'below' : 'above'} your planned price
         </Text>
       )}
@@ -61,7 +61,7 @@ export function WishBuyForm({
         ))}
       </View>
       {!payers.length && (
-        <Text style={s.error}>Add a bank, wallet, cash or card account before recording a purchase.</Text>
+        <Text style={s.problem}>Add a bank, wallet, cash or card account before recording a purchase.</Text>
       )}
       <WishCategoryField
         categories={data.categories}
@@ -71,21 +71,17 @@ export function WishBuyForm({
       />
       <DateField label="Purchase date" value={date} onChange={(date) => onChange({ date })} maxDate={today} />
       {eligible && paid > 0 && !canMove && (
-        <Text style={s.error}>
+        <Text style={s.problem}>
           Only {money(transferable)} isn’t reserved elsewhere, so no transfer will be recorded.
         </Text>
       )}
       {canMove && (
-        <View style={s.line}>
-          <Text style={s.title}>
-            Also record {money(Math.min(item.reserved, paid))} transferred from {source?.name}
-          </Text>
-          <ToggleSwitch
-            accessibilityLabel="Record savings transfer"
-            value={transfer}
-            onChange={(transfer) => onChange({ transfer })}
-          />
-        </View>
+        <SwitchRow
+          title={`Also record ${money(Math.min(item.reserved, paid))} transferred from ${source?.name}`}
+          accessibilityLabel="Record savings transfer"
+          value={transfer}
+          onChange={(transfer) => onChange({ transfer })}
+        />
       )}
       {paid > 0 && payer && (
         <>
@@ -111,7 +107,7 @@ export function WishBuyForm({
           )}
         </>
       )}
-      <Text style={s.meta}>
+      <Text style={s.hint}>
         Records one expense{item.reserved ? ` and releases ${money(item.reserved)}` : ''}.
         {canMove ? ' Add the transfer only if it isn’t recorded yet.' : ''}
       </Text>

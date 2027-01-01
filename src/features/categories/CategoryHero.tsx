@@ -6,7 +6,7 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK } from '@/constants/textStyles';
 import type { BudgetProgress } from '@/db/budgets';
 import type { CategoryOverview } from '@/db/reports';
 import { inParent } from '@/lib/categoryLabel';
@@ -146,11 +146,6 @@ const styles = themedStyles(() =>
       paddingHorizontal: 8,
       maxWidth: '100%',
     },
-    parentPillText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    parentPillText: { ...LINK, flexShrink: 1 },
   })
 );

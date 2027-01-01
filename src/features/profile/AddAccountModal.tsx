@@ -214,7 +214,7 @@ export function AddAccountModal({
     >
       <DraftFigure
         nameLeads
-        title={name.trim() || 'New account'}
+        title={name.trim() || 'Your account'}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
       />
       <AccountTypeChips

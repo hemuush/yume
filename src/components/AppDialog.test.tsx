@@ -166,6 +166,29 @@ describe('showAlert', () => {
     act(() => tree.unmount());
   });
 
+  it('colours one answer at most, the last of the plain ones', async () => {
+    const tree = await render();
+    const looks = () =>
+      buttons(tree)
+        .filter((b) => b.props.variant)
+        .map((b) => [b.props.title, b.props.variant]);
+    act(() =>
+      showAlert('Refund', undefined, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Expecting later' },
+        { text: 'Received now' },
+      ])
+    );
+    expect(new Map(looks() as [string, string][])).toEqual(
+      new Map([
+        ['Received now', 'primary'],
+        ['Expecting later', 'secondary'],
+        ['Cancel', 'secondary'],
+      ])
+    );
+    act(() => tree.unmount());
+  });
+
   it.each([
     ['Delete', 1],
     ['Discard', 1],

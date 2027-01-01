@@ -15,7 +15,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SoftLight } from '@/components/SoftLight';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { chartColor } from '@/lib/categoryTone';
 import { SCREEN, screenStyles as h } from '@/components/screenStyles';
@@ -183,7 +183,7 @@ export function SplitScreen() {
       <SkyHeader
         collapse={collapse}
         listInset={headerHeight}
-        summary={<HeaderSummary figure={money(totalMinor)} rest="to split" dot={theme.colors.slice.spent} />}
+        summary={<HeaderSummary figure={money(totalMinor)} rest="to split" />}
         title="Split payment"
         backdropColor={theme.colors.home.background}
         showBack
@@ -376,7 +376,7 @@ const styles = themedStyles(() =>
     kicker: { ...FIGURE_LABEL },
     figure: { ...FIGURE },
     meta: { ...FIGURE_SUB },
-    bar: { flexDirection: 'row', columnGap: 3, height: 8, marginTop: 14, marginHorizontal: 24 },
+    bar: { alignSelf: 'stretch', flexDirection: 'row', columnGap: 3, height: 8, marginTop: 14 },
     piece: { minWidth: 8, borderRadius: 4 },
     stays: { ...FIGURE_SUB, marginTop: 12 },
     partRow: { paddingVertical: 8, gap: 4 },
@@ -430,7 +430,7 @@ const styles = themedStyles(() =>
     // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
     remove: { width: 32, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
     addRow: { minHeight: 44, gap: 6, justifyContent: 'center' },
-    addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    addText: LINK,
     status: {
       fontFamily: theme.font.body,
       fontSize: 13,

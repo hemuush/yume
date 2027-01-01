@@ -1,6 +1,7 @@
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { withPressed } from '@/lib/pressed';
@@ -119,12 +120,7 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
     },
     // Centred, as a label that wraps on a narrow phone or at large text would else hang left under a centred link.
-    linkText: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      textAlign: 'center',
-      color: theme.colors.link,
-    },
+    linkText: { ...LINK, textAlign: 'center' },
     linkDanger: { color: theme.colors.expenseText },
   })
 );

@@ -268,6 +268,15 @@ export function TransactionDetailModal({
           showAlert('Refund', 'Has the money arrived, or are you expecting it later?', [
             { text: 'Cancel', style: 'cancel' },
             {
+              text: 'Expecting later',
+              onPress: () =>
+                setRefundRequest((current) => ({
+                  transactionId: tx.id,
+                  sequence: (current?.sequence ?? 0) + 1,
+                  mode: 'expect',
+                })),
+            },
+            {
               text: 'Received now',
               // Recorded on the purchase, so it is saved once and never comes to more than it cost.
               onPress: () =>
@@ -275,15 +284,6 @@ export function TransactionDetailModal({
                   sequence: (current?.sequence ?? 0) + 1,
                   transactionId: tx.id,
                   mode: 'receive',
-                })),
-            },
-            {
-              text: 'Expecting later',
-              onPress: () =>
-                setRefundRequest((current) => ({
-                  transactionId: tx.id,
-                  sequence: (current?.sequence ?? 0) + 1,
-                  mode: 'expect',
                 })),
             },
           ]),

@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
-import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -419,14 +419,7 @@ const s = themedStyles(() =>
     eyebrow: FIGURE_LABEL,
     amount: { ...FIGURE, marginTop: 4 },
     under: FIGURE_SUB,
-    adds: {
-      marginTop: 10,
-      textAlign: 'center',
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.link,
-    },
+    adds: { ...LINK, marginTop: 10, textAlign: 'center' },
     // Income and Kept (or Spent), how much of the one went on the other, and the way to the period before.
     figures: { ...tile(), marginTop: 16, paddingVertical: 14 },
     compare: { minWidth: 96, marginTop: 14, alignSelf: 'center', alignItems: 'center' },
@@ -454,7 +447,7 @@ const s = themedStyles(() =>
       textAlign: 'center',
       color: theme.colors.textSecondary,
     },
-    beforeLink: { fontFamily: theme.font.bodyBold, color: theme.colors.link },
+    beforeLink: { fontFamily: theme.font.bodyMedium, color: theme.colors.link },
     metricAmount: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,
@@ -513,6 +506,6 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     link: { minHeight: 44, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
-    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyBold, fontSize: 13 },
+    linkText: LINK,
   })
 );

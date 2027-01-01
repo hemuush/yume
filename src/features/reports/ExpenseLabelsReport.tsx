@@ -12,7 +12,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { DateRange } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { styles as shared } from './reports.styles';
@@ -179,7 +179,7 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     more: { minHeight: 44, justifyContent: 'center' },
-    moreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    moreText: LINK,
     status: {
       fontFamily: theme.font.body,
       fontSize: 17,

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE_SUB, LINK } from '@/constants/textStyles';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { fieldStyles } from '@/components/fieldStyles';
@@ -105,7 +105,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     footerLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
-    footerLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    footerLinkText: LINK,
     aboutFactRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -122,7 +122,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
 
-    aboutLinkText: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    aboutLinkText: { ...LINK, flex: 1 },
 
     // ---- account modals ----
     // Above a group of choices; a text field has its own label.

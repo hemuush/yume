@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
-import { FIELD_LABEL, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { ROW_TEXT } from '@/components/rowMetrics';
 import { themedStyles } from '@/theme/themedStyles';
@@ -42,18 +42,7 @@ export const styles = themedStyles(() =>
       lineHeight: 17,
     },
     fieldLabel: GROUP_LABEL,
-    // Beside a switch: centred on it, so no gap below.
-    toggleLabel: FIELD_LABEL,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
-    toggleRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      minHeight: 44,
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 8,
-    },
     noteInput: { minHeight: 56, textAlignVertical: 'top', paddingTop: 12 },
     // The three choices as plain rows, parted by rules; a filled dot marks the picked one.
     followGroup: { marginBottom: 12 },

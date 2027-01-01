@@ -185,7 +185,6 @@ export default function RecentlyDeletedScreen() {
             <HeaderSummary
               figure={String(entries.length)}
               rest={entries.length === 1 ? 'entry to restore' : 'entries to restore'}
-              dot={theme.colors.slice.debt}
             />
           ) : undefined
         }

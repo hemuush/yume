@@ -21,11 +21,8 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
       [c.textSecondary, c.home.selected],
       [c.incomeText, c.incomeTint],
       [c.expenseText, c.expenseTint],
-      [c.dueInk, c.dueRow],
-      [c.onFlat, c.collection.goals],
-      [c.accentInk, c.accentTint],
+      [c.onPicked, c.picked],
       [c.link, c.primaryTint],
-      [c.incomeText, c.secondaryTint],
       [c.dueInk, c.goldTint],
     ];
     for (const [text, fill] of pairs) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
@@ -54,11 +51,12 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
 
 it('separates dark segmented selections from their tracks while keeping labels readable', () => {
   const c = PALETTES.dark;
-  for (const track of [c.tray, c.home.control]) {
-    expect(contrast(c.pill, track)).toBeGreaterThanOrEqual(1.8);
+  // On the page the track is a white tile's colour; on a tile it is the page's.
+  for (const track of [c.surface, c.background, c.home.control]) {
+    expect(contrast(c.picked, track)).toBeGreaterThanOrEqual(1.8);
     expect(contrast(c.textSecondary, track)).toBeGreaterThanOrEqual(4.5);
   }
-  expect(contrast(c.textPrimary, c.pill)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(c.onPicked, c.picked)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(c.link, c.home.selected)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(c.link, c.primaryTint)).toBeGreaterThanOrEqual(4.5);
 });

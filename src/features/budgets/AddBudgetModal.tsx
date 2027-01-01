@@ -13,7 +13,7 @@ import { modalFooterStyles as f } from '@/constants/theme';
 import { longMonthYear } from '@/lib/dateLabels';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { useFieldError } from '@/hooks/useFieldError';
 import { FieldError } from '@/components/FieldError';
@@ -162,13 +162,12 @@ function BudgetForm({
           decimal={false}
         />
 
-        <View style={styles.toggleRow}>
-          <View style={styles.rolloverCopy}>
-            <Text style={styles.rolloverTitle}>Roll over unspent</Text>
-            <Text style={styles.modalHint}>Adds what’s left to next month’s limit.</Text>
-          </View>
-          <ToggleSwitch value={rollover} onChange={setRollover} accessibilityLabel="Roll over unspent" />
-        </View>
+        <SwitchRow
+          title="Roll over unspent"
+          hint="Adds what’s left to next month’s limit."
+          value={rollover}
+          onChange={setRollover}
+        />
       </View>
     </ModalSheet>
   );

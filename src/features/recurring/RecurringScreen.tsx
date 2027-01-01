@@ -113,7 +113,6 @@ export default function RecurringScreen() {
             <HeaderSummary
               figure={formatMoney(dueMinor, scoped?.currency)}
               rest={`due in ${PLAN_DAYS} days`}
-              dot={theme.colors.ink}
             />
           ) : undefined
         }

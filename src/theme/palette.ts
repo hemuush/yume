@@ -27,7 +27,7 @@ const LIGHT = {
   // What is picked, everywhere: a tab, a chip, a day, a tick. The logo's sky in both modes, with dark ink on it.
   picked: brand.primary,
   onPicked: '#182236',
-  // The colour of text or an icon on an ink fill (a picked chip, the dark toast): the paper itself.
+  // The colour of words or an icon on an ink fill (the dark toast, the hint while a line is dragged): the paper itself.
   onInk: '#F7F6F2',
   inkSoft: '#475268',
 
@@ -42,12 +42,7 @@ const LIGHT = {
   data: '#4A85DA',
   primaryTint: '#E6F0FF',
   secondary: brand.secondary,
-  secondaryTint: '#DFF5ED',
-  // A deeper mint for a thin edge on a small mint dot (Home's Saved tile).
-  secondaryDeep: '#2FB98A',
   accent: '#C9B8FF', // lavender
-  accentTint: '#F1ECFF',
-  accentInk: '#65439D',
   gold: '#F0E1A8',
   goldTint: '#FBF3E0',
 
@@ -68,8 +63,7 @@ const LIGHT = {
   // bars and dots only (under 4.5:1 on the cream surfaces).
   incomeText: '#15664A',
   expenseText: '#A72D2F',
-  // Amber for warning text and small icons: idGoldDeep is ~2:1 on the cream
-  // surfaces, so it stays for fills (bars, tints) only.
+  // Amber for warning words and small icons.
   warnInk: '#805100',
 
   textPrimary: '#182236',
@@ -79,14 +73,9 @@ const LIGHT = {
   flatLime: '#E0F0A8',
   onFlat: '#12130F',
 
-  // Identity-card tones: teal/sage (income, surplus) and coral/gold (spend, debt) are related families, pale
-  // fills; coral and gold also have a deeper tone for icon circles or figures. Never mix families on a card.
-  idTeal: '#DAF5F0',
-  idSage: '#E9F3DA',
+  // Two pale fills: money owed on the family sheet, and the pencil of a balance corrected by hand.
   idCoral: '#FFE3D6',
-  idCoralDeep: '#FC7B5E',
   idGold: '#FBF0CE',
-  idGoldDeep: '#E0AC3F',
 
   // A soft warm hairline for the calm card style, separating cards by a thin line and whitespace.
   // This is the default edge for cards, chips, inputs and sheets; `border` (ink) is the rare exception.
@@ -94,25 +83,10 @@ const LIGHT = {
   // A fainter line for dividers inside a card (Home's legend, the glance card's rows).
   divider: '#D7DAE0',
 
-  // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
-  collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
-  // Home's month slices, one colour per meaning everywhere they appear (ring, legend dots, meters).
-  // Equal-lightness pastels so no slice shouts over another; they are fills only, never text.
-  slice: {
-    spent: '#737A8B', // warm grey: money already gone is quiet
-    saved: '#3D9278',
-    due: '#B57D32',
-    free: '#FC7B5E', // free to spend: the coral dot of the logo
-    debt: '#BBA9F7',
-  },
-  // The "still to pay" family: a pale row behind a bill due soon, and its text.
-  dueRow: '#F5EEDF',
+  // The state dot of a backup (kept, or waiting) and the plant's own green. Fills only, never text.
+  slice: { saved: '#3D9278', due: '#B57D32' },
+  // Words about a bill still to pay.
   dueInk: '#79500C',
-  // The soft tray under the month card's figures (Today, pace).
-  tray: '#E9EBEF',
-  // The chosen pill of a segmented switch, and the track of a meter.
-  pill: '#FFFFFF',
-  trayTrack: '#D6DCE5',
   // One bar split between a few accounts, biggest first: one blue stepping down, then the quiet rest.
   shares: { first: '#245797', second: '#4A85DA', third: '#9EC5FC', rest: '#C6D3E6' },
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
@@ -170,11 +144,7 @@ const DARK: Palette = {
   data: '#9EC5FC',
   primaryTint: '#20334E',
   secondary: brand.secondary,
-  secondaryTint: '#193732',
-  secondaryDeep: '#4FD0A0',
   accent: '#C9B8FF',
-  accentTint: '#302944',
-  accentInk: '#D1BEFF',
   gold: '#F0E1A8',
   goldTint: '#382F20',
 
@@ -198,30 +168,14 @@ const DARK: Palette = {
   flatLime: '#E0F0A8',
   onFlat: '#12130F',
 
-  idTeal: '#1B2B28',
-  idSage: '#222A1B',
   idCoral: '#33241F',
-  idCoralDeep: '#FC7B5E',
   idGold: '#2E2A1A',
-  idGoldDeep: '#E0AC3F',
 
   borderSoft: '#323844',
   divider: '#323844',
 
-  // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
-  collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
-  slice: {
-    spent: '#8C96AD',
-    saved: '#79C9AF',
-    due: '#E1AF65',
-    free: '#FC7B5E',
-    debt: '#BBA9F7',
-  },
-  dueRow: '#302820',
+  slice: { saved: '#79C9AF', due: '#E1AF65' },
   dueInk: '#F0C575',
-  tray: '#20242D',
-  pill: '#40577B',
-  trayTrack: '#424A5A',
   shares: { first: '#9EC5FC', second: '#5B8FDB', third: '#3A5F96', rest: '#59647A' },
   otherSlice: '#9AA7BA',
   link: '#9EC5FC',

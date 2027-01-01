@@ -7,7 +7,7 @@ afterEach(() => {
   applyScheme('light');
 });
 
-/** Every key path of a palette, nested ones included ("slice.spent"), so two modes can be compared for shape. */
+/** Every key path of a palette, nested ones included ("slice.saved"), so two modes can be compared for shape. */
 function shape(value: unknown, prefix = ''): string[] {
   if (Array.isArray(value)) return [`${prefix}[${value.length}]`];
   if (value && typeof value === 'object') {
@@ -55,13 +55,13 @@ describe('theme.colors', () => {
     PALETTES.dark = {
       ...PALETTES.light,
       ink: '#FF00FF',
-      slice: { ...PALETTES.light.slice, spent: '#00FFFF' },
+      slice: { ...PALETTES.light.slice, saved: '#00FFFF' },
     };
     try {
       expect(theme.colors.ink).toBe(lightInk);
       applyScheme('dark');
       expect(theme.colors.ink).toBe('#FF00FF');
-      expect(theme.colors.slice.spent).toBe('#00FFFF');
+      expect(theme.colors.slice.saved).toBe('#00FFFF');
       applyScheme('light');
       expect(theme.colors.ink).toBe(lightInk);
     } finally {

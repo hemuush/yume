@@ -70,12 +70,6 @@ export const styles = themedStyles(() =>
     fieldLabel: GROUP_LABEL,
     /** A line about the choice in the tabs just above it. */
     hintUnderTabs: { marginTop: -4, marginBottom: theme.space.group },
-    endDateLabel: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
     // The sheet: a row's picker opened in place, and the row of next dates.
     rowPanel: {
       flexDirection: 'row',
@@ -86,14 +80,5 @@ export const styles = themedStyles(() =>
     // One of the next dates.
     nextDate: { borderRadius: theme.radius.md, backgroundColor: theme.colors.primaryTint },
     upcoming: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    endDateRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      alignItems: 'center',
-      minHeight: 44,
-      justifyContent: 'space-between',
-      marginBottom: theme.space.group,
-    },
   })
 );

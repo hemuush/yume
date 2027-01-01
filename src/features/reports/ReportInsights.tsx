@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_ICON } from '@/components/rowMetrics';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
@@ -118,7 +119,7 @@ const s = themedStyles(() =>
     tile: { paddingVertical: 12, flexDirection: 'row', alignItems: 'flex-start', columnGap: ROW_GAP },
     content: { flex: 1, gap: 2 },
     more: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
-    moreText: { fontSize: 13, fontFamily: theme.font.bodyMedium, color: theme.colors.link },
+    moreText: LINK,
     mark: {
       width: ROW_ICON,
       height: ROW_ICON,

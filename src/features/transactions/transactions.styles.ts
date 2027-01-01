@@ -5,7 +5,7 @@ import { fieldStyles } from '@/components/fieldStyles';
 import { HEADER } from '@/components/headerMetrics';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
-import { EYEBROW, SECTION_TITLE } from '@/constants/textStyles';
+import { EYEBROW, LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Shared by the Activity screen, its header and lists, and its sheets. */
@@ -90,7 +90,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
     },
     recentLabel: { ...SECTION_TITLE },
-    recentClear: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    recentClear: LINK,
     recentCard: tile(),
     recentRow: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minHeight: 52 },
     recentDivider: { marginLeft: ROW_TEXT, height: 1, backgroundColor: theme.colors.divider },
@@ -187,7 +187,7 @@ export const styles = themedStyles(() =>
     },
     // Not a filter itself, so a quiet word without a fill.
     clearChip: { backgroundColor: 'transparent', paddingHorizontal: 8 },
-    clearChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    clearChipText: LINK,
     // flexShrink: a long label or category name wraps inside the chip instead of pushing it past the screen.
     chipText: {
       flexShrink: 1,

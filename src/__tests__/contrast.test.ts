@@ -35,14 +35,14 @@ describe('text contrast', () => {
   }
 
   it('keeps the warning line of a settings row on a text colour, not the pale coral', () => {
-    expect(contrast(c.idCoralDeep, c.surface)).toBeLessThan(4.5);
+    expect(contrast(c.coral, c.surface)).toBeLessThan(4.5);
     const src = path.join(__dirname, '..');
     const lines = fs
       .readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx'))
       .flatMap((name) => fs.readFileSync(path.join(src, name), 'utf8').match(/subColor=\{[^}]*\}/g) ?? []);
     expect(lines.length).toBeGreaterThan(0);
-    expect(lines.filter((line) => line.includes('idCoralDeep'))).toEqual([]);
+    expect(lines.filter((line) => /\bcoral\b/.test(line))).toEqual([]);
   });
 });
 
@@ -69,7 +69,7 @@ describe('round badges', () => {
 /** Both colour tables, not only the one the app starts in: text must read on every ground in light and in dark. */
 describe.each(['light', 'dark'] as const)('%s palette text contrast', (mode) => {
   const p = PALETTES[mode];
-  const grounds = { page: p.background, card: p.surface, surfaceAlt: p.surfaceAlt, tray: p.tray };
+  const grounds = { page: p.background, card: p.surface, surfaceAlt: p.surfaceAlt, control: p.home.control };
   const texts = {
     textPrimary: p.textPrimary,
     textSecondary: p.textSecondary,

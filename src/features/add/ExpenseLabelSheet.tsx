@@ -9,7 +9,7 @@ import { fieldStyles } from '@/components/fieldStyles';
 import { listExpenseLabels } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, LINK } from '@/constants/textStyles';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -154,6 +154,6 @@ const s = themedStyles(() =>
       color: theme.colors.expenseText,
     },
     action: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
-    link: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    link: LINK,
   })
 );

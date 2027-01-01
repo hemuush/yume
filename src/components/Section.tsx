@@ -4,7 +4,7 @@ import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { plural } from '@/lib/plural';
 import { SCREEN } from './screenStyles';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
@@ -141,12 +141,6 @@ const styles = themedStyles(() =>
       maxWidth: '50%',
     },
     seeAllStacked: { alignSelf: 'flex-start', justifyContent: 'flex-start', maxWidth: '100%' },
-    seeAllText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      textAlign: 'right',
-      color: theme.colors.link,
-    },
+    seeAllText: { ...LINK, flexShrink: 1, textAlign: 'right' },
   })
 );

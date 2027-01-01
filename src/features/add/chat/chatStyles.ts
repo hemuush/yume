@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { fieldStyles } from '@/components/fieldStyles';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
-import { FIGURE } from '@/constants/textStyles';
+import { FIGURE, LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -205,12 +205,7 @@ export const s = themedStyles(() =>
       backgroundColor: theme.colors.surface,
     },
     footBtn: { minHeight: 44, justifyContent: 'center' },
-    footText: {
-      textAlign: 'center',
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    footText: { ...LINK, textAlign: 'center' },
     bar: {
       position: 'absolute',
       left: 0,

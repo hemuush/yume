@@ -114,9 +114,10 @@ export function NeedsYouRow({
             onPress={onDismiss}
             accessibilityRole="button"
             accessibilityLabel={`${dismissLabel}: ${item.title}`}
-            style={withPressedTint(accent, styles.ghost)}
+            hitSlop={6}
+            style={withPressedTint(accent, h.pill)}
           >
-            <Text style={styles.ghostText}>{dismissLabel}</Text>
+            <Text style={h.pillText}>{dismissLabel}</Text>
           </Pressable>
         ) : (
           <Pressable
@@ -144,9 +145,10 @@ export function NeedsYouRow({
               }}
               accessibilityRole="button"
               accessibilityLabel="Remind me later"
-              style={withPressedTint(accent, styles.ghost)}
+              hitSlop={6}
+              style={withPressedTint(accent, h.pill)}
             >
-              <Text style={styles.ghostText}>Later</Text>
+              <Text style={h.pillText}>Later</Text>
             </Pressable>
           )}
           {onDismiss && (
@@ -157,9 +159,10 @@ export function NeedsYouRow({
               }}
               accessibilityRole="button"
               accessibilityLabel={`${dismissLabel}: ${item.title}`}
-              style={withPressedTint(accent, styles.ghost)}
+              hitSlop={6}
+              style={withPressedTint(accent, h.pill)}
             >
-              <Text style={styles.ghostText}>Dismiss</Text>
+              <Text style={h.pillText}>Dismiss</Text>
             </Pressable>
           )}
         </View>
@@ -192,14 +195,5 @@ const styles = themedStyles(() =>
       paddingBottom: 10,
       paddingRight: 12,
     },
-    ghost: {
-      minHeight: 44,
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.primaryTint,
-    },
-    ghostText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
   })
 );

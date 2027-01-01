@@ -28,6 +28,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
@@ -253,7 +254,6 @@ export default function NeedsYouScreen() {
             <HeaderSummary
               figure={String(shown.length)}
               rest={shown.length === 1 ? 'thing needs you' : 'things need you'}
-              dot={theme.colors.slice.due}
             />
           ) : undefined
         }
@@ -440,10 +440,6 @@ const styles = themedStyles(() =>
       marginTop: 8,
       paddingHorizontal: 16,
     },
-    dismissedToggleText: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    dismissedToggleText: LINK,
   })
 );

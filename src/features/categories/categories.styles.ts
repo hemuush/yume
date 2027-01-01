@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -56,12 +56,7 @@ export const styles = themedStyles(() =>
     panelActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
     parentEdit: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center' },
     tileNested: { minHeight: 48 },
-    parentEditText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    parentEditText: { ...LINK, flexShrink: 1 },
     categoryRowShell: { flexDirection: 'row', alignItems: 'center', marginRight: -12 },
     categoryMore: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     collectionAction: {
@@ -79,7 +74,7 @@ export const styles = themedStyles(() =>
       minHeight: 46,
       minWidth: 46,
     },
-    collectionActionText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    collectionActionText: LINK,
     tile: {
       flex: 1,
       minWidth: 0,
@@ -133,7 +128,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 8,
     },
-    moreIconsText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    moreIconsText: LINK,
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
     colorSwatch: {
       width: 44,

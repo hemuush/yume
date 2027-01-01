@@ -71,7 +71,7 @@ it('closes at once when the purchase page was only looked at', () => {
 
 it('says so when a stored link is not one it can open', () => {
   const { tree } = open();
-  act(() => tree.root.findAll((n) => n.props.title === 'Open product link')[0].props.onPress());
+  act(() => tree.root.findAll((n) => n.props.label === 'Open product link')[0].props.onPress());
   const shown = tree.root.findByType(ModalSheet).props.footer.props.children[0].props.message;
   expect(shown).toBe('Couldn’t open this link.');
   act(() => tree.unmount());

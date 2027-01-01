@@ -1,5 +1,5 @@
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
-import { FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE_SUB, LINK } from '@/constants/textStyles';
 import { HeaderDisc } from '@/components/HeaderDisc';
 import { Capsule } from '@/components/Capsule';
 import { HEADER } from '@/components/headerMetrics';
@@ -372,7 +372,7 @@ const s = themedStyles(() =>
       justifyContent: 'center',
       paddingHorizontal: 8,
     },
-    showAllText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    showAllText: { ...LINK, flexShrink: 1 },
     summary: { marginHorizontal: SCREEN.gutter },
   })
 );

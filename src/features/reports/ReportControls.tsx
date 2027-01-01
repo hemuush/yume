@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -78,7 +79,7 @@ const s = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surface,
     },
-    groupText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    groupText: LINK,
     comparison: {
       minHeight: 36,
       flexDirection: 'row',

@@ -19,7 +19,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { FoldChevron } from '@/components/FoldChevron';
 import { RowRule } from '@/features/shared/RowRule';
-import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 
 const KIND_LABEL: Record<PlanDueItem['kind'], string> = {
   emi: 'EMI',
@@ -251,7 +251,7 @@ const s = themedStyles(() =>
       gap: 4,
       minHeight: 44,
     },
-    foldText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    foldText: LINK,
     actionRow: { flexDirection: 'row', alignItems: 'center' },
     rowBeforeAction: { flex: 1, paddingRight: 8 },
     recordTarget: { minHeight: 48, justifyContent: 'center' },

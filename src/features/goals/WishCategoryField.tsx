@@ -1,10 +1,10 @@
 import { Collapsible } from '@/components/Collapsible';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { Chip } from '@/components/Chip';
 import { fieldStyles } from '@/components/fieldStyles';
+import { FoldChevron } from '@/components/FoldChevron';
 import { Text } from '@/components/Text';
 import { FIELD_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
@@ -35,7 +35,8 @@ export function WishCategoryField({
   };
   const picked = categories.find((c) => c.id === value)?.name;
   return (
-    <>
+    <View style={styles.wrap}>
+      <Text style={styles.label}>Category</Text>
       <Pressable
         style={withPressed([fieldStyles.box, styles.field, open && fieldStyles.focused])}
         accessibilityRole="button"
@@ -47,27 +48,39 @@ export function WishCategoryField({
           setOpen(!open);
         }}
       >
-        <View style={styles.words}>
-          <Text style={styles.label}>Category</Text>
-          <Text style={[styles.value, !picked && styles.empty]}>{picked ?? placeholder}</Text>
-        </View>
-        <Feather name={open ? 'chevron-up' : 'chevron-right'} size={16} color={theme.colors.textMuted} />
+        <Text style={[styles.value, !picked && styles.empty]}>{picked ?? placeholder}</Text>
+        <FoldChevron open={open} size={16} color={theme.colors.textSecondary} />
       </Pressable>
-      {optional && value && <Chip label="Clear category" active={false} onPress={() => pick(null)} />}
       {/* Glides open and shut like every other panel, instead of jumping the sheet. */}
       <Collapsible open={open}>
-        {() => <CategoryPicker categories={categories} searchable selectedId={value} onSelect={pick} />}
+        {() => (
+          <View style={styles.panel}>
+            <CategoryPicker categories={categories} searchable selectedId={value} onSelect={pick} />
+          </View>
+        )}
       </Collapsible>
-    </>
+      {optional && value && (
+        <View style={styles.clear}>
+          <Chip label="Clear category" active={false} onPress={() => pick(null)} />
+        </View>
+      )}
+    </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    field: { flexDirection: 'row', alignItems: 'center', columnGap: 8, paddingVertical: 10 },
-    words: { flex: 1, minWidth: 0 },
-    label: { ...FIELD_LABEL, marginBottom: 2 },
-    value: { fontFamily: theme.font.body, fontSize: 15, lineHeight: 20, color: theme.colors.textPrimary },
+    wrap: { marginBottom: 12 },
+    label: FIELD_LABEL,
+    field: { flexDirection: 'row', alignItems: 'center', columnGap: 8, marginTop: 6, paddingVertical: 8 },
+    value: {
+      flex: 1,
+      fontFamily: theme.font.body,
+      fontSize: theme.typeSize.title,
+      color: theme.colors.textPrimary,
+    },
     empty: { color: theme.colors.textMuted },
+    panel: { paddingTop: 10 },
+    clear: { flexDirection: 'row', marginTop: 8 },
   })
 );

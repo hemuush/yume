@@ -5,6 +5,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { getAccountFlow, listTransactions, AccountFlow } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { AccountFigure } from './AccountFigure';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -466,6 +467,6 @@ const styles = themedStyles(() =>
       marginTop: 8,
       paddingVertical: 8,
     },
-    seeAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    seeAllText: LINK,
   })
 );

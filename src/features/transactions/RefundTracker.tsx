@@ -7,7 +7,7 @@ import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { DateField } from '@/components/DateField';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { toMinor, formatMaskableMoney } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
@@ -207,10 +207,12 @@ export function RefundTracker({
                 value={expected}
                 onChangeText={setExpected}
               />
-              <View style={styles.splitPart}>
-                <Text style={styles.splitPartName}>Expected by a date</Text>
-                <ToggleSwitch accessibilityLabel="Expected refund date" value={hasDue} onChange={setHasDue} />
-              </View>
+              <SwitchRow
+                title="Expected by a date"
+                accessibilityLabel="Expected refund date"
+                value={hasDue}
+                onChange={setHasDue}
+              />
               {hasDue && (
                 <DateField label="Expected date" value={due} onChange={setDue} minDate={transaction.date} />
               )}

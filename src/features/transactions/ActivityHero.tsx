@@ -6,7 +6,7 @@ import { Text } from '@/components/Text';
 import { SoftLight } from '@/components/SoftLight';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { DashedKey } from '@/components/DashedLine';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
@@ -185,10 +185,10 @@ const styles = themedStyles(() =>
     weekChart: { marginTop: 12 },
     calendar: { paddingBottom: 6 },
     calendarToggle: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    toggleText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    toggleText: { ...LINK, flexShrink: 1 },
     foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     average: { flex: 1, alignItems: 'flex-start' },
     insights: { minHeight: 44, justifyContent: 'center' },
-    insightsText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    insightsText: LINK,
   })
 );

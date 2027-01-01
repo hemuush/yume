@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { ROW_GAP, ROW_ICON, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN } from '@/components/screenStyles';
@@ -48,13 +49,7 @@ export const homeRow = themedStyles(() =>
     },
     // A link inside a tile, in line with the names above it.
     link: { minHeight: 48, justifyContent: 'center', paddingLeft: ROW_TEXT },
-    linkText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      lineHeight: 18,
-      color: theme.colors.link,
-    },
+    linkText: { ...LINK, flexShrink: 1 },
     bad: { color: theme.colors.expenseText },
     warn: { color: theme.colors.warnInk },
     good: { color: theme.colors.incomeText },

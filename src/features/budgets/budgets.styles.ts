@@ -47,21 +47,6 @@ export const styles = themedStyles(() =>
       marginRight: 8,
     },
 
-    toggleRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      alignItems: 'center',
-      minHeight: 44,
-      marginBottom: theme.space.group,
-    },
-    rolloverTitle: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.textPrimary,
-    },
-    rolloverCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
     pickerGap: { marginBottom: 12 },
   })
 );

@@ -1,6 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -125,6 +126,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     destination: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
-    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    label: { ...LINK, flexShrink: 1 },
   })
 );

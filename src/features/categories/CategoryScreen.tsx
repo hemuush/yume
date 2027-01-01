@@ -19,6 +19,7 @@ import { formatMoneyDisplay } from '@/lib/money';
 import { toLocalIsoDate, parseLocalIsoDate, isIsoDate } from '@/lib/date';
 import { ReportWindow, windowRange, windowLabel } from '@/lib/period';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
@@ -232,7 +233,6 @@ export default function CategoryScreen() {
             <HeaderSummary
               figure={formatMoneyDisplay(overview.totalMinor)}
               rest={category?.kind === 'income' ? 'received' : 'spent'}
-              dot={category?.kind === 'income' ? theme.colors.slice.saved : theme.colors.slice.spent}
             />
           ) : undefined
         }
@@ -433,12 +433,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     activityLink: { minHeight: 44, maxWidth: '55%', flexDirection: 'row', alignItems: 'center', gap: 6 },
-    activityLinkText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.link,
-    },
+    activityLinkText: { ...LINK, flexShrink: 1 },
     empty: {
       fontFamily: theme.font.body,
       fontSize: 13,

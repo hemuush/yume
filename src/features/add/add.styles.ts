@@ -3,7 +3,7 @@ import { theme } from '@/constants/theme';
 import { fieldStyles } from '@/components/fieldStyles';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -118,7 +118,7 @@ export const styles = themedStyles(() =>
       rowGap: 4,
       marginBottom: 4,
     },
-    queueHint: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    queueHint: LINK,
     formHint: {
       fontFamily: theme.font.body,
       fontSize: 13,

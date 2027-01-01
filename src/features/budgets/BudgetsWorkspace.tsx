@@ -173,7 +173,7 @@ export default function BudgetsWorkspace() {
             <HeaderSummary
               figure={formatMoneyExact(hero.spentMinor > hero.limitMinor ? hero.overMinor : hero.leftMinor)}
               rest={hero.spentMinor > hero.limitMinor ? 'over this month' : 'left this month'}
-              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : theme.colors.data}
+              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : undefined}
             />
           ) : undefined
         }

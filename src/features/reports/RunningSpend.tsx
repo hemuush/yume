@@ -7,6 +7,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { DASHED_LINE, DashedKey } from '@/components/DashedLine';
 import { tile } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -227,6 +228,6 @@ const s = themedStyles(() =>
       alignItems: 'center',
       gap: 6,
     },
-    dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    dateLabel: LINK,
   })
 );

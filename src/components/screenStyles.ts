@@ -89,7 +89,7 @@ export const screenStyles = themedStyles(() =>
     },
     income: { color: theme.colors.incomeText },
     expense: { color: theme.colors.expenseText },
-    // A day named inside a list card, above its rows ("TODAY", with what the day spent at the right): Home's Recent
+    // A day named inside a list card, above its rows ("Today", with what the day spent at the right): Home's Recent
     // activity and Activity's days. After the first, a hairline above it divides it from the day before.
     dayHead: {
       flexDirection: 'row',

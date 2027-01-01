@@ -7,7 +7,7 @@ import { screenStyles as h } from '@/components/screenStyles';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { SwitchRow } from '@/components/SwitchRow';
 import type { RecurrenceFrequency, RecurringRule } from '@/types';
 import { styles } from './recurring.styles';
 import { frequencyNoun, previewRuns, typedInterval } from './recurring.helpers';
@@ -105,10 +105,7 @@ export function RuleSchedule({
         placeholder="1"
       />
       <DateField label={editing ? 'Next entry on' : 'Starts on'} value={startDate} onChange={onStartDate} />
-      <View style={styles.endDateRow}>
-        <Text style={styles.endDateLabel}>Ends on a date</Text>
-        <ToggleSwitch value={endDate !== null} onChange={onEnds} accessibilityLabel="Ends on a date" />
-      </View>
+      <SwitchRow title="Ends on a date" value={endDate !== null} onChange={onEnds} />
       {endDate !== null && (
         <DateField label="Ends on" value={suggestedEndDate} onChange={onEndDate} minDate={startDate} />
       )}

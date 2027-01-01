@@ -31,9 +31,16 @@ it('draws a category colour the phone cannot read (a hand-edited backup) as the 
 
 it('writes in the same colours as the app’s light mode', () => {
   const { light } = PALETTES;
-  const shared = ['ink', 'inkSoft', 'textMuted', 'borderSoft', 'incomeText', 'expenseText', 'tray'] as const;
-  const hues = ['flatLime', 'idGoldDeep', 'idCoralDeep'] as const;
-  for (const key of [...shared, ...hues]) expect([key, widgetColor[key]]).toEqual([key, light[key]]);
+  const shared = [
+    'ink',
+    'inkSoft',
+    'textMuted',
+    'borderSoft',
+    'incomeText',
+    'expenseText',
+    'flatLime',
+  ] as const;
+  for (const key of shared) expect([key, widgetColor[key]]).toEqual([key, light[key]]);
 });
 
 it('keeps an account icon dark on its pale tile in dark mode', () => {

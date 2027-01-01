@@ -6,6 +6,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { Text } from '@/components/Text';
 import { Collapsible } from '@/components/Collapsible';
 import { Section } from '@/components/Section';
+import { LINK } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
@@ -288,10 +289,10 @@ const styles = themedStyles(() =>
     // With nothing beside it, the line has the row for the names.
     moreAlone: { flexGrow: 1 },
     later: { marginLeft: 'auto' },
-    moreCount: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: theme.colors.link },
+    moreCount: LINK,
     moreText: { ...homeRow.linkText, flexShrink: 1 },
     retry: { minHeight: 48, justifyContent: 'center' },
-    retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18 },
+    retryText: LINK,
     refunds: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
   })
 );

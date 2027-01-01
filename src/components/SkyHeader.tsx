@@ -320,10 +320,19 @@ const styles = themedStyles(() =>
 );
 
 /**
- * The line a collapsed SkyHeader shows beside its title: a dot in the screen's colour, the figure in
- * bold, then a few words ("₹23,249 due in 14 days"). With no figure, just the words ("Backed up today").
+ * The line a collapsed SkyHeader shows beside its title: a dot, the figure in bold, then a few words ("₹23,249 due in 14
+ * days"). With no figure, just the words ("Backed up today"). The dot is the app's blue on every screen; `dot` is for a
+ * state that needs a colour of its own, such as a month over its budget.
  */
-export function HeaderSummary({ figure, rest, dot }: { figure?: string; rest: string; dot: string }) {
+export function HeaderSummary({
+  figure,
+  rest,
+  dot = theme.colors.data,
+}: {
+  figure?: string;
+  rest: string;
+  dot?: string;
+}) {
   return (
     <View style={summaryStyles.row}>
       <View style={[summaryStyles.dot, { backgroundColor: dot }]} />

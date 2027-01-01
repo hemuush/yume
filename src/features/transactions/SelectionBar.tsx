@@ -11,6 +11,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
 import { useUndoToast } from '@/components/UndoToast';
+import { LINK } from '@/constants/textStyles';
 import { modalFooterStyles as f, theme } from '@/constants/theme';
 import {
   deleteEntries,
@@ -266,7 +267,7 @@ const styles = themedStyles(() =>
     },
     count: { flexGrow: 1, minHeight: 44, justifyContent: 'center' },
     countText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    allText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 19, color: theme.colors.link },
+    allText: LINK,
     action: { minHeight: 46, minWidth: 62, alignItems: 'center', justifyContent: 'center', gap: 4 },
     actionText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
     off: { opacity: theme.opacity.disabled },

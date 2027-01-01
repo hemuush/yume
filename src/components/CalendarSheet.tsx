@@ -324,7 +324,7 @@ function DayCell({
 const styles = themedStyles(() =>
   StyleSheet.create({
     calendar: { ...tile(), width: '100%', maxWidth: 420, alignSelf: 'center', paddingBottom: 12 },
-    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
+    quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, marginBottom: 4 },
     header: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -19,7 +19,7 @@ import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
-import { FIGURE_SUB, SECTION_TITLE } from '@/constants/textStyles';
+import { FIGURE_SUB, LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
@@ -105,6 +105,11 @@ export function Wishlist({
   // The label and Arrange share a line only while both fit across the narrowest phone.
   const beside = !stacked && fontScale <= 1;
   const rows = filter === 'all' ? active : groups[filter];
+  const shown = sections.filter(
+    ([kind]) =>
+      (filter === 'all' ? kind !== 'purchased' && kind !== 'removed' : filter === kind) &&
+      groups[kind].length > 0
+  );
   const close = () => {
     setSelected(null);
     closeAdd();
@@ -190,12 +195,10 @@ export function Wishlist({
             />
           </EmptyState>
         )}
-        {sections.map(([kind, title]) => {
-          if (filter === 'all' ? kind === 'purchased' || kind === 'removed' : filter !== kind) return null;
+        {shown.map(([kind, title], place) => {
           const group = groups[kind];
-          if (!group.length) return null;
           return (
-            <View key={kind} style={s.section}>
+            <View key={kind} style={place > 0 ? [s.section, s.sectionNext] : s.section}>
               <Text accessibilityRole="header" style={s.heading}>
                 {title}
               </Text>
@@ -311,14 +314,16 @@ const s = themedStyles(() =>
       justifyContent: 'center',
     },
     sortBeside: { top: 6 },
-    sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    sortText: LINK,
     loading: { margin: SCREEN.gutter },
     hero: { marginHorizontal: 0 },
     heroBelow: { paddingTop: 44 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    heroRule: { marginTop: 24, marginBottom: 6, marginHorizontal: 24 },
+    heroRule: { marginTop: 24, marginBottom: 6 },
     short: { ...FIGURE_SUB, marginTop: 6, color: theme.colors.warnInk },
-    section: { gap: 6, marginBottom: 18 },
+    // The page's own gap makes up the rest of the space over the first one.
+    section: { gap: SECTION_GAP.bottom, marginTop: SECTION_GAP.top - 12 },
+    sectionNext: { marginTop: SECTION_GAP.top },
     heading: SECTION_TITLE,
     list: tile(),
     wish: { minHeight: 54 },

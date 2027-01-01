@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { HEADER } from '@/components/headerMetrics';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
@@ -244,7 +244,7 @@ export const styles = themedStyles(() =>
     trackPctOver: { color: theme.colors.warnInk },
     trackFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
     trackFootText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
-    trackFootLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    trackFootLink: LINK,
 
     monthTitle: { ...SECTION_TITLE, marginTop: 6 },
     monthRow: {
@@ -269,7 +269,7 @@ export const styles = themedStyles(() =>
     },
 
     trendLink: { alignSelf: 'center', minHeight: 44, justifyContent: 'center' },
-    trendLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    trendLinkText: LINK,
 
     tidyNudge: { marginTop: 8, minHeight: 44, justifyContent: 'center' },
     tidyNudgeText: {
@@ -293,10 +293,10 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       paddingHorizontal: 6,
     },
-    summaryLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    summaryLink: LINK,
     // By category or account, and the way to the labels at the right while spending is shown.
     sumHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    groupTrack: { flexGrow: 1, flexShrink: 1, flexBasis: 190 },
+    groupTrack: { flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 190 },
     breakdownContext: { paddingTop: 16, paddingBottom: 12, gap: 4 },
     breakdownHeading: { ...SECTION_TITLE, marginTop: 16, marginBottom: 4 },
     breakdownSummary: { alignItems: 'center', paddingTop: 8, paddingBottom: 12 },
@@ -328,7 +328,7 @@ export const styles = themedStyles(() =>
       columnGap: 8,
       marginBottom: 1,
     },
-    catLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    catLinkText: LINK,
     catName: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
@@ -360,7 +360,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 4,
     },
-    catMoreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    catMoreText: LINK,
 
     // day rows
     dayLoading: {},

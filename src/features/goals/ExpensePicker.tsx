@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { screenStyles as h } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
 import { FormError } from '@/components/FormError';
 import { LoadingRows } from '@/components/ListSkeleton';
@@ -13,6 +14,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { EXPENSE_PAGE_SIZE, type ExpenseCursor, purchaseMatches, type PurchaseMatch } from '@/db/wishlist';
 import { errorMessage } from '@/lib/errorMessage';
 
+/** The expenses a wish can be linked to, newest first and a page at a time, as rows with the picked one ticked. */
 export function ExpensePicker({
   selected,
   onPick,
@@ -53,29 +55,32 @@ export function ExpensePicker({
           onPress={() => setPages((p) => p.slice(0, -1))}
         />
       )}
-      {!loading &&
-        !error &&
-        rows.slice(0, EXPENSE_PAGE_SIZE).map((row) => (
-          <ScaleButton
-            key={row.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: selected?.id === row.id }}
-            onPress={() => onPick(row)}
-            style={s.match}
-          >
-            <Text style={s.title}>
-              {row.label} · {money(row.amount)}
-            </Text>
-            <Text style={s.meta}>
-              {dayMonthYear(row.date)} · {row.account}
-            </Text>
-            {selected?.id === row.id && (
-              <View style={s.matchTick}>
-                <Feather name="check" size={18} color={theme.colors.ink} />
+      {!loading && !error && rows.length > 0 && (
+        <View style={[h.card, h.cardInSheet]}>
+          {rows.slice(0, EXPENSE_PAGE_SIZE).map((row, i) => (
+            <ScaleButton
+              key={row.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: selected?.id === row.id }}
+              accessibilityLabel={`${row.label}, ${money(row.amount)}, ${dayMonthYear(row.date)}, ${row.account}`}
+              onPress={() => onPick(row)}
+              style={h.row}
+            >
+              {i > 0 && <View style={[h.rowRule, { left: 0 }]} />}
+              <View style={h.mid}>
+                <Text style={h.title}>{row.label}</Text>
+                <Text style={h.sub}>
+                  {dayMonthYear(row.date)} · {row.account}
+                </Text>
               </View>
-            )}
-          </ScaleButton>
-        ))}
+              <Text style={h.amount}>{money(row.amount)}</Text>
+              <View style={s.tick}>
+                {selected?.id === row.id && <Feather name="check" size={18} color={theme.colors.link} />}
+              </View>
+            </ScaleButton>
+          ))}
+        </View>
+      )}
       {loading ? (
         <LoadingRows label="Loading expenses" />
       ) : error ? (
@@ -84,7 +89,7 @@ export function ExpensePicker({
           <PrimaryButton compact variant="secondary" title="Retry" onPress={() => setRetry((n) => n + 1)} />
         </>
       ) : !rows.length ? (
-        <Text style={s.meta}>No expenses to link.</Text>
+        <Text style={s.hint}>No expenses to link.</Text>
       ) : rows.length > EXPENSE_PAGE_SIZE ? (
         <PrimaryButton
           compact
