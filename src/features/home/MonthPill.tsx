@@ -24,7 +24,7 @@ export function MonthPill({
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
-  /** Home's month card: the period as a plain centred line ("December 2026 · Day 9 of 31"), no chip, no chevron. */
+  /** Home’s month: the period as a plain centred line ("December · Day 9 of 31"), no chip, no chevron. */
   line?: string;
 }) {
   const [open, setOpen] = useState(false);

@@ -8,6 +8,9 @@ import { themedStyles } from '@/theme/themedStyles';
 
 /** The even gap between Reports' blocks. */
 const BLOCK_GAP = SCREEN.sectionGap;
+/** Between the parts of a trend's card, and between the blocks under it. A heading adds the rest of its own gap. */
+const TREND_GAP = 12;
+const TREND_BLOCK_GAP = 22;
 
 // Shared by the Reports screen and its pieces (PeriodRow, DayCard, CategoryList, TrendChart and the rest).
 export const styles = themedStyles(() =>
@@ -114,7 +117,7 @@ export const styles = themedStyles(() =>
     bigFootStrong: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
 
     // Trends: one line chart with a Spending / Net worth switch.
-    trendCard: { gap: 12 },
+    trendCard: { gap: TREND_GAP },
     // The chart with its key.
     trendTile: { ...tile(), marginTop: 6, paddingVertical: 14, gap: 12 },
     trendHead: {
@@ -167,7 +170,7 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.coral,
       opacity: 0.45,
     },
-    trendBlock: { gap: 22 },
+    trendBlock: { gap: TREND_BLOCK_GAP },
 
     // Money in and out: its name and key on one line, then a pair of bars for each month.
     flowHead: {
@@ -192,7 +195,7 @@ export const styles = themedStyles(() =>
     flowLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     flowLabelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     // The finished months: their heading, then three facts.
-    finished: { gap: 10 },
+    finished: { gap: SECTION_GAP.bottom, marginTop: BLOCK_GAP - TREND_BLOCK_GAP },
     finishedFacts: { ...tile(), marginTop: 0, paddingVertical: 14 },
     // The picked month's three figures, under the chart.
     flowFacts: { marginTop: 0, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.colors.divider },
@@ -246,7 +249,7 @@ export const styles = themedStyles(() =>
     trackFootText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     trackFootLink: LINK,
 
-    monthTitle: { ...SECTION_TITLE, marginTop: 6 },
+    monthTitle: { ...SECTION_TITLE, marginTop: BLOCK_GAP - TREND_GAP },
     monthRow: {
       flexDirection: 'row',
       alignItems: 'center',
