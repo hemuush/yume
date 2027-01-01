@@ -38,7 +38,8 @@ export const theme = {
     thin: 2,
   },
   // The one spacing scale. Gutter and card padding are roles on top of it (see SCREEN in screenStyles).
-  space: { xs: 4, sm: 8, xl: 20, xxl: 24 },
+  // `row`: above and below every list row. `group`: under a group of choices or a note in a form or sheet.
+  space: { xs: 4, sm: 8, row: 12, group: 12, xl: 20, xxl: 24 },
   // Captions stay quiet; readable row text and firmer financial figures provide the hierarchy.
   // The ten sizes of the type scale are 11, 12, 13, 15, 17, 22, 28, 34, 40 and 56; these are the named ones.
   typeSize: { title: 17, row: 15 },

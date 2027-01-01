@@ -83,7 +83,13 @@ export function BackupRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 52,
+      paddingVertical: theme.space.row,
+    },
     tile: { width: 30, alignItems: 'center', justifyContent: 'center' },
     text: { flex: 1, minWidth: 0 },
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },

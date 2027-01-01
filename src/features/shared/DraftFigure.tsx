@@ -71,7 +71,7 @@ export function DraftFigure({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    plain: { alignItems: 'center', paddingTop: 4, marginBottom: 14, gap: 2 },
+    plain: { alignItems: 'center', paddingTop: 4, marginBottom: theme.space.group, gap: 2 },
     name: {
       fontFamily: theme.font.bodyBold,
       fontSize: 17,

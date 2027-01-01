@@ -40,13 +40,13 @@ export const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textSecondary,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
       lineHeight: 17,
     },
     fieldLabel: GROUP_LABEL,
     // Beside a switch: centred on it, so no gap below.
     toggleLabel: FIELD_LABEL,
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
     toggleRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

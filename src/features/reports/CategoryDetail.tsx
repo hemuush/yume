@@ -207,7 +207,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     mid: { flex: 1, minWidth: 0 },
     name: {

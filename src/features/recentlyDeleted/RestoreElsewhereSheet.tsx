@@ -128,7 +128,7 @@ export function RestoreElsewhereSheet({
 const styles = themedStyles(() =>
   StyleSheet.create({
     label: GROUP_LABEL,
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: theme.space.group },
     hint: {
       fontFamily: theme.font.body,
       fontSize: 13,

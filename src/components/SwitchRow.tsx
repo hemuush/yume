@@ -36,7 +36,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 12,
-      paddingVertical: 10,
+      paddingVertical: theme.space.row,
       marginBottom: 12,
       borderBottomWidth: 1,
       borderColor: theme.colors.borderSoft,

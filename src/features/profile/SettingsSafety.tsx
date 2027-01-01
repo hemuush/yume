@@ -71,7 +71,7 @@ export const SettingsSafety = memo(function SettingsSafety({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    block: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    block: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     label: FIGURE_LABEL,
     labelDue: { color: theme.colors.warnInk },
     figure: { ...FIGURE, marginTop: 4 },

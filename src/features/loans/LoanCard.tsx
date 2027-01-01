@@ -50,7 +50,7 @@ export function LoanCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { paddingVertical: 4 },
+    card: { paddingVertical: theme.space.row },
     rule: { left: ROW_TEXT },
     details: { minHeight: 48, flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
     copy: { flex: 1, minWidth: 0 },

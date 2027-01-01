@@ -108,7 +108,7 @@ const s = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: ROW_GAP,
-      paddingVertical: 9,
+      paddingVertical: theme.space.row,
       minHeight: 54,
     },
     // A coral rule in the margin marks a bill due soon, instead of a panel; the row itself does not move.

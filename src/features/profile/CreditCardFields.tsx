@@ -105,7 +105,7 @@ const styles = themedStyles(() =>
       lineHeight: 17,
       color: theme.colors.textMuted,
       marginTop: -6,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
     },
   })
 );

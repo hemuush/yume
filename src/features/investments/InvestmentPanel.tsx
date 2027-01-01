@@ -246,7 +246,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 54,
-      paddingVertical: 6,
+      paddingVertical: theme.space.row,
     },
     divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     rowText: { flex: 1, minWidth: 0 },

@@ -323,7 +323,7 @@ const s = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: ROW_GAP,
-      paddingVertical: 10,
+      paddingVertical: theme.space.row,
       minHeight: 52,
     },
     rule: { marginLeft: ROW_TEXT },

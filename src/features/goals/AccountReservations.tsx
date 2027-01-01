@@ -98,7 +98,7 @@ export function AccountReservations({
 }
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { paddingVertical: 14, gap: 8, marginBottom: 14, ...flatSection() },
+    card: { paddingVertical: 14, gap: 8, marginBottom: theme.space.group, ...flatSection() },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     warning: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
   })

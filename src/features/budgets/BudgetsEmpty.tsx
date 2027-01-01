@@ -143,7 +143,7 @@ const styles = themedStyles(() =>
     },
     row: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP, minHeight: 54 },
     rule: { left: ROW_TEXT },
-    names: { flex: 1, minWidth: 0, paddingVertical: 8 },
+    names: { flex: 1, minWidth: 0, paddingVertical: theme.space.row },
     name: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

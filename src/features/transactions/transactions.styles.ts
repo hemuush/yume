@@ -291,7 +291,7 @@ export const styles = themedStyles(() =>
     searchClear: { minHeight: 48, justifyContent: 'center' },
     subGroup: {
       marginTop: -6,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
       paddingTop: 10,
       borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,

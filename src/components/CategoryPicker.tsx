@@ -345,7 +345,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       columnGap: ROW_GAP,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     words: { flex: 1, minWidth: 0 },
     name: {

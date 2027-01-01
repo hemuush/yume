@@ -140,7 +140,13 @@ const styles = themedStyles(() =>
       paddingTop: 12,
       paddingBottom: 4,
     },
-    row: { ...screenStyles.row, minHeight: ROW_H, paddingVertical: 9, gap: undefined, columnGap: 16 },
+    row: {
+      ...screenStyles.row,
+      minHeight: ROW_H,
+      paddingVertical: theme.space.row,
+      gap: undefined,
+      columnGap: 16,
+    },
     slot: { width: MARK, alignItems: 'center', justifyContent: 'center' },
     rowMid: { flex: 1 },
   })

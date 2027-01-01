@@ -183,7 +183,7 @@ const styles = themedStyles(() =>
     grid: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
     cell: { flexGrow: 1, flexBasis: '44%', minWidth: 0 },
     cellWide: { flexBasis: '100%' },
-    tile: { flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: 8, gap: 6 },
+    tile: { flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: theme.space.row, gap: 6 },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0 },
     caption: { flex: 1, minWidth: 0 },

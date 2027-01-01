@@ -178,7 +178,7 @@ const styles = themedStyles(() =>
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.borderSoft,
     },
-    stripCopy: { flex: 1, minWidth: 0, paddingVertical: 8 },
+    stripCopy: { flex: 1, minWidth: 0, paddingVertical: theme.space.row },
     stripTag: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

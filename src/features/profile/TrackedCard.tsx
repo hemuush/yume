@@ -165,7 +165,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       flexWrap: 'wrap',
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
       minHeight: 56,
     },
     headText: {

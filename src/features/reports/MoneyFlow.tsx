@@ -500,7 +500,13 @@ const s = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.textPrimary,
     },
-    branch: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8 },
+    branch: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 52,
+      paddingVertical: theme.space.row,
+    },
     detail: { paddingLeft: 38, paddingBottom: 8 },
     track: { height: 2, marginLeft: 38, backgroundColor: theme.colors.borderSoft, overflow: 'hidden' },
     name: {

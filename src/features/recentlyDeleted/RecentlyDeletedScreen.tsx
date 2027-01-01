@@ -41,6 +41,7 @@ import { savingsAccountIdsOf } from '@/lib/account';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { themedStyles } from '@/theme/themedStyles';
+import { SECTION_GAP } from '@/constants/textStyles';
 
 /** Rows drawn at a time; "Show more" adds another page. The count and Delete all still cover every entry. */
 const PAGE = 100;
@@ -325,7 +326,7 @@ export default function RecentlyDeletedScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    info: { marginHorizontal: SCREEN.gutter, marginTop: 24, marginBottom: 12 },
+    info: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl, marginBottom: 12 },
     infoLabel: FIGURE_LABEL,
     infoFigure: { ...FIGURE, marginTop: 4 },
     infoText: { ...FIGURE_SUB },
@@ -345,7 +346,11 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       marginTop: 16,
     },
-    groupHead: { marginHorizontal: SCREEN.gutter, marginTop: 22, marginBottom: 7 },
+    groupHead: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: SECTION_GAP.top,
+      marginBottom: SECTION_GAP.bottom,
+    },
     groupTitle: { ...SECTION_TITLE },
     groupTitleSoon: { color: theme.colors.warnInk },
   })

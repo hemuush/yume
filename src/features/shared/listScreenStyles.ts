@@ -7,7 +7,7 @@ export const listScreenStyles = () => ({
     fontFamily: theme.font.body,
     fontSize: 12,
     color: theme.colors.textSecondary,
-    marginBottom: 14,
+    marginBottom: theme.space.group,
     lineHeight: 17,
   },
 });

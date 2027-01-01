@@ -297,7 +297,7 @@ export function UpdateValueSheet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    estimateRow: { gap: 8, marginTop: -4, marginBottom: 14 },
+    estimateRow: { gap: 8, marginTop: -4, marginBottom: theme.space.group },
     estimateChip: {
       alignSelf: 'flex-start',
       borderRadius: theme.radius.pill,

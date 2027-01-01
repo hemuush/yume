@@ -115,7 +115,7 @@ export function CashHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    block: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    block: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     label: FIGURE_LABEL,
     figure: { ...FIGURE, marginTop: 4 },
     sub: FIGURE_SUB,

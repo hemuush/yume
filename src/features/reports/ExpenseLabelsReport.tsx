@@ -161,7 +161,7 @@ const s = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       minHeight: 52,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     icon: { width: 30, alignItems: 'center' },
     names: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 100 },

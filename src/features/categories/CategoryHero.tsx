@@ -133,7 +133,7 @@ export function CategoryHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    card: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     label: { ...FIGURE_LABEL },
     figure: { ...FIGURE, marginTop: 4 },
     facts: { flexDirection: 'row', marginTop: 20 },

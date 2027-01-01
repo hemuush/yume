@@ -131,8 +131,8 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 10,
-      paddingTop: 8,
-      paddingBottom: 9,
+      paddingTop: theme.space.row,
+      paddingBottom: theme.space.row,
     },
     bodyStacked: { flexDirection: 'column', gap: 2 },
     lead: {

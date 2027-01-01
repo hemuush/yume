@@ -124,7 +124,7 @@ const s = themedStyles(() =>
       fontSize: 13,
       lineHeight: 19,
       color: theme.colors.textSecondary,
-      marginBottom: 14,
+      marginBottom: theme.space.group,
     },
   })
 );

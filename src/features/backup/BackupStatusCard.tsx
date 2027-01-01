@@ -134,7 +134,7 @@ export function AutomaticBackupCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter, marginTop: 24 },
+    card: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     lead: { alignItems: 'center' },
     kicker: FIGURE_LABEL,
     when: { ...FIGURE, fontFamily: theme.font.body, fontSize: 40, lineHeight: 50, marginTop: 4 },

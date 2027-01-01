@@ -287,7 +287,7 @@ const s = themedStyles(() =>
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 54,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     icon: { width: ROW_ICON, alignItems: 'center' },
     mid: { flex: 1, minWidth: 0 },

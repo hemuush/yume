@@ -124,7 +124,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 52,
-      paddingVertical: 8,
+      paddingVertical: theme.space.row,
     },
     rule: {
       position: 'absolute',
