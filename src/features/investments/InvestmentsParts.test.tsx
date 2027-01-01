@@ -33,6 +33,7 @@ import { InvestmentPanel } from './InvestmentPanel';
 import { buildPortfolio } from '@/lib/portfolio';
 import type { Account } from '@/types';
 import { formatMoney } from '@/lib/money';
+import { ShowMoreButton } from '@/components/ShowMoreButton';
 
 // Amounts are written in the device's own grouping, so expectations are built the same way.
 const inr = (minor: number) => formatMoney(minor, 'INR');
@@ -268,15 +269,11 @@ describe('InvestmentPanel actions', () => {
     );
     expect(ordered).toContain(history()[0]);
     expect(ordered[0].props.title).toBe('Update value');
-    act(() =>
-      buttons(tree)
-        .find((b) => b.props.title === 'Show older updates')!
-        .props.onPress()
-    );
+    act(() => tree.root.findByType(ShowMoreButton).props.onPress());
     expect(history()).toHaveLength(10);
     act(() => history()[9].props.onPress());
     expect(onEdit).toHaveBeenCalledWith(valuations[9]);
-    expect(buttons(tree).some((b) => b.props.title === 'Show older updates')).toBe(false);
+    expect(tree.root.findAllByType(ShowMoreButton)).toHaveLength(0);
   });
 });
 

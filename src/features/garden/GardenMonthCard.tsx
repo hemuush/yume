@@ -117,10 +117,10 @@ const styles = themedStyles(() =>
     weekday: {
       flex: 1,
       textAlign: 'center',
-      fontFamily: theme.font.body,
+      fontFamily: theme.font.bodyBold,
       fontSize: 11,
       color: theme.colors.textMuted,
-      marginBottom: 2,
+      marginBottom: 4,
     },
     cell: {
       flex: 1,

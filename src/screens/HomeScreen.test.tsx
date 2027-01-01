@@ -222,7 +222,7 @@ it('gives empty and overdrawn savings tiles the same masked appearance', async (
   expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
 });
 
-it('runs the shortcuts, Upcoming, then accounts, and keeps tools reachable at large text sizes', async () => {
+it('runs Upcoming, accounts, then the shortcuts, and keeps tools reachable at large text sizes', async () => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 2 });
@@ -231,7 +231,7 @@ it('runs the shortcuts, Upcoming, then accounts, and keeps tools reachable at la
     const labels = texts(tree);
     expect(labels.indexOf('Upcoming')).toBeGreaterThanOrEqual(0);
     expect(labels.indexOf('Your accounts')).toBeGreaterThan(labels.indexOf('Upcoming'));
-    expect(labels.indexOf('Scheduled')).toBeLessThan(labels.indexOf('Upcoming'));
+    expect(labels.indexOf('Scheduled')).toBeGreaterThan(labels.indexOf('Your accounts'));
     const toolbar = tree.root.findAllByProps({ accessibilityRole: 'toolbar' })[0];
     expect(
       toolbar

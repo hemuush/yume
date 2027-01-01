@@ -15,6 +15,7 @@ import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
 import { GainBadge, StalePill } from './GainPill';
 import { themedStyles } from '@/theme/themedStyles';
+import { ShowMoreButton } from '@/components/ShowMoreButton';
 
 export interface NextSip {
   amountMinor: number;
@@ -182,12 +183,9 @@ export function InvestmentPanel({
       )}
 
       {valuations && valuations.length > historyLimit && (
-        <PrimaryButton
-          compact
-          title="Show older updates"
-          variant="secondary"
+        <ShowMoreButton
+          count={Math.min(HISTORY_PAGE_SIZE, valuations.length - historyLimit)}
           onPress={() => setHistoryLimit((count) => count + HISTORY_PAGE_SIZE)}
-          style={styles.older}
         />
       )}
     </>

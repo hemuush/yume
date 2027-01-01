@@ -2,7 +2,7 @@ import { getDb, type SqlParam } from './client';
 import type { TransactionRow } from './rows';
 import { rowToTransaction } from './transactionRow';
 import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
-import { getDefaultCurrency } from './settings';
+import { getDefaultCurrency, type PinnedRepeat } from './settings';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { parseSearchQuery, writtenDate } from '@/lib/searchQuery';
 import type { Transaction, TransactionType } from '@/types';
@@ -389,6 +389,50 @@ export async function getRepeatEntries(
     note: r.note ?? '',
     timesLogged: r.freq,
   }));
+}
+
+/**
+ * The pinned Log again entries as they would be logged now, in pin order. One whose account or category has
+ * since been archived or removed is left out; the pin itself stays, so it comes back if they do.
+ */
+export async function getPinnedEntries(pins: PinnedRepeat[]): Promise<RepeatEntry[]> {
+  const db = await getDb();
+  const entries: RepeatEntry[] = [];
+  for (const pin of pins) {
+    const row = await db.getFirstAsync<{
+      currency: string;
+      category_name: string;
+      parent_name: string | null;
+      category_icon: string;
+      category_color: string;
+      is_sensitive: number;
+    }>(
+      `SELECT a.currency AS currency, c.name AS category_name, pc.name AS parent_name, c.icon AS category_icon,
+         c.color AS category_color, MAX(c.is_sensitive, COALESCE(pc.is_sensitive, 0)) AS is_sensitive
+       FROM categories c
+       LEFT JOIN categories pc ON pc.id = c.parent_id
+       JOIN accounts a ON a.id = ?
+       WHERE c.id = ? AND c.kind = ? AND c.archived = 0 AND c.is_system = 0
+         AND a.archived = 0 AND a.type != 'savings'`,
+      [pin.accountId, pin.categoryId, pin.type]
+    );
+    if (!row) continue;
+    entries.push({
+      type: pin.type,
+      accountId: pin.accountId,
+      accountCurrency: row.currency,
+      categoryId: pin.categoryId,
+      categoryName: row.category_name,
+      parentName: row.parent_name,
+      categoryIcon: row.category_icon,
+      categoryColor: row.category_color,
+      isSensitive: !!row.is_sensitive,
+      amountMinor: pin.amountMinor,
+      note: pin.note,
+      timesLogged: 0,
+    });
+  }
+  return entries;
 }
 
 /** How many transactions exist at all — a cheap COUNT for UI that only needs "is there real data yet". */

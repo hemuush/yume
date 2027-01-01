@@ -248,17 +248,12 @@ describe('Runway card', () => {
     // Each day's total is written over its bar and beside its heading.
     expect(texts(tree).filter((t) => t === '₹100')).toHaveLength(6);
     act(() => tree.root.findByProps({ accessibilityLabel: 'Choose scheduled date' }).props.onPress());
-    const { ActionSheet } = require('@/components/ActionSheet');
-    const sheet = tree.root.findByType(ActionSheet);
-    expect(sheet.props.items.map((item: { key: string }) => item.key)).toEqual([
-      '2026-10-09',
-      '2026-10-20',
-      '2026-10-21',
-    ]);
-    act(() => {
-      sheet.props.items[2].onPress();
-      sheet.props.onClose();
-    });
+    // The month grid: tapping a date says what it holds, and it can be shown on the page.
+    const pressable = (testID: string) =>
+      tree.root.findAll((n) => n.props.testID === testID && typeof n.props.onPress === 'function')[0];
+    act(() => pressable('schedule-date-2026-10-21').props.onPress());
+    expect(pressable('schedule-date-2026-10-21').props.accessibilityLabel).toContain('₹100 coming');
+    act(() => pressable('schedule-date-show').props.onPress());
     expect(texts(tree)).toContain('Streaming');
     expect(texts(tree)).not.toContain('Gym');
     expect(texts(tree)).not.toContain('Rent');

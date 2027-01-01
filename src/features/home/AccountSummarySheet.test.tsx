@@ -470,7 +470,7 @@ describe('AccountSummarySheet — credit card bill', () => {
   it('shows a failure when the bill cannot be read, without hiding the flow', async () => {
     mockCycle.mockRejectedValue(new Error('disk'));
     const tree = await render({ account: card, accounts: [card] });
-    expect(texts(tree)).toContain('Couldn’t load this card’s bill.');
+    expect(texts(tree)).toContain('Couldn’t load this card’s bill');
     expect(tree.root.findAll((n) => n.props.accessibilityRole === 'alert').length).toBeGreaterThan(0);
     expect(texts(tree)).toContain('Money in and out');
   });
@@ -481,7 +481,7 @@ describe('AccountSummarySheet — credit card bill', () => {
     const reads = mockCycle.mock.calls.length;
     await act(async () => button(tree, 'Retry')!.props.onPress());
     expect(mockCycle.mock.calls.length).toBe(reads + 1);
-    expect(texts(tree)).not.toContain('Couldn’t load this card’s bill.');
+    expect(texts(tree)).not.toContain('Couldn’t load this card’s bill');
     expect(texts(tree)).toContain('Bill');
   });
 });

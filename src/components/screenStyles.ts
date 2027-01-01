@@ -65,10 +65,9 @@ export const screenStyles = themedStyles(() =>
     },
     sub: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.textMuted,
-      marginTop: 2,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
     },
     subUrgent: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     amount: {

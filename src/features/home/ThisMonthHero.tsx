@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
-import { MonthDial, MONTH_DIAL_SIZE, BALANCE_DIAL_SIZE } from './MonthDial';
+import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SoftLight } from '@/components/SoftLight';
 import { SolidFade } from '@/components/SolidFade';
@@ -26,6 +26,7 @@ import { AllowanceTile } from './AllowanceTile';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { styles } from './hero.styles';
 import { useHeroTurn, type HeroContent } from './useHeroTurn';
+import { useSpentBefore, type SpentBefore } from './useSpentBefore';
 import { HeroFigure } from './HeroFigure';
 import { HeroLinks } from './HeroLinks';
 import { HeroSum } from './HeroSum';
@@ -41,12 +42,17 @@ const EntryButtons = memo(HeroActions);
 type SliceKey = 'spent' | 'saved' | 'due';
 
 /** What a picked figure means, opening under the card's figures. The last line stays in it while it closes. */
-function FocusCaption({ text }: { text: string | null }) {
-  const [shown, setShown] = useState(text);
-  if (text && text !== shown) setShown(text);
+function FocusCaption({ text, before }: { text: string | null; before: SpentBefore | null }) {
+  const [shown, setShown] = useState({ text, before });
+  if (text && (text !== shown.text || before !== shown.before)) setShown({ text, before });
   return (
     <Collapsible open={!!text}>
-      <Text style={styles.headCaption}>{shown}</Text>
+      <Text style={styles.headCaption}>{shown.text}</Text>
+      {shown.before && (
+        <Text style={[styles.headCaption, shown.before.less ? styles.beforeLess : styles.beforeMore]}>
+          {shown.before.text}
+        </Text>
+      )}
     </Collapsible>
   );
 }
@@ -116,6 +122,7 @@ export function ThisMonthHero({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
+  const balanceDialSize = useBalanceDialSize();
   const { displayed, slideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
     todaySpentMinor,
@@ -237,6 +244,7 @@ export function ThisMonthHero({
         : focus === 'due'
           ? { label: 'Bills still to pay', caption: 'through month end, including arrears' }
           : null;
+  const spentBefore = useSpentBefore(displayed.periodKey, displayed.spentMinor, focus === 'spent');
   const pick = (key: SliceKey) => {
     haptics.tap();
     setPicked((prev) =>
@@ -415,7 +423,7 @@ export function ThisMonthHero({
   );
   return (
     <View>
-      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE) : 130 }]}>
+      <View style={[styles.light, { height: dial ? (stacked ? MONTH_DIAL_SIZE : balanceDialSize) : 130 }]}>
         <SoftLight size={dial ? 460 : 380} />
       </View>
       <View style={styles.card}>
@@ -505,6 +513,7 @@ export function ThisMonthHero({
               <FocusCaption
                 key={displayed.periodKey}
                 text={focused && `${focused.label} · ${focused.caption}`}
+                before={spentBefore}
               />
             </ReanimatedAnimated.View>
           </View>

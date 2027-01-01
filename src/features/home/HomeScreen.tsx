@@ -357,7 +357,7 @@ export default function DashboardScreen() {
         onHeight={setHeaderHeight}
         onBrandPress={scrollToTop}
       />
-      {/* The month card, the shortcuts, what is coming up and the accounts. */}
+      {/* The month card, what is coming up, the accounts and the shortcuts. */}
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -412,17 +412,8 @@ export default function DashboardScreen() {
           )}
         </View>
 
-        {loaded && historyAccounts.length > 0 && (
-          <View style={styles.shortcuts}>
-            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
-          </View>
-        )}
-
         {!loaded && (
           <>
-            <View style={styles.shortcuts}>
-              <QuickIcons loading />
-            </View>
             <View style={styles.group}>
               <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
                 <HomeRowsSkeleton rows={1} />
@@ -432,6 +423,9 @@ export default function DashboardScreen() {
               <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
                 <HomeRowsSkeleton />
               </HomeSectionSkeleton>
+            </View>
+            <View style={styles.shortcuts}>
+              <QuickIcons loading />
             </View>
           </>
         )}
@@ -475,6 +469,11 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
+        {loaded && historyAccounts.length > 0 && (
+          <View style={styles.shortcuts}>
+            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
+          </View>
+        )}
       </Animated.ScrollView>
 
       <SuuRefreshBadge refreshing={pull.refreshing} />
@@ -507,6 +506,6 @@ const styles = themedStyles(() =>
     heroGap: { marginTop: theme.layout.screenTopGap },
     // Blocks that belong together sit 8 apart; a new group starts 20 down (the section's 12 and these 8).
     group: { marginTop: 8 },
-    shortcuts: { marginTop: 8 },
+    shortcuts: { marginTop: 20 },
   })
 );

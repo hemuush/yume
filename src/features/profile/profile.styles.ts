@@ -55,7 +55,13 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textSecondary,
     },
-    archivedSub: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    archivedSub: {
+      flex: 1,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
 
     // ---- Settings: rows ----
     // Opens in place under the row that opened it, on the same page.

@@ -28,11 +28,13 @@ jest.mock('@/components/ActionSheet', () => ({
       <View>
         <Text>{subtitle}</Text>
         {items.map((i: any) => (
-          <Pressable
-            key={i.key}
-            accessibilityLabel={[i.label, i.amount].filter(Boolean).join(' · ')}
-            onPress={i.onPress}
-          />
+          <View key={i.key}>
+            <Pressable
+              accessibilityLabel={[i.label, i.amount].filter(Boolean).join(' · ')}
+              onPress={i.onPress}
+            />
+            {i.pin && <Pressable accessibilityLabel={i.pin.label} onPress={i.pin.onPress} />}
+          </View>
         ))}
       </View>
     );
@@ -55,7 +57,15 @@ jest.mock('@/db/dueRule', () => ({
   findDueRule: async () => mockDue.current,
   unsettleOccurrence: jest.fn(async () => {}),
 }));
+const mockPins: { current: any[] } = { current: [] };
+jest.mock('@/db/settings', () => ({
+  ...jest.requireActual('@/db/currencyCache'),
+  getPinnedRepeats: jest.fn(async () => mockPins.current),
+  setRepeatPinned: jest.fn(async (entry: any, on: boolean) => (mockPins.current = on ? [entry] : [])),
+  repeatKey: (e: any) => `${e.type}:${e.accountId}:${e.categoryId}:${e.amountMinor}`,
+}));
 jest.mock('@/db/ledger', () => ({
+  getPinnedEntries: jest.fn(async (pins: unknown[]) => pins),
   getRepeatEntries: jest.fn(async () => [metro]),
   createTransaction: jest.fn(async () => ({ id: 'tx-new' })),
   deleteTransaction: jest.fn(async () => ({})),
@@ -172,6 +182,19 @@ describe('RepeatEntrySheet', () => {
     await act(async () => answer([]));
     expect(says('Entries you log often will show up here')).toBe(true);
     await act(async () => tree.unmount());
+  });
+
+  it('pins an entry without logging it, and shows it once', async () => {
+    const tree = await render();
+    await act(async () => {
+      byLabel(tree, 'Pin Metro').props.onPress();
+      await settle();
+    });
+    expect(createTransaction).not.toHaveBeenCalled();
+    expect(byLabel(tree, 'Unpin Metro')).toBeTruthy();
+    expect(byLabel(tree, repeatEntryLabel(metro as any))).toBeTruthy();
+    mockPins.current = [];
+    act(() => tree.unmount());
   });
 
   it('always offers a way into the full Add screen', async () => {
