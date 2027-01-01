@@ -106,7 +106,7 @@ function GoneArc({ days, total, shown }: { days: number; total: number; shown: S
   return (
     <>
       <Defs>
-        {/* In the arc's own frame, which is turned a quarter back: there the 1st is at the right. */}
+        {/* In the arc’s own frame, which is turned a quarter back: there the 1st is at the right. */}
         <LinearGradient
           id="gone"
           gradientUnits="userSpaceOnUse"

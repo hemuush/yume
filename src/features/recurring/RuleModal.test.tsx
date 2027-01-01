@@ -104,8 +104,8 @@ describe('recurring sheet', () => {
     );
     const t = texts(tree);
     const i = t.indexOf('Coming up');
-    expect(t.slice(i + 1, i + 5)).toEqual(['01', 'OCT', '01', 'NOV']);
-    expect(t.slice(i + 1)).not.toContain('DEC');
+    expect(t.slice(i + 1, i + 5)).toEqual(['1', 'Oct', '1', 'Nov']);
+    expect(t.slice(i + 1)).not.toContain('Dec');
     act(() => tree.unmount());
   });
   it('leaves out Coming up when the end is before the start', async () => {
@@ -167,7 +167,7 @@ describe('recurring sheet', () => {
     );
     const t = texts(tree);
     const i = t.indexOf('Coming up');
-    expect(t.slice(i + 1, i + 7)).toEqual(['01', 'OCT', '01', 'NOV', '01', 'DEC']);
+    expect(t.slice(i + 1, i + 7)).toEqual(['1', 'Oct', '1', 'Nov', '1', 'Dec']);
   });
 
   it('deletes from the quiet link, with an undo', async () => {

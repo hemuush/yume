@@ -188,8 +188,7 @@ const styles = themedStyles(() =>
       flex: 1,
       minHeight: 38,
       paddingVertical: 4,
-      // Little side padding: a label such as "Money plan" in the
-      // heavier selected weight must stay on one line in a quarter of a 360 dp phone.
+      // Little side padding: a label such as "Money plan" must stay on one line in a quarter of a 360 dp phone.
       paddingHorizontal: 2,
       borderRadius: theme.radius.pill,
       alignItems: 'center',

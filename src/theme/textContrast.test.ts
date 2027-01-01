@@ -31,16 +31,24 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     for (const [text, fill] of pairs) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps the month card text and spending ticks readable across its wash', () => {
+  it('keeps the month card text readable across its wash', () => {
     const ink = HOME_INK[scheme];
     for (const fill of [ink.panelTop, ink.panelBottom]) {
       for (const text of [ink.text, ink.secondary, ink.positive, ink.negative, ink.link]) {
         expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
       }
-      expect(contrast(ink.tick, fill)).toBeGreaterThanOrEqual(3);
       expect(contrast(ink.today, fill)).toBeGreaterThanOrEqual(3);
       expect(contrast(c.dueInk, fill)).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('tells the beads of the month ring from the ring under them', () => {
+    const ink = HOME_INK[scheme];
+    // A day gone by stands on the sky part, from its paler start on; a bill to come stands on the empty part.
+    for (const sky of [ink.ringStart, c.picked]) expect(contrast(ink.tick, sky)).toBeGreaterThanOrEqual(3);
+    expect(contrast(ink.bill, c.surface)).toBeGreaterThanOrEqual(3);
+    // The picked bead and today's wear a white rim on that sky.
+    expect(contrast(c.onPicked, ink.rim)).toBeGreaterThanOrEqual(3);
   });
 });
 

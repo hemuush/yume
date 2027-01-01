@@ -41,11 +41,6 @@ describe('buildLoansModel', () => {
     expect(model.totals.youOweMinor).toBe(60_000);
   });
 
-  it('gives every loan a colour', () => {
-    const model = buildLoansModel([loan('a'), loan('b')], {}, today);
-    expect(Object.keys(model.hues).sort()).toEqual(['a', 'b']);
-  });
-
   it('lays out a payoff timeline from the borrowed loans that have a last EMI', () => {
     const model = buildLoansModel(
       [loan('a'), loan('lent', { direction: 'lent' }), loan('noEnd')],

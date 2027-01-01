@@ -31,8 +31,8 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     applyScheme(original);
   });
   const rent = mode === 'dark' ? '#ff9999' : '#aa0000';
-  // On the Ghost White card this green is just under 3:1, so light mode draws it a shade deeper.
-  const food = mode === 'dark' ? '#00aa00' : '#007a00';
+  // On paper this green is just under 3:1, so light mode draws it a shade deeper, and no louder than the rest.
+  const food = mode === 'dark' ? '#00aa00' : '#26a126';
   it('gives each sizeable category its own segment', () => {
     expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, food]);
   });

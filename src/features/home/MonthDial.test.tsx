@@ -27,13 +27,24 @@ function render(over: Partial<React.ComponentProps<typeof MonthDial>> = {}) {
   return tree;
 }
 const numbers = (t: ReactTestRenderer) => t.root.findAllByType(SvgText).map((n) => n.props.children);
-/** The days' own beads, in order; the bills' open ones have no fill. */
+/** The days' own beads, in order; the ring itself and the bills' open ones have no fill. */
 const beads = (t: ReactTestRenderer) =>
   t.root.findAllByType(Circle).filter((n) => n.props.fill && n.props.fill !== 'none');
 const radius = (bead: ReturnType<typeof beads>[number]) => bead.props.animatedProps.r as number;
 const filled = (t: ReactTestRenderer, fill: string) => beads(t).filter((n) => n.props.fill === fill);
 const openBeads = (t: ReactTestRenderer) =>
-  t.root.findAllByType(Circle).filter((n) => n.props.fill === 'none' && n.props.stroke === homeInk.bill);
+  t.root
+    .findAllByType(Circle)
+    .filter((n) => n.props.fill === 'none' && [homeInk.bill, homeInk.tick].includes(n.props.stroke));
+/** The parts of the ring's sky: how much of the whole round each covers, and its colour. */
+const sky = (t: ReactTestRenderer) =>
+  t.root
+    .findAllByType(Circle)
+    .filter((n) => n.props.strokeDasharray && n.props.animatedProps.strokeOpacity > 0)
+    .map((n) => ({
+      share: n.props.strokeDasharray[0] / (2 * Math.PI * n.props.r),
+      colour: n.props.stroke as string,
+    }));
 
 it('names the 1st, 8th, 16th and 24th, except the one that is today', () => {
   expect(numbers(render())).toEqual([1, 8, 16, 24]);
@@ -70,11 +81,24 @@ it('marks today with the one coral bead, and a past month with none', () => {
   expect(filled(past, homeInk.tick)).toHaveLength(30);
 });
 
+it('fills the ring with the logo’s sky up to today, and all the way round for a month gone by', () => {
+  const covered = (t: ReactTestRenderer) => sky(t).reduce((sum, part) => sum + part.share, 0);
+  // Its first half comes up from a paler sky, so it is drawn in two parts.
+  expect(covered(render())).toBeCloseTo(25 / 31);
+  expect(sky(render())).toHaveLength(2);
+  const past = render({ currentMonth: false, today: '2026-11-30' });
+  expect(sky(past)).toEqual([{ share: 1, colour: theme.colors.picked }]);
+  // On the 1st there is only the dot under today's bead.
+  expect(covered(render({ today: '2026-12-01' }))).toBeLessThan(0.001);
+});
+
 it('draws a bill due as an open bead, around today’s own when it falls today', () => {
   const tree = render({ billDays: [26, 28] });
   const [today] = filled(tree, theme.colors.coral);
   const bills = openBeads(tree);
   expect(bills).toHaveLength(2);
+  // On the sky it is drawn as that part's beads are; on the empty part of the ring, in the bills' own blue.
+  expect(bills.map((bill) => bill.props.stroke)).toEqual([homeInk.tick, homeInk.bill]);
   expect([bills[0].props.cx, bills[0].props.cy]).toEqual([today.props.cx, today.props.cy]);
   expect(bills[0].props.r).toBeGreaterThan(radius(today) + 2);
   // The 28th, still to come, is its open bead alone.
@@ -85,7 +109,7 @@ it('draws the picked day dark and bigger, the days beside it a little bigger too
   const plain = beads(render()).map(radius);
   const tree = render({ selectedDay: 10, onSelectDay: jest.fn() });
   const picked = beads(tree);
-  expect(filled(tree, homeInk.text)).toEqual([picked[9]]);
+  expect(filled(tree, theme.colors.onPicked)).toEqual([picked[9]]);
   const grown = picked.map((bead, i) => radius(bead) - plain[i]);
   expect(grown[9]).toBeGreaterThan(grown[8]);
   expect(grown[8]).toBeGreaterThan(0);

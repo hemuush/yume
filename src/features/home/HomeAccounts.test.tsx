@@ -14,6 +14,7 @@ jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ dot: '#F0876A', accent: '#8FCBFF', secondary: '#8FE8C8' }),
 }));
 
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { HomeAccounts } from './HomeAccounts';
 import { theme } from '@/constants/theme';
 import type { Account } from '@/types';
@@ -52,9 +53,8 @@ it('offers a direct action to add the first account', () => {
   const add = jest.fn();
   const tree = render({ onAddAccount: add });
   expect(texts(tree)).toContain('Add your first account');
-  act(() =>
-    tree.root.find((n) => n.props.onPress && n.props.accessibilityLabel === 'Add an account').props.onPress()
-  );
+  act(() => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(tree.root.findByType(PrimaryButton).props.title).toBe('Add an account');
   expect(add).toHaveBeenCalledTimes(1);
 });
 
@@ -230,14 +230,13 @@ it('puts Add account beside an odd last account, and on a line of its own under 
   }
 });
 
-it('shows the account kind and keeps a masked balance out of the spoken label', () => {
+it('says the account’s kind, which its badge draws, and keeps a masked balance out of the spoken label', () => {
   const fund = {
     ...account('Index fund', 'savings', 1_720_000),
     investment: { kind: 'mutual_fund', investedMinor: 1_500_000, takenOutMinor: 0, gainMinor: 220_000 },
   } as unknown as Account;
   const tree = render({ accounts: [fund], currency: 'INR' });
   expect(texts(tree)).toContain('Index fund');
-  expect(texts(tree)).toContain('Investment · mutual fund');
   const tile = tree.root.find(
     (n) =>
       n.props.onPress &&

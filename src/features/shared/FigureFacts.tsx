@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { FIGURE_LABEL } from '@/constants/textStyles';
+import { FACT_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
@@ -45,7 +45,7 @@ const styles = themedStyles(() =>
       gap: 4,
       paddingHorizontal: 0,
     },
-    label: { ...FIGURE_LABEL, fontSize: 12, lineHeight: 17 },
+    label: FACT_LABEL,
     value: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,

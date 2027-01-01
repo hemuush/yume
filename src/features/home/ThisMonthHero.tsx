@@ -605,7 +605,7 @@ export function ThisMonthHero({
         </View>
         {!showingWeek && (legend.length > 0 || hasLinks) && (
           <View style={styles.panel}>
-            {/* The tile stays where it is; only the month's own figures turn with the ring. */}
+            {/* The tile stays where it is; only the month’s own figures turn with the ring. */}
             <ReanimatedAnimated.View
               style={[legendBelow && styles.panelFigures, figuresSlideStyle]}
               {...panHandlers}

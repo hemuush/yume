@@ -1,6 +1,6 @@
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FIGURE_SUB } from '@/constants/textStyles';
-import { HeaderDisc } from '@/components/AppHeader';
+import { HeaderDisc } from '@/components/HeaderDisc';
 import { Capsule } from '@/components/Capsule';
 import { HEADER } from '@/components/headerMetrics';
 import { SCREEN, screenStyles } from '@/components/screenStyles';

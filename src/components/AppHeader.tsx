@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { HEADER } from './headerMetrics';
+import { HeaderDisc } from './HeaderDisc';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { themedStyles } from '@/theme/themedStyles';
@@ -22,11 +23,6 @@ export function HeaderPrivacyToggle() {
       label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
     />
   );
-}
-
-/** The white disc under a header's icon, a little smaller than the target a finger gets. */
-export function HeaderDisc() {
-  return <View style={styles.disc} pointerEvents="none" />;
 }
 
 export function HeaderIconButton({
@@ -77,13 +73,6 @@ const styles = themedStyles(() =>
       height: HEADER.actionSize,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    disc: {
-      position: 'absolute',
-      width: HEADER.disc,
-      height: HEADER.disc,
-      borderRadius: HEADER.disc / 2,
-      backgroundColor: theme.colors.surface,
     },
     countBadge: {
       position: 'absolute',

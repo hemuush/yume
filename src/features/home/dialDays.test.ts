@@ -25,13 +25,13 @@ describe('dialDays', () => {
       '2026-12-14'
     );
     expect(days[3].radius).toBeGreaterThan(days[2].radius);
-    expect(days[3].radius).toBe(9);
-    expect(days[0].radius).toBe(2.6);
+    expect(days[3].radius).toBe(8);
+    expect(days[0].radius).toBe(2.4);
   });
 
   it('uses the smallest bead for every past day when nothing was spent', () => {
     const days = dialDays([], '2026-12-14');
-    expect(days.slice(0, 13).every((d) => d.radius === 2.6)).toBe(true);
+    expect(days.slice(0, 13).every((d) => d.radius === 2.4)).toBe(true);
   });
 });
 

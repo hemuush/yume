@@ -1,40 +1,22 @@
 import { View, StyleSheet } from 'react-native';
+import { ROW_ICON } from '@/components/rowMetrics';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
 import { shortMonth } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** The rows that hold a tile give it 40 dp, so its text stops growing where three letters still fit on one line. */
+/** A row gives the tile a badge's width, so its text stops growing where a four-letter month still fits on one line. */
 const TILE_FONT_SCALE = 1.3;
 
-/**
- * A date as two short lines ("01" over "OCT") for rows about a day (Home's Upcoming, Plan's Coming up, recurring
- * dates). `urgent` = red for overdue/due today; `soon` = amber for the next few days.
- */
-export function DateTile({
-  iso,
-  urgent = false,
-  soon = false,
-}: {
-  iso: string;
-  urgent?: boolean;
-  soon?: boolean;
-}) {
-  const warn = !urgent && soon;
+/** A date as two short lines ("5" over "Sept"), where a row about a day has its badge. */
+export function DateTile({ iso }: { iso: string }) {
   return (
     <View style={styles.tile}>
-      <Text
-        maxFontSizeMultiplier={TILE_FONT_SCALE}
-        style={[styles.day, urgent && styles.urgent, warn && styles.soon]}
-      >
-        {iso.slice(8, 10)}
+      <Text maxFontSizeMultiplier={TILE_FONT_SCALE} style={styles.day}>
+        {Number(iso.slice(8, 10))}
       </Text>
-      <Text
-        maxFontSizeMultiplier={TILE_FONT_SCALE}
-        style={[styles.month, urgent && styles.urgent, warn && styles.soon]}
-      >
-        {shortMonth(iso).slice(0, 3).toUpperCase()}
+      <Text maxFontSizeMultiplier={TILE_FONT_SCALE} style={styles.month} numberOfLines={1}>
+        {shortMonth(iso)}
       </Text>
     </View>
   );
@@ -42,28 +24,19 @@ export function DateTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    tile: {
-      minWidth: SCREEN.mark,
-      minHeight: SCREEN.mark,
-      paddingHorizontal: 2,
-      paddingVertical: 4,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    tile: { minWidth: ROW_ICON, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
     day: {
       fontFamily: theme.font.bodyMedium,
+      fontVariant: ['tabular-nums'],
       fontSize: 15,
-      lineHeight: 17,
+      lineHeight: 19,
       color: theme.colors.textPrimary,
     },
     month: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 11,
-      letterSpacing: 0.7,
+      lineHeight: 14,
       color: theme.colors.textSecondary,
-      marginTop: 1,
     },
-    urgent: { color: theme.colors.expenseText },
-    soon: { color: theme.colors.warnInk },
   })
 );

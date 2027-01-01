@@ -13,6 +13,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce 
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 
+import { capsuleFill } from '@/components/Capsule';
 import { TransactionsHeadline } from './TransactionsHeadline';
 import { SpendBarChart } from './SpendBarChart';
 import { ActivityHero } from './ActivityHero';
@@ -100,7 +101,12 @@ it('shows bars at their height at once, glides a changed one with the native dri
     root.update(chart(8000));
   });
   expect(configs).toHaveLength(1);
-  expect(configs[0]).toMatchObject({ useNativeDriver: true, toValue: 80, duration: 180 });
+  // The fill slides up inside its 64 dp capsule: what is left above it is the empty part.
+  expect(configs[0]).toMatchObject({
+    useNativeDriver: true,
+    toValue: 64 - capsuleFill(0.8, 64),
+    duration: 180,
+  });
   // Interrupted (here by reduce-motion): the running glide is stopped.
   mockReduce = true;
   act(() => {

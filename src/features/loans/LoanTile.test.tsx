@@ -43,7 +43,7 @@ function render(l = loan(), p: LoanProgress | undefined = progress, onPay = jest
   const onPress = jest.fn();
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<LoanTile loan={l} hue="#FBF0CE" progress={p} onPress={onPress} onPay={onPay} />);
+    r = create(<LoanTile loan={l} progress={p} onPress={onPress} onPay={onPay} />);
   });
   const text = r.root.findAllByType(Text).map((t) => [t.props.children].flat(Infinity).join(''));
   return { r, text, onPress, onPay };

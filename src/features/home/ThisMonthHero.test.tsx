@@ -800,9 +800,7 @@ it('offers a day selector with only elapsed dates and opens the chosen day', () 
     act(() => change.props.onPress());
     const items = r.root.findByType(ActionSheet).props.items;
     expect(
-      items
-        .filter((item: { icon?: string }) => item.icon === 'check')
-        .map((item: { key: string }) => item.key)
+      items.filter((item: { picked?: boolean }) => item.picked).map((item: { key: string }) => item.key)
     ).toEqual(['2']);
     act(() => {
       r.root.findByType(ActionSheet).props.onClose();

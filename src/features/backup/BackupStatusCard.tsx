@@ -5,7 +5,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ListCard } from '@/components/SummaryCard';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FACT_LABEL, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { homeInk } from '@/theme/ink';
 import { withPressed } from '@/lib/pressed';
@@ -154,7 +154,7 @@ const styles = themedStyles(() =>
     lineFailed: { color: theme.colors.expenseText },
     figures: { alignSelf: 'stretch', flexDirection: 'row', marginTop: 20 },
     figure: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
-    figureLabel: { ...FIGURE_LABEL, fontSize: 12, lineHeight: 17 },
+    figureLabel: FACT_LABEL,
     figureValue: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,

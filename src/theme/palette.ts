@@ -56,7 +56,7 @@ const LIGHT = {
   onCoral: '#182236',
   // The mark of today where it is a thin line or a small dot: the logo's dot, deepened on paper so it still reads.
   // Anything larger is `coral`.
-  today: '#DB5A41',
+  today: '#CF4F36',
   // The one soft light behind a screen's main figure.
   glow: '#9EC5FC',
 

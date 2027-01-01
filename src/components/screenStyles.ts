@@ -17,8 +17,6 @@ export const SCREEN = {
   /** The side padding inside a tile, so an icon and its words stand clear of the rounded corner. */
   tilePad: 14,
   rowMinHeight: 52,
-  /** The room a date takes at the start of its row. */
-  mark: 40,
 } as const;
 
 /**

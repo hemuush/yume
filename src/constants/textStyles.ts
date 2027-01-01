@@ -48,6 +48,15 @@ export const FIGURE_LABEL = themedValue<TextStyle>(() => ({
   color: theme.colors.textSecondary,
 }));
 
+/** The label over (or, at large text, beside) one of a few small figures in a row: "Spent", "EMIs a month". */
+export const FACT_LABEL = themedValue<TextStyle>(() => ({
+  fontFamily: theme.font.body,
+  fontSize: 12,
+  lineHeight: 17,
+  textAlign: 'center',
+  color: theme.colors.textSecondary,
+}));
+
 /** A screen's one large figure: regular weight, shrinking to fit on one line (`adjustsFontSizeToFit`). */
 export const FIGURE = themedValue<TextStyle>(() => ({
   fontFamily: theme.font.body,

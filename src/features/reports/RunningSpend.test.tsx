@@ -122,7 +122,7 @@ it('draws the chart at its measured width, so its end dot stays round', () => {
     const chart = () => tree.root.findByProps({ accessibilityLabel: 'Running spending total' });
     act(() => chart().props.onLayout({ nativeEvent: { layout: { width: 345, height: 114 } } }));
     expect(tree.root.findAll((n) => n.props.viewBox === '0 0 345 114').length).toBeGreaterThan(0);
-    expect(tree.root.findAll((n) => n.props.r === 4.5 && n.props.cx === 339).length).toBeGreaterThan(0);
+    expect(tree.root.findAll((n) => n.props.r === 6 && n.props.cx === 337).length).toBeGreaterThan(0);
     const surface = chart().findAll((n) => typeof n.props?.onPress === 'function')[0];
     act(() => surface.props.onPress({ nativeEvent: { locationX: 172 } }));
     expect(chart().props.accessibilityValue.now).toBe(1);

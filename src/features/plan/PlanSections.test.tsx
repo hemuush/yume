@@ -416,7 +416,12 @@ it('keeps shortfalls compact and opens only a transfer draft on request', () => 
     );
     expect(push).not.toHaveBeenCalled();
     act(() =>
-      tree.root.findAll((n) => n.props.title === 'Review transfer' && n.props.onPress)[0].props.onPress()
+      tree.root
+        .findAll(
+          (n) => n.props.onPress && n.findAllByType(Text).some((t) => t.props.children === 'Review transfer')
+        )
+        .at(-1)!
+        .props.onPress()
     );
     expect(push).toHaveBeenCalledWith({
       pathname: '/add-transaction',

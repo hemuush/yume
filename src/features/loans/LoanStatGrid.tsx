@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { FIGURE_LABEL } from '@/constants/textStyles';
+import { FACT_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
@@ -42,7 +42,7 @@ const styles = themedStyles(() =>
     cell: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 8 },
     cellStacked: { flex: 0, alignItems: 'flex-start', paddingHorizontal: 0 },
     dividerTop: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    label: { ...FIGURE_LABEL, fontSize: 12, lineHeight: 17 },
+    label: FACT_LABEL,
     value: {
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],

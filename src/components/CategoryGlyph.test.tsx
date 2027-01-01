@@ -4,6 +4,7 @@ import { StyleSheet, Text } from 'react-native';
 import MaterialCommunityIcons from './MaterialCommunityIcons';
 import { CategoryGlyph } from './CategoryGlyph';
 import { CategoryIcon } from './CategoryIcon';
+import { theme } from '@/constants/theme';
 import { categoryTone } from '@/lib/categoryTone';
 
 const COFFEE = '☕';
@@ -75,10 +76,12 @@ describe('CategoryIcon tile', () => {
   const tileStyle = (t: ReactTestRenderer) =>
     StyleSheet.flatten(t.root.findAll((n) => typeof n.type === 'string')[0].props.style);
 
-  it('draws the glyph in a deep shade of the category colour, with no tile behind it', () => {
+  it('draws the glyph in a deep shade of the category colour on a round badge in a pale wash of it', () => {
     const tree = render(<CategoryIcon name="home" color="#FF9E7D" />);
     const tone = categoryTone('#FF9E7D')!;
-    expect(tileStyle(tree).backgroundColor).toBeUndefined();
+    const badge = tileStyle(tree);
+    expect(badge.backgroundColor).toBe(tone.fill);
+    expect(badge.borderRadius).toBe((badge.width as number) / 2);
     expect(tree.root.findByType(MaterialCommunityIcons).props.color).toBe(tone.glyph);
   });
 
@@ -90,9 +93,9 @@ describe('CategoryIcon tile', () => {
     );
   });
 
-  it('stays the quiet neutral tile when the colour is not a hex value', () => {
+  it('stays the plain sky badge when the colour is not a hex value', () => {
     const tree = render(<CategoryIcon name="home" color="not-a-colour" />);
-    expect(tileStyle(tree).backgroundColor).not.toBe(categoryTone('#FF9E7D')!.fill);
-    expect(tree.root.findByType(MaterialCommunityIcons).props.color).not.toBe(categoryTone('#FF9E7D')!.glyph);
+    expect(tileStyle(tree).backgroundColor).toBe(theme.colors.primaryTint);
+    expect(tree.root.findByType(MaterialCommunityIcons).props.color).toBe(theme.colors.link);
   });
 });

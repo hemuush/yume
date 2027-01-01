@@ -38,7 +38,7 @@ describe('GoalDraftHero', () => {
     expect(p.kicker).toBe(`After this · 25% of ${formatMoney(4_000_000)}`);
     expect(p.saved).toBe(formatMaskableMoney(1_000_000, { masked: false }));
     expect(p.fraction).toBeCloseTo(0.25);
-    expect(p.toGo).toEqual({ figure: formatMoney(3_000_000) });
+    expect(p.toGo).toBe(formatMoney(3_000_000));
     expect(p.date).toBeUndefined();
   });
 
@@ -57,7 +57,7 @@ describe('GoalDraftHero', () => {
     const p = hero({ savedMinor: 4_000_000, after: true });
     expect(p.kicker).toBe('After this · Reached');
     expect(p.reached).toBe(true);
-    expect(p.toGo).toEqual({ reached: true });
+    expect(p.toGo).toBeUndefined();
   });
 
   it('stays at 99% until the target is really met', () => {

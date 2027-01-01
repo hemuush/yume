@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
-import { FIGURE_LABEL } from '@/constants/textStyles';
+import { FACT_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -70,7 +70,7 @@ const styles = themedStyles(() =>
     sidesStacked: { flexDirection: 'column', gap: 8 },
     side: { flex: 1, minWidth: 0, alignItems: 'center', paddingHorizontal: 4 },
     sideStacked: { flex: 0 },
-    sideLabel: { ...FIGURE_LABEL, fontSize: 12, lineHeight: 17 },
+    sideLabel: FACT_LABEL,
     sideFigure: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,

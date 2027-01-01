@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { applyScheme } from '@/theme/scheme';
 import { Chip } from './Chip';
+import { Text } from './Text';
 
 function render(props: Partial<React.ComponentProps<typeof Chip>> = {}) {
   let tree!: ReactTestRenderer;
@@ -35,24 +36,24 @@ describe('Chip', () => {
     expect(30 + top + bottom).toBeGreaterThanOrEqual(48);
   });
 
-  it('has an edge in its own fill when picked, also in dark mode', () => {
-    applyScheme('dark');
-    try {
-      const style = StyleSheet.flatten(pressable(render({ active: true })).props.style);
-      expect(style.borderColor).toBe(style.backgroundColor);
-    } finally {
-      applyScheme('light');
+  const fill = (props: Partial<React.ComponentProps<typeof Chip>>) =>
+    StyleSheet.flatten(pressable(render(props)).props.style).backgroundColor;
+
+  it('is white on the page and takes the page’s colour on a white tile, in both colour modes', () => {
+    for (const mode of ['dark', 'light'] as const) {
+      applyScheme(mode);
+      expect(fill({})).toBe(theme.colors.surface);
+      expect(fill({ onTile: true })).toBe(theme.colors.background);
+      expect(fill({ onTile: true, active: true })).toBe(theme.colors.picked);
     }
   });
 
   it.each(['#FFA8CE', '#fa8', '#FFA8CE80', 'not a colour'])(
-    'fills with ink when picked whatever the category’s own colour (%s)',
+    'fills with the logo’s sky when picked whatever the category’s own colour (%s)',
     (color) => {
-      const style = StyleSheet.flatten(
-        pressable(render({ active: true, activeBorderColor: color, icon: 'tag' })).props.style
-      );
-      expect(style.backgroundColor).toBe(theme.colors.ink);
-      expect(style.borderColor).toBe(theme.colors.ink);
+      const chip = render({ active: true, activeBorderColor: color, icon: 'tag' });
+      expect(StyleSheet.flatten(pressable(chip).props.style).backgroundColor).toBe(theme.colors.picked);
+      expect(StyleSheet.flatten(chip.root.findByType(Text).props.style).color).toBe(theme.colors.onPicked);
     }
   );
 });

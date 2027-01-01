@@ -242,7 +242,7 @@ export function TrendChart({
                           projected != null &&
                           projected > p.value && (
                             <>
-                              {/* On the tile's own white, so the track's blue does not muddy it. */}
+                              {/* On the tile’s own white, so the track’s blue does not muddy it. */}
                               <Rect
                                 {...bar}
                                 y={y(projected)}

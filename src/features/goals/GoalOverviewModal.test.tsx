@@ -135,7 +135,7 @@ it('says once that a goal is past its date', async () => {
   expect(text).toContain('Past target date');
   expect(text).not.toContain('Behind');
 });
-it('asks a goal that is behind to catch up, not to stay on track', async () => {
+it('says a goal is behind, and what a month has to bring to make its date', async () => {
   const year = new Date().getFullYear();
   const text = words(
     await render({
@@ -145,12 +145,14 @@ it('asks a goal that is behind to catch up, not to stay on track', async () => {
       targetDate: `${year + 1}-12-31`,
     })
   );
-  expect(text).toContain('a month to catch up');
+  expect(text).toMatch(/0% of ₹5,000 · Behind/);
+  expect(text).toMatch(/A month ₹[1-9]/);
+  expect(text).not.toContain('on track');
 });
 it('gives an archived goal no pace and no monthly amount', async () => {
   const late = { ...goal, createdAt: '2020-01-01 00:00:00', archived: true };
   const text = words(await render({ ...late, targetDate: `${new Date().getFullYear() + 1}-12-31` }));
   expect(text).not.toContain('Behind');
-  expect(text).not.toContain('a month');
+  expect(text).not.toContain('A month');
   expect(words(await render({ ...late, targetDate: '2020-01-31' }))).not.toContain('Past target date');
 });

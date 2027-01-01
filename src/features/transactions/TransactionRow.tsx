@@ -4,7 +4,8 @@ import { Text } from '@/components/Text';
 import { Category, Transaction } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
-import { ROW_ICON, ROW_TEXT } from '@/components/rowMetrics';
+import { DateTile } from '@/components/DateTile';
+import { ROW_TEXT } from '@/components/rowMetrics';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { styles } from './transactions.styles';
@@ -12,7 +13,7 @@ import { screenStyles as h } from '@/components/screenStyles';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { dayMonthYear, shortMonth } from '@/lib/dateLabels';
+import { dayMonthYear } from '@/lib/dateLabels';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -78,13 +79,8 @@ export function TransactionRow({
     >
       {divider && <View style={h.rowRule} />}
       {contextCategoryId ? (
-        <View
-          style={local.dateBadge}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Text style={local.dateDay}>{Number(tx.date.slice(8, 10))}</Text>
-          <Text style={local.dateMonth}>{shortMonth(tx.date)}</Text>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <DateTile iso={tx.date} />
         </View>
       ) : (
         <CategoryIcon
@@ -132,24 +128,5 @@ const local = themedStyles(() =>
     wideMid: { flexGrow: 1, flexBasis: '65%' },
     // Under the name, in the name's own column.
     amountUnder: { marginLeft: ROW_TEXT },
-    dateBadge: {
-      minWidth: ROW_ICON,
-      minHeight: 40,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    dateDay: {
-      fontFamily: theme.font.bodyMedium,
-      fontVariant: ['tabular-nums'],
-      fontSize: 15,
-      lineHeight: 19,
-      color: theme.colors.textPrimary,
-    },
-    dateMonth: {
-      fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 14,
-      color: theme.colors.textSecondary,
-    },
   })
 );

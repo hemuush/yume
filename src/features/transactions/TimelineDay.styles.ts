@@ -32,8 +32,8 @@ export const styles = themedStyles(() =>
       paddingBottom: 9,
     },
     dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
-    // The chart’s picked day or week: a short accent rule under its heading, taking no room, so the list answers the tap.
-    // In the page's margin, level with the day's name.
+    // The chart’s picked day or week: the logo's dot in the page's margin, level with the day's name and taking no room, so
+    // the list answers the tap.
     headDot: { position: 'absolute', left: -11, bottom: 15 },
     dayLabel: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayTotal: {

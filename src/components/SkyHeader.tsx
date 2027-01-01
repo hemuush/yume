@@ -13,7 +13,7 @@ import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from './Text';
-import { HeaderDisc } from './AppHeader';
+import { HeaderDisc } from './HeaderDisc';
 import { MainTabTitle } from './MainTabTitle';
 import { HEADER } from './headerMetrics';
 import { theme } from '@/constants/theme';

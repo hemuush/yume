@@ -189,6 +189,6 @@ export const accountStyles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     // The balance sits under the name, with the tile's width.
-    amount: { maxWidth: '100%', textAlign: 'left', marginTop: 2, fontSize: 16, lineHeight: 21 },
+    amount: { maxWidth: '100%', textAlign: 'left', marginTop: 2 },
   })
 );

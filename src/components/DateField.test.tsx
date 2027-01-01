@@ -149,6 +149,6 @@ describe('DateField', () => {
       tree.update(<DateField label="Paid on" value={today} onChange={onChange} pastFacing />);
     });
     expect(chip().props.accessibilityState).toEqual({ selected: true });
-    expect(StyleSheet.flatten(chip().props.style).backgroundColor).toBe(theme.colors.ink);
+    expect(StyleSheet.flatten(chip().props.style).backgroundColor).toBe(theme.colors.picked);
   });
 });

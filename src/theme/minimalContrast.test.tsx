@@ -4,11 +4,10 @@
  */
 import { StyleSheet } from 'react-native';
 import { act, create } from 'react-test-renderer';
-import { AccentRule } from '@/components/AccentRule';
+import { AccentDot } from '@/components/AccentDot';
 import { SOFT_LIGHT_PEAK } from '@/components/SoftLight';
 import { TextInput } from '@/components/Text';
 import { CATEGORY_COLOR_PALETTE, theme } from '@/constants/theme';
-import { accountHue } from '@/lib/account';
 import { categoryTone, chartColor } from '@/lib/categoryTone';
 import { contrastRatio as contrast } from '@/lib/color';
 import { PALETTES } from './palette';
@@ -57,15 +56,19 @@ describe.each(['light', 'dark'] as const)('the flat look in %s', (mode) => {
         expect(contrast(mark, ground)).toBeGreaterThanOrEqual(3);
   });
 
-  it('keeps every category and account icon at 3:1 with no tile behind it', () => {
-    const accounts = (['bank', 'cash', 'wallet', 'credit_card', 'savings'] as const).map((type) =>
-      accountHue(type, c.primary)
-    );
-    for (const colour of [...CATEGORY_COLOR_PALETTE, ...accounts, c.gold, c.idGold, '#6366F1']) {
-      const glyph = categoryTone(colour)!.glyph;
-      for (const ground of [page, lit]) expect(contrast(glyph, ground)).toBeGreaterThanOrEqual(3);
+  it('keeps every category icon at 3:1 on its own badge, in a chip and on the bare page', () => {
+    for (const colour of [...CATEGORY_COLOR_PALETTE, c.gold, c.idGold, '#6366F1']) {
+      const { glyph, fill } = categoryTone(colour)!;
+      for (const ground of [fill, c.surface, page, lit])
+        expect(contrast(glyph, ground)).toBeGreaterThanOrEqual(3);
       expect(contrast(chartColor(colour), page)).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it('tells a bar, and the part of it that is filled, from what is around them', () => {
+    for (const ground of [page, c.surface]) expect(contrast(c.data, ground)).toBeGreaterThanOrEqual(3);
+    // The pale part only shows how long the bar could be; its filled part is what is read.
+    expect(contrast(c.data, c.track)).toBeGreaterThanOrEqual(2.4);
   });
 
   it('reads on an ink fill, the coral button, the coral switch and the red one', () => {
@@ -89,10 +92,10 @@ describe.each(['light', 'dark'] as const)('the flat look in %s', (mode) => {
     expect(Math.max(contrast(page, dimmed), contrast(c.borderSoft, dimmed))).toBeGreaterThanOrEqual(1.5);
   });
 
-  it('draws the rule of a picked day in a colour that reads on its sky disc', () => {
+  it('draws the dot of a picked day in a colour that reads on its sky disc', () => {
     let tree!: ReturnType<typeof create>;
     act(() => {
-      tree = create(<AccentRule onPicked />);
+      tree = create(<AccentDot onPicked />);
     });
     const { backgroundColor } = StyleSheet.flatten(tree.root.findByType('View' as never).props.style);
     expect(contrast(backgroundColor, c.picked)).toBeGreaterThanOrEqual(3);

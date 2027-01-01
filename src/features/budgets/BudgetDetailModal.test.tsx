@@ -194,7 +194,8 @@ it('says what was spent on a tapped day', async () => {
 
 it('says a budget is over once, not again under its bar', async () => {
   const tree = await render(undefined, { ...progress, overBudget: true, remainingMinor: -5000 });
-  expect(words(tree).match(/Over budget/g)).toHaveLength(1);
+  expect(words(tree)).toContain('₹50');
+  expect(words(tree).match(/over (the|budget)/gi)).toEqual(['over the']);
 });
 
 it('says when unspent money rolls over', async () => {

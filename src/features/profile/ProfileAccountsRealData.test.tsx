@@ -256,7 +256,7 @@ describe('a credit card that already carries a bill', () => {
   it('stores what is owed as money owing, so the balance, the limit used and the total all show a bill', async () => {
     await createAccount({ name: 'Bank', type: 'bank', currency: 'INR', openingBalanceMinor: 1_000_000 });
     const tree = await render();
-    await press(tree, 'Add');
+    await press(tree, 'Add an account');
     await fill(tree, 'Name', 'Axis card');
     await press(tree, 'Credit card');
     await fill(tree, 'Owed on it now', '20000');
