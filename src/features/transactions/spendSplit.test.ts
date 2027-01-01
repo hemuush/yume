@@ -1,4 +1,4 @@
-import { spendSplit } from './spendSplit';
+import { monthAverageMinor, spendSplit } from './spendSplit';
 import type { Category, Transaction } from '@/types';
 
 const cat = (id: string, parentId: string | null = null) => ({ id, parentId }) as Category;
@@ -40,4 +40,12 @@ it('takes a refund off its category and leaves out income, other periods and day
 
 it('is null when nothing was spent', () => {
   expect(split([])).toBeNull();
+});
+
+describe('monthAverageMinor', () => {
+  it('divides by the days so far this month, by every day of a past one, and shows none for a month to come', () => {
+    expect(monthAverageMinor(1900, '2027-01-01', '2027-01-31', '2027-01-19')).toBe(100);
+    expect(monthAverageMinor(3100, '2026-12-01', '2026-12-31', '2027-01-19')).toBe(100);
+    expect(monthAverageMinor(500, '2027-02-01', '2027-02-28', '2027-01-19')).toBe(0);
+  });
 });

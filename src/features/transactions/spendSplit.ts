@@ -41,3 +41,10 @@ export function spendSplit(
   if (top.length === 0) return null;
   return { top, restMinor: total - top.reduce((sum, c) => sum + c.minor, 0) };
 }
+
+/** What a day of the month has cost: over the days so far for the month under way, over all of them once it is past. */
+export function monthAverageMinor(spentMinor: number, fromDate: string, toDate: string, todayIso: string) {
+  if (fromDate > todayIso) return 0;
+  const last = toDate < todayIso ? toDate : todayIso;
+  return Math.round(spentMinor / Number(last.slice(8)));
+}

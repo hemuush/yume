@@ -32,8 +32,9 @@ import { ActivityEmpty } from './ActivityEmpty';
 import { ActivityFilterChips, SearchStatus } from './ActivityFilterChips';
 import { ActivityHero } from './ActivityHero';
 import { ActivityListEnd } from './ActivityListEnd';
+import { SpendRing } from './SpendRing';
 import { ActivitySplit } from './ActivitySplit';
-import { spendSplit } from './spendSplit';
+import { monthAverageMinor, spendSplit } from './spendSplit';
 import { ActivityPeriodBar } from './ActivityPeriodBar';
 import { stripDaysOf, weekAverageMinor } from './ActivityWeekStrip';
 import { ActivityPicture } from './ActivityPicture';
@@ -406,6 +407,20 @@ export default function TransactionsScreen() {
             haptics.tap();
             setInsightsVisible(true);
           }}
+          ring={
+            split && (
+              <SpendRing
+                split={split}
+                categoriesById={categoriesById}
+                picked={onlyCategory}
+                averageMinor={
+                  loadedPeriod.scope === 'week'
+                    ? weekAverageMinor(stripDaysOf(bars, dailyTotals), hideAmounts)
+                    : monthAverageMinor(spentMinor, loadedPeriod.fromDate, loadedPeriod.toDate, today)
+                }
+              />
+            )
+          }
           footer={
             split && (
               <ActivitySplit

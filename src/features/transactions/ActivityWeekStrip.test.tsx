@@ -134,7 +134,7 @@ describe('ActivityWeekStrip', () => {
       r.root
         .findAll((n) => typeof n.type === 'string')
         .map((n) => StyleSheet.flatten(n.props.style) ?? {})
-        .filter((f) => f.width === 3);
+        .filter((f) => f.width === 14);
     const r = render({ selected: null });
     expect(columns(r).map((c) => c.backgroundColor)).toEqual([
       theme.colors.ink,
