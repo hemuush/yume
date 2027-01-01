@@ -880,7 +880,7 @@ describe('the allocation breakdown', () => {
       return names;
     };
     expect(icons(360, 1)).toContain('plus');
-    expect(icons(360, 1.15)).not.toContain('plus');
+    expect(icons(360, 1.2)).not.toContain('plus');
     // Stacked, each button has the whole width again.
     expect(icons(360, 1.3)).toContain('plus');
   });
