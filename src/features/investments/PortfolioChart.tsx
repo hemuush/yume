@@ -3,6 +3,8 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useEffect, useState } from 'react';
 import { Animated, View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
+import { ChartTouch } from '@/features/reports/ChartTouch';
+import { haptics } from '@/lib/haptics';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
@@ -101,6 +103,8 @@ function Lines({
   color: string;
 }) {
   const [width, setWidth] = useState(0);
+  // The update a finger is reading; none until the chart is touched.
+  const [picked, setPicked] = useState<number | null>(null);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const first = points[0].date;
   const span = Math.max(1, daysBetween(first, points[points.length - 1].date));
@@ -114,6 +118,17 @@ function Lines({
   const line = (pick: (p: SeriesPoint) => number) =>
     points.map((p) => `${x(p.date).toFixed(1)},${y(pick(p)).toFixed(1)}`).join(' ');
   const last = points[points.length - 1];
+  const read = picked === null ? null : (points[picked] ?? null);
+  const dot = read ?? last;
+  const pickAt = (locationX: number) => {
+    let next = 0;
+    for (let i = 1; i < points.length; i++)
+      if (Math.abs(x(points[i].date) - locationX) < Math.abs(x(points[next].date) - locationX)) next = i;
+    if (next === picked) return;
+    haptics.tap();
+    setPicked(next);
+  };
+  const figure = (v: number) => formatMaskableMoney(v, { currency, masked });
   const label = `Worth ${formatMaskableMoney(last.valueMinor, { currency, masked })}, put in ${formatMaskableMoney(last.putInMinor, { currency, masked })}, from ${dayMonthYear(first)} to ${dayMonthYear(last.date)}`;
   return (
     <View
@@ -124,37 +139,60 @@ function Lines({
       accessibilityLabel={label}
     >
       {width > 0 && (
-        <Svg width={width} height={HEIGHT}>
-          <Line
-            x1={PAD}
-            x2={width - PAD}
-            y1={HEIGHT - PAD}
-            y2={HEIGHT - PAD}
-            stroke={theme.colors.borderSoft}
-            strokeWidth={1}
-          />
-          <Polyline
-            points={line((p) => p.putInMinor)}
-            fill="none"
-            stroke={theme.colors.textSecondary}
-            strokeWidth={1}
-            strokeDasharray="2 5"
-          />
-          <Polyline
-            points={line((p) => p.valueMinor)}
-            fill="none"
-            stroke={color}
-            strokeWidth={1.8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <Circle cx={x(last.date)} cy={y(last.valueMinor)} r={4.5} fill={theme.colors.today} />
-        </Svg>
+        <ChartTouch onPick={pickAt} accessible={false} testID="portfolio-touch">
+          <Svg width={width} height={HEIGHT} pointerEvents="none">
+            <Line
+              x1={PAD}
+              x2={width - PAD}
+              y1={HEIGHT - PAD}
+              y2={HEIGHT - PAD}
+              stroke={theme.colors.borderSoft}
+              strokeWidth={1}
+            />
+            <Polyline
+              points={line((p) => p.putInMinor)}
+              fill="none"
+              stroke={theme.colors.textSecondary}
+              strokeWidth={1}
+              strokeDasharray="2 5"
+            />
+            <Polyline
+              points={line((p) => p.valueMinor)}
+              fill="none"
+              stroke={color}
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+            {read && (
+              <Line
+                x1={x(read.date)}
+                x2={x(read.date)}
+                y1={PAD}
+                y2={HEIGHT - PAD}
+                stroke={theme.colors.borderSoft}
+                strokeWidth={1}
+              />
+            )}
+            <Circle cx={x(dot.date)} cy={y(dot.valueMinor)} r={4.5} fill={theme.colors.today} />
+          </Svg>
+        </ChartTouch>
       )}
-      <View style={styles.axis}>
-        <Text style={styles.axisText}>{dayMonthYear(first)}</Text>
-        <Text style={styles.axisText}>{dayMonthYear(last.date)}</Text>
-      </View>
+      {read ? (
+        <View style={styles.axis}>
+          <Text style={styles.axisText}>{dayMonthYear(read.date)}</Text>
+          {!masked && (
+            <Text style={[styles.axisText, styles.readFigures]}>
+              {`Worth ${figure(read.valueMinor)} · put in ${figure(read.putInMinor)}`}
+            </Text>
+          )}
+        </View>
+      ) : (
+        <View style={styles.axis}>
+          <Text style={styles.axisText}>{dayMonthYear(first)}</Text>
+          <Text style={styles.axisText}>{dayMonthYear(last.date)}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -165,7 +203,14 @@ const styles = themedStyles(() =>
     emptyBox: { minHeight: HEIGHT + 20, justifyContent: 'center', paddingHorizontal: PAD },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     chart: { minHeight: HEIGHT },
-    axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+    axis: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      marginTop: 4,
+      columnGap: 8,
+    },
+    readFigures: { color: theme.colors.textPrimary },
     axisText: {
       fontFamily: theme.font.body,
       fontSize: 11,
