@@ -16,7 +16,7 @@ import { useToday } from '@/hooks/useToday';
 import { monthDayInfo } from './budgetsOverview';
 import { ProgressRule } from '@/features/shared/ProgressRule';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
-import { budgetState, stateColor } from './budgetRowState';
+import { budgetState, stateBar } from './budgetRowState';
 import type { BudgetProgress } from '@/db/budgets';
 
 const WORD = { over: 'over', ahead: 'left · fast', ok: 'left' } as const;
@@ -106,7 +106,7 @@ export const BudgetTile = memo(function BudgetTile({
             animKey={`budget-row:${progress.budget.id}`}
             pct={progress.percentUsed}
             index={index}
-            color={stateColor(state)}
+            color={stateBar(state)}
             today={current ? (day / daysInMonth) * 100 : undefined}
             style={styles.rule}
           />

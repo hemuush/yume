@@ -33,6 +33,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.expenseText,
       fontSize: 13,
     },
+    // The loan's three facts, over its tile.
+    facts: { marginTop: 4, marginBottom: 16 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,

@@ -5,10 +5,11 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ListCard } from '@/components/SummaryCard';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { FACT_LABEL, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SoftLight } from '@/components/SoftLight';
 import { homeInk } from '@/theme/ink';
 import { withPressed } from '@/lib/pressed';
+import { FigureFacts } from '@/features/shared/FigureFacts';
 import { themedStyles } from '@/theme/themedStyles';
 import type { BackupFrequency } from '@/db/settings';
 import { BackupShield } from './BackupShield';
@@ -60,17 +61,12 @@ export function BackupStatusCard({
         {elsewhere && <Text style={styles.line}>{elsewhere}</Text>}
       </View>
       {figures && (
-        <View style={styles.figures}>
-          {[
+        <FigureFacts
+          facts={[
             { value: String(figures.entries), label: figures.entries === 1 ? 'Entry' : 'Entries' },
             { value: figures.size, label: 'Size' },
-          ].map((figure) => (
-            <View key={figure.label} accessible style={styles.figure}>
-              <Text style={styles.figureLabel}>{figure.label}</Text>
-              <Text style={styles.figureValue}>{figure.value}</Text>
-            </View>
-          ))}
-        </View>
+          ]}
+        />
       )}
       <PrimaryButton
         title={actionTitle}
@@ -152,17 +148,6 @@ const styles = themedStyles(() =>
     },
     line: { ...FIGURE_SUB },
     lineFailed: { color: theme.colors.expenseText },
-    figures: { alignSelf: 'stretch', flexDirection: 'row', marginTop: 20 },
-    figure: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2 },
-    figureLabel: FACT_LABEL,
-    figureValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      lineHeight: 24,
-      textAlign: 'center',
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
     action: { alignSelf: 'stretch', marginTop: 20 },
     frequency: { marginTop: 8 },
     automaticFoot: {

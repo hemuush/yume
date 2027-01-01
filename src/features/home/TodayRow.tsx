@@ -15,8 +15,6 @@ import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 import { tile } from '@/components/screenStyles';
 
-/** Share of the goal at which the bar turns amber: close, but not over. */
-const NEAR = 0.85;
 const BAR = 8;
 /** The garden's pill is 36 tall: the rest of a full touch target lies around it. */
 const GARDEN_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
@@ -53,7 +51,7 @@ export const TodayRow = memo(function TodayRow({
   const over = hasGoal && spentMinor > goalMinor;
   const pace = !hasGoal && free ? todayPace(free.spentMinor, free.budgetMinor) : null;
   const alarm = over || !!pace?.alarm;
-  const lineColor = alarm ? homeInk.negative : share >= NEAR ? theme.colors.warnInk : theme.colors.data;
+  const lineColor = alarm ? homeInk.negative : theme.colors.data;
   const filled = Math.min(100, (pace ? pace.share : share) * 100);
   const title = hasGoal
     ? over

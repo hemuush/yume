@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { EYEBROW, FIGURE, FIGURE_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { HEADER } from '@/components/headerMetrics';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
@@ -94,7 +94,7 @@ export const styles = themedStyles(() =>
     // Shared section headings.
     storyHead: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'baseline',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
     },
@@ -169,43 +169,35 @@ export const styles = themedStyles(() =>
     },
     trendBlock: { gap: 22 },
 
-    // Money in and out: paired bars per month with what was kept under each, then a three-cell summary.
-    flowLegend: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 24 },
-    flowLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    flowLegendDot: { width: 8, height: 8, borderRadius: 4 },
-    flowLegendText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    // Money in and out: its name and key on one line, then a pair of bars for each month.
+    flowHead: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      columnGap: 12,
+    },
+    flowTitle: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.textSecondary,
+    },
+    flowLegend: { flexDirection: 'row', columnGap: 14 },
+    flowDot: { width: 8, height: 8, borderRadius: 4 },
     // Few months share the card's whole width; many keep their own and scroll.
     flowChart: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
     flowCol: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 6 },
-    flowBars: { height: 100, flexDirection: 'row', alignItems: 'flex-end', gap: 3, overflow: 'hidden' },
-    flowBar: { width: 10, borderTopLeftRadius: 5, borderTopRightRadius: 5 },
-    flowBarLive: { opacity: 0.55 },
+    flowBars: { flexDirection: 'row', gap: 4 },
     flowLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     flowLabelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     // The finished months: their heading, then three facts.
     finished: { gap: 10 },
-    stripCard: { ...tile(), flexDirection: 'row', paddingVertical: 12 },
+    finishedFacts: { ...tile(), marginTop: 0, paddingVertical: 14 },
     // The picked month's three figures, under the chart.
-    stripInCard: { flexDirection: 'row' },
-    stripCardStack: { flexDirection: 'column' },
-    stripCell: {
-      flex: 1,
-      minWidth: 0,
-      alignItems: 'center',
-      paddingHorizontal: 6,
-      paddingVertical: 4,
-      gap: 2,
-    },
-    stripFull: { flex: 0 },
-    stripCellStacked: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    stripLabel: { ...EYEBROW, textAlign: 'center', color: theme.colors.textSecondary },
-    stripValue: {
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      color: theme.colors.textPrimary,
-    },
-    stripSub: {
+    flowFacts: { marginTop: 0, paddingTop: 14, borderTopWidth: 1, borderTopColor: theme.colors.divider },
+    // A share, a note: the quiet small line.
+    quiet: {
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 16,
@@ -231,7 +223,7 @@ export const styles = themedStyles(() =>
     },
     trackBar: { height: 12, justifyContent: 'center', marginTop: 5 },
     trackRail: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.track },
-    trackFill: { height: 6, borderRadius: 3 },
+    trackFill: { height: 6, borderRadius: 3, backgroundColor: theme.colors.data },
     trackMark: {
       position: 'absolute',
       top: 0,
@@ -302,13 +294,9 @@ export const styles = themedStyles(() =>
       paddingHorizontal: 6,
     },
     summaryLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
-    sumHead: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
+    // By category or account, and the way to the labels at the right while spending is shown.
+    sumHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+    groupTrack: { flexGrow: 1, flexShrink: 1, flexBasis: 190 },
     breakdownContext: { paddingTop: 16, paddingBottom: 12, gap: 4 },
     breakdownHeading: { ...SECTION_TITLE, marginTop: 16, marginBottom: 4 },
     breakdownSummary: { alignItems: 'center', paddingTop: 8, paddingBottom: 12 },

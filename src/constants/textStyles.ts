@@ -57,6 +57,15 @@ export const FACT_LABEL = themedValue<TextStyle>(() => ({
   color: theme.colors.textSecondary,
 }));
 
+/** One of a few small figures in a row, under its `FACT_LABEL`. */
+export const FACT_VALUE = themedValue<TextStyle>(() => ({
+  fontFamily: theme.font.bodyMedium,
+  fontSize: 17,
+  lineHeight: 23,
+  fontVariant: ['tabular-nums'],
+  color: theme.colors.textPrimary,
+}));
+
 /** A screen's one large figure: regular weight, shrinking to fit on one line (`adjustsFontSizeToFit`). */
 export const FIGURE = themedValue<TextStyle>(() => ({
   fontFamily: theme.font.body,

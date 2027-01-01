@@ -56,15 +56,7 @@ function TrackRow({
         {/* The bar is this month; the mark on it is the usual one. */}
         <View style={styles.trackBar}>
           <View style={styles.trackRail}>
-            <View
-              style={[
-                styles.trackFill,
-                {
-                  width: `${(r.nowMinor / scale) * 100}%`,
-                  backgroundColor: r.pct > 105 ? theme.colors.warnInk : theme.colors.data,
-                },
-              ]}
-            />
+            <View style={[styles.trackFill, { width: `${(r.nowMinor / scale) * 100}%` }]} />
           </View>
           <View style={[styles.trackMark, { left: `${(r.usualMinor / scale) * 100}%` }]} />
         </View>

@@ -9,8 +9,8 @@ import { themedStyles } from '@/theme/themedStyles';
 export const CAPSULE = 14;
 
 /** How tall the fill is for a share (0 to 1) of the tallest bar: anything at all shows as a full round. */
-export function capsuleFill(share: number, height: number): number {
-  return share > 0 ? CAPSULE + Math.min(1, share) * (height - CAPSULE) : 0;
+export function capsuleFill(share: number, height: number, width: number = CAPSULE): number {
+  return share > 0 ? width + Math.min(1, share) * (height - width) : 0;
 }
 
 /**
@@ -22,16 +22,19 @@ export function capsuleFill(share: number, height: number): number {
 export function Capsule({
   share,
   height,
+  width = CAPSULE,
   on = false,
   color,
 }: {
   share: number;
   height: number;
+  /** Narrower only where two stand side by side for one month. */
+  width?: number;
   on?: boolean;
   color?: string;
 }) {
   const reduce = useReduceMotion();
-  const target = height - capsuleFill(share, height);
+  const target = height - capsuleFill(share, height, width);
   const [top] = useState(() => new Animated.Value(target));
   const shown = useRef(target);
   useEffect(() => {
@@ -52,11 +55,11 @@ export function Capsule({
     return () => glide.stop();
   }, [target, reduce, top]);
   return (
-    <View style={[styles.track, { height }]}>
+    <View style={[styles.track, { width, height }]}>
       <Animated.View
         style={[
           styles.fill,
-          { height },
+          { width, height },
           !!color && { backgroundColor: color },
           on && styles.fillOn,
           { transform: [{ translateY: top }] },
@@ -69,14 +72,12 @@ export function Capsule({
 const styles = themedStyles(() =>
   StyleSheet.create({
     track: {
-      width: CAPSULE,
       borderRadius: CAPSULE / 2,
       overflow: 'hidden',
       backgroundColor: theme.colors.track,
     },
     // Slides up inside the capsule, which clips it: its top stays round at any height.
     fill: {
-      width: CAPSULE,
       borderTopLeftRadius: CAPSULE / 2,
       borderTopRightRadius: CAPSULE / 2,
       backgroundColor: theme.colors.data,

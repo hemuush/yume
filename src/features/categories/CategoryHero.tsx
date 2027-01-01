@@ -6,13 +6,13 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { EYEBROW, FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import type { BudgetProgress } from '@/db/budgets';
 import type { CategoryOverview } from '@/db/reports';
 import { inParent } from '@/lib/categoryLabel';
 import { formatMoneyDisplay } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
-import { useStacked } from '@/hooks/useStacked';
+import { FigureFacts } from '@/features/shared/FigureFacts';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 
@@ -51,7 +51,6 @@ export function CategoryHero({
   onOpenParent: () => void;
   onOpenBudget: () => void;
 }) {
-  const stacked = useStacked();
   return (
     <View style={styles.card}>
       <View>
@@ -110,20 +109,16 @@ export function CategoryHero({
           </ScaleButton>
         )}
       </View>
-      <View style={[styles.facts, stacked && styles.factsStacked]}>
-        {[
+      <FigureFacts
+        style={styles.facts}
+        facts={[
           { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
           ...(overview.count > 1
             ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
             : []),
           ...(perDayMinor != null ? [{ label: 'A day', value: formatMoneyDisplay(perDayMinor) }] : []),
-        ].map((fact) => (
-          <View key={fact.label} style={[styles.fact, stacked && styles.factStacked]}>
-            <Text style={styles.factLabel}>{fact.label}</Text>
-            <Text style={styles.factValue}>{fact.value}</Text>
-          </View>
-        ))}
-      </View>
+        ]}
+      />
     </View>
   );
 }
@@ -133,18 +128,7 @@ const styles = themedStyles(() =>
     card: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
     label: { ...FIGURE_LABEL },
     figure: { ...FIGURE, marginTop: 4 },
-    facts: { ...tile(), flexDirection: 'row', marginTop: 20, paddingVertical: 14 },
-    factsStacked: { flexDirection: 'column', gap: 12 },
-    fact: { flex: 1, minWidth: 0, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
-    factStacked: { flex: 0 },
-    factLabel: { ...EYEBROW, color: theme.colors.textSecondary },
-    factValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      lineHeight: 24,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
+    facts: { ...tile(), marginTop: 20, paddingVertical: 14 },
     compared: { ...FIGURE_SUB },
     comparedGood: { color: theme.colors.incomeText },
     refund: { ...FIGURE_SUB, color: theme.colors.incomeText },

@@ -27,7 +27,8 @@ const H = 146;
 const PLOT_TOP = 14;
 const PLOT_BOTTOM = 110;
 const LABEL_Y = 138;
-const PAD_X = 14;
+/** Room at both ends for half an amount over the first and the last bar. */
+const PAD_X = 18;
 /** Room above the bars for their amounts. */
 const BAR_TOP = 24;
 const TRACK = PLOT_BOTTOM - BAR_TOP;
@@ -281,7 +282,7 @@ export function TrendChart({
                     return (
                       <SvgText
                         key={`v-${i}`}
-                        x={Math.max(18, Math.min(width - 18, x(i)))}
+                        x={x(i)}
                         y={BAR_TOP - 8}
                         textAnchor="middle"
                         fontFamily={i === selI ? theme.font.bodyBold : theme.font.body}
@@ -334,7 +335,7 @@ export function TrendChart({
                 return (
                   <SvgText
                     key={`l-${i}`}
-                    x={Math.max(20, Math.min(width - 20, x(i)))}
+                    x={x(i)}
                     y={LABEL_Y}
                     textAnchor="middle"
                     fontFamily={last ? theme.font.bodyBold : theme.font.body}

@@ -3,14 +3,16 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { EYEBROW, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
-import { withPressed } from '@/lib/pressed';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { withPressedTint } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatReturnPct, gainLabel, returnPct } from '@/lib/investment';
 import { roundedMinor } from '@/lib/round';
-import { useStacked } from '@/hooks/useStacked';
+import { FigureFacts } from '@/features/shared/FigureFacts';
+import { useAccent } from '@/theme/AccentContext';
 import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
 import { GainBadge, StalePill } from './GainPill';
@@ -53,7 +55,7 @@ export function InvestmentPanel({
   onRetryHistory?: () => void;
 }) {
   const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
-  const stacked = useStacked();
+  const { accent } = useAccent();
   const inv = account.investment;
   if (!inv) return null;
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
@@ -69,29 +71,27 @@ export function InvestmentPanel({
 
   return (
     <>
-      <View style={styles.trioCard}>
-        <View style={[styles.trio, stacked && styles.trioStacked]}>
-          <Stat label="Invested" value={money(inv.investedMinor)} />
-          <Stat
-            label="Gain"
-            value={
+      <FigureFacts
+        style={styles.facts}
+        facts={[
+          { label: 'Invested', value: money(inv.investedMinor) },
+          {
+            label: 'Gain',
+            value:
               gain == null
                 ? '—'
                 : masked
                   ? money(0)
-                  : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))}`
-            }
-            color={masked ? undefined : gainColor}
-            divider
-          />
-          <Stat
-            label="Return"
-            value={pct == null ? '—' : masked ? '••%' : formatReturnPct(pct)}
-            color={masked ? undefined : gainColor}
-            divider
-          />
-        </View>
-      </View>
+                  : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))}`,
+            color: masked ? undefined : gainColor,
+          },
+          {
+            label: 'Return',
+            value: pct == null ? '—' : masked ? '••%' : formatReturnPct(pct),
+            color: masked ? undefined : gainColor,
+          },
+        ]}
+      />
 
       <View style={styles.contextRow}>
         <StalePill account={account} />
@@ -108,7 +108,7 @@ export function InvestmentPanel({
           title="Update value"
           variant="secondary"
           onPress={onUpdate}
-          style={styles.actionWide}
+          style={[styles.action, styles.actionWide]}
         />
         {onAddSip && (
           <PrimaryButton
@@ -149,23 +149,23 @@ export function InvestmentPanel({
       ) : valuations === null ? null : valuations.length === 0 ? (
         <Text style={styles.empty}>No updates yet. Add what it is worth now to see the gain.</Text>
       ) : (
-        <View style={styles.card}>
+        <View style={[h.card, h.cardInSheet]}>
           {valuations.slice(0, historyLimit).map((v, i) => {
             const date = dayMonthMaybeYear(v.date);
             return (
               <Pressable
                 key={v.id}
                 onPress={() => onEdit(v)}
-                style={withPressed([styles.row, i > 0 && styles.divider])}
+                style={withPressedTint(accent, [h.row, i > 0 && h.divider])}
                 accessibilityRole="button"
                 accessibilityLabel={`Edit the value from ${date}`}
                 accessibilityValue={{
                   text: `${money(v.valueMinor)}, ${gainLabel(v, { currency: account.currency, masked, moneyOnly: true })}`,
                 }}
               >
-                <View style={styles.rowText}>
-                  <Text style={styles.rowValue}>{money(v.valueMinor)}</Text>
-                  <Text style={styles.rowMeta}>
+                <View style={h.mid}>
+                  <Text style={h.amount}>{money(v.valueMinor)}</Text>
+                  <Text style={h.sub}>
                     {date} · invested {money(v.investedMinor)}
                   </Text>
                 </View>
@@ -192,45 +192,10 @@ export function InvestmentPanel({
   );
 }
 
-function Stat({
-  label,
-  value,
-  color,
-  divider,
-}: {
-  label: string;
-  value: string;
-  color?: string;
-  divider?: boolean;
-}) {
-  const stacked = useStacked();
-  return (
-    <View style={[styles.stat, stacked && styles.statStacked, divider && !stacked && styles.statDivider]}>
-      <Text style={styles.statLabel}>{label}</Text>
-      <Text style={[styles.statValue, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top, marginBottom: SECTION_GAP.bottom },
-    trioCard: { marginVertical: 6 },
-    trio: { flexDirection: 'row' },
-    trioStacked: { flexDirection: 'column', paddingVertical: 4 },
-    // One under another a stat takes its own height, not a share of none.
-    statStacked: { flex: 0, alignItems: 'flex-start', paddingVertical: 6 },
-    stat: { flex: 1, alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, gap: 2 },
-    statDivider: { borderLeftWidth: 1, borderLeftColor: theme.colors.borderSoft },
-    statLabel: { ...EYEBROW, letterSpacing: 1, textAlign: 'center' },
-    statValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
+    facts: { marginTop: 8, marginBottom: 10 },
     contextRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -238,23 +203,6 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 6,
     },
-    card: {},
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      minHeight: 54,
-      paddingVertical: theme.space.row,
-    },
-    divider: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
-    rowText: { flex: 1, minWidth: 0 },
-    rowValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    rowMeta: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     sip: {
       fontFamily: theme.font.body,
@@ -266,9 +214,10 @@ const styles = themedStyles(() =>
       flexShrink: 1,
     },
     actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 8 },
-    action: { flexGrow: 1, minHeight: 44 },
+    // White, as they stand on the page and not on a tile.
+    action: { flexGrow: 1, minHeight: 44, backgroundColor: theme.colors.surface },
     // Update value leads on a line of its own; the other two share the next.
-    actionWide: { flexGrow: 1, flexBasis: '100%', minHeight: 44 },
+    actionWide: { flexBasis: '100%' },
     older: { marginTop: 8 },
   })
 );

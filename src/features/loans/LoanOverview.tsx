@@ -12,8 +12,8 @@ import { haptics } from '@/lib/haptics';
 import { balanceLinePath, type loanPayoff } from '@/lib/loanPayoff';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
+import { FigureFacts } from '@/features/shared/FigureFacts';
 import type { Loan, LoanPayment } from '@/types';
-import { LoanStatGrid } from './LoanStatGrid';
 import { styles } from './loans.styles';
 
 /** The payoff line's drawing box (it stretches to the card's width). */
@@ -65,8 +65,9 @@ export function LoanOverview({
   const endYear = payoff.lastDueDate?.slice(0, 4);
   return (
     <>
-      <LoanStatGrid
-        stats={[
+      <FigureFacts
+        style={styles.facts}
+        facts={[
           {
             label: 'Next EMI',
             value:
@@ -77,7 +78,7 @@ export function LoanOverview({
                   ? 'Schedule unavailable'
                   : 'None left'),
             sub: next ? `${weekdayDayMonthMaybeYear(next.dueDate)}${overdue ? ' · overdue' : ''}` : undefined,
-            late: overdue,
+            subTone: overdue ? 'late' : undefined,
           },
           {
             label: borrowed ? 'Borrowed' : 'Lent',

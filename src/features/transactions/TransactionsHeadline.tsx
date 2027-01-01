@@ -6,7 +6,7 @@ import { SoftLight } from '@/components/SoftLight';
 import { Text } from '@/components/Text';
 import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { useStacked } from '@/hooks/useStacked';
+import { FigureFacts } from '@/features/shared/FigureFacts';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -52,7 +52,6 @@ export function TransactionsHeadline({
   narrowedTo?: string | null;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
-  const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
   const net = incomeMinor - expenseMinor;
   const change = expenseChangeMinor;
@@ -114,19 +113,16 @@ export function TransactionsHeadline({
       </View>
       {/* Money in less spending is what went to savings, so neither shows while amounts are hidden. */}
       {!hideAmounts && !narrowed && incomeMinor > 0 && (
-        <View style={[styles.cash, stacked && styles.cashStacked]}>
-          <View style={styles.metric}>
-            <Text style={styles.kicker}>Money in</Text>
-            <Text style={[styles.metricAmount, styles.income]}>{formatMoney(incomeMinor)}</Text>
-          </View>
-          <View style={[styles.metric, !stacked && styles.metricNext]}>
-            <Text style={styles.kicker}>Left</Text>
-            <Text style={[styles.metricAmount, net > 0 && styles.income, net < 0 && styles.expense]}>
-              {net > 0 ? '+' : net < 0 ? '−' : ''}
-              {formatMoney(Math.abs(net))}
-            </Text>
-          </View>
-        </View>
+        <FigureFacts
+          facts={[
+            { label: 'Money in', value: formatMoney(incomeMinor), color: theme.colors.incomeText },
+            {
+              label: 'Left',
+              value: `${net > 0 ? '+' : net < 0 ? '−' : ''}${formatMoney(Math.abs(net))}`,
+              color: net > 0 ? theme.colors.incomeText : net < 0 ? theme.colors.expenseText : undefined,
+            },
+          ]}
+        />
       )}
     </ReanimatedAnimated.View>
   );
@@ -148,27 +144,6 @@ const styles = themedStyles(() =>
     changeText: { ...FIGURE_SUB, flexShrink: 1 },
     changeValue: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
     chart: { marginTop: 12 },
-    cash: { flexDirection: 'row', marginTop: 16 },
-    // Large text: one figure under the other, each on the full width.
-    cashStacked: { flexDirection: 'column' },
-    metric: {
-      flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: 'auto',
-      minWidth: '50%',
-      alignItems: 'center',
-      paddingVertical: 8,
-      paddingHorizontal: 10,
-    },
-    metricNext: { borderLeftWidth: 1, borderLeftColor: theme.colors.divider },
-    metricAmount: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      lineHeight: 24,
-      fontVariant: ['tabular-nums'],
-      textAlign: 'center',
-      color: theme.colors.textPrimary,
-    },
     income: { color: theme.colors.incomeText },
     expense: { color: theme.colors.expenseText },
   })

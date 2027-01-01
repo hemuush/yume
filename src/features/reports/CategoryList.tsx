@@ -147,7 +147,7 @@ export function CategoryList({
                     />
                   </View>
                   <View style={styles.catStats}>
-                    <Text style={styles.stripSub}>{sharePct(share / 100)}</Text>
+                    <Text style={styles.quiet}>{sharePct(share / 100)}</Text>
                     {changeText != null && (
                       <Text
                         style={[

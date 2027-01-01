@@ -2,7 +2,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { AccentDot } from '@/components/AccentDot';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { FIGURE_LABEL } from '@/constants/textStyles';
+import { FACT_VALUE, FIGURE_LABEL } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -99,13 +99,7 @@ export const legendStyles = themedStyles(() =>
     },
     label: { ...FIGURE_LABEL, flexShrink: 1 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    amount: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      lineHeight: 22,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
+    amount: FACT_VALUE,
     amountStacked: { flexShrink: 1, textAlign: 'right' },
     dotOff: { opacity: 0 },
   })

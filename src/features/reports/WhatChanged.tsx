@@ -15,9 +15,8 @@ import { roundedMinor } from '@/lib/round';
 import type { PeriodComparison } from '@/db/reports';
 import type { Category } from '@/types';
 import { categoryChanges, filterSpend, type CategoryChange, type SpendFilter } from './whatChanged';
-import { SheetTabs } from '@/components/SheetTabs';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
-import { SPEND_FILTERS } from './SpendFilterChips';
+import { SpendFilterChips } from './SpendFilterChips';
 import type { ComparisonBasis } from './useReportsData';
 import { styles as shared } from './reports.styles';
 
@@ -111,7 +110,7 @@ export function WhatChanged({
       <View>
         <View style={s.top}>
           <Text style={s.headline}>{headline}</Text>
-          <SheetTabs options={SPEND_FILTERS} value={filter} onChange={onFilter} />
+          <SpendFilterChips value={filter} onChange={onFilter} />
         </View>
         {moved.length === 0 && <Text style={s.none}>No category changed.</Text>}
         {shown.length > 0 && (
@@ -164,13 +163,13 @@ const s = themedStyles(() =>
     head: { gap: 8, marginBottom: 6 },
     title: { marginBottom: 0 },
     basis: { minWidth: 184, flexShrink: 1 },
-    top: { gap: 10, paddingTop: 4 },
+    top: { gap: 10, paddingTop: 2, marginBottom: 10 },
     headline: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
-      textAlign: 'center',
-      color: theme.colors.textPrimary,
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 19,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textSecondary,
     },
     none: {
       fontFamily: theme.font.body,

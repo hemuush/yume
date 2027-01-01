@@ -6,7 +6,7 @@ import { FigureBlock } from '@/features/shared/FigureBlock';
 import { FigureFacts } from '@/features/shared/FigureFacts';
 import { ProgressRule } from '@/features/shared/ProgressRule';
 import { themedStyles } from '@/theme/themedStyles';
-import { stateColor, type BudgetRowState } from './budgetRowState';
+import { stateBar, stateColor, type BudgetRowState } from './budgetRowState';
 
 /**
  * The top of a budget's overview: the category, then the month over what is left (or over) in large figures, how it
@@ -80,7 +80,7 @@ export function BudgetHero({
           animKey={`budget-overview:${title}`}
           size="figure"
           pct={pct}
-          color={stateColor(state)}
+          color={stateBar(state)}
           today={marker}
           style={styles.progress}
         />
