@@ -2,7 +2,7 @@ import { getDb, type SqlParam } from './client';
 import type { TransactionRow } from './rows';
 import { rowToTransaction } from './transactionRow';
 import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
-import { getDefaultCurrency } from './settings';
+import { getDefaultCurrency, type PinnedRepeat } from './settings';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { parseSearchQuery, writtenDate } from '@/lib/searchQuery';
 import type { Transaction, TransactionType } from '@/types';

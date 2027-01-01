@@ -10,7 +10,11 @@ export interface PaidScheduled {
 }
 
 /** What schedules and EMIs have recorded from `from` to `to`, in one currency. Entries typed by hand are not here. */
-export async function listPaidScheduled(from: string, to: string, currency: string): Promise<PaidScheduled[]> {
+export async function listPaidScheduled(
+  from: string,
+  to: string,
+  currency: string
+): Promise<PaidScheduled[]> {
   const db = await getDb();
   return db.getAllAsync<PaidScheduled>(
     `SELECT t.date AS date, t.type AS type, t.account_id AS accountId, t.to_account_id AS toAccountId,

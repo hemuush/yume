@@ -74,11 +74,7 @@ export const HoldingRow = memo(function HoldingRow({
       }
       note={
         holding.gainMinor != null ? (
-          <GainBadge
-            gainMinor={holding.gainMinor}
-            investedMinor={holding.investedMinor}
-            currency={cur}
-          />
+          <GainBadge gainMinor={holding.gainMinor} investedMinor={holding.investedMinor} currency={cur} />
         ) : undefined
       }
       progress={

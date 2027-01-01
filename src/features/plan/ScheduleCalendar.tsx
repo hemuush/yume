@@ -118,7 +118,11 @@ export function ScheduleCalendar({
   const canShow = !!listed && days.some((day) => day.date === listed);
 
   return (
-    <ModalSheet visible onClose={onClose} title={mode === 'income' ? 'Money in by date' : 'Money out by date'}>
+    <ModalSheet
+      visible
+      onClose={onClose}
+      title={mode === 'income' ? 'Money in by date' : 'Money out by date'}
+    >
       <View style={s.calendar}>
         <View style={s.header}>
           <Pressable
