@@ -1,9 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import type { ComponentProps } from 'react';
+import { act, render, screen } from '@testing-library/react-native';
 import * as Native from 'react-native';
 import { Text, TextInput } from './Text';
 import { PadButton } from './AmountPad';
-import { PillTabBar } from './PillTabBar';
 
 jest.mock('react-native-keyboard-controller', () => ({
   useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
@@ -11,11 +9,6 @@ jest.mock('react-native-keyboard-controller', () => ({
 }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-jest.mock('./icons/TabIcons', () => ({
-  HomeIcon: () => null,
-  ActivityIcon: () => null,
-  YouIcon: () => null,
-}));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 jest.mock('@/hooks/usePressScale', () => ({
   usePressScale: () => ({ animatedStyle: {}, onPressIn: jest.fn(), onPressOut: jest.fn() }),
@@ -78,34 +71,6 @@ it('includes input padding and borders when making room for large text', async (
   );
   const input = screen.getByLabelText('Account description');
   expect(Native.StyleSheet.flatten(input.props.style).minHeight).toBeGreaterThanOrEqual(74);
-});
-
-it('shows the active tab label at 200% and keeps every tab available', async () => {
-  const navigate = jest.fn();
-  const routes = ['index', 'transactions', 'you'].map((name) => ({ key: name, name }));
-  const descriptors = Object.fromEntries(
-    routes.map((route) => [
-      route.key,
-      {
-        options: {
-          title: { index: 'Home', transactions: 'Activity', you: 'You' }[route.name],
-        },
-      },
-    ])
-  );
-  // Router owns the full navigation objects; this boundary fixture supplies only what the bar consumes.
-  const props = {
-    state: { index: 2, routes },
-    descriptors,
-    emitter: { emit: () => ({ defaultPrevented: false }) },
-    navigateToTab: navigate,
-    insets: { top: 0, bottom: 0, left: 0, right: 0 },
-  } as unknown as ComponentProps<typeof PillTabBar>;
-  await render(<PillTabBar {...props} />);
-  expect(screen.getByText('You')).toHaveProp('maxFontSizeMultiplier', 2);
-  await fireEvent.press(screen.getByRole('tab', { name: 'Activity' }));
-  expect(navigate).toHaveBeenCalledWith('transactions');
-  expect(screen.getAllByRole('tab')).toHaveLength(3);
 });
 
 it('updates wrapping when the OS text setting changes and releases its shared listener', async () => {

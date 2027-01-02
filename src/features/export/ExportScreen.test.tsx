@@ -146,8 +146,7 @@ describe('Reports & exports', () => {
       ).backgroundColor;
     expect(chip('Sep 2026')).toBe(theme.colors.picked);
     expect(chip('Dec 2025')).not.toBe(theme.colors.picked);
-    expect(texts(tree)).toContain('Entries');
-    expect(texts(tree)).toContain('312');
+    expect(texts(tree).some((t) => t.startsWith('312 entries · spent '))).toBe(true);
     expect(createButton(tree).props.title).toBe('Create PDF');
   });
 
@@ -210,7 +209,7 @@ describe('Reports & exports', () => {
     const tree = await render();
     act(() => segmented(tree, 'month').props.onChange('fy'));
     expect(texts(tree)).toContain('FY 2026–27');
-    expect(texts(tree)).toContain('352');
+    expect(texts(tree).some((t) => t.startsWith('352 entries'))).toBe(true);
     await pressLabel(tree, 'Earlier');
     expect(texts(tree)).toContain('FY 2025–26');
     await act(async () => {
@@ -226,7 +225,7 @@ describe('Reports & exports', () => {
     mockParams = { from: '2026-09-05', to: '2026-09-12' };
     const tree = await render();
     expect(mockRange).toHaveBeenCalledWith('INR', expect.objectContaining(mockParams), false);
-    expect(texts(tree)).toContain('7');
+    expect(texts(tree).some((t) => t.startsWith('7 entries'))).toBe(true);
     expect(segmented(tree, 'month').props.value).toBeNull();
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Earlier')).toHaveLength(0);
     // Another choice is one tap away, and so is the way back.

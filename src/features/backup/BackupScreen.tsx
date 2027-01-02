@@ -12,7 +12,7 @@ import { LocalBackupFile } from '@/lib/localBackup';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
-import { AutomaticBackupCard, BackupStatusCard } from './BackupStatusCard';
+import { AutomaticBackup, BackupStatusCard } from './BackupStatusCard';
 import { BackupRow } from './BackupRow';
 import { FileRow } from './FileRow';
 import { useBackup } from './useBackup';
@@ -141,23 +141,18 @@ export default function BackupScreen() {
                       : 'Back up now'
               }
               done={doneLabel === 'backup-now-local'}
+              onlyHere={!offPhoneCopyAt}
               busy={!!busy}
               onAction={!hasFolder || folderError ? choosePickFolder : backupNowLocal}
-            />
-          )}
-          {loaded && (
-            <>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                Automatic backup
-              </Text>
-              <AutomaticBackupCard
+            >
+              <AutomaticBackup
                 hasFolder={hasFolder}
                 busy={!!busy}
                 frequency={frequency}
                 onChangeFrequency={onChangeFrequency}
                 onForget={forgetFolder}
               />
-            </>
+            </BackupStatusCard>
           )}
         </LoadFade>
 

@@ -19,16 +19,18 @@ const ACTIONS: {
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
 
+/** The white dock's own padding round the three. */
+const DOCK = 4;
 /** What the three take side by side: their words at normal text size, and the icons and space round them. */
 const WORDS = 184;
-const AROUND = 119;
+const AROUND = 111;
 /** The plus and the gap after it. */
 const PLUS = 23;
 
 function useActionLayout() {
   const narrow = useStacked();
   const { width, fontScale } = useWindowDimensions();
-  const room = width - 2 * SCREEN.gutter;
+  const room = width - 2 * (SCREEN.gutter + DOCK);
   const needed = AROUND + WORDS * Math.max(1, fontScale);
   // Every label keeps its one line: short of room the plus goes first, then the three stand one under another.
   const stacked = narrow || needed - PLUS > room;
@@ -113,12 +115,21 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 12, flexDirection: 'row', gap: 8 },
+    // One white dock that the three rest in: a coral pill for spending, Income and Transfer beside it on pale sky.
+    row: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 12,
+      padding: DOCK,
+      flexDirection: 'row',
+      gap: 4,
+      borderRadius: 32,
+      backgroundColor: theme.colors.surface,
+    },
     stacked: { flexDirection: 'column' },
-    // One coral pill for spending; Income and Transfer stand beside it, as tall as it is.
+    // Income and Transfer are as tall as the main one.
     wrap: { minWidth: 0, borderRadius: theme.radius.pill },
     fillExpense: { backgroundColor: theme.colors.coral },
-    fillSide: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.borderSoft },
+    fillSide: { backgroundColor: theme.colors.primaryTint },
     // Each is as wide as its words, so all have the same space round them; most of what is left goes to the main one.
     expenseWide: { flexGrow: 2, flexShrink: 1 },
     sideWide: { flexGrow: 1, flexShrink: 1 },

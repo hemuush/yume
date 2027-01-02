@@ -5,33 +5,24 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { AddButton } from '@/components/AddButton';
 import { HeaderIconButton } from '@/components/AppHeader';
-import { router } from 'expo-router';
-import { pushOnce } from '@/lib/pushOnce';
 import { roundedMinor } from '@/lib/round';
 import { EmptyState } from '@/components/EmptyState';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { Skeleton } from '@/components/Skeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
-import { SettingsRow } from '@/components/SettingsRow';
 import { Section } from '@/components/Section';
 import { styles } from './profile.styles';
 import { trackedSumLines, groupAccountsByType } from './trackedSum';
 import { CashHero } from './CashHero';
 import { AccountTiles, tileOrder } from './AccountTiles';
 import { TrackedCard } from './TrackedCard';
-import { LinkTiles } from './LinkTiles';
 import { ArchivedAccounts } from './ArchivedAccounts';
 import { YouSheets } from './YouSheets';
-import { createYouSheets } from './youSheetsStore';
+import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { useYouData } from './useYouData';
 
-const goEntries = () => router.navigate('/transactions');
-const goLoans = () => pushOnce('/loans');
-const goFriends = () => pushOnce('/people');
-const goFamilySheet = () => pushOnce('/family-sheet');
-
 /**
- * Account balances and management, followed by the tracked balance and shortcuts.
+ * Account balances, the tracked balance and account management. The screens they lead to are opened from Home.
  */
 export function YouSection({
   initialList = false,
@@ -44,12 +35,10 @@ export function YouSection({
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [list, setList] = useState(initialList);
   const [switched, setSwitched] = useState(false);
-  const [sheets] = useState(createYouSheets);
+  const [sheets] = useState(createHomeSheets);
   const {
     accounts,
     archivedAccounts,
-    txCount,
-    activeLoanCount,
     peopleCount,
     parts,
     defaultCurrency,
@@ -182,7 +171,7 @@ export function YouSection({
                   }}
                 />
               )}
-              <AddButton accessibilityLabel="Add an account" onPress={sheets.openAdd} />
+              <AddButton accessibilityLabel="Add an account" onPress={sheets.openAddAccount} />
             </View>
           ) : null
         }
@@ -196,7 +185,7 @@ export function YouSection({
                 : 'A bank account, cash or a wallet, with what it holds today.'
             }
           >
-            <PrimaryButton title="Add an account" onPress={sheets.openAdd} />
+            <PrimaryButton title="Add an account" onPress={sheets.openAddAccount} />
           </EmptyState>
         ) : (
           <SolidFade key={list ? 'list' : 'tiles'} play={switched}>
@@ -208,32 +197,13 @@ export function YouSection({
           </SolidFade>
         )}
 
-        <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.openAccount} />
+        {/* An archived account opens its form, where it can be brought back. */}
+        <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.editAccount} />
       </Section>
 
       {accounts.length === 0 && showTracked && <View style={styles.tracked}>{trackedCard}</View>}
 
-      <View style={{ marginTop: 24 }}>
-        <LinkTiles
-          entries={txCount}
-          loans={activeLoanCount}
-          friends={peopleCount}
-          onEntries={goEntries}
-          onLoans={goLoans}
-          onFriends={goFriends}
-        >
-          <SettingsRow
-            compact
-            roomy
-            icon="file-account-outline"
-            label="Family sheet"
-            sub="One page for your family"
-            onPress={goFamilySheet}
-          />
-        </LinkTiles>
-      </View>
-
-      <YouSheets sheets={sheets} reload={load} />
+      <YouSheets sheets={sheets} accounts={accounts} archivedAccounts={archivedAccounts} reload={load} />
     </SolidFade>
   );
 }

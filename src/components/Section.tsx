@@ -49,7 +49,7 @@ export function Section({
   first?: boolean;
   /** Denser spacing for overview screens; retains full-size actions. */
   compact?: boolean;
-  /** A page of a few big groups (Profile): the title a step larger, with more air above it. */
+  /** A page of a few big groups (Profile): more air above each. */
   prominent?: boolean;
   children: React.ReactNode;
 }) {
@@ -76,7 +76,7 @@ export function Section({
         {heading ?? (
           <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
             <View style={styles.titleCol}>
-              <Text style={[styles.title, prominent && styles.titleProminent]} accessibilityRole="header">
+              <Text style={styles.title} accessibilityRole="header">
                 {title}
               </Text>
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -135,7 +135,6 @@ const styles = themedStyles(() =>
     titleRowStacked: { flex: 0, width: '100%' },
     titleCol: { flexShrink: 1, minWidth: 0, gap: 1 },
     title: { ...SECTION_TITLE, flexShrink: 1 },
-    titleProminent: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 22 },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 12,

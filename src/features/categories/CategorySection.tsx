@@ -14,6 +14,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
+import { useStacked } from '@/hooks/useStacked';
 import { screenStyles as h } from '@/components/screenStyles';
 import { styles } from './categories.styles';
 import { FoldChevron } from '@/components/FoldChevron';
@@ -25,6 +26,8 @@ export function CategoryTile({
   context,
   count,
   uses,
+  amount,
+  opens = false,
   selected,
   nested,
   grid,
@@ -38,6 +41,10 @@ export function CategoryTile({
   count?: number;
   /** Entries filed under it (a parent: with its subcategories). Not given: nothing is said. */
   uses?: number;
+  /** What it took this month, already written out. Left out, the row says nothing about money. */
+  amount?: string;
+  /** A tap opens the category's own page rather than its form. */
+  opens?: boolean;
   /** The parent whose pills are open below. */
   selected?: boolean;
   /** A subcategory inside its parent's open panel: a smaller icon and a lower row. */
@@ -52,6 +59,7 @@ export function CategoryTile({
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const { accent } = useAccent();
+  const stacked = useStacked();
   const usage =
     uses === undefined || category.archived
       ? null
@@ -61,11 +69,26 @@ export function CategoryTile({
   const countLabel = count ? `${count} ${count === 1 ? 'subcategory' : 'subcategories'}` : null;
   const subline = nested ? null : (context ?? [countLabel, usage].filter(Boolean).join(' · '));
   // What the tile writes under its name, spoken with it (the label replaces the text inside).
-  const spoken = [category.name, context ? `in ${context}` : countLabel, context ? null : usage]
+  const spoken = [
+    category.name,
+    context ? `in ${context}` : countLabel,
+    context ? null : usage,
+    amount ? `${amount} this month` : null,
+  ]
     .filter(Boolean)
     .join(', ');
+  // At large text the money joins the quiet line, so the name keeps the row's width.
+  const figure =
+    amount && !stacked ? (
+      <View style={styles.tileAmount}>
+        <Text style={styles.tileMoney}>{amount}</Text>
+        <Text style={styles.tileCount}>this month</Text>
+      </View>
+    ) : null;
+  const inLine = amount && stacked ? `${amount} this month` : null;
   if (grid) {
-    const line = usage && count ? `${usage} · ${count} inside` : (usage ?? countLabel);
+    const held = usage && count ? `${usage} · ${count} inside` : (usage ?? countLabel);
+    const line = [held, inLine].filter(Boolean).join(' · ');
     return (
       <View style={styles.gridCard}>
         <AnimatedPressable
@@ -84,14 +107,21 @@ export function CategoryTile({
           accessibilityLabel={spoken}
           accessibilityState={count ? { expanded: !!selected } : undefined}
           accessibilityHint={
-            count ? (selected ? 'Hide subcategories.' : 'Show subcategories.') : 'Edit category.'
+            count
+              ? selected
+                ? 'Hide subcategories.'
+                : 'Show subcategories.'
+              : opens
+                ? 'Open category.'
+                : 'Edit category.'
           }
         >
           <CategoryIcon name={category.icon} color={category.color} />
           <View style={styles.tileText}>
             <Text style={styles.tileName}>{category.name}</Text>
-            {line && <Text style={styles.tileCount}>{line}</Text>}
+            {!!line && <Text style={styles.tileCount}>{line}</Text>}
           </View>
+          {figure}
           {!!count && <FoldChevron open={!!selected} size={16} color={theme.colors.textSecondary} />}
         </AnimatedPressable>
         <Pressable
@@ -126,7 +156,9 @@ export function CategoryTile({
               ? selected
                 ? 'Hide subcategories.'
                 : 'Show subcategories.'
-              : 'Edit category.'
+              : opens
+                ? 'Open category.'
+                : 'Edit category.'
         }
       >
         {/* A subcategory has no icon of its own to show here: it would only repeat its parent’s. */}
@@ -134,10 +166,13 @@ export function CategoryTile({
         <View style={styles.tileText}>
           <Text style={styles.tileName}>{category.name}</Text>
           {/* One quiet line under the name: what it holds, then how often it is used. */}
-          {subline && <Text style={styles.tileCount}>{subline}</Text>}
+          {!!(subline || inLine) && (
+            <Text style={styles.tileCount}>{[subline, inLine].filter(Boolean).join(' · ')}</Text>
+          )}
         </View>
         {nested && usage && <Text style={styles.tileUses}>{usage}</Text>}
-        {/* A row that only edits has no icon: the whole row is the button, and ⋯ carries the rest. */}
+        {figure}
+        {/* A row with nothing under it has no arrow: the whole row is the button, and ⋯ carries the rest. */}
         {(count || category.archived) &&
           (count ? (
             <FoldChevron open={!!selected} size={16} color={theme.colors.textSecondary} />
@@ -206,15 +241,21 @@ export function CategoryRows<T extends { id: string }>({
 export function CategorySection({
   cats,
   useCounts,
+  amounts,
   onAddSub,
+  onOpen,
   onEdit,
   onManage,
 }: {
   cats: Category[];
   /** Entries per category id; left out, the cards say nothing about use and keep the order given. */
   useCounts?: ReadonlyMap<string, number>;
+  /** This month's money by category id, written out (a parent's takes in its subcategories). */
+  amounts?: ReadonlyMap<string, string>;
   /** Adds a subcategory under a parent: a row at the end of its open panel. */
   onAddSub?: (parent: Category) => void;
+  /** A tap on a category with nothing under it: its page. Left out, the tap edits it. */
+  onOpen?: (cat: Category) => void;
   onEdit: (cat: Category) => void;
   onManage: (cat: Category) => void;
 }) {
@@ -237,7 +278,7 @@ export function CategorySection({
     if (groups.has(cat.id)) {
       setGliding(true);
       setOpenId((id) => (id === cat.id ? null : cat.id));
-    } else onEdit(cat);
+    } else (onOpen ?? onEdit)(cat);
   });
 
   const onTileDown = useStableCallback((cat: Category) => {
@@ -269,12 +310,17 @@ export function CategorySection({
                   nested
                   category={child}
                   uses={useCounts?.get(child.id) ?? (useCounts ? 0 : undefined)}
-                  onPress={onEdit}
+                  amount={amounts?.get(child.id)}
+                  opens={!!onOpen}
+                  onPress={onOpen ?? onEdit}
                   onLongPress={onManage}
                 />
               </View>
             ))}
             <View style={styles.panelActions}>
+              {onOpen && (
+                <PanelAction icon="bar-chart-2" label={`See ${parent.name}`} onPress={() => onOpen(parent)} />
+              )}
               <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
               {onAddSub && (
                 <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
@@ -296,6 +342,8 @@ export function CategorySection({
               category={cat}
               count={groups.get(cat.id)?.length || undefined}
               uses={uses(cat)}
+              amount={amounts?.get(cat.id)}
+              opens={!!onOpen}
               selected={openId === cat.id}
               onPress={onTile}
               onWarm={onTileDown}
@@ -347,7 +395,7 @@ function PanelAction({
   label,
   onPress,
 }: {
-  icon: 'edit-2' | 'plus';
+  icon: 'edit-2' | 'plus' | 'bar-chart-2';
   label: string;
   onPress: () => void;
 }) {

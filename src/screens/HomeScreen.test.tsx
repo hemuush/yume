@@ -201,11 +201,11 @@ afterEach(() => {
   mounted = null;
 });
 
-it('shows the month card and the accounts, and no Recent list (it lives in Activity)', async () => {
+it('shows the month’s money, the accounts, and the latest entries under Activity', async () => {
   const tree = await openHome();
   const shown = texts(tree);
-  expect(shown).not.toContain('Recent activity');
-  expect(shown.join(' ')).not.toContain('Tea');
+  expect(shown).toContain('Activity');
+  expect(shown.join(' ')).toContain('Tea');
   expect(mockDrawn.hero).toBeGreaterThan(0);
   expect(mockDrawn.accounts).toBeGreaterThan(0);
 });
@@ -222,16 +222,18 @@ it('gives empty and overdrawn savings tiles the same masked appearance', async (
   expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
 });
 
-it('runs Upcoming, accounts, then the shortcuts, and keeps tools reachable at large text sizes', async () => {
+it('runs accounts, Activity, Scheduled, More, then Today, and keeps tools reachable at large text sizes', async () => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 2 });
   try {
     const tree = await openHome();
     const labels = texts(tree);
-    expect(labels.indexOf('Upcoming')).toBeGreaterThanOrEqual(0);
-    expect(labels.indexOf('Your accounts')).toBeGreaterThan(labels.indexOf('Upcoming'));
-    expect(labels.indexOf('Scheduled')).toBeGreaterThan(labels.indexOf('Your accounts'));
+    const order = ['Your accounts', 'Activity', 'Scheduled', 'More', 'Today'].map((title) =>
+      labels.indexOf(title)
+    );
+    expect(order[0]).toBeGreaterThanOrEqual(0);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     const toolbar = tree.root.findAllByProps({ accessibilityRole: 'toolbar' })[0];
     expect(
       toolbar

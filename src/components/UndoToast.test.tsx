@@ -13,7 +13,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 import { onTransactionsChanged } from '@/lib/dataEvents';
 import { setDialogOpen } from './dialogOpen';
-import { UndoToastProvider, useUndoToast } from './UndoToast';
+import { UndoToastProvider, useUndoToast, useUndoToastLift } from './UndoToast';
 
 jest.useFakeTimers();
 
@@ -50,6 +50,34 @@ function render() {
 }
 
 describe('UndoToast', () => {
+  it('rises above a button a screen keeps in the corner, and comes back down with it', () => {
+    function Corner({ lift }: { lift: number }) {
+      useUndoToastLift(lift);
+      return null;
+    }
+    const app = (lift: number) => (
+      <UndoToastProvider>
+        <Probe />
+        <Corner lift={lift} />
+      </UndoToastProvider>
+    );
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(app(68));
+    });
+    act(() => show('Deleted A', jest.fn()));
+    const bottoms = () =>
+      tree.root
+        .findAll((n) => Array.isArray(n.props.style) && n.props.pointerEvents === 'box-none')
+        .flatMap((n) => (n.props.style as { bottom?: number }[]).map((s) => s?.bottom))
+        .filter((b) => typeof b === 'number');
+    expect(bottoms()).toContain(80);
+    act(() => tree.update(app(0)));
+    expect(bottoms()).toContain(12);
+    expect(bottoms()).not.toContain(80);
+    act(() => tree.unmount());
+  });
+
   it('consumes a rapid double tap once without dismissing the next queued toast', () => {
     const tree = render();
     const first = jest.fn();

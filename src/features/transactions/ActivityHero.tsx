@@ -11,7 +11,7 @@ import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
-import { SCREEN, tile } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePeriodSlide } from './usePeriodSlide';
 import { FoldChevron } from '@/components/FoldChevron';
@@ -19,9 +19,10 @@ import { useStacked } from '@/hooks/useStacked';
 import Feather from '@expo/vector-icons/Feather';
 
 /**
- * Activity's top, on one tile: what was spent in the period (small, at the left) and how it compares with the period
- * before, with a week's capsules (children) beside it, or a month's calendar toggle under it; then (footer) where the
- * money went, with the link to Insights at the end of its row. The tile stays short so the list comes into view early.
+ * Activity's top, straight on the page over the soft light as Home's ring and You's total are: what was spent in the
+ * period (at the left) and how it compares with the period before, with a week's capsules (children) beside it, or a
+ * month's calendar toggle under it; then (footer) where the money went, with the link to Insights at the end of its
+ * row. It stays short so the list comes into view early.
  * On a narrow phone or at large text the capsules go under the figure instead of beside it. Only the figures glide in.
  * The calendar already follows the finger.
  */
@@ -102,6 +103,8 @@ export function ActivityHero({
   );
   const figures = (
     <View style={[styles.figures, beside && styles.figuresBeside]}>
+      {/* Behind the figure, as on Home and You: nothing here stands on a tile. */}
+      <SoftLight size={320} height={240} />
       <ReanimatedAnimated.View style={slideStyle}>
         <Text style={styles.kicker}>{kicker}</Text>
         <CountUpAmount
@@ -138,8 +141,6 @@ export function ActivityHero({
   );
   return (
     <View style={styles.hero}>
-      {/* Behind the tile, so it glows past the tile’s edges on the page rather than on its white. */}
-      <SoftLight size={440} height={300} />
       <View style={styles.panel}>
         <View style={[styles.top, beside && styles.topBeside]}>
           {figures}
@@ -175,7 +176,8 @@ export function ActivityHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
-    panel: { ...tile(), paddingTop: 12, paddingBottom: 12 },
+    // Straight on the page, like Home's ring and You's total: no tile behind it.
+    panel: { paddingTop: 8, paddingBottom: 2 },
     top: { flexDirection: 'column' },
     topBeside: { flexDirection: 'row', alignItems: 'flex-start', columnGap: 12 },
     figures: { minWidth: 0 },
@@ -184,15 +186,15 @@ const styles = themedStyles(() =>
     figure: {
       ...FIGURE,
       fontFamily: theme.font.body,
-      fontSize: 30,
-      lineHeight: 38,
-      letterSpacing: -0.6,
+      fontSize: 34,
+      lineHeight: 42,
+      letterSpacing: -0.8,
       textAlign: 'left',
     },
     changeText: { ...FIGURE_SUB, textAlign: 'left' },
     changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
     average: { marginTop: 6, alignItems: 'flex-start' },
-    // About half the tile: seven capsules a little over the width of one each.
+    // About half the width: seven capsules a little over the width of one each.
     weekBeside: { width: '50%', maxWidth: 220 },
     weekUnder: { marginTop: 12 },
     calendar: { paddingBottom: 6 },

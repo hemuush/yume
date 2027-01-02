@@ -276,9 +276,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
     if (capture.isBlocked && lastScreen.current && lastScreen.current !== '/') {
       // The lock is switched from Settings, which shares its screen with "You": the path alone would reopen that tab.
       const screen =
-        lastScreen.current === '/you' || lastScreen.current === '/profile'
-          ? `${lastScreen.current}?tab=settings`
-          : lastScreen.current;
+        lastScreen.current === '/profile' ? `${lastScreen.current}?tab=settings` : lastScreen.current;
       setReturnTo((previous) => previous ?? screen);
     }
   }, [capture.isBlocked]);

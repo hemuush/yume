@@ -360,10 +360,16 @@ it('keeps cached trends visible and retries when their refresh fails', async () 
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
 });
 
-/** Month / Year / Custom sit in the header's tray. */
+/** Month / Year / Custom sit behind the title row's pill. */
+const typeButton = (tree: ReactTestRenderer) =>
+  tree.root.find(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      String(n.props.accessibilityLabel ?? '').startsWith('Period type:')
+  );
 const pickPeriodType = async (tree: ReactTestRenderer, label: string) => {
-  await act(async () => byLabel(tree, 'Choose period type').props.onPress());
-  await pressText(tree, label);
+  await act(async () => typeButton(tree).props.onPress());
+  await pressText(tree, label === 'Custom' ? 'Custom range' : label);
 };
 const lastPush = () => (require('expo-router').router.push as jest.Mock).mock.calls.at(-1)[0];
 // The story cards and chart draw once they have a width; the renderer never lays anything out.
@@ -606,7 +612,7 @@ describe('Reports screen', () => {
       expect.arrayContaining(['Couldn’t load your data', 'Could not read the ledger'])
     );
     // The period can still be changed from here.
-    expect(byLabel(tree, 'Choose period type')).toBeDefined();
+    expect(typeButton(tree)).toBeDefined();
     await pressText(tree, 'Retry');
     expect(texts(tree)).not.toContain('Couldn’t load your data');
   });

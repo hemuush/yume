@@ -4,12 +4,11 @@ import { SpendingCalendar } from './SpendingCalendar';
 import { memo, useCallback, useMemo } from 'react';
 import { RunningSpend, type SpendSeries } from './RunningSpend';
 import { previousWindowRange } from '@/lib/period';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { REPORT_LIGHT } from '@/components/SoftLight';
 import { ModalSheet } from '@/components/ModalSheet';
-import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
 import { weekdayDayLongMonth } from '@/lib/dateLabels';
 import { roundedMinor } from '@/lib/round';
@@ -31,7 +30,6 @@ import {
   type BudgetCover,
   type StoryAction,
 } from './reportsInsights';
-import { styles } from './reports.styles';
 
 import type { periodModel } from './periodModel';
 
@@ -304,13 +302,7 @@ export const OverviewTab = memo(function OverviewTab({
       {!byMonth && (
         <>
           {!largest || largest.key !== largestKey ? (
-            !largestError && (
-              <ActivityIndicator
-                accessibilityLabel="Loading biggest spends"
-                color={theme.colors.ink}
-                style={styles.daySpinner}
-              />
-            )
+            !largestError && <CardRowsSkeleton rows={3} subtitle label="Loading biggest spends" />
           ) : (
             <Biggest
               key={largestKey}

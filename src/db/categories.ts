@@ -7,9 +7,15 @@ import { captureRows, restoreRows, RowSnapshot } from './undoSnapshot';
 import { countDeletedEntriesUsing } from './recentlyDeleted';
 import { Category } from '@/types';
 import { rebuildNotificationsAfterCommit, refreshPrivacyNotificationsAfterCommit } from './afterCommit';
-import { CATEGORY_SELECT, rowToCategory, listCategories, getCategoryUseCounts } from './categoryList';
+import {
+  CATEGORY_SELECT,
+  rowToCategory,
+  listCategories,
+  getCategoryUseCounts,
+  getCategoryTotals,
+} from './categoryList';
 
-export { listCategories, getCategoryUseCounts };
+export { listCategories, getCategoryUseCounts, getCategoryTotals };
 
 /** Used by mutations that return a category/snapshot rather than the refresh status. Saves stay successful. */
 async function refreshCategoryPrivacy(onReminderRefreshFailed?: () => void): Promise<void> {

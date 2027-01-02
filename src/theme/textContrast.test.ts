@@ -39,15 +39,22 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     }
   });
 
-  it('tells the money ring’s shares and marks apart from what they stand on', () => {
+  it('keeps the top of Home readable over its sky', () => {
     const ink = HOME_INK[scheme];
-    // Each share stands out from the track under it.
-    for (const share of [ink.shareSpent, ink.shareSaved, ink.shareDue]) {
-      expect(contrast(share, ink.ringTrack)).toBeGreaterThanOrEqual(1.3);
+    for (const fill of [ink.skyTop, ink.skyDawn, ink.skyDusk, ink.skyLight]) {
+      for (const text of [ink.text, ink.secondary]) {
+        expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
+      }
     }
-    // The line of the days gone shows on its own track, and the picked day's dot wears a white rim on it.
-    expect(contrast(ink.line, ink.lineTrack)).toBeGreaterThanOrEqual(2);
-    expect(contrast(c.onPicked, ink.rim)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('tells the parts of the month’s bar apart from the page under them', () => {
+    const ink = HOME_INK[scheme];
+    for (const part of [ink.shareSpent, ink.shareSaved, ink.shareDue]) {
+      expect(contrast(part, c.home.background)).toBeGreaterThanOrEqual(1.3);
+    }
+    // The free part is a tile's colour; its edge keeps it from melting into the page.
+    expect(contrast(ink.barEdge, ink.shareFree)).toBeGreaterThanOrEqual(1.1);
   });
 });
 

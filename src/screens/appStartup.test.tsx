@@ -31,6 +31,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: require('react-native').View,
   KeyboardProvider: ({ children }: { children: unknown }) => children,
 }));
+import { router } from 'expo-router';
 import { renderRouter, screen, act, fireEvent } from 'expo-router/testing-library';
 
 // expo-router/testing-library installs an empty Reanimated module when Reanimated's own mock cannot load; fill it
@@ -112,13 +113,14 @@ it('opens on Home inside the tabs on a phone that is already set up, asking once
     await db.runAsync("INSERT INTO settings (key, value) VALUES ('has_onboarded', '1')");
   });
   expect(path).toBe('/');
-  expect(text).toContain('Home');
+  // The one screen, with no accounts yet.
+  expect(text).toContain('Add your first account');
   expect(text).not.toContain('Something went wrong');
   expect(errors).toEqual([]);
   expect(mockAskPermission).toHaveBeenCalledTimes(1);
 });
 
-it('opens the real Activity tab on the current week after app startup', async () => {
+it('opens the real Activity screen from Home on the current week, and Back returns Home', async () => {
   const { view, errors } = await start(async (db) => {
     await db.runAsync("INSERT INTO settings (key, value) VALUES ('has_onboarded', '1')");
     await db.runAsync(
@@ -132,7 +134,7 @@ it('opens the real Activity tab on the current week after app startup', async ()
   });
   expect(errors).toEqual([]);
   await act(async () => {
-    fireEvent.press(screen.getByLabelText('Activity'));
+    fireEvent.press(screen.getByLabelText(/Open Activity$/));
   });
   expect(view.getPathname()).toBe('/transactions');
   const text = visibleText(screen.toJSON());
@@ -141,6 +143,10 @@ it('opens the real Activity tab on the current week after app startup', async ()
   expect(text).toContain('Morning tea');
   expect(text).not.toContain('Updating…');
   expect(text).not.toContain('Something went wrong');
+  await act(async () => {
+    router.back();
+  });
+  expect(view.getPathname()).toBe('/');
 });
 
 it('opens Add Transaction directly on the requested type on the first Home shortcut press', async () => {

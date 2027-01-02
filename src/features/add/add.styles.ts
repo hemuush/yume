@@ -3,7 +3,7 @@ import { theme } from '@/constants/theme';
 import { fieldStyles } from '@/components/fieldStyles';
 import { ROW_GAP, ROW_TEXT } from '@/components/rowMetrics';
 import { SCREEN, tile } from '@/components/screenStyles';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK, SECTION_TITLE } from '@/constants/textStyles';
+import { FIGURE, FIGURE_LABEL, LINK, SECTION_TITLE } from '@/constants/textStyles';
 import { GROUP_LABEL } from '@/features/shared/groupLabel';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -107,7 +107,6 @@ export const styles = themedStyles(() =>
     // The pad's button on one side and the width it takes (44 less the 12 it hangs out) on the other keep the amount in the middle.
     amountSide: { width: 32 },
     padToggle: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
-    summaryText: { ...FIGURE_SUB },
     // Fits on one row when space permits; long labels and enlarged text wrap naturally.
     footerStatus: {
       flexDirection: 'row',

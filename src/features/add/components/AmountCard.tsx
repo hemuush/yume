@@ -18,7 +18,6 @@ export function AmountCard({
   amount,
   pad,
   refund = false,
-  summary,
 }: {
   type: EntryType | null;
   amount: {
@@ -36,8 +35,6 @@ export function AmountCard({
   };
   /** "Money back" is on: the kicker says so and the figure turns the income green. */
   refund?: boolean;
-  /** What Save will record ("on Food · from HDFC · today"), under the amount. */
-  summary?: string;
 }) {
   const { currency, expr, isSum, shownAmount, issue: amountIssue } = amount;
   const { visible: padVisible, linked: isLinked, onOpen: onOpenPad, onToggle: onTogglePad } = pad;
@@ -100,7 +97,6 @@ export function AmountCard({
         )}
       </View>
       {isSum && <Text style={styles.expression}>{spacedSum(expr)}</Text>}
-      {!!summary && <Text style={styles.summaryText}>{summary}</Text>}
       {amountIssue && (
         <Text style={[styles.hint, styles.amountError]} accessibilityLiveRegion="polite">
           {amountIssue}

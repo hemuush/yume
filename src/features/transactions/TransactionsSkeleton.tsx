@@ -3,7 +3,7 @@ import { CAPSULE } from '@/components/Capsule';
 import { HEADER } from '@/components/headerMetrics';
 import { Skeleton } from '@/components/Skeleton';
 import { ROW_GAP, ROW_ICON } from '@/components/rowMetrics';
-import { SCREEN, screenStyles, tile } from '@/components/screenStyles';
+import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 import { COMPACT_TRACK, WEEK_AREA, WEEK_TRACK } from './ActivityWeekStrip';
@@ -34,7 +34,7 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
           <View style={[styles.top, week && !stacked && styles.topBeside]}>
             <View style={[styles.lead, week && !stacked && styles.leadBeside]}>
               <Skeleton width={100} height={10} radius={5} />
-              <Skeleton width={120} height={28} radius={8} />
+              <Skeleton width={130} height={32} radius={8} />
               <Skeleton width={140} height={10} radius={5} />
             </View>
             {week ? (
@@ -108,11 +108,12 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
 const styles = themedStyles(() =>
   StyleSheet.create({
     strip: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
-    panel: { ...tile(), paddingTop: 12, paddingBottom: 12 },
+    // Straight on the page, as the real top is.
+    panel: { paddingTop: 8, paddingBottom: 2 },
     top: { flexDirection: 'column' },
     topBeside: { flexDirection: 'row', alignItems: 'flex-start', columnGap: 12 },
-    // The kicker's 18, the figure's 38 and the change line's 19, as on the real tile.
-    lead: { height: 75, justifyContent: 'space-between' },
+    // The kicker's 18, the figure's 42 and the change line's 19, as on the real top.
+    lead: { height: 79, justifyContent: 'space-between' },
     leadBeside: { flex: 1 },
     week: { flexDirection: 'row', marginTop: 12 },
     weekBeside: { width: '50%', maxWidth: 220, marginTop: 0 },
@@ -122,10 +123,16 @@ const styles = themedStyles(() =>
     column: { justifyContent: 'flex-end' },
     month: { minHeight: 44, alignItems: 'flex-start', justifyContent: 'center', marginTop: 4 },
     split: { marginTop: 12 },
-    keys: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+    keys: { flexDirection: 'row', alignItems: 'center', columnGap: 18, marginTop: 4 },
     stacked: { flexDirection: 'column', alignItems: 'stretch' },
-    splitBar: { height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceAlt },
-    key: { width: 96, minHeight: 36, borderRadius: 18, backgroundColor: theme.colors.surfaceAlt },
+    splitBar: { height: 10, borderRadius: 5, backgroundColor: theme.colors.surfaceAlt },
+    key: {
+      width: 84,
+      height: 11,
+      marginVertical: 14,
+      borderRadius: 4,
+      backgroundColor: theme.colors.surfaceAlt,
+    },
     insights: { marginLeft: 'auto' },
     // The filter row: the Filters button, then the type choices, in the real row's 50 dp.
     filters: {

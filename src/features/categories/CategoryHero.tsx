@@ -1,18 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { SoftLight } from '@/components/SoftLight';
 import { LimitMeter } from '@/components/LimitMeter';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
-import { SCREEN, tile } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, LINK } from '@/constants/textStyles';
+import { FIGURE_SUB, LINK } from '@/constants/textStyles';
 import type { BudgetProgress } from '@/db/budgets';
 import type { CategoryOverview } from '@/db/reports';
 import { inParent } from '@/lib/categoryLabel';
 import { formatMoneyDisplay } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
-import { FigureFacts } from '@/features/shared/FigureFacts';
+import { SplitFigure } from '@/features/shared/SplitFigure';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 
@@ -24,8 +22,8 @@ function budgetLine(budget: BudgetProgress): string {
 }
 
 /**
- * The top card of a category's page: the period's total beside its icon, how that compares with a usual month, this
- * month's budget when it has one, then the count, the average and the daily pace as facts.
+ * The top of a category's page: the count and the average on the left; on the right the period's total with the daily
+ * pace and how it compares with a usual month. This month's budget, when it has one, runs under both.
  */
 export function CategoryHero({
   category,
@@ -52,87 +50,80 @@ export function CategoryHero({
   onOpenBudget: () => void;
 }) {
   return (
-    <View style={styles.card}>
-      <View>
-        <SoftLight />
-        <Text style={styles.label}>
-          {`${category.kind === 'income' ? 'Received' : 'Spent'} in ${periodName}`}
-        </Text>
-        <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
-          {formatMoneyDisplay(overview.totalMinor)}
-        </Text>
-        {parent && (
-          <ScaleButton
-            onPress={onOpenParent}
-            hitSlop={8}
-            style={styles.parentPill}
-            accessibilityRole="link"
-            accessibilityLabel={`In ${parent.name}. Open ${parent.name}`}
-          >
-            <Text style={styles.parentPillText} numberOfLines={1}>
-              {inParent(parent.name)}
-            </Text>
-            <Feather name="chevron-right" size={13} color={theme.colors.link} />
-          </ScaleButton>
-        )}
-        {compared && (
-          <Text style={[styles.compared, compared.good && styles.comparedGood]}>{compared.text}</Text>
-        )}
-        {overview.refundMinor > 0 && (
-          // What it cost is already net of refunds; this says how much came back.
-          <Text style={styles.refund}>
-            {formatMoneyDisplay(overview.spentMinor)} spent, {formatMoneyDisplay(overview.refundMinor)} came
-            back
-          </Text>
-        )}
-        {budget && (
-          <ScaleButton
-            onPress={onOpenBudget}
-            style={styles.budget}
-            accessibilityRole="button"
-            accessibilityLabel={`${budgetLine(budget)} of ${formatMoneyDisplay(budget.effectiveLimitMinor)} budget. Open Budgets`}
-          >
-            <LimitMeter
-              pct={Math.min(100, budget.percentUsed)}
-              tone={budget.overBudget ? 'over' : 'ok'}
-              animKey={`budget:${budget.budget.id}`}
-            />
-            <View style={styles.budgetFoot}>
-              <Text style={styles.budgetText}>
-                <Text style={[styles.budgetStrong, budget.overBudget && styles.budgetOver]}>
-                  {budgetLine(budget)}
-                </Text>
-                {` of ${formatMoneyDisplay(budget.effectiveLimitMinor)} budget`}
+    <SplitFigure
+      side={[
+        { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
+        ...(overview.count > 1
+          ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
+          : []),
+      ]}
+      label={`${category.kind === 'income' ? 'Received' : 'Spent'} in ${periodName}`}
+      figure={formatMoneyDisplay(overview.totalMinor)}
+      sub={
+        <>
+          {/* A subcategory’s way up to its family. */}
+          {parent && (
+            <ScaleButton
+              onPress={onOpenParent}
+              hitSlop={8}
+              style={styles.parentPill}
+              accessibilityRole="link"
+              accessibilityLabel={`In ${parent.name}. Open ${parent.name}`}
+            >
+              <Text style={styles.parentPillText} numberOfLines={1}>
+                {inParent(parent.name)}
               </Text>
-              <Feather name="chevron-right" size={14} color={homeInk.secondary} />
-            </View>
-          </ScaleButton>
-        )}
-      </View>
-      <FigureFacts
-        style={styles.facts}
-        facts={[
-          { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
-          ...(overview.count > 1
-            ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
-            : []),
-          ...(perDayMinor != null ? [{ label: 'A day', value: formatMoneyDisplay(perDayMinor) }] : []),
-        ]}
-      />
-    </View>
+              <Feather name="chevron-right" size={13} color={theme.colors.link} />
+            </ScaleButton>
+          )}
+          {perDayMinor != null && (
+            <Text style={styles.compared}>{`${formatMoneyDisplay(perDayMinor)} a day`}</Text>
+          )}
+          {compared && (
+            <Text style={[styles.compared, compared.good && styles.comparedGood]}>{compared.text}</Text>
+          )}
+          {overview.refundMinor > 0 && (
+            <Text style={styles.refund}>
+              {formatMoneyDisplay(overview.spentMinor)} spent, {formatMoneyDisplay(overview.refundMinor)} came
+              back
+            </Text>
+          )}
+        </>
+      }
+    >
+      {budget && (
+        <ScaleButton
+          onPress={onOpenBudget}
+          style={styles.budget}
+          accessibilityRole="button"
+          accessibilityLabel={`${budgetLine(budget)} of ${formatMoneyDisplay(budget.effectiveLimitMinor)} budget. Open Budgets`}
+        >
+          <LimitMeter
+            pct={Math.min(100, budget.percentUsed)}
+            tone={budget.overBudget ? 'over' : 'ok'}
+            animKey={`budget:${budget.budget.id}`}
+          />
+          <View style={styles.budgetFoot}>
+            <Text style={styles.budgetText}>
+              <Text style={[styles.budgetStrong, budget.overBudget && styles.budgetOver]}>
+                {budgetLine(budget)}
+              </Text>
+              {` of ${formatMoneyDisplay(budget.effectiveLimitMinor)} budget`}
+            </Text>
+            <Feather name="chevron-right" size={14} color={homeInk.secondary} />
+          </View>
+        </ScaleButton>
+      )}
+    </SplitFigure>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
-    label: { ...FIGURE_LABEL },
-    figure: { ...FIGURE, marginTop: 4 },
-    facts: { ...tile(), marginTop: 20, paddingVertical: 14 },
     compared: { ...FIGURE_SUB },
     comparedGood: { color: theme.colors.incomeText },
     refund: { ...FIGURE_SUB, color: theme.colors.incomeText },
-    budget: { minHeight: 52, justifyContent: 'center', gap: 6, marginTop: 16 },
+    budget: { minHeight: 44, justifyContent: 'center', gap: 6, marginTop: 8 },
     budgetFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
     budgetText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     budgetStrong: { fontFamily: theme.font.bodyBold, color: homeInk.text },
@@ -140,10 +131,9 @@ const styles = themedStyles(() =>
     parentPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      alignSelf: 'center',
+      alignSelf: 'flex-start',
       gap: 2,
       minHeight: 44,
-      paddingHorizontal: 8,
       maxWidth: '100%',
     },
     parentPillText: { ...LINK, flexShrink: 1 },

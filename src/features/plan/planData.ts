@@ -74,6 +74,11 @@ export function buildPlanData(input: PlanInput): PlanData {
       ? `${accountName(r.accountId)} → ${accountName(r.toAccountId)}`
       : r.note || categoryLabelOf(r.categoryId) || 'Scheduled';
   };
+  // The category under a row's title; left out where the title is the category.
+  const categoryBeside = (r: RecurringRule) => {
+    const category = r.type === 'transfer' ? undefined : categoryLabelOf(r.categoryId);
+    return category && category !== ruleLabel(r) ? { category } : {};
+  };
   // A transfer is listed only when it moves money you can spend.
   const transferOf = (r: RecurringRule) => {
     const flow = transferFlow(r, accountsById, currency);
@@ -90,6 +95,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     return { flow, sub, invest: role === 'invest' || role === 'withdraw' };
   };
   const toRuleInput = (r: RecurringRule) => ({
+    ...categoryBeside(r),
     id: r.id,
     type: r.type,
     active: r.active,

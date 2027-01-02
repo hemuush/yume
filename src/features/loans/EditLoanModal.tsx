@@ -92,7 +92,6 @@ export function EditLoanModal({
       dismissible={!saving}
       visible
       onClose={onClose}
-      variant="center"
       title="Edit loan"
       footer={
         <View style={f.footerCol}>

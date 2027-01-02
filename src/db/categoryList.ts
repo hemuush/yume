@@ -1,7 +1,10 @@
 import { getDb } from './client';
 import { cachedRows } from './readCache';
+import { countedRange } from './countedRange';
+import { getDefaultCurrency } from './settings';
+import { amountOf, rowsOf } from './spendSql';
 import { CategoryRow } from './rows';
-import { Category } from '@/types';
+import { Category, DateRange } from '@/types';
 
 // Read side of categories, apart from categories.ts: the alert builder needs the list, while the writes need the
 // notification scheduler that builds those alerts.
@@ -54,4 +57,25 @@ export async function getCategoryUseCounts(): Promise<Map<string, number>> {
     'SELECT category_id, COUNT(*) AS n FROM transactions WHERE category_id IS NOT NULL GROUP BY category_id'
   );
   return new Map(rows.map((r) => [r.category_id, r.n]));
+}
+
+/**
+ * What each category took in the period, by its own id (a parent's subcategories are added by the caller): spending
+ * net of refunds for an expense category, money in for an income one. Default currency, as Reports.
+ */
+export async function getCategoryTotals(period: DateRange): Promise<Map<string, number>> {
+  const range = countedRange(period);
+  const db = await getDb();
+  const currency = await getDefaultCurrency();
+  const rows = await db.getAllAsync<{ id: string; total: number }>(
+    `SELECT c.id AS id, SUM(CASE WHEN c.kind = 'expense' THEN ${amountOf('expense')} ELSE ${amountOf('income')} END) AS total
+     FROM transactions t
+     JOIN categories c ON c.id = t.category_id
+     JOIN accounts a ON a.id = t.account_id
+     WHERE (CASE WHEN c.kind = 'expense' THEN ${rowsOf('expense')} ELSE ${rowsOf('income')} END)
+       AND a.currency = ? AND t.date >= ? AND t.date <= ?
+     GROUP BY c.id`,
+    [currency, range.start, range.end]
+  );
+  return new Map(rows.map((r) => [r.id, r.total]));
 }

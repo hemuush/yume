@@ -14,7 +14,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from './Text';
 import { HeaderDisc } from './HeaderDisc';
-import { MainTabTitle } from './MainTabTitle';
 import { HEADER } from './headerMetrics';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
@@ -29,7 +28,7 @@ import { themedStyles } from '@/theme/themedStyles';
 /** The title row's height; the band keeps just this row (plus BAR_PAD) once collapsed. */
 const ROW = HEADER.actionSize;
 const BAR_PAD = HEADER.collapsedGap;
-/** The same on tabs and pushed screens. */
+/** The same on every screen. */
 const TITLE_SIZE = 17;
 /** How far a pushed screen's title grows with the phone's text size; it starts large and shares its row with buttons. */
 const TITLE_FONT_SCALE = 1.5;
@@ -52,8 +51,6 @@ export function SkyHeader({
   collapsedAccessory,
   wallpaper = false,
   backdropColor,
-  mainTab = false,
-  onTabTitlePress,
   closeIcon = false,
 }: {
   title: string;
@@ -70,8 +67,6 @@ export function SkyHeader({
   /** The screen has Home's wallpaper behind it: no wash, and the collapsed bar takes the wallpaper's top. */
   wallpaper?: boolean;
   backdropColor?: string;
-  mainTab?: boolean;
-  onTabTitlePress?: (animated: boolean) => void;
   /** The back button as a ×: a screen you close rather than step back from (Add). */
   closeIcon?: boolean;
 }) {
@@ -203,31 +198,24 @@ export function SkyHeader({
               />
             </Pressable>
           )}
-          <View style={mainTab ? styles.mainTitleBlock : styles.titleBlock}>
-            {mainTab ? (
-              <MainTabTitle
-                title={title}
-                onPress={onTabTitlePress ? () => onTabTitlePress(!reduce) : undefined}
-              />
-            ) : (
-              <ReanimatedAnimated.Text
-                // "Investments" beside a back and an Add button is whole up to here on a 360 dp phone, then breaks in two.
-                maxFontSizeMultiplier={TITLE_FONT_SCALE}
-                style={[
-                  styles.title,
-                  { fontSize: TITLE_SIZE, lineHeight: Math.round(TITLE_SIZE * 1.2) },
-                  titleStyle,
-                ]}
-                accessibilityRole="header"
-                numberOfLines={reflowTitle ? 2 : 1}
-                onLayout={(e) => {
-                  const { width } = e.nativeEvent.layout;
-                  if (width > 0) titleWidth.value = width;
-                }}
-              >
-                {title}
-              </ReanimatedAnimated.Text>
-            )}
+          <View style={styles.titleBlock}>
+            <ReanimatedAnimated.Text
+              // "Investments" beside a back and an Add button is whole up to here on a 360 dp phone, then breaks in two.
+              maxFontSizeMultiplier={TITLE_FONT_SCALE}
+              style={[
+                styles.title,
+                { fontSize: TITLE_SIZE, lineHeight: Math.round(TITLE_SIZE * 1.2) },
+                titleStyle,
+              ]}
+              accessibilityRole="header"
+              numberOfLines={reflowTitle ? 2 : 1}
+              onLayout={(e) => {
+                const { width } = e.nativeEvent.layout;
+                if (width > 0) titleWidth.value = width;
+              }}
+            >
+              {title}
+            </ReanimatedAnimated.Text>
             {summary != null && collapse && (
               <ReanimatedAnimated.View
                 style={[styles.summary, summaryStyle]}
@@ -241,7 +229,7 @@ export function SkyHeader({
           </View>
           {collapsedAccessory != null && collapse && (
             <ReanimatedAnimated.View
-              style={[mainTab && styles.tabAccessory, accessoryStyle]}
+              style={accessoryStyle}
               pointerEvents={collapsed ? 'auto' : 'none'}
               accessibilityElementsHidden={!collapsed}
               importantForAccessibility={collapsed ? 'auto' : 'no-hide-descendants'}
@@ -283,9 +271,7 @@ const styles = themedStyles(() =>
       minHeight: ROW,
       zIndex: 1,
     },
-    mainTitleBlock: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
     titleBlock: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
-    tabAccessory: { flexShrink: 1, minWidth: HEADER.actionSize },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: {
       fontFamily: theme.font.bodyBold,

@@ -25,6 +25,11 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: f
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
 jest.mock('./HeroActions', () => ({ HeroActions: () => null }));
 
+jest.mock('@/components/ModalSheet', () => ({
+  ModalSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+    visible ? children : null,
+}));
+
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { ThisMonthHero } from './ThisMonthHero';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -96,9 +101,7 @@ it('keeps the month label, figures and current-month chips together through inte
       surplusMinor={income}
       canStepForward
       onStep={jest.fn()}
-      renderPeriod={(key) => <Text>{key}</Text>}
       onPeriodDisplayed={displayed}
-      today={key === 'month:0' ? { spentMinor: 13200, goalMinor: 50000 } : null}
       spendingTrend={
         key === 'month:0'
           ? { daily: [{ date: '2026-10-10', totalMinor: 13200 }], today: '2026-10-10', mode: 'week' }
@@ -112,16 +115,16 @@ it('keeps the month label, figures and current-month chips together through inte
   );
   act(() => r.update(hero('month:-1', 200000)));
   const stale = mockCompletions.at(-1)!;
-  expect(text(r)).toContain('month:0');
-  expect(text(r)).toContain('₹34 a day');
+  expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(100000);
+  expect(text(r)).toContain('a day');
+  const firstLine = text(r).match(/₹[\d,]+ a day/)![0];
   act(() => r.update(hero('month:-2', 300000)));
   const latest = mockCompletions.at(-1)!;
   act(() => stale.finish(true));
-  expect(text(r)).toContain('month:0');
+  expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(100000);
   act(() => latest.finish(true));
-  expect(text(r)).toContain('month:-2');
   expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(300000);
-  expect(text(r)).not.toContain('₹34 a day');
+  expect(text(r)).not.toContain(firstLine);
   expect(displayed.mock.calls.map(([key]) => key)).toEqual(['month:0', 'month:-2']);
   act(() => r.unmount());
   roots = roots.filter((root) => root !== r);

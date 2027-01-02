@@ -33,9 +33,9 @@ jest.mock('@/components/SettingsRow', () => {
     },
   };
 });
-// The day's arc is drawn by the page itself, once each time the page is drawn.
-jest.mock('@/features/notifications/DayArc', () => ({
-  DayArc: () => {
+// The header is drawn by the page itself, once each time the page is drawn.
+jest.mock('@/components/SkyHeader', () => ({
+  SkyHeader: () => {
     mockDrawn.page++;
     return null;
   },

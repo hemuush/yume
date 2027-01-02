@@ -105,6 +105,8 @@ export function AddChatScreen() {
       <SkyHeader
         title="Add by chat"
         showBack
+        // Closed like the form it stands in for.
+        closeIcon
         wallpaper
         collapse={collapse}
         listInset={headerHeight}
@@ -205,15 +207,6 @@ export function AddChatScreen() {
 
         {entry && !busy && !typing && (
           <View style={s.foot}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Edit in form"
-              onPress={switchToForm}
-              hitSlop={8}
-              style={withPressed(s.footPill)}
-            >
-              <Text style={s.footText}>Edit in form</Text>
-            </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Start over"

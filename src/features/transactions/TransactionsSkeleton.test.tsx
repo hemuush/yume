@@ -72,10 +72,10 @@ it('has the filter row (the Filters disc and the pill of types) and two days, ea
   expect(styles.filter((s) => s.width === ROW_ICON && s.height === ROW_ICON)).toHaveLength(5);
   expect(styles.filter((s) => s.minHeight === row.minHeight && s.columnGap === ROW_GAP)).toHaveLength(5);
   expect(styles.filter((s) => s.minHeight === 32)).toHaveLength(2);
-  // The figures' tile, then one a day. Nothing is edged or lifted.
+  // One tile a day; the figures stand on the page, as the real ones do. Nothing is edged or lifted.
   expect(
-    styles.filter((s) => s.backgroundColor === theme.colors.surface && s.borderRadius === theme.radius.xl)
-  ).toHaveLength(3);
+    styles.filter((s) => s.backgroundColor === theme.colors.surface && s.borderRadius === theme.radius.xl2)
+  ).toHaveLength(2);
   expect(styles.some((s) => s.borderWidth != null || s.elevation != null)).toBe(false);
   act(() => tree.unmount());
 });

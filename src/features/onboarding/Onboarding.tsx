@@ -38,7 +38,7 @@ import { asSentence } from '@/lib/sentence';
 
 /**
  * The starter accounts the last step offers: without one, a new user's first tap on + can't save (Add has
- * nothing to pick). Names are ordinary and editable later on the You tab.
+ * nothing to pick). Names are ordinary and editable later under You.
  */
 interface StarterAccount {
   key: string;
@@ -127,7 +127,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       const ok = await createPickedAccounts();
       if (!ok) {
         setCreating(false);
-        setAccountsError('Couldn’t add every account. Try again, or skip and add them later on the You tab.');
+        setAccountsError('Couldn’t add every account. Try again, or skip and add them later under You.');
         return;
       }
       if (hasMonth) {

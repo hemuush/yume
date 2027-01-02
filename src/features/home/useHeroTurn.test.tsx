@@ -14,7 +14,7 @@ beforeEach(() => jest.mocked(withTiming).mockClear());
 const initial: Parameters<typeof useHeroTurn>[0] = {
   periodKey: 'nov',
   billDays: [],
-  todaySpentMinor: null,
+  laterInMinor: 0,
   direction: 1,
   incomeMinor: 100,
   spentMinor: 20,
@@ -32,11 +32,11 @@ it('finishes one month turn using the latest figures for the arriving month', ()
   try {
     hook.rerender({ ...initial, periodKey: 'dec' });
     const slideOut = jest.mocked(withTiming).mock.calls[1][2];
-    hook.rerender({ ...initial, periodKey: 'dec', dueMinor: 20, billDays: [4], todaySpentMinor: 31 });
+    hook.rerender({ ...initial, periodKey: 'dec', dueMinor: 20, billDays: [4], laterInMinor: 31 });
     expect(hook.result.current.displayed).toMatchObject({
       periodKey: 'nov',
       billDays: [],
-      todaySpentMinor: null,
+      laterInMinor: 0,
     });
     expect(withTiming).toHaveBeenCalledTimes(2);
 
@@ -45,7 +45,7 @@ it('finishes one month turn using the latest figures for the arriving month', ()
       periodKey: 'dec',
       dueMinor: 20,
       billDays: [4],
-      todaySpentMinor: 31,
+      laterInMinor: 31,
     });
     expect(initial.onPeriodDisplayed).toHaveBeenLastCalledWith('dec');
 
@@ -56,12 +56,12 @@ it('finishes one month turn using the latest figures for the arriving month', ()
     // Reverse before the outgoing animation finishes. Its queued callback must be harmless.
     hook.rerender({ ...initial, direction: -1 });
     const staleExit = jest.mocked(withTiming).mock.calls[5][2];
-    hook.rerender({ ...initial, periodKey: 'dec', billDays: [9], todaySpentMinor: 42 });
+    hook.rerender({ ...initial, periodKey: 'dec', billDays: [9], laterInMinor: 42 });
     act(() => staleExit?.(true));
     expect(hook.result.current.displayed).toMatchObject({
       periodKey: 'dec',
       billDays: [9],
-      todaySpentMinor: 42,
+      laterInMinor: 42,
     });
     expect(initial.onPeriodDisplayed).toHaveBeenLastCalledWith('dec');
   } finally {

@@ -117,12 +117,12 @@ export const GoalTile = memo(function GoalTile({
               <Text style={styles.name} numberOfLines={2}>
                 {goal.name}
               </Text>
-              <Text style={[styles.status, !!tone && styles.statusStrong, !!tone && { color: tone }]}>
-                {status}
+              {/* One quiet line: where the goal stands, then what to do about it. */}
+              <Text style={styles.status}>
+                <Text style={[!!tone && styles.statusStrong, !!tone && { color: tone }]}>{status}</Text>
+                {!!guidance && ' · '}
+                {!!guidance && <Text style={(behind || blocked) && styles.warn}>{guidance}</Text>}
               </Text>
-              {!!guidance && (
-                <Text style={[styles.status, (behind || blocked) && styles.warn]}>{guidance}</Text>
-              )}
             </View>
             <View style={[styles.amounts, stacked && styles.amountsStacked]}>
               <Text style={[styles.saved, !!tone && { color: tone }]} numberOfLines={1} adjustsFontSizeToFit>

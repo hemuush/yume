@@ -17,26 +17,26 @@ type Shortcut = {
   label: string;
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   route:
-    | '/recurring'
     | '/budgets'
-    | '/savings-goals'
-    | '/loans'
-    | '/investments'
-    | '/people'
     | '/reports'
-    | '/categories';
+    | '/investments'
+    | '/loans'
+    | '/savings-goals'
+    | '/people'
+    | '/categories'
+    | '/family-sheet';
 };
 
-/** The screens people can reach directly from Home. */
+/** The screens Home's "More" tile opens. Scheduled has a section of its own. */
 export const SHORTCUTS: Shortcut[] = [
-  { key: 'bills', label: 'Scheduled', icon: 'calendar-clock-outline', route: '/recurring' },
   { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', route: '/budgets' },
-  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', route: '/savings-goals' },
-  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', route: '/loans' },
-  { key: 'invest', label: 'Invest', icon: 'chart-line', route: '/investments' },
-  { key: 'friends', label: 'Friends', icon: 'account-group-outline', route: '/people' },
   { key: 'reports', label: 'Reports', icon: 'chart-box-outline', route: '/reports' },
+  { key: 'invest', label: 'Invest', icon: 'chart-line', route: '/investments' },
+  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', route: '/loans' },
+  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', route: '/savings-goals' },
+  { key: 'friends', label: 'Friends', icon: 'account-group-outline', route: '/people' },
   { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
+  { key: 'family', label: 'Family sheet', icon: 'file-document-outline', route: '/family-sheet' },
 ];
 const ICON = 21;
 /** The round badge an icon stands on. */
@@ -44,13 +44,7 @@ const BADGE = 44;
 /** The tile's side padding: small, so four names fit beside each other. */
 const SIDE = 8;
 
-export const QuickIcons = memo(function QuickIcons({
-  billsDue = 0,
-  loading = false,
-}: {
-  billsDue?: number;
-  loading?: boolean;
-}) {
+export const QuickIcons = memo(function QuickIcons({ loading = false }: { loading?: boolean }) {
   const compact = useStacked();
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
@@ -62,7 +56,7 @@ export const QuickIcons = memo(function QuickIcons({
     <View
       style={styles.card}
       accessibilityRole="toolbar"
-      accessibilityLabel="Home shortcuts"
+      accessibilityLabel="More screens"
       accessibilityElementsHidden={loading}
       importantForAccessibility={loading ? 'no-hide-descendants' : 'auto'}
     >
@@ -72,35 +66,25 @@ export const QuickIcons = memo(function QuickIcons({
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <IconBadge size={BADGE} style={styles.square}>
-                    {null}
-                  </IconBadge>
+                  <IconBadge size={BADGE}>{null}</IconBadge>
                   <View style={styles.labelLine}>
                     <Skeleton width={45} height={11} radius={4} />
                   </View>
                 </View>
               );
-            const badge = s.key === 'bills' ? billsDue : 0;
             return (
               <ScaleButton
                 key={s.key}
                 accessibilityRole="button"
-                accessibilityLabel={
-                  badge > 0 ? `${s.label}, ${badge} ${badge === 1 ? 'needs' : 'need'} a look` : s.label
-                }
+                accessibilityLabel={s.label}
                 onPress={() => {
                   haptics.tap();
                   pushOnce(s.route);
                 }}
                 style={itemStyle}
               >
-                <IconBadge size={BADGE} style={styles.square}>
+                <IconBadge size={BADGE}>
                   <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
-                  {badge > 0 && (
-                    <View style={styles.count}>
-                      <Text style={styles.countText}>{badge}</Text>
-                    </View>
-                  )}
                 </IconBadge>
                 {/* A slightly larger phone font shrinks “Categories” a touch rather than breaking it mid-word. */}
                 <Text
@@ -122,14 +106,14 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on rounded squares, all on one tile.
-    square: { borderRadius: Math.round(BADGE * 0.34) },
+    // Eight line icons on round badges, all on one tile.
     card: {
       ...tile(),
+      borderRadius: theme.radius.xl2,
       marginHorizontal: SCREEN.gutter,
       paddingHorizontal: SIDE,
-      paddingVertical: 18,
-      rowGap: 18,
+      paddingVertical: 12,
+      rowGap: 12,
     },
     row: { flexDirection: 'row' },
     item: {
@@ -143,21 +127,6 @@ const styles = themedStyles(() =>
     inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
     labelLine: { height: 16, justifyContent: 'center' },
-    count: {
-      position: 'absolute',
-      top: -5,
-      right: -6,
-      minWidth: 18,
-      minHeight: 18,
-      paddingHorizontal: 4,
-      borderWidth: 2,
-      borderColor: theme.colors.surface,
-      borderRadius: theme.radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.coral,
-    },
-    countText: { fontFamily: theme.font.bodyBold, fontSize: 10, lineHeight: 12, color: theme.colors.onCoral },
     label: {
       fontFamily: theme.font.body,
       fontSize: 12,

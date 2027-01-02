@@ -11,7 +11,7 @@ import type { SpendSplit } from './spendSplit';
 
 /**
  * Under the week or the calendar: one thin bar of where the period's money went, and its biggest categories named
- * with their shares on one line of small pills, the `trailing` link (Insights) at its end. Tapping one lists only its
+ * with their shares on one line, as You names where the money sits, the `trailing` link (Insights) at its end. Tapping one lists only its
  * entries; tapping it again lists everything. At large text or on a narrow phone the pills go one under another.
  */
 export function ActivitySplit({
@@ -59,7 +59,11 @@ export function ActivitySplit({
                 onPick(c.id);
               }}
               hitSlop={4}
-              style={withPressed([styles.key, stacked && styles.keyStacked, on && styles.keyOn])}
+              style={withPressed([
+                styles.key,
+                stacked && styles.keyStacked,
+                on && [styles.keyOn, styles.keyOnPadded],
+              ])}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${name}, ${c.percent}% of spending`}
@@ -73,7 +77,7 @@ export function ActivitySplit({
                 ]}
               />
               <Text
-                style={[styles.name, !stacked && styles.nameInline, on && styles.nameOn]}
+                style={[styles.name, on && styles.nameOn]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.85}
@@ -95,28 +99,35 @@ export function ActivitySplit({
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginTop: 12 },
-    bar: { flexDirection: 'row', gap: 3, height: 8 },
-    part: { minWidth: 8, borderRadius: 4 },
+    // As thick as You's bar of where the money sits.
+    bar: { flexDirection: 'row', gap: 3, height: 10 },
+    part: { minWidth: 10, borderRadius: 5 },
     rest: { backgroundColor: theme.colors.track },
     faded: { opacity: 0.3 },
-    // One line: the names as small pills, then the trailing link pushed to the row's end. They wrap if they must.
-    keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 },
+    // One line: the names, then the trailing link pushed to the row's end. They wrap if they must.
+    keys: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 18,
+      rowGap: 0,
+      marginTop: 4,
+    },
     keysStacked: { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' },
-    // In the page's own colour, as the tile is white; the picked one is filled with the sky.
+    // A plain name on the page, as You's list is; only the picked one is filled with the sky.
     key: {
       flexShrink: 1,
-      minHeight: 36,
+      minHeight: 40,
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: 6,
-      paddingHorizontal: 12,
+      columnGap: 7,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.background,
     },
+    keyOnPadded: { paddingHorizontal: 12, marginHorizontal: -12 },
     // One under another: the name at the left, its share at the right.
-    keyStacked: { minHeight: 44, paddingHorizontal: 14, borderRadius: theme.radius.lg },
+    keyStacked: { minHeight: 44 },
     keyOn: { backgroundColor: theme.colors.picked },
-    dot: { width: 7, height: 7, borderRadius: 3.5 },
+    dot: { width: 8, height: 8, borderRadius: 4 },
     name: {
       flexShrink: 1,
       fontFamily: theme.font.body,
@@ -124,11 +135,10 @@ const styles = themedStyles(() =>
       lineHeight: 16,
       color: theme.colors.textSecondary,
     },
-    nameInline: { flexGrow: 0 },
     nameOn: { color: theme.colors.onPicked },
     percent: {
       marginLeft: 'auto',
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       fontSize: 12,
       lineHeight: 16,
       fontVariant: ['tabular-nums'],

@@ -33,7 +33,6 @@ import { showAlert } from '@/components/AppDialog';
 import { ErrorNotice } from '@/components/ErrorBanner';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
-import { DayArc } from './DayArc';
 import { DeliveryCheck, type DeliveryAction } from './DeliveryCheck';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -226,11 +225,21 @@ export default function NotificationSettingsScreen() {
               />
             </View>
           )}
-          <DayArc
-            morning={{ on: prefs.morningEnabled, minutes: morningMinutes }}
-            evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
+          {/* "Will I get them?" first. */}
+          <DeliveryCheck
+            prefs={prefs}
+            delivery={delivery}
+            error={deliveryError}
+            scheduleFailed={scheduleFailed}
+            busy={deliveryBusy}
+            onCheckAgain={checkAgain}
+            onAction={runCheck}
           />
-          <Section compact title="Reminder times">
+          <Section
+            compact
+            title="Reminder times"
+            right={<Text style={styles.count}>One at most at each</Text>}
+          >
             <View style={h.card}>
               <SlotCard
                 kind="morning"
@@ -251,11 +260,7 @@ export default function NotificationSettingsScreen() {
               />
             </View>
           </Section>
-          {noTimes ? (
-            <Text style={styles.warn}>Both times are off, so reminders won’t arrive.</Text>
-          ) : (
-            <Text style={styles.footNote}>At most one notification at each time.</Text>
-          )}
+          {noTimes && <Text style={styles.warn}>Both times are off, so reminders won’t arrive.</Text>}
 
           <Section
             compact
@@ -298,16 +303,6 @@ export default function NotificationSettingsScreen() {
             </ListCard>
           </Section>
 
-          <DeliveryCheck
-            prefs={prefs}
-            delivery={delivery}
-            error={deliveryError}
-            scheduleFailed={scheduleFailed}
-            busy={deliveryBusy}
-            onCheckAgain={checkAgain}
-            onAction={runCheck}
-          />
-
           <View style={{ height: theme.layout.screenScrollPad + insets.bottom }} />
         </ReanimatedAnimated.ScrollView>
       </SolidFade>
@@ -328,14 +323,6 @@ const styles = themedStyles(() =>
       color: theme.colors.warnInk,
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,
-    },
-    footNote: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
-      lineHeight: 18,
     },
   })
 );

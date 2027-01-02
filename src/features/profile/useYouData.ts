@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { listAccounts, countTransactions } from '@/db/ledger';
+import { listAccounts } from '@/db/ledger';
 import { listLoans } from '@/db/loans';
 import { trackedBalanceParts, type TrackedBalanceParts } from '@/db/reports';
 import { listPeople } from '@/db/people';
@@ -11,8 +11,6 @@ import type { Account } from '@/types';
 interface YouData {
   accounts: Account[];
   archivedAccounts: Account[];
-  txCount: number;
-  activeLoanCount: number;
   peopleCount: number;
   /** The three terms the tracked balance adds up, kept apart so the card can show them as a sum. */
   parts: TrackedBalanceParts;
@@ -25,8 +23,6 @@ interface YouData {
 const NONE: YouData = {
   accounts: [],
   archivedAccounts: [],
-  txCount: 0,
-  activeLoanCount: 0,
   peopleCount: 0,
   parts: { accountsMinor: 0, loansMinor: 0, peopleMinor: 0 },
   defaultCurrency: 'INR',
@@ -36,7 +32,7 @@ const NONE: YouData = {
 };
 
 /**
- * What the You page reads: the accounts (active and archived), the counts for the link tiles and the tracked balance's
+ * What the You page reads: the accounts (active and archived), how many people there are and the tracked balance's
  * parts, reloaded when the page is shown after a write. It reads everything as one update, keeps every account that is
  * exactly as before (so its tile is not drawn again), and sets no state when nothing is new.
  */
@@ -54,11 +50,8 @@ export function useYouData() {
   );
   const loadYou = useCallback(async () => {
     const id = ++request.current;
-    const [allAccs, txCount, loans, people, currency] = await Promise.all([
+    const [allAccs, loans, people, currency] = await Promise.all([
       listAccounts(true),
-      // Only the count is shown — loading every row just to take .length
-      // was the single heaviest query on this screen.
-      countTransactions(),
       listLoans(),
       listPeople(),
       getDefaultCurrency(),
@@ -74,8 +67,6 @@ export function useYouData() {
         prev.archivedAccounts,
         allAccs.filter((a) => a.archived)
       ),
-      txCount,
-      activeLoanCount: loans.filter((l) => l.status === 'active').length,
       peopleCount: people.length,
       parts: trackedBalanceParts({ accounts: accs, loans, people, defaultCurrency: currency }),
       defaultCurrency: currency,

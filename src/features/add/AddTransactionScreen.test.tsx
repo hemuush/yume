@@ -540,8 +540,8 @@ describe('Add screen', () => {
     await press(tree, 'Food');
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
     expect(tree.root.find((n) => n.props.title === 'Save ₹250')).toBeTruthy();
-    // The card says what Save will record.
-    expect(texts(tree).some((t) => t.startsWith('on Food · from Bank'))).toBe(true);
+    // The chips and the account button say the rest, so no line under the amount repeats them.
+    expect(texts(tree).some((t) => t.startsWith('on Food'))).toBe(false);
   });
 
   it('keeps the pad up when a category is picked before any amount', async () => {
@@ -1335,7 +1335,6 @@ describe('Add screen — money back', () => {
         .props.onPress();
     });
     expect(texts(tree)).toContain('Money back');
-    expect(texts(tree)).toContain('on Food · into Bank · today');
     await save(tree, 'Save refund');
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'income', isRefund: true, categoryId: 'food', amountMinor: 25000 })

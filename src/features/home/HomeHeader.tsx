@@ -1,193 +1,173 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
-import { AppState, View, StyleSheet, LayoutChangeEvent } from 'react-native';
-import { Text } from '@/components/Text';
-import ReanimatedAnimated, {
-  useSharedValue,
-  useDerivedValue,
-  useAnimatedStyle,
-  useAnimatedReaction,
-  runOnJS,
-  SharedValue,
-} from 'react-native-reanimated';
-import { pushOnce } from '@/lib/pushOnce';
+import { useId } from 'react';
+import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Text } from '@/components/Text';
+import { pushOnce } from '@/lib/pushOnce';
 import { theme } from '@/constants/theme';
-import { SkyBackdrop } from '@/components/SkyBackdrop';
 import { MainTabTitle } from '@/components/MainTabTitle';
 import { HEADER } from '@/components/headerMetrics';
 import { HeaderIconButton } from '@/components/AppHeader';
+import { ScaleButton } from '@/components/ScaleButton';
+import { YumeLogo } from '@/components/YumeLogo';
+import { haptics } from '@/lib/haptics';
+import { withPressed } from '@/lib/pressed';
 import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
-import { headerIsCollapsed } from '@/components/headerMotion';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { themedStyles } from '@/theme/themedStyles';
 
-function greetingWord(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'morning';
-  if (h < 17) return 'afternoon';
-  return 'evening';
+/** How far the page colour under the header fades out below it. */
+const FADE = 12;
+
+/** The figure the header keeps once the page has scrolled past the large one. */
+export interface FoldedHeadline {
+  /** "Left after bills", with the month's name when it is not this one. */
+  label: string;
+  amount: string;
 }
 
-/** Until the greeting next changes: noon, 5 pm or midnight. */
-function msToNextGreeting(now = new Date()): number {
-  const h = now.getHours();
-  const next = h < 12 ? 12 : h < 17 ? 17 : 24;
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), next).getTime() - now.getTime() + 50;
+/** 0 at `from` and before, 1 at `to` and after. */
+function ramp(value: number, from: number, to: number): number {
+  'worklet';
+  return Math.max(0, Math.min(1, (value - from) / (to - from || 1)));
 }
 
-/** The header is memoised and Home stays open for hours, so the word is refreshed on a timer and on resume. */
-function useGreetingWord(): string {
-  const [word, setWord] = useState(greetingWord);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const refresh = () => {
-      clearTimeout(timer);
-      setWord(greetingWord());
-      timer = setTimeout(refresh, msToNextGreeting());
-    };
-    refresh();
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refresh();
-    });
-    return () => {
-      clearTimeout(timer);
-      subscription.remove();
-    };
-  }, []);
-  return word;
-}
-
-// The collapsed band keeps just the brand row plus this much padding under it.
-const COLLAPSED_BOTTOM_PAD = HEADER.collapsedGap;
-const MONTH_PICKER_HANDOFF = 96;
+/** What is out of sight takes no touch and is not read out. */
+const shown = (visible: boolean) =>
+  ({
+    pointerEvents: visible ? 'box-none' : 'none',
+    accessibilityElementsHidden: !visible,
+    importantForAccessibility: visible ? 'auto' : 'no-hide-descendants',
+  }) as const;
 
 /**
- * Home header over the ScrollView (negative margin balances the list inset): the page colour with a faint theme
- * wash (SkyBackdrop). Scroll collapse = transforms only: band slides up, brand row counter-slides, compact month
- * pill fades in, and a solid bar takes over behind the brand row.
+ * Home's header, pinned over the page: the Yume mark, the period pill, the bell, and your initial, which opens You and
+ * Settings. As the large figure scrolls up under it, the header folds: it takes the page's colour, the name gives way
+ * to that figure and the period pill to a + for a new expense. Home is the app's one screen, so this is also the way
+ * to You and Settings.
  */
 export function HomeHeader({
   cursor,
   onChange,
   userName,
   alertCount,
-  scrollY,
-  onHeight,
-  listInset = 0,
   onBrandPress,
+  scrollY,
+  fold = 0,
+  folded = false,
+  headline = null,
+  onAdd,
+  onHeight,
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
   userName: string | null;
   /** How many things need you — the bell shows it as a count. */
   alertCount: number;
-  /** The Home ScrollView's vertical offset — drives the collapse. */
-  scrollY: SharedValue<number>;
-  /** The header's full (expanded) height, for the ScrollView's top padding. */
-  onHeight: (height: number) => void;
-  listInset?: number;
-  /** Tapping the Yume logo (Home scrolls back to the top). Without it the logo is only a picture. */
+  /** Tapping the Yume logo, or the folded figure (Home scrolls back to the top). Without it the logo is only a picture. */
   onBrandPress?: () => void;
+  /** How far the page has scrolled. */
+  scrollY?: SharedValue<number>;
+  /** The scroll over which the header folds: where the large figure has gone under it. */
+  fold?: number;
+  /** The folded figure and + are the ones on show, so they are the ones that take touches. */
+  folded?: boolean;
+  /** Null when there is no figure to keep (nothing added yet): the header then never folds. */
+  headline?: FoldedHeadline | null;
+  /** Adds an expense, from the + on the folded header. */
+  onAdd?: () => void;
+  /** The header's height, for the page to leave room for it. */
+  onHeight?: (height: number) => void;
 }) {
-  const reduce = useReduceMotion();
-  const greeting = useGreetingWord();
   const insets = useSafeAreaInsets();
-  // The same top spacing as every other screen's SkyHeader.
-  const contentTop = insets.top + HEADER.topGap;
+  const still = useSharedValue(0);
+  const y = scrollY ?? still;
+  const folds = headline != null && fold > 0;
+  const initial = userName?.trim().charAt(0).toUpperCase();
+  const fadeId = `fade${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
 
-  // How far the band can travel: its full height minus the brand row and a little padding. Measured, not
-  // hardcoded, so a larger system font still collapses to exactly the brand row.
-  const [bandHeight, setBandHeight] = useState(0);
-  const [rowBottom, setRowBottom] = useState(0);
-  const distance = useSharedValue(0);
-  useLayoutEffect(() => {
-    distance.value =
-      bandHeight > 0 && rowBottom > 0 ? Math.max(0, bandHeight - rowBottom - COLLAPSED_BOTTOM_PAD) : 0;
-  }, [bandHeight, rowBottom, distance]);
-
-  const [showCompactMonth, setShowCompactMonth] = useState(false);
-  const [hideGreeting, setHideGreeting] = useState(false);
-  const compactMonthVisible = useSharedValue(false);
-  const shift = useDerivedValue(() => Math.min(Math.max(0, distance.value), Math.max(0, scrollY.value)));
-  const progress = useDerivedValue(() => (distance.value > 0 ? shift.value / distance.value : 0));
-  const miniProgress = useDerivedValue(() => {
-    const start = Math.max(distance.value, MONTH_PICKER_HANDOFF);
-    return Math.min(1, Math.max(0, (scrollY.value - start) / 24));
+  // The page's colour comes in as soon as something passes under the header.
+  const groundStyle = useAnimatedStyle(() => ({ opacity: ramp(y.value, 0, fold > 0 ? fold * 0.35 : 32) }));
+  const openStyle = useAnimatedStyle(() => ({
+    opacity: folds ? 1 - ramp(y.value, fold * 0.2, fold * 0.55) : 1,
+  }));
+  const foldedStyle = useAnimatedStyle(() => {
+    const p = folds ? ramp(y.value, fold * 0.55, fold) : 0;
+    return { opacity: p, transform: [{ translateY: (1 - p) * 8 }] };
   });
-  useAnimatedReaction(
-    () => {
-      return headerIsCollapsed(miniProgress.value, compactMonthVisible.value);
-    },
-    (now, prev) => {
-      if (now !== prev) {
-        compactMonthVisible.value = now;
-        runOnJS(setShowCompactMonth)(now);
-      }
-    }
-  );
-
-  useAnimatedReaction(
-    () => progress.value >= 0.625,
-    (hidden, previous) => {
-      if (hidden !== previous) runOnJS(setHideGreeting)(hidden);
-    }
-  );
-
-  const bandStyle = useAnimatedStyle(() => {
-    return { transform: [{ translateY: -shift.value }] };
-  });
-  const rowStyle = useAnimatedStyle(() => {
-    return { transform: [{ translateY: shift.value }] };
-  });
-  const fadeStyle = useAnimatedStyle(() => {
-    const p = progress.value;
-    return { opacity: 1 - Math.min(1, p * 1.6), transform: [{ translateY: reduce ? 0 : -p * 8 }] };
-  });
-  const miniStyle = useAnimatedStyle(() => {
-    const t = miniProgress.value;
-    return { opacity: t, transform: [{ scale: reduce ? 1 : 0.92 + 0.08 * t }] };
-  });
+  const onLayout = (e: LayoutChangeEvent) => onHeight?.(e.nativeEvent.layout.height);
+  const isFolded = folds && folded;
 
   return (
-    <ReanimatedAnimated.View
-      style={[styles.root, { marginBottom: -listInset }, bandStyle]}
-      onLayout={(e: LayoutChangeEvent) => {
-        // Hidden tabs can report zero while the scene is still mounted.
-        const { height } = e.nativeEvent.layout;
-        if (height > 0) onHeight(height);
-      }}
-    >
-      <SkyBackdrop
-        scrollY={scrollY}
-        distance={distance}
-        collapsedHeight={bandHeight > 0 && rowBottom > 0 ? rowBottom + COLLAPSED_BOTTOM_PAD : 0}
-        barColor={theme.colors.home.background}
-        fadeEdge={false}
-      />
-      <View
-        style={[styles.band, { paddingTop: contentTop }]}
-        onLayout={(e) => {
-          const { height } = e.nativeEvent.layout;
-          if (height > 0) setBandHeight(height);
-        }}
-      >
-        <ReanimatedAnimated.View
-          style={[styles.row, rowStyle]}
-          onLayout={(e: LayoutChangeEvent) => {
-            const { y, height } = e.nativeEvent.layout;
-            if (height > 0) setRowBottom(y + height);
-          }}
-        >
-          <MainTabTitle title="Yume" onPress={onBrandPress} />
-          <ReanimatedAnimated.View
-            style={[styles.miniSlot, miniStyle]}
-            pointerEvents={showCompactMonth ? 'auto' : 'none'}
-            accessibilityElementsHidden={!showCompactMonth}
-            importantForAccessibility={showCompactMonth ? 'auto' : 'no-hide-descendants'}
-          >
-            <MonthPill cursor={cursor} onChange={onChange} />
-          </ReanimatedAnimated.View>
+    <View style={styles.wrap} pointerEvents="box-none" onLayout={onLayout}>
+      {/* Once the page’s controls have gone under it, a touch here must not reach them. */}
+      <Animated.View style={[styles.ground, groundStyle]} pointerEvents={folded ? 'auto' : 'none'} />
+      <Animated.View style={[styles.fade, groundStyle]} pointerEvents="none">
+        <Svg width="100%" height={FADE}>
+          <Defs>
+            <LinearGradient id={fadeId} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={theme.colors.home.background} stopOpacity={1} />
+              <Stop offset="1" stopColor={theme.colors.home.background} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height={FADE} fill={`url(#${fadeId})`} />
+        </Svg>
+      </Animated.View>
+      <View style={[styles.band, { paddingTop: insets.top + HEADER.topGap }]} pointerEvents="box-none">
+        <View style={styles.lead} pointerEvents="box-none">
+          <Animated.View style={openStyle} {...shown(!isFolded)}>
+            <MainTabTitle title="Yume" onPress={onBrandPress} />
+          </Animated.View>
+          {folds && (
+            <Animated.View style={[styles.foldedTitle, foldedStyle]} {...shown(isFolded)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${headline.label}, ${headline.amount}. Back to top`}
+                onPress={onBrandPress}
+                style={withPressed(styles.figure)}
+              >
+                <YumeLogo size={20} />
+                <View style={styles.figureCopy}>
+                  <Text style={styles.figureLabel} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                    {headline.label}
+                  </Text>
+                  <Text
+                    style={styles.figureAmount}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.6}
+                    maxFontSizeMultiplier={1.3}
+                  >
+                    {headline.amount}
+                  </Text>
+                </View>
+              </Pressable>
+            </Animated.View>
+          )}
+        </View>
+        <View style={styles.actions} pointerEvents="box-none">
+          <View style={styles.pillSlot} pointerEvents="box-none">
+            <Animated.View style={openStyle} {...shown(!isFolded)}>
+              <MonthPill cursor={cursor} onChange={onChange} />
+            </Animated.View>
+            {folds && (
+              <Animated.View style={[styles.plusSlot, foldedStyle]} {...shown(isFolded)}>
+                <ScaleButton
+                  accessibilityRole="button"
+                  accessibilityLabel="Add expense"
+                  onPress={() => {
+                    haptics.tap();
+                    onAdd?.();
+                  }}
+                  style={styles.plus}
+                >
+                  <Feather name="plus" size={20} color={theme.colors.onCoral} />
+                </ScaleButton>
+              </Animated.View>
+            )}
+          </View>
           <HeaderIconButton
             icon="bell"
             onPress={() => pushOnce('/notifications')}
@@ -195,45 +175,80 @@ export function HomeHeader({
             count={alertCount}
             size={HEADER.actionSize}
           />
-        </ReanimatedAnimated.View>
-
-        {/* The greeting scrolls away under the brand row. */}
-        <ReanimatedAnimated.View
-          style={[styles.fading, fadeStyle]}
-          pointerEvents={hideGreeting ? 'none' : 'auto'}
-          accessibilityElementsHidden={hideGreeting}
-          importantForAccessibility={hideGreeting ? 'no-hide-descendants' : 'auto'}
-        >
-          <View style={styles.greetRow}>
-            <Text style={styles.greet}>{`Good ${greeting}${userName ? `, ${userName}` : ''}.`}</Text>
-          </View>
-        </ReanimatedAnimated.View>
+          <ScaleButton
+            accessibilityRole="button"
+            accessibilityLabel="You and Settings"
+            onPress={() => {
+              haptics.tap();
+              pushOnce('/profile');
+            }}
+            style={styles.avatar}
+          >
+            {initial ? (
+              <Text style={styles.initial} maxFontSizeMultiplier={1.3}>
+                {initial}
+              </Text>
+            ) : (
+              <Feather name="user" size={18} color={theme.colors.onPicked} />
+            )}
+          </ScaleButton>
+        </View>
       </View>
-    </ReanimatedAnimated.View>
+    </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    root: { zIndex: 10 },
-    // Tucked up under the name, which stands in the middle of a 44 dp row, and in line with it past the logo.
-    fading: { marginTop: -10, paddingLeft: 30 },
-    miniSlot: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
-    band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap, overflow: 'hidden' },
-    row: {
-      minHeight: HEADER.actionSize,
+    wrap: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 2 },
+    ground: { ...StyleSheet.absoluteFill, backgroundColor: theme.colors.home.background },
+    fade: { position: 'absolute', left: 0, right: 0, top: '100%', height: FADE },
+    band: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
+      paddingHorizontal: HEADER.gutter,
+      paddingBottom: HEADER.bottomGap,
     },
-    greetRow: { flexDirection: 'row', alignItems: 'baseline' },
-    greet: {
-      flexShrink: 1,
+    lead: { flex: 1, minWidth: 0 },
+    // Over the name, on the same mark.
+    foldedTitle: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'center' },
+    figure: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: HEADER.actionSize },
+    figureCopy: { flexShrink: 1, minWidth: 0 },
+    figureLabel: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 11,
+      lineHeight: 14,
       color: theme.colors.textSecondary,
     },
+    figureAmount: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 19,
+      lineHeight: 24,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
+    actions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+    // Room for the +, which takes the pill's place.
+    pillSlot: { minWidth: HEADER.actionSize, flexShrink: 1, alignItems: 'flex-end' },
+    plusSlot: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center' },
+    plus: {
+      width: HEADER.actionSize,
+      height: HEADER.actionSize,
+      borderRadius: theme.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.coral,
+    },
+    avatar: {
+      width: HEADER.actionSize,
+      height: HEADER.actionSize,
+      borderRadius: theme.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.picked,
+    },
+    initial: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onPicked },
   })
 );

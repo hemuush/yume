@@ -12,12 +12,13 @@ import { SCREEN } from '@/components/screenStyles';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { theme } from '@/constants/theme';
 import { AddButton } from '@/components/AddButton';
+import { HeaderIconButton } from '@/components/AppHeader';
 import { HeaderSummary, SkyHeader } from '@/components/SkyHeader';
 import { PlanSheets } from '@/features/plan/PlanSheets';
 import { PlanUpcomingTab } from '@/features/plan/PlanUpcomingTab';
 import type { PlanActions } from '@/features/plan/planActions';
 import { createPlanSheets } from '@/features/plan/planSheetsStore';
-import { upcomingSelection } from '@/features/plan/UpcomingDates';
+import { hasDateChoice, upcomingSelection } from '@/features/plan/UpcomingDates';
 import { usePlanData } from '@/features/plan/usePlanData';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { PLAN_DAYS } from '@/features/plan/planOverview';
@@ -43,6 +44,8 @@ export default function RecurringScreen() {
   const insets = useSafeAreaInsets();
   const recurringRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const closePicker = useCallback(() => setPickerOpen(false), []);
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
   const { scoped, loadError, reload } = usePlanData();
@@ -119,12 +122,21 @@ export default function RecurringScreen() {
         title="Scheduled"
         showBack
         actions={
-          <AddButton
-            label="+ Add"
-            accessibilityLabel="Add a scheduled entry"
-            disabled={!scoped}
-            onPress={() => sheets.openDetail('new-rule', '')}
-          />
+          <>
+            {scoped && hasDateChoice(scoped.schedule, scoped.paidThisMonth, scheduleSelection.mode) && (
+              <HeaderIconButton
+                icon="calendar"
+                label="Choose scheduled date"
+                onPress={() => setPickerOpen(true)}
+              />
+            )}
+            <AddButton
+              label="+ Add"
+              accessibilityLabel="Add a scheduled entry"
+              disabled={!scoped}
+              onPress={() => sheets.openDetail('new-rule', '')}
+            />
+          </>
         }
         wallpaper
       />
@@ -167,6 +179,8 @@ export default function RecurringScreen() {
               recurringRefreshRef={recurringRefreshRef}
               selection={scheduleSelection}
               onSelectionChange={setScheduleSelection}
+              pickerOpen={pickerOpen}
+              onPickerClose={closePicker}
             />
           </SolidFade>
         )}

@@ -14,10 +14,13 @@ import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { pushOnce } from '@/lib/pushOnce';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { AddButton } from '@/components/AddButton';
 import { styles } from './categories.styles';
 import { CategorySection, MemoCategoryTile, CategoryRows, usesOf } from './CategorySection';
+import { categoryAmounts } from './categoryAmounts';
 import { CategoriesSheets } from './CategoriesSheets';
 import { createCategoriesSheets } from './categoriesSheetsStore';
 import { useCategoriesData } from './useCategoriesData';
@@ -49,6 +52,7 @@ export default function CategoriesScreen() {
   const {
     allCategories,
     useCounts,
+    monthTotals,
     active: categories,
     archived: archivedCategories,
     expense: expenseCats,
@@ -82,10 +86,20 @@ export default function CategoriesScreen() {
   // A found parent counts its subcategories' entries, as its card does.
   const groups = useMemo(() => groupChildren(categories), [categories]);
   // One function for every row, so typing in the search draws again only the rows that changed.
+  const { hideAmounts } = usePrivacy();
+  const amounts = useMemo(
+    () => (monthTotals ? categoryAmounts(allCategories, monthTotals, hideAmounts) : undefined),
+    [allCategories, monthTotals, hideAmounts]
+  );
+  // A category's own page says what it took and holds its entries; ⋯ edits it.
+  const openCategory = useStableCallback((category: Category) => {
+    Keyboard.dismiss();
+    pushOnce(`/category/${category.id}`);
+  });
   const openRow = useStableCallback((category: Category) => {
     Keyboard.dismiss();
     if (showArchived) onManageArchived(category);
-    else sheets.edit(category);
+    else openCategory(category);
   });
   const switchCollection = () => {
     Keyboard.dismiss();
@@ -242,6 +256,8 @@ export default function CategoriesScreen() {
                         category={cat}
                         context={contextOf(cat, byId)}
                         uses={usesOf(useCounts, cat, groups.get(cat.id) ?? [])}
+                        amount={showArchived ? undefined : amounts?.get(cat.id)}
+                        opens={!showArchived}
                         onPress={openRow}
                         onLongPress={showArchived ? onManageArchived : onManage}
                       />
@@ -260,7 +276,9 @@ export default function CategoriesScreen() {
                 <Section
                   cats={visibleCategories}
                   useCounts={useCounts}
+                  amounts={amounts}
                   onAddSub={sheets.addUnder}
+                  onOpen={openCategory}
                   onEdit={sheets.edit}
                   onManage={onManage}
                 />

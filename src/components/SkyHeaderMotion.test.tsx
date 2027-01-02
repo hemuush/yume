@@ -197,28 +197,6 @@ it('never squeezes the title for the summary beside it, so a title is not cut by
   act(() => root.unmount());
 });
 
-it.each([false, true])(
-  'keeps the main title pinned and respects reduced motion when returning to the top (%s)',
-  (reduce) => {
-    mockReduce = reduce;
-    const scroll = jest.fn();
-    let tree!: ReactTestRenderer;
-    try {
-      act(() => {
-        tree = create(<SkyHeader title="Activity" mainTab onTabTitlePress={scroll} />);
-      });
-      const target = tree.root.findAll(
-        (n) => n.props.accessibilityLabel === 'Activity, scroll to top' && n.props.onPress
-      )[0];
-      act(() => target.props.onPress());
-      expect(scroll).toHaveBeenCalledWith(!reduce);
-    } finally {
-      mockReduce = false;
-      act(() => tree.unmount());
-    }
-  }
-);
-
 it('keeps the collapsed summary on one line at large text, so it cannot stretch the open header while unseen', () => {
   const { Dimensions, Text } = require('react-native');
   // The app's Text drops a one-line limit above this size; the test window's text is that large.

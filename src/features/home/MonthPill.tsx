@@ -3,7 +3,6 @@ import { Pressable, Animated, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { FIGURE_LABEL } from '@/constants/textStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { HEADER } from '@/components/headerMetrics';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -14,18 +13,15 @@ import { themedStyles } from '@/theme/themedStyles';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
- * Home's period control: opens the period picker (Month | Year, a month grid, "This month"). On its own it is the small
- * pill ("Sept ▾") in the collapsed brand row; with `line` it is the month card's plain centred line between its arrows.
+ * Home's period control, the small pill ("Sept ▾") in its header: opens the period picker (Month | Year, a month grid,
+ * "This month").
  */
 export function MonthPill({
   cursor,
   onChange,
-  line,
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
-  /** Home’s month: the period as a plain centred line ("December · Day 9 of 31"), no chip, no chevron. */
-  line?: string;
 }) {
   const [open, setOpen] = useState(false);
   const start = periodRange(cursor).start;
@@ -37,9 +33,10 @@ export function MonthPill({
 
   return (
     <>
+      {/* Always in words: nothing else on Home says which month its figures are for. */}
       <PeriodButton
-        line={line != null}
-        label={line != null ? `${periodLabel(cursor)} · ${line}` : periodShortLabel(cursor)}
+        named
+        label={periodShortLabel(cursor)}
         accessibilityLabel={`Change period, currently ${periodLabel(cursor)}`}
         onPress={() => setOpen(true)}
       />
@@ -70,34 +67,29 @@ export function PeriodButton({
   label,
   accessibilityLabel,
   onPress,
-  line,
   sub,
+  named = false,
 }: {
   label: string;
   /** A small second line: the period's total in Activity's collapsed header. */
   sub?: string;
   accessibilityLabel: string;
   onPress: () => void;
-  line?: boolean;
+  /** Keeps its words at large text too, where it would otherwise be only a calendar icon. */
+  named?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.97);
   const stacked = useStacked();
-  const iconOnly = stacked && !line;
+  const iconOnly = stacked && !named;
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      hitSlop={line ? undefined : (HEADER.actionSize - HEADER.disc) / 2}
+      hitSlop={(HEADER.actionSize - HEADER.disc) / 2}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      style={[
-        styles.pill,
-        !!sub && styles.pillSub,
-        iconOnly && styles.iconOnly,
-        line && styles.pillLine,
-        animatedStyle,
-      ]}
+      style={[styles.pill, !!sub && styles.pillSub, iconOnly && styles.iconOnly, animatedStyle]}
     >
       {iconOnly ? (
         <Feather name="calendar" size={18} color={theme.colors.link} />
@@ -111,17 +103,11 @@ export function PeriodButton({
           </Text>
         </View>
       ) : (
-        <Text
-          style={[styles.pillText, line && styles.pillTextLine]}
-          numberOfLines={1}
-          // "December 2025 · Whole month" is wider than a 360 dp phone has between the arrows.
-          adjustsFontSizeToFit={line}
-          minimumFontScale={0.6}
-        >
+        <Text style={styles.pillText} numberOfLines={1}>
           {label}
         </Text>
       )}
-      {!iconOnly && !line && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
+      {!iconOnly && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
     </AnimatedPressable>
   );
 }
@@ -151,14 +137,5 @@ const styles = themedStyles(() =>
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.ink, flexShrink: 1 },
     iconOnly: { width: HEADER.disc, justifyContent: 'center', paddingHorizontal: 0 },
-    pillLine: {
-      flex: 1,
-      minHeight: HEADER.actionSize,
-      justifyContent: 'center',
-      maxWidth: '100%',
-      paddingHorizontal: 0,
-      backgroundColor: 'transparent',
-    },
-    pillTextLine: { ...FIGURE_LABEL, color: theme.colors.ink },
   })
 );

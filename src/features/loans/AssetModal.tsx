@@ -80,7 +80,6 @@ export function AssetModal({
       dismissible={!saving}
       visible
       onClose={onClose}
-      variant="center"
       title="Loan asset"
       footer={
         <View style={f.footerCol}>

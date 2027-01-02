@@ -235,12 +235,6 @@ export function SettingsSection() {
         onPress: () => pushOnce('/notification-settings'),
       },
       {
-        label: 'Backup & restore',
-        sub: 'Save or bring back',
-        icon: 'folder-outline',
-        onPress: () => pushOnce('/backup'),
-      },
-      {
         label: 'Recently deleted',
         sub: !deletedCount
           ? 'Kept for 30 days'

@@ -1,7 +1,7 @@
-/** Today under the plants: what is left of the daily goal, its bar, and the way to change the goal. */
+/** Today under the plants: what is left of the daily goal, its half ring, and the way to change the goal. */
 import { StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { GrowFill } from '@/components/GrowFill';
+import { ArcGauge } from '@/features/home/ArcGauge';
 import { theme } from '@/constants/theme';
 import { GardenToday } from './GardenToday';
 
@@ -23,28 +23,28 @@ function render(over: Partial<React.ComponentProps<typeof GardenToday>> = {}) {
     tree.root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityLabel === label).length;
   return { tree, words, spoken };
 }
-const fill = (tree: ReactTestRenderer) => {
-  const { pct, style } = tree.root.findByType(GrowFill).props;
-  return { pct, colour: StyleSheet.flatten(style).backgroundColor };
+const ring = (tree: ReactTestRenderer) => {
+  const { pct, color } = tree.root.findByType(ArcGauge).props;
+  return { pct, colour: color };
 };
 
 it('says what is left today, and draws how much of the goal is used', () => {
   const { tree, words, spoken } = render();
-  expect(words).toEqual(['₹320 left today', 'Spent ₹480 · goal ₹800 a day', 'Edit goal']);
+  expect(words).toEqual(['₹320 left today', '₹480 spent of ₹800 goal', 'Edit goal']);
   expect(spoken('Spent 60% of today’s goal')).toBe(1);
-  expect(fill(tree)).toEqual({ pct: 60, colour: theme.colors.data });
+  expect(ring(tree)).toEqual({ pct: 60, colour: theme.colors.data });
 });
 
-it('says how far past the goal a day went, with the whole bar in red', () => {
+it('says how far past the goal a day went, with the whole ring in red', () => {
   const { tree, words, spoken } = render({ spentMinor: 120000 });
   expect(words[0]).toBe('₹400 over today’s goal');
   expect(spoken('Spent 150% of today’s goal')).toBe(1);
-  expect(fill(tree)).toEqual({ pct: 100, colour: theme.colors.expenseText });
+  expect(ring(tree)).toEqual({ pct: 150, colour: theme.colors.expenseText });
 });
 
-it('leaves out the bar while amounts are hidden, and today’s figures until they are read', () => {
+it('leaves out the ring while amounts are hidden, and today’s figures until they are read', () => {
   const hidden = render({ showBar: false });
-  expect(hidden.tree.root.findAllByType(GrowFill)).toHaveLength(0);
+  expect(hidden.tree.root.findAllByType(ArcGauge)).toHaveLength(0);
   const unread = render({ spentMinor: null, showBar: false });
   expect(unread.words).toEqual(['Daily goal · under ₹800', 'Edit goal']);
 });

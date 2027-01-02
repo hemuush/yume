@@ -66,9 +66,14 @@ export function createReanimatedMock() {
       bezier: () => (t: number) => t,
       linear: (t: number) => t,
     },
-    // Home's collapsing header: a scroll handler that never fires, and a
-    // reaction that never runs outside a real UI thread.
-    useAnimatedScrollHandler: () => () => {},
+    // A scroll handler that runs its onScroll when a test hands the list an event, and a reaction that never runs
+    // outside a real UI thread.
+    useAnimatedScrollHandler:
+      (handlers: ((e: unknown) => void) | { onScroll?: (e: unknown) => void }) =>
+      (event?: { nativeEvent?: unknown }) => {
+        const onScroll = typeof handlers === 'function' ? handlers : handlers.onScroll;
+        if (event?.nativeEvent) onScroll?.(event.nativeEvent);
+      },
     // The shared collapsing header (useCollapsingHeader): a plain ref, and a settle that does nothing.
     useAnimatedRef: () => useRef(null),
     scrollTo: () => {},

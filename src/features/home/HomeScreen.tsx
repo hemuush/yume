@@ -1,13 +1,16 @@
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet, RefreshControl } from 'react-native';
-import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
+import { View, StyleSheet, RefreshControl, type ScrollViewInstance } from 'react-native';
+import Animated, {
+  runOnJS,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
-import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
-import { useStacked } from '@/hooks/useStacked';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { theme } from '@/constants/theme';
 import { categorySentence } from '@/lib/categoryLabel';
@@ -16,37 +19,59 @@ import { toLocalIsoDate } from '@/lib/date';
 import { dayMonth } from '@/lib/dateLabels';
 import { investmentIdsOf } from '@/lib/investment';
 import { monthPace } from '@/lib/pace';
-import { CURRENT_PERIOD, PeriodCursor, periodRange, stepPeriod, canStepForward } from '@/lib/period';
+import {
+  CURRENT_PERIOD,
+  PeriodCursor,
+  periodRange,
+  periodShortLabel,
+  stepPeriod,
+  canStepForward,
+} from '@/lib/period';
 import { recurringRulesInCurrency } from '@/lib/recurringScope';
 import { roundedMinor } from '@/lib/round';
 import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useTabScrollPad } from '@/lib/uiScale';
+import { HEADER } from '@/components/headerMetrics';
+import { formatMoneyDisplay } from '@/lib/money';
+import { openAddOfType } from '@/lib/openAdd';
 import { HomeHeader } from './HomeHeader';
+import { HomeSky } from './HomeSky';
+import { heroHeadline } from './heroMoney';
 import { ThisMonthHero } from './ThisMonthHero';
 import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
 import {
   AccountsSkeleton,
+  ActivitySkeleton,
   HomeSectionSkeleton,
   ThisMonthHeroSkeleton,
   UpcomingSkeleton,
 } from './HomeSkeleton';
-import { MonthPill } from './MonthPill';
 import { HomeAccounts } from './HomeAccounts';
 import { HomeComingUp } from './HomeComingUp';
 import { HomeSheets } from './HomeSheets';
 import { createHomeSheets } from './homeSheetsStore';
 import { SuuRefreshBadge } from './SuuRefreshBadge';
 import { QuickIcons } from './QuickIcons';
+import { HomeActivity } from './HomeActivity';
+import { HomeToday } from './HomeToday';
+import { Section } from '@/components/Section';
 import { billDaysIn, buildUpcomingItems } from './upcomingItems';
 import { useHomeData } from './useHomeData';
 import { useOpenRefund } from './useOpenRefund';
 import { buildLoansSummary } from '@/features/plan/planOverview';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** Scrolled past this, the month card's own period pill is under the header: the change came from the header's chip. */
+/** Scrolled past this, the month's figures are out of sight: a change from the header's pill brings them back. */
 const CARD_OUT_OF_VIEW = 80;
+/** Where the header folds before the large figure has been measured. */
+const FOLD_GUESS = 150;
+/** How far through the fold the header's small figure and + take over the touches. */
+const FOLDED_AT = 0.55;
+/** How far below the header the sky reaches. */
+const SKY_BELOW_HEADER = 290;
+
+const addExpense = () => void openAddOfType('expense');
 
 // Each section of the page compares its props by identity and is drawn again only when one of them changed: the page
 // hands them values that keep their identity until what is in them changes (see useHomeData).
@@ -54,10 +79,14 @@ const Header = memo(HomeHeader);
 const MonthCard = memo(ThisMonthHero);
 const Accounts = memo(HomeAccounts);
 const ComingUp = memo(HomeComingUp);
+const Activity = memo(HomeActivity);
+const Today = memo(HomeToday);
 
 const openAccounts = () => pushOnce('/profile');
 
 const openComingUp = () => router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
+
+const openActivity = () => router.navigate({ pathname: '/transactions', params: { view: 'week' } });
 
 /** The period behind a month card's key ("month:-1"). */
 const cursorOf = (key: string): PeriodCursor => {
@@ -67,7 +96,6 @@ const cursorOf = (key: string): PeriodCursor => {
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
-  const tabScrollPad = useTabScrollPad();
   const [cursor, setCursor] = useState<PeriodCursor>(CURRENT_PERIOD);
   // The period the header's chip shows: the month card turns its page on it, so a new month name never shows the old
   // month's numbers.
@@ -94,6 +122,7 @@ export default function DashboardScreen() {
     currency,
     refunds,
     refundError,
+    activity,
     dailySpend,
     todaySpendMinor,
     todayEverydayMinor,
@@ -125,29 +154,36 @@ export default function DashboardScreen() {
   const openRefund = useOpenRefund(sheets);
   const { open: openRefundPurchase } = openRefund;
 
-  // The header overlays the ScrollView and collapses on scroll (see HomeHeader); its expanded height pads
-  // the content so nothing hides under it. The estimate only covers the first frame before it measures.
-  const scrollY = useSharedValue(0);
   // Tapping the logo scrolls Home back to the top.
-  const scrollRef = useRef<Animated.ScrollView>(null);
-  useTabScrollToTop(scrollRef);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollY = useSharedValue(0);
   const reduceMotion = useReduceMotion();
-  // Also re-read the offset where the list stops: a throttled last scroll event can miss it, which would leave the
-  // header a little collapsed with the list at its top (see useCollapsingHeader).
-  const onScroll = useAnimatedScrollHandler({
-    onScroll: (e) => {
-      scrollY.value = e.contentOffset.y;
-    },
-    onEndDrag: (e) => {
-      scrollY.value = e.contentOffset.y;
-    },
-    onMomentumEnd: (e) => {
-      scrollY.value = e.contentOffset.y;
-    },
+  // The header is drawn over the page: the page leaves its height free, and folds it once the large figure has gone
+  // under it.
+  const [headerHeight, setHeaderHeight] = useState(
+    insets.top + HEADER.topGap + HEADER.actionSize + HEADER.bottomGap
+  );
+  const [figureBottom, setFigureBottom] = useState<number | null>(null);
+  const measureFigure = useCallback((bottom: number) => setFigureBottom(Math.round(bottom)), []);
+  const fold = figureBottom == null ? FOLD_GUESS : theme.layout.screenTopGap + figureBottom;
+  const [folded, setFolded] = useState(false);
+  const foldedNow = useSharedValue(false);
+  const track = (y: number) => {
+    'worklet';
+    scrollY.value = y;
+    const next = y >= fold * FOLDED_AT;
+    if (next !== foldedNow.value) {
+      foldedNow.value = next;
+      runOnJS(setFolded)(next);
+    }
+  };
+  // The last throttled event can be a few points short of where the page stopped, so the end of a drag and of a
+  // glide are read too.
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (e) => track(e.contentOffset.y),
+    onEndDrag: (e) => track(e.contentOffset.y),
+    onMomentumEnd: (e) => track(e.contentOffset.y),
   });
-  const stackedHeader = useStacked();
-  const [measuredHeaderHeight, setHeaderHeight] = useState(0);
-  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 82 : 66);
 
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
@@ -168,14 +204,14 @@ export default function DashboardScreen() {
     );
     setCursor(next);
   }, []);
-  // Only the pinned month picker brings the overview back into view. Swiping a
-  // partially visible dial must never start a second, vertical animation.
+  // Only the header's month picker brings the overview back into view. Swiping
+  // partially visible figures must never start a second, vertical animation.
   const changeFromHeader = useCallback(
     (next: PeriodCursor) => {
-      if (scrollY.get() > CARD_OUT_OF_VIEW) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      if (scrollY.value > CARD_OUT_OF_VIEW) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
       handleCursorChange(next);
     },
-    [handleCursorChange, scrollY, reduceMotion]
+    [handleCursorChange, reduceMotion, scrollY]
   );
   const stepHero = useCallback(
     (dir: -1 | 1) => handleCursorChange(stepPeriod(cursorRef.current, dir)),
@@ -185,16 +221,7 @@ export default function DashboardScreen() {
     () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion }),
     [reduceMotion]
   );
-  const renderPeriod = useCallback(
-    (key: string, line: string) => (
-      <MonthPill cursor={cursorOf(key)} onChange={handleCursorChange} line={line} />
-    ),
-    [handleCursorChange]
-  );
-
   const pull = usePullRefresh(reload, headerHeight);
-  // While a finger reads days off the month dial, neither scrolling nor pull-to-refresh may take it away.
-  const [dialHeld, setDialHeld] = useState(false);
 
   // What the sections below say of accounts, categories and savings: only names, currencies and which are savings or
   // investments. Balances move with every entry, and must not redraw sections that do not show them.
@@ -279,17 +306,39 @@ export default function DashboardScreen() {
         : null,
     [loadedCursor, dailySpend, todayIso]
   );
-  const todayGoal = useMemo(
-    () =>
-      dailyGoalMinor != null && loadedCursor.offset === 0
-        ? { spentMinor: todaySpendMinor, goalMinor: dailyGoalMinor }
-        : null,
-    [dailyGoalMinor, loadedCursor.offset, todaySpendMinor]
-  );
   const pace = useMemo(
     () => (paceMinor != null ? { projectedMinor: paceMinor, byLabel: monthEndLabel } : null),
     [paceMinor, monthEndLabel]
   );
+
+  // The same figures the top of Home leads with, for today's share of them.
+  const todayMoney = useStableValue({
+    incomeMinor: dispIncome,
+    spentMinor: dispExpense,
+    savingsMinor: savingsInPeriod,
+    surplusMinor: surplusInPeriod,
+    carryMinor: carryIn,
+    goalsMinor: goalsKept,
+    comingMinor: comingSavings,
+    dueMinor: isThisMonth ? stillToCome : null,
+  });
+
+  // What the folded header keeps of the large figure, once there is one.
+  const canFold = loaded && historyAccounts.length > 0;
+  const headline = heroHeadline(todayMoney, hideAmounts, isThisMonth || loadedCursor.offset === 0);
+  const foldedLabel =
+    loadedCursor.offset === 0
+      ? headline.figureLabel
+      : `${headline.figureLabel} · ${periodShortLabel(loadedCursor)}`;
+  const foldedAmount = headline.minor == null ? null : formatMoneyDisplay(headline.minor);
+  const foldedHeadline = useMemo(
+    () => (canFold && foldedAmount != null ? { label: foldedLabel, amount: foldedAmount } : null),
+    [canFold, foldedLabel, foldedAmount]
+  );
+  const folds = foldedHeadline != null;
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: folds ? Math.max(0, 1 - scrollY.value / (fold * 0.75)) : 1,
+  }));
 
   // Rebuilt only when its inputs change, not on every swipe or scroll-driven render.
   const upcoming = useMemo(() => {
@@ -339,29 +388,36 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.container}>
+      {/* First, so a screen reader meets it first; its own style draws it over the page. */}
       <Header
         cursor={displayedCursor}
         onChange={changeFromHeader}
         userName={userName}
         alertCount={needsYouCount}
-        scrollY={scrollY}
-        listInset={headerHeight}
-        onHeight={setHeaderHeight}
         onBrandPress={scrollToTop}
+        scrollY={scrollY}
+        fold={fold}
+        folded={folded}
+        headline={foldedHeadline}
+        onAdd={addExpense}
+        onHeight={setHeaderHeight}
       />
-      {/* The month card, what is coming up, the accounts and the shortcuts. */}
+      {/* The one screen: this month, the accounts, the week, what is scheduled, the other screens and today. */}
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        onScroll={onScroll}
+        onScroll={scrollHandler}
         scrollEventThrottle={16}
+        // Let go part way through the fold and it settles, open or folded; past it the page scrolls freely.
+        snapToOffsets={folds ? [fold] : undefined}
+        snapToEnd={false}
         contentContainerStyle={{
           paddingTop: headerHeight,
-          paddingBottom: tabScrollPad + insets.bottom,
+          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
         }}
-        scrollEnabled={!dialHeld}
-        refreshControl={<RefreshControl {...pull} enabled={!dialHeld} />}
+        refreshControl={<RefreshControl {...pull} />}
       >
+        <HomeSky height={headerHeight + SKY_BELOW_HEADER} />
         {loadError && <ScreenLoadError title="your data" message={loadError} onRetry={retryLoad} embedded />}
 
         <View style={styles.heroGap}>
@@ -370,7 +426,6 @@ export default function DashboardScreen() {
               <MonthCard
                 periodKey={`${loadedCursor.granularity}:${loadedCursor.offset}`}
                 direction={heroDirection}
-                renderPeriod={renderPeriod}
                 onPeriodDisplayed={setDisplayedPeriodKey}
                 canStepForward={canStepForward(cursor)}
                 onStep={stepHero}
@@ -386,16 +441,11 @@ export default function DashboardScreen() {
                 comingMinor={comingSavings}
                 dueMinor={isThisMonth ? stillToCome : null}
                 laterInMinor={isThisMonth ? roundedMinor(later.incomeMinor) : 0}
-                // Today is always about today — only alongside the current period.
-                today={todayGoal}
-                todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
                 billDays={billDays}
-                streakDays={streakDays}
-                onEditGoal={openGoalSheet}
-                onOpenGarden={openGarden}
-                onDialHold={setDialHeld}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
+                fadeStyle={fadeStyle}
+                onFigureBottom={measureFigure}
               />
             </SolidFade>
           ) : (
@@ -406,31 +456,69 @@ export default function DashboardScreen() {
         {!loaded && (
           <>
             <View style={styles.group}>
-              <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-                <UpcomingSkeleton />
-              </HomeSectionSkeleton>
-            </View>
-            <View style={styles.group}>
               <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
                 <AccountsSkeleton />
               </HomeSectionSkeleton>
             </View>
-            <View style={styles.shortcuts}>
-              <QuickIcons loading />
+            <View style={styles.group}>
+              <HomeSectionSkeleton title="Activity" lineWidth={150}>
+                <ActivitySkeleton />
+              </HomeSectionSkeleton>
             </View>
+            <View style={styles.group}>
+              <HomeSectionSkeleton title="Scheduled" lineWidth={170}>
+                <UpcomingSkeleton />
+              </HomeSectionSkeleton>
+            </View>
+            <Section compact title="More">
+              <QuickIcons loading />
+            </Section>
           </>
         )}
 
-        {/* Next payments and pending refunds stay visible without tabs. */}
+        {/* After a failed first load nothing is known yet, so
+            the "fresh start" card would tell someone with accounts that they have none. */}
+        {loaded && !(loadError && historyAccounts.length === 0) && (
+          <SolidFade style={styles.group}>
+            <Accounts
+              accounts={accounts}
+              currency={currency}
+              onOpenAccounts={openAccounts}
+              onOpenAccount={sheets.openAccount}
+              onAddAccount={sheets.openAddAccount}
+            />
+          </SolidFade>
+        )}
+        {loaded && historyAccounts.length > 0 && activity && (
+          <SolidFade>
+            <Activity
+              peek={activity}
+              categoriesById={categoriesById}
+              accountsById={accountsById}
+              investmentIds={investIds}
+              onSeeAll={openActivity}
+              onOpenEntry={sheets.openEntry}
+            />
+          </SolidFade>
+        )}
+        {/* Its read comes with Scheduled’s, so it holds its place until then. */}
+        {loaded && historyAccounts.length > 0 && !activity && !comingUpReady && (
+          <View style={styles.group}>
+            <HomeSectionSkeleton title="Activity" lineWidth={150}>
+              <ActivitySkeleton />
+            </HomeSectionSkeleton>
+          </View>
+        )}
+        {/* The next payment and pending refunds. */}
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
           <View style={styles.group}>
-            <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
+            <HomeSectionSkeleton title="Scheduled" lineWidth={170}>
               <UpcomingSkeleton />
             </HomeSectionSkeleton>
           </View>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
-          <SolidFade style={styles.group}>
+          <SolidFade>
             <ComingUp
               upcoming={upcoming}
               today={todayIso}
@@ -447,23 +535,23 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
-        {/* After a failed first load nothing is known yet, so
-            the "fresh start" card would tell someone with accounts that they have none. */}
+        {/* The other screens, reached from nowhere else, so shown before the first account too. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
-          <SolidFade style={styles.group}>
-            <Accounts
-              accounts={accounts}
-              currency={currency}
-              onOpenAccounts={openAccounts}
-              onOpenAccount={sheets.openAccount}
-              onAddAccount={sheets.openAddAccount}
-            />
-          </SolidFade>
+          <Section compact title="More">
+            <QuickIcons />
+          </Section>
         )}
-        {loaded && historyAccounts.length > 0 && (
-          <View style={styles.shortcuts}>
-            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
-          </View>
+        {/* Today is always about today: only alongside the current month. */}
+        {loaded && historyAccounts.length > 0 && isThisMonth && (
+          <Today
+            money={todayMoney}
+            todaySpentMinor={todaySpendMinor}
+            everydaySpentMinor={todayEverydayMinor}
+            goalMinor={dailyGoalMinor}
+            streakDays={streakDays}
+            onEditGoal={openGoalSheet}
+            onOpenGarden={openGarden}
+          />
         )}
       </Animated.ScrollView>
 
@@ -495,8 +583,7 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
-    // Every group starts the same 24 down: a section's own 12 and these 14 (drawn as 12), or the shortcuts' 28.
-    group: { marginTop: 14 },
-    shortcuts: { marginTop: 28 },
+    // Added to a section's own 12 where a skeleton or the accounts stand apart from what is above.
+    group: { marginTop: 4 },
   })
 );

@@ -2,10 +2,12 @@ import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader } from '@/components/SkyHeader';
 import { windowRange, type ReportWindow } from '@/lib/period';
-import { useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
-import { GranularityTray, PeriodStepper } from './PeriodRow';
-/** A stable header in normal layout; period controls never collapse over report content. */
+import { PeriodStepper, PeriodTypeButton } from './PeriodRow';
+
+/**
+ * A stable header in normal layout; period controls never collapse over report content. The period's type is picked in
+ * the title row, and the period itself is stepped under it.
+ */
 export function ReportsHeader({
   cursor,
   onChange,
@@ -13,24 +15,11 @@ export function ReportsHeader({
   cursor: ReportWindow;
   onChange: (cursor: ReportWindow) => void;
 }) {
-  const { width, fontScale } = useWindowDimensions();
-  const inline = width >= 380 && fontScale <= 1.05 && cursor.granularity !== 'custom';
-  const [expanded, setExpanded] = useState(false);
   // Export opens on the period shown here.
   const openExport = () => {
     const { start, end } = windowRange(cursor);
     pushOnce({ pathname: '/export', params: { from: start, to: end } });
   };
-  const stepper = (
-    <View style={inline && BESIDE}>
-      <PeriodStepper
-        cursor={cursor}
-        onChange={onChange}
-        expanded={expanded}
-        onToggle={() => setExpanded((v) => !v)}
-      />
-    </View>
-  );
   return (
     <SkyHeader
       title="Reports"
@@ -38,24 +27,12 @@ export function ReportsHeader({
       wallpaper
       actions={
         <>
-          {inline && stepper}
+          <PeriodTypeButton cursor={cursor} onChange={onChange} />
           <HeaderIconButton icon="share" onPress={openExport} label="Export reports" />
         </>
       }
     >
-      {!inline && stepper}
-      {expanded && (
-        <GranularityTray
-          cursor={cursor}
-          onChange={(next) => {
-            setExpanded(false);
-            onChange(next);
-          }}
-        />
-      )}
+      <PeriodStepper cursor={cursor} onChange={onChange} />
     </SkyHeader>
   );
 }
-
-// Narrow enough to leave "Reports" whole beside it on a 380 dp phone.
-const BESIDE = { width: 146 };

@@ -48,7 +48,9 @@ describe('BudgetsHero', () => {
 
   it('leads with what is left of the limits, then the daily allowance and what was spent', () => {
     const shown = texts(render());
-    expect(shown).toEqual(expect.arrayContaining(['Left this month', '₹14,820', 'of ₹39,000', 'On track']));
+    expect(shown).toEqual(
+      expect.arrayContaining(['Left this month', '₹14,820', 'Budget', '₹39,000', 'Spent', 'On track'])
+    );
     expect(shown.some((t) => t.includes('a day · 13 days left'))).toBe(true);
     expect(shown.some((t) => t.includes('₹24,180'))).toBe(true);
   });

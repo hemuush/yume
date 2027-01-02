@@ -74,6 +74,8 @@ export interface PlanRuleInput {
   amountMinor: number;
   /** Already resolved by the screen: the rule's note, its category, or "From → To" for a transfer. */
   label: string;
+  /** Its category, when the label doesn't already say it. */
+  category?: string;
   /** Its cadence, so a weekly or daily rule shows every run in the window, not only the next. */
   frequency?: RecurrenceFrequency;
   intervalCount?: number;
@@ -113,6 +115,8 @@ export interface PlanDueItem {
   confirm?: boolean;
   /** Set on a transfer that leaves or re-enters your spending accounts. */
   transfer?: DueTransfer;
+  /** A scheduled entry's category, when its title doesn't already say it: Scheduled writes it under the title. */
+  category?: string;
   /** A run already typed in by hand: still listed, to record or skip, and left out of what is due. */
   typed?: boolean;
 }
@@ -177,6 +181,7 @@ export function buildDueItems(
         ...(n === 0 && r.confirm ? { confirm: true } : {}),
         ...(n === 0 && r.handEntered ? { typed: true } : {}),
         ...(r.transfer ? { transfer: r.transfer } : {}),
+        ...(r.category ? { category: r.category } : {}),
       });
       if (!r.frequency || !untilDate) break;
       date = advanceOccurrence({ ...r, frequency: r.frequency, intervalCount: r.intervalCount ?? 1 }, date);

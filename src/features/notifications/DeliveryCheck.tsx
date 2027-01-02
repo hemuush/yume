@@ -193,7 +193,7 @@ export const DeliveryCheck = memo(function DeliveryCheck({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 16 },
+    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
     deliveryNote: { paddingBottom: 8 },
     live: { width: 30, alignItems: 'center' },
     troubleRow: {

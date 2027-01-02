@@ -102,7 +102,9 @@ it.each([
       onPay={pay}
     />
   );
-  expect(texts(tree).some((t) => t.includes(label))).toBe(true);
+  // A day still to come is said once, by the chip beside its date; the row then says what kind of payment it is.
+  if (date > '2026-10-09') expect(texts(tree)).toEqual(expect.arrayContaining(['tomorrow', 'Loan EMI']));
+  else expect(texts(tree).some((t) => t.includes(label))).toBe(true);
   // The icon is the only sign on screen that it is an EMI, so the row says it.
   expect(
     tree.root.findAll((n) => String(n.props.accessibilityLabel).startsWith(`Home loan, EMI, ${label}, `))
@@ -247,7 +249,8 @@ describe('Runway card', () => {
     expect(texts(tree).some((t) => t.startsWith('Today · '))).toBe(true);
     // Each day's total is written over its bar and beside its heading.
     expect(texts(tree).filter((t) => t === '₹100')).toHaveLength(6);
-    act(() => tree.root.findByProps({ accessibilityLabel: 'Choose scheduled date' }).props.onPress());
+    // The header's calendar button opens the month grid.
+    act(() => tree.update(<Dates runway={runway} today="2026-10-09" initialDate="2026-10-20" pickerOpen />));
     // The month grid: tapping a date says what it holds, and it can be shown on the page.
     const pressable = (testID: string) =>
       tree.root.findAll((n) => n.props.testID === testID && typeof n.props.onPress === 'function')[0];

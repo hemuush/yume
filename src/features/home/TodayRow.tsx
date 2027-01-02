@@ -2,8 +2,6 @@ import { memo, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
-import { GrowFill } from '@/components/GrowFill';
-import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
@@ -11,18 +9,18 @@ import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 import { todayPace } from './AllowanceTile';
+import { ArcGauge } from './ArcGauge';
 import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 import { tile } from '@/components/screenStyles';
 
-const BAR = 8;
 /** The garden's pill is 36 tall: the rest of a full touch target lies around it. */
 const GARDEN_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 
 /**
- * Today against the daily spending goal, and Suu's Garden, on one tile: a rounded bar fills as the day's spending nears
+ * Today against the daily spending goal, and Suu's Garden, on one tile: a half ring fills as the day's spending nears
  * the goal. What is left, over the goal and its pencil, is one button that opens the goal sheet; the mint pill is the
- * garden's streak (the days in a row under the goal) and opens the Garden. With no goal set it invites one, saying too
+ * way to the Garden, with the streak (the days in a row under the goal). With no goal set it invites one, saying too
  * what today can still take when the month's figures are handed to it (`free`), and the pill shows no number.
  */
 export const TodayRow = memo(function TodayRow({
@@ -63,7 +61,9 @@ export const TodayRow = memo(function TodayRow({
         : `${money(pace.remainingMinor)} left today`
       : 'Set a daily goal';
   const sub = hasGoal
-    ? `of ${money(goalMinor)} daily goal`
+    ? spentMinor > 0
+      ? `${money(spentMinor)} spent of ${money(goalMinor)} goal`
+      : `of ${money(goalMinor)} daily goal`
     : pace
       ? `${money(pace.spentMinor)} spent · set a daily goal`
       : 'A plant for each day under it';
@@ -75,13 +75,13 @@ export const TodayRow = memo(function TodayRow({
     before.current = { over, spentMinor, hasGoal };
     if (over && was.hasGoal && !was.over && spentMinor > was.spentMinor) haptics.warn();
   }, [over, spentMinor, hasGoal]);
-  const counted = hasGoal && streakDays != null;
-  const gardenLabel = counted ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
-  // A streak of nothing says nothing: the sprout alone still opens the garden.
-  const bare = counted && streak === 0;
+  // The one way to the garden from here, so it always names it; a streak of nothing adds no count.
+  const gardenLabel =
+    hasGoal && streak > 0 ? `Garden · ${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
   return (
     <View style={styles.wrap}>
       <View style={[styles.row, stacked && styles.stacked]}>
+        <ArcGauge pct={filled} color={lineColor} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
@@ -109,66 +109,31 @@ export const TodayRow = memo(function TodayRow({
           }
           onPress={onOpenGarden}
           hitSlop={GARDEN_SLOP}
-          style={withPressed([styles.garden, bare && styles.gardenBare, stacked && styles.gardenStacked])}
+          style={withPressed([styles.garden, stacked && styles.gardenStacked])}
         >
           <MaterialCommunityIcons name="sprout" size={18} color={homeInk.positive} />
-          {!bare && <Text style={styles.gardenText}>{gardenLabel}</Text>}
+          <Text style={styles.gardenText}>{gardenLabel}</Text>
         </Pressable>
       </View>
-      <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <GrowFill animKey="home:today" pct={filled} style={[styles.fill, { backgroundColor: lineColor }]} />
-      </View>
-      {/* Said in the button’s own label, so a screen reader hears it once. */}
-      {hasGoal && (
-        <View style={styles.ends} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Text style={styles.end}>{`${money(spentMinor)} spent`}</Text>
-          <Text style={styles.end}>{`Goal ${money(goalMinor ?? 0)}`}</Text>
-        </View>
-      )}
     </View>
   );
 });
 
-/** The same line while Home loads, as tall as the real one so nothing under it moves. */
-export function TodayRowSkeleton() {
-  const stacked = useStacked();
-  return (
-    <View style={styles.wrap}>
-      <View style={[styles.row, stacked && styles.stacked]}>
-        <View style={[styles.main, stacked && styles.mainStacked, styles.loading]}>
-          <Skeleton width={120} height={14} radius={4} />
-          <Skeleton width={150} height={11} radius={4} />
-        </View>
-        <Skeleton width={82} height={36} radius={18} style={stacked && styles.gardenStacked} />
-      </View>
-      <View style={styles.track} />
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { ...tile(), marginTop: 12, paddingTop: 8, paddingBottom: 16 },
-    row: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
-    stacked: { flexDirection: 'column', alignItems: 'stretch' },
-    main: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center' },
-    mainStacked: { flex: 0 },
-    track: {
-      height: BAR,
-      marginTop: 6,
-      borderRadius: BAR / 2,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.track,
+    wrap: { ...tile(), borderRadius: theme.radius.xl2, paddingVertical: 10 },
+    // Short of room, the garden's pill takes the next line.
+    row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
+    stacked: { flexDirection: 'column', alignItems: 'flex-start', rowGap: 6 },
+    main: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 128,
+      minWidth: 128,
+      minHeight: 48,
+      justifyContent: 'center',
     },
-    fill: { height: BAR, borderRadius: BAR / 2 },
-    ends: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-    end: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 16,
-      color: homeInk.secondary,
-      fontVariant: ['tabular-nums'],
-    },
+    mainStacked: { flexGrow: 0, flexBasis: 'auto', minWidth: 0, alignSelf: 'stretch' },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: theme.typeSize.row,
@@ -187,6 +152,7 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     garden: {
+      marginLeft: 'auto',
       minHeight: 36,
       flexDirection: 'row',
       alignItems: 'center',
@@ -197,9 +163,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.incomeTint,
     },
-    loading: { rowGap: 9 },
-    gardenBare: { width: 36, paddingLeft: 0, paddingRight: 0 },
-    gardenStacked: { alignSelf: 'flex-start', marginBottom: 8 },
+    gardenStacked: { alignSelf: 'flex-start', marginLeft: 0 },
     gardenText: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.positive },
   })
 );

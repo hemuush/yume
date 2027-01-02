@@ -1,13 +1,12 @@
-import { memo, useContext, useEffect, useMemo, useRef } from 'react';
-import { Tabs, router, usePathname } from 'expo-router';
+import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Tabs, router, useNavigation, usePathname, useRoute } from 'expo-router';
 import { theme } from '@/constants/theme';
-import { PillTabBar } from '@/components/PillTabBar';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
 import { schemeScreenLayout, useSchemeVersion } from '@/theme/SchemeBoundary';
 
-/** The tabs built in the background once Home has settled, so the first tap on each is instant. */
-const PRELOADED_TABS = ['/transactions', '/you'] as const;
+/** Built in the background once Home has settled, so the first tap on it is instant. */
+const PRELOADED_TABS = ['/transactions'] as const;
 
 export default function TabsLayout() {
   const pathname = usePathname();
@@ -40,9 +39,20 @@ export default function TabsLayout() {
   return <TabNavigator />;
 }
 
+const noTabBar = () => null;
+
 const TabNavigator = memo(function TabNavigator() {
   // Draws the tabs again when the colour mode changes (their scene colour is read here).
   useSchemeVersion();
+  // Opening Activity from a pushed screen (You, Reports, a category) stacks a second set of tabs over it. With no
+  // bar, Back there has to return to that screen, so it keeps only what was visited. The first set keeps Home
+  // underneath, even when a link opens straight on Activity.
+  const navigation = useNavigation();
+  const route = useRoute();
+  const [stacked] = useState(() => {
+    const first = navigation.getState()?.routes[0]?.key;
+    return first != null && first !== route.key;
+  });
   const sceneColor = theme.colors.background;
   const screenOptions = useMemo(
     () => ({
@@ -59,16 +69,16 @@ const TabNavigator = memo(function TabNavigator() {
       // Plain views, not native screens: Android's native screen container cross-faded tabs (~100 ms) even with
       // animation 'none', showing both screens and every card's shadow through them (seen frame by frame).
       detachInactiveScreens={false}
-      // The floating pill (PillTabBar): Home, Activity and You in a frosted pill.
-      tabBar={(props) => <PillTabBar {...props} />}
+      // No bar: Home is the app's one screen, and everything opens from it. Back from Activity returns to where it
+      // was opened from.
+      tabBar={noTabBar}
+      backBehavior={stacked ? 'history' : 'firstRoute'}
       screenOptions={screenOptions}
     >
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />
-      <Tabs.Screen name="you" options={{ title: 'You' }} />
-      {/* Add and the Plan redirect are routes the bar draws no tab for (PillTabBar shows only Home, Activity and You). */}
+      {/* Add and Plan only redirect old links. */}
       <Tabs.Screen name="add" options={{ title: 'Add' }} />
-      {/* Plan only redirects old links to Bills; Reports is reached from Home, a route with its own scene, not a tab. */}
       <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
     </Tabs>
   );

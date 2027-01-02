@@ -170,7 +170,7 @@ The [24 October repository audit](reports/CODE_AUDIT_2026_10_24.md) also needs p
 
 Pending device run. Use a signed release with a representative ledger and record device, refresh rate and build. Warm up each route first. Run `adb shell dumpsys gfxinfo com.yume.app reset` before each scenario and `adb shell dumpsys gfxinfo com.yume.app framestats` afterwards. Compare janky frames and 95th percentile frame time with the previous release on the same phone. Repeat three times.
 
-- Alternate Home, Activity and You rapidly. Interrupt a tab change and immediately scroll a long Activity list.
+- Open Activity from Home and go Back rapidly, and open it from You and from Reports (Back returns there, with the Android button too). Immediately scroll a long Activity list.
 - Open and close the month calendar, Closed loans and Settled friends ten times each. Reverse halfway through. Check for lost taps, gaps and jumps.
 - Scroll Profile and Garden while opening and dismissing the amount pad and keyboard. Verify that the header follows the list, the focused field remains visible and sheets dismiss without a second jump.
 - Save an expense with reminders enabled. Check for a single entry and a responsive return to the previous screen. Repeat with reduced motion.

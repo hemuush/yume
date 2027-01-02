@@ -66,7 +66,7 @@ describe('LoanTile', () => {
 
   it('stays at 99% while anything is still owed', () => {
     expect(render(lent({ outstandingPrincipalMinor: 20000 })).text).toContain('99% repaid');
-    expect(render(loan({ outstandingPrincipalMinor: 20000 })).text).toContain('99% repaid');
+    expect(render(loan({ outstandingPrincipalMinor: 20000 })).text).toContain('5/36 paid · 99% repaid');
   });
 
   it('borrowed: a late EMI says how late and offers Pay', () => {
@@ -92,7 +92,8 @@ describe('LoanTile', () => {
   it('borrowed and on schedule: one slim line with no Pay pill that opens the loan', () => {
     const { text, r, onPress } = render();
     expect(text).toEqual(expect.arrayContaining(['Sample Bank', formatMoney(7500000)]));
-    expect(text.some((t) => t.startsWith(`EMI ${formatMoney(180700)}`) && t.endsWith('5/36'))).toBe(true);
+    expect(text.some((t) => t.startsWith(`EMI ${formatMoney(180700)}`))).toBe(true);
+    expect(text.some((t) => t.startsWith('5/36 paid · '))).toBe(true);
     expect(text).not.toContain('Pay');
     act(() => r.root.findByProps({ accessibilityHint: 'Opens loan details' }).props.onPress());
     expect(onPress).toHaveBeenCalled();

@@ -1,15 +1,16 @@
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => false }));
+jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
+jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8' }),
 }));
 jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
-jest.mock('@/components/SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 jest.mock('./MonthPill', () => ({ MonthPill: () => null }));
 jest.mock('@/components/YumeLogo', () => ({ YumeLogo: () => null }));
 
@@ -24,8 +25,6 @@ function render(over: Partial<React.ComponentProps<typeof HomeHeader>> = {}) {
         onChange={jest.fn()}
         userName="hemu"
         alertCount={2}
-        scrollY={{ value: 0 } as never}
-        onHeight={jest.fn()}
         {...over}
       />
     );
@@ -56,55 +55,64 @@ describe('Home header', () => {
     expect(texts(r)).toContain('Yume');
   });
 
-  it('greets by name, left-aligned', () => {
+  it('shows your initial, which opens You and Settings', () => {
     const r = render();
-    expect(texts(r).join(' ')).toMatch(/Good \w+, hemu\./);
-    for (const t of r.root.findAllByType(Text)) {
-      expect(StyleSheet.flatten(t.props.style)?.textAlign).not.toBe('center');
-    }
+    expect(texts(r)).toContain('H');
+    const you = r.root.find((n) => n.props.accessibilityLabel === 'You and Settings' && n.props.onPress);
+    act(() => you.props.onPress());
+    expect(require('expo-router').router.push).toHaveBeenCalledWith('/profile');
+    act(() => r.unmount());
   });
 
-  it('changes the greeting as the day goes on, without being drawn again from outside', () => {
-    jest.useFakeTimers({ now: new Date(2026, 9, 22, 11, 59) });
-    try {
-      const tree = render();
-      expect(texts(tree).join(' ')).toContain('morning');
-      act(() => jest.advanceTimersByTime(61_000));
-      expect(texts(tree).join(' ')).toContain('afternoon');
-      act(() => jest.advanceTimersByTime(5 * 60 * 60 * 1000));
-      expect(texts(tree).join(' ')).toContain('evening');
-      act(() => tree.unmount());
-    } finally {
-      jest.useRealTimers();
-    }
-  });
-
-  it('lets the greeting wrap when the viewport is narrow or text is enlarged', () => {
-    const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions');
-    dimensions.mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.5 });
-    const tree = render({ userName: 'A longer profile name' });
-    try {
-      const greeting = tree.root
-        .findAllByType(Text)
-        .find((text) => /^Good \w+, A longer profile name\.$/.test(String(text.props.children)));
-      expect(greeting).toBeDefined();
-      expect(greeting?.props.numberOfLines).toBeUndefined();
-    } finally {
-      act(() => tree.unmount());
-      dimensions.mockRestore();
-    }
+  it('still offers You and Settings before a name is set', () => {
+    const r = render({ userName: null });
+    expect(
+      r.root.findAll((n) => n.props.accessibilityLabel === 'You and Settings' && n.props.onPress).length
+    ).toBeGreaterThan(0);
+    act(() => r.unmount());
   });
 });
 
-it('balances the Home list inset before the first native measure', () => {
-  const onHeight = jest.fn();
-  const tree = render({ listInset: 118, onHeight });
-  const header = tree.root.findAll((n) => typeof n.props.onLayout === 'function')[0];
-  const style = StyleSheet.flatten(header.props.style);
-  expect(style.position).not.toBe('absolute');
-  expect(style.marginBottom).toBe(-118);
-  act(() => header.props.onLayout({ nativeEvent: { layout: { height: 128 } } }));
-  act(() => header.props.onLayout({ nativeEvent: { layout: { height: 0 } } }));
-  expect(onHeight.mock.calls).toEqual([[128]]);
-  act(() => tree.unmount());
+describe('Home header, folded', () => {
+  const headline = { label: 'Left after bills', amount: '₹28,317' };
+  const plus = (r: ReactTestRenderer) =>
+    r.root.findAll(
+      (n) => n.props.accessibilityLabel === 'Add expense' && typeof n.props.onPress === 'function'
+    );
+  const hidden = (r: ReactTestRenderer, text: string) => {
+    let node = r.root.findAllByType(Text).find((t) => [t.props.children].flat().includes(text))!.parent;
+    while (node) {
+      if (node.props.accessibilityElementsHidden != null) return node.props.accessibilityElementsHidden;
+      node = node.parent;
+    }
+    return false;
+  };
+
+  it('keeps the large figure and a + for a new expense', () => {
+    const onAdd = jest.fn();
+    const onBrandPress = jest.fn();
+    const r = render({ headline, fold: 180, folded: true, onAdd, onBrandPress });
+    expect(texts(r)).toEqual(expect.arrayContaining(['Left after bills', '₹28,317']));
+    expect(hidden(r, '₹28,317')).toBe(false);
+    expect(hidden(r, 'Yume')).toBe(true);
+    act(() => plus(r)[0].props.onPress());
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    const figure = r.root.find(
+      (n) => n.props.accessibilityLabel === 'Left after bills, ₹28,317. Back to top' && n.props.onPress
+    );
+    act(() => figure.props.onPress());
+    expect(onBrandPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the name, not the figure, before the page is scrolled', () => {
+    const r = render({ headline, fold: 180, folded: false });
+    expect(hidden(r, '₹28,317')).toBe(true);
+    expect(hidden(r, 'Yume')).toBe(false);
+  });
+
+  it('never folds with no figure to keep', () => {
+    const r = render({ fold: 180, folded: true });
+    expect(plus(r)).toHaveLength(0);
+    expect(hidden(r, 'Yume')).toBe(false);
+  });
 });

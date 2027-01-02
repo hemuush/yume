@@ -27,7 +27,7 @@ jest.mock('expo-router', () => {
     screenLayout: (props: { route: { name: string }; children: ReactNode }) => ReactNode;
   }) {
     mockOptions = screenOptions;
-    return ['index', 'transactions', 'you'].map((name) => (
+    return ['index', 'transactions', 'add'].map((name) => (
       <View key={name} testID={name}>
         {screenLayout({ route: { name }, children: <MockPage name={name} /> })}
       </View>
@@ -36,13 +36,19 @@ jest.mock('expo-router', () => {
   Tabs.Screen = function Screen() {
     return null;
   };
-  return { Tabs, usePathname: () => mockPath, router: { prefetch: jest.fn() } };
+  return {
+    Tabs,
+    usePathname: () => mockPath,
+    router: { prefetch: jest.fn() },
+    // The tabs as the first thing in the stack.
+    useNavigation: () => ({ getState: () => ({ routes: [{ key: 'tabs' }] }) }),
+    useRoute: () => ({ key: 'tabs' }),
+  };
 });
 jest.mock('@/lib/runWhenIdle', () => ({ runWhenIdle: jest.fn() }));
 jest.mock('@/components/SolidFade', () => ({
   SolidFade: () => null,
 }));
-jest.mock('@/components/PillTabBar', () => ({ PillTabBar: () => null }));
 jest.mock('@/features/home/RepeatEntrySheet', () => ({ RepeatEntrySheet: () => null }));
 
 import { SolidFade } from '@/components/SolidFade';
@@ -70,7 +76,7 @@ it('switches immediately without covering or remounting the tab scenes', () => {
   go('/transactions');
   go('/add-transaction');
   go('/transactions');
-  go('/you');
+  go('/profile');
   go('/');
   expect(tree.root.findAllByType(SolidFade)).toHaveLength(0);
   expect(mockMounts).toBe(3);

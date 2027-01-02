@@ -4,10 +4,18 @@ import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { badgeInk, IconBadge, type BadgeTone } from '@/components/IconBadge';
 import { ROW_GLYPH, ROW_ICON } from '@/components/rowMetrics';
 
-/** The badge at the start of a Home row, a rounded square: sky, or in the tone of what the row says. */
-export function HomeMark({ name, tone = 'plain' }: { name: string; tone?: BadgeTone }) {
+/** The badge at the start of a row, sky or in the tone of what the row says: a rounded square, or `round` on Home. */
+export function HomeMark({
+  name,
+  tone = 'plain',
+  round = false,
+}: {
+  name: string;
+  tone?: BadgeTone;
+  round?: boolean;
+}) {
   return (
-    <IconBadge tone={tone} style={styles.square}>
+    <IconBadge tone={tone} style={!round && styles.square}>
       <CategoryGlyph name={name} size={ROW_GLYPH} color={badgeInk(tone)} />
     </IconBadge>
   );

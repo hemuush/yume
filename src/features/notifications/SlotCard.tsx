@@ -21,8 +21,8 @@ import { themedStyles } from '@/theme/themedStyles';
 const NAMES: Record<TimeSlotKind, string> = { morning: 'Morning', evening: 'Evening' };
 
 /**
- * One of the day's two notification times: its name and switch, then its time with a button to move
- * it 30 minutes either way, and the range it can sit in. The time stays on screen (dimmed) while it is off.
+ * One of the day's two notification times: its name, what it is for, the range it can sit in and its switch, then its
+ * time with a button to move it 30 minutes either way. The time stays on screen (dimmed) while it is off.
  */
 export const SlotCard = memo(function SlotCard({
   kind,
@@ -56,7 +56,8 @@ export const SlotCard = memo(function SlotCard({
         </IconBadge>
         <View style={h.mid}>
           <Text style={styles.name}>{name}</Text>
-          <Text style={styles.sub}>{sub}</Text>
+          {/* What it is for, then the range its time can sit in. */}
+          <Text style={styles.sub}>{`${sub} · ${slotRangeLabel(kind)}`}</Text>
         </View>
         <ToggleSwitch accessibilityLabel={name} value={on} onChange={onToggle} />
       </View>
@@ -87,7 +88,6 @@ export const SlotCard = memo(function SlotCard({
             <Feather name="plus" size={16} color={later ? theme.colors.textMuted : theme.colors.ink} />
           </Pressable>
         </View>
-        <Text style={styles.range}>{slotRangeLabel(kind)}</Text>
       </View>
     </View>
   );
@@ -103,7 +103,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
-    // Under the name, past the icon: the time in one pill with its two buttons, then the range it can sit in.
+    // Under the name, past the icon: the time in one pill with its two buttons.
     when: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -129,12 +129,6 @@ const styles = themedStyles(() =>
       minWidth: 68,
       color: theme.colors.textPrimary,
       textAlign: 'center',
-    },
-    range: {
-      fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 16,
-      color: theme.colors.textSecondary,
     },
   })
 );

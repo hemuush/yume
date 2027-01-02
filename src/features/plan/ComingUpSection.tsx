@@ -33,6 +33,20 @@ const KIND_LABEL: Record<PlanDueItem['kind'], string> = {
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
+/** What a payment is, in the words under its title. */
+function typeText(item: PlanDueItem): string {
+  if (item.key.startsWith('card-')) return 'Card bill';
+  if (item.kind === 'emi') return 'Loan EMI';
+  return item.category ?? KIND_LABEL[item.kind];
+}
+
+/** How far off a day still to come is, for the chip beside its date. */
+function daysAway(date: string, today: string): string | null {
+  const days = daysBetween(today, date);
+  if (days <= 0) return null;
+  return days === 1 ? 'tomorrow' : `in ${days} days`;
+}
+
 function kindIcon(item: PlanDueItem): FeatherName {
   if (item.kind === 'emi' || item.key.startsWith('card-')) return 'credit-card';
   if (item.kind === 'income') return 'arrow-down-left';
@@ -104,6 +118,7 @@ export function ComingUpSection({
     <View>
       {groups.map((g) => {
         const late = g.items.some((item) => item.dueDate < g.date);
+        const away = daysAway(g.date, today);
         return (
           <View key={g.date} style={s.dayBlock}>
             <View style={s.dayHead}>
@@ -112,6 +127,11 @@ export function ComingUpSection({
                   {g.date === today ? 'Today · ' : ''}
                   {weekdayDayMonthMaybeYear(g.date, reference)}
                 </Text>
+                {away && (
+                  <View style={s.awayChip}>
+                    <Text style={s.awayText}>{away}</Text>
+                  </View>
+                )}
               </View>
               {g.outMinor > 0 && <Text style={s.dayTotal}>{formatMoney(g.outMinor)}</Text>}
             </View>
@@ -154,10 +174,14 @@ export function ComingUpSection({
                     ? dueDateLabel(item.dueDate)
                     : '';
                 const typedText = item.typed ? 'Typed in already: record or skip' : '';
-                const written = [typedText || (item.transfer?.sub ?? dueText), lateLabel]
+                const due = [typedText || (item.transfer?.sub ?? dueText), lateLabel]
                   .filter(Boolean)
                   .join(' · ');
-                const spoken = [KIND_LABEL[item.kind], written].filter(Boolean).join(', ');
+                // The heading says how far off the day is, so a row only says when its payment is late or due now;
+                // otherwise it says what kind of payment it is.
+                const plain = !typedText && !lateCount && !lateLabel && tone !== 'urgent';
+                const written = plain ? (item.transfer?.sub ?? typeText(item)) : due;
+                const spoken = [KIND_LABEL[item.kind], due].filter(Boolean).join(', ');
                 // The true minus sign on screen, as Home's rows show it.
                 const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
                 const row = (
@@ -186,11 +210,7 @@ export function ComingUpSection({
                         </Text>
                         {!!written && (
                           <Text
-                            style={[
-                              s.sub,
-                              (tone === 'urgent' || !!lateLabel) && s.subUrgent,
-                              tone === 'soon' && s.subSoon,
-                            ]}
+                            style={[s.sub, (tone === 'urgent' || !!lateLabel) && s.subUrgent]}
                             numberOfLines={stacked ? undefined : 2}
                           >
                             {written}
@@ -276,6 +296,13 @@ const s = themedStyles(() =>
     dayHeadMain: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
     dayHeadText: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
     dayHeadLate: { color: theme.colors.expenseText },
+    awayChip: {
+      paddingHorizontal: 8,
+      paddingVertical: 1,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.primaryTint,
+    },
+    awayText: { fontFamily: theme.font.bodyMedium, fontSize: 11, lineHeight: 16, color: theme.colors.link },
     dayTotal: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
@@ -307,7 +334,6 @@ const s = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     subUrgent: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    subSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,

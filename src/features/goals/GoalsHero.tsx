@@ -1,9 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
-import { FigureFacts } from '@/features/shared/FigureFacts';
 import { ProgressRule } from '@/features/shared/ProgressRule';
+import { SplitFigure, splitFigureStyle } from '@/features/shared/SplitFigure';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { plural } from '@/lib/plural';
@@ -13,9 +12,9 @@ import type { GoalsTotals } from './goalPlan';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * What Savings goals leads with: the total saved across active goals and the share of their targets, one line of
- * progress, then Target, Still to save and the monthly amount that keeps them on pace as three facts. With savings
- * amounts hidden, the figure is masked and the share, line and facts are withheld, as on each goal row.
+ * What Savings goals leads with: the target and what is still to save on the left, the total saved across active goals
+ * on the right with its share and the monthly amount that keeps them on pace, and one line of progress under both.
+ * With savings amounts hidden, the figure is masked and the share, line and facts are withheld, as on each goal row.
  */
 export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const { hideAmounts } = usePrivacy();
@@ -23,8 +22,17 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const goals = plural(totals.goalCount, 'goal');
   const percent = Math.max(0, Math.min(100, totals.percent));
   const left = Math.max(0, totals.targetMinor - totals.savedMinor);
+  const perMonth = totals.perMonthMinor > 0 ? formatMoney(totals.perMonthMinor) : '—';
   return (
-    <FigureBlock
+    <SplitFigure
+      side={
+        hideAmounts
+          ? []
+          : [
+              { label: 'Target', value: formatMoney(totals.targetMinor) },
+              { label: 'Still to save', value: formatMoney(left) },
+            ]
+      }
       label="Saved toward goals"
       figure={
         hideAmounts ? (
@@ -32,42 +40,35 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
         ) : (
           <CountUpAmount
             minor={totals.savedMinor}
-            style={figureStyle}
+            style={splitFigureStyle.figure}
             numberOfLines={stacked ? undefined : 1}
             adjustsFontSizeToFit={!stacked}
           />
         )
       }
       sub={
-        <Text style={styles.sub}>
-          {hideAmounts
-            ? goals
-            : `${left > 0 ? Math.min(99, Math.round(percent)) : Math.round(percent)}% saved`}
-        </Text>
+        hideAmounts ? (
+          <Text style={styles.sub}>{goals}</Text>
+        ) : (
+          <>
+            <Text style={styles.sub}>
+              {`${left > 0 ? Math.min(99, Math.round(percent)) : Math.round(percent)}% saved`}
+            </Text>
+            <Text style={styles.sub}>{`${perMonth} a month · ${goals}`}</Text>
+          </>
+        )
       }
     >
       {!hideAmounts && (
-        <View>
-          <ProgressRule animKey="goals-hero" size="figure" pct={percent} style={styles.progress} />
-          <FigureFacts
-            facts={[
-              { label: 'Target', value: formatMoney(totals.targetMinor) },
-              { label: 'Still to save', value: formatMoney(left) },
-              {
-                label: `A month · ${goals}`,
-                value: totals.perMonthMinor > 0 ? formatMoney(totals.perMonthMinor) : '—',
-              },
-            ]}
-          />
-        </View>
+        <ProgressRule animKey="goals-hero" size="figure" pct={percent} style={styles.progress} />
       )}
-    </FigureBlock>
+    </SplitFigure>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    progress: { marginTop: 24 },
+    progress: { marginTop: 12 },
   })
 );

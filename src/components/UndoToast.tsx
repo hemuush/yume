@@ -1,4 +1,3 @@
-import { useTabScrollPad } from '@/lib/uiScale';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -29,6 +28,8 @@ interface ToastState {
 
 const UndoToastContext = createContext<{
   show: (message: string, onUndo: () => void | Promise<unknown>) => void;
+  /** Raises the toast by this much; 0 puts it back. */
+  setLift: (lift: number) => void;
 } | null>(null);
 
 // Long enough to read and react to, short enough not to overstay (about the Gmail/Apple Mail
@@ -47,6 +48,8 @@ const SWIPE_AWAY_PX = 24;
 export function UndoToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [queuedCount, setQueuedCount] = useState(0);
+  // Room for a button the screen in front keeps in the bottom corner.
+  const [lift, setLift] = useState(0);
   const queue = useRef<ToastState[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const keyRef = useRef(0);
@@ -143,7 +146,7 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
     [showNext]
   );
 
-  const value = useMemo(() => ({ show }), [show]);
+  const value = useMemo(() => ({ show, setLift }), [show]);
 
   // A toast is silent to TalkBack otherwise (it never takes focus); MilestoneNote announces the same way. Here and not in
   // the view, which is drawn afresh when a sheet opens or closes under it: this speaks once per toast.
@@ -165,10 +168,18 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
       register,
       front,
       toast: toast && (
-        <ToastView key={toast.key} toast={toast} onUndo={undo} onDismiss={dismiss} queued={queuedCount} />
+        <ToastView
+          key={toast.key}
+          toast={toast}
+          onUndo={undo}
+          onDismiss={dismiss}
+          queued={queuedCount}
+          // A sheet has no such button of the screen's under the toast.
+          lift={front ? 0 : lift}
+        />
       ),
     }),
-    [register, front, toast, undo, dismiss, queuedCount]
+    [register, front, toast, undo, dismiss, queuedCount, lift]
   );
 
   return (
@@ -184,15 +195,16 @@ function ToastView({
   onUndo,
   onDismiss,
   queued,
+  lift,
 }: {
   toast: ToastState;
   onUndo: (key: number) => void;
   onDismiss: (key: number) => void;
   queued: number;
+  lift: number;
 }) {
   useSchemeVersion();
   const insets = useSafeAreaInsets();
-  const tabScrollPad = useTabScrollPad();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
   // A downward swipe sends the toast away when it is in the way of what is behind it.
   const reduce = useReduceMotion();
@@ -234,8 +246,8 @@ function ToastView({
       exiting={FadeOutDown.duration(DURATIONS.rowExit).easing(MOTION.exit).reduceMotion(ReduceMotion.System)}
       // Fades as one layer: Android otherwise fades the pill's parts one by one.
       needsOffscreenAlphaCompositing
-      // Always clear of the tab bar, which most deletes happen above.
-      style={[styles.wrap, { bottom: insets.bottom + tabScrollPad - 12 }]}
+      // Just clear of the phone's own bar.
+      style={[styles.wrap, { bottom: insets.bottom + 12 + lift }]}
       pointerEvents="box-none"
     >
       <Animated.View
@@ -270,6 +282,19 @@ export function useUndoToast() {
   const ctx = useContext(UndoToastContext);
   if (!ctx) throw new Error('useUndoToast must be used within UndoToastProvider');
   return ctx;
+}
+
+/**
+ * Keeps the Undo toast clear of a button a screen holds in the bottom corner: pass its room while the screen is in
+ * front, and 0 otherwise. A tap meant for the button must never land on Undo.
+ */
+export function useUndoToastLift(lift: number) {
+  const { setLift } = useUndoToast();
+  useEffect(() => {
+    if (!lift) return;
+    setLift(lift);
+    return () => setLift(0);
+  }, [lift, setLift]);
 }
 
 const styles = themedStyles(() =>

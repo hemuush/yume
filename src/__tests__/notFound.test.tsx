@@ -20,7 +20,7 @@ const routes = {
     </Tabs>
   ),
   '(tabs)/index': page('home'),
-  '(tabs)/you': page('you'),
+  '(tabs)/transactions': page('activity'),
   loans: page('loans'),
   '+not-found': NotFound,
 };
@@ -37,7 +37,7 @@ it('opens Home when the app starts from a link to no screen', async () => {
   expect(stackNames(view)).toEqual(['(tabs)']);
 });
 
-it.each(['/', '/you', '/loans'])(
+it.each(['/', '/transactions', '/loans'])(
   'opens Home from %s without stacking a second copy of the tabs',
   async (from) => {
     const view = await renderRouter(routes, { initialUrl: from });

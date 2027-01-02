@@ -147,10 +147,12 @@ describe('Tidy up screen', () => {
     expect(keepAsIncome).toHaveBeenCalledWith('bank|prev');
   });
 
-  it('shows the two checks it ran, flagging what each found', async () => {
+  it('says how many things there are to look at, in one line', async () => {
     const shown = texts(await render());
-    expect(shown).toEqual(expect.arrayContaining(['Same entry twice', 'Old balances as income']));
-    expect(shown.some((t) => /^\d+ (group|groups)$/.test(t))).toBe(true);
+    // One line says how much there is; the sections below say what, so the checks are not listed again.
+    expect(shown).toContain('2 things to look at.');
+    expect(shown).toContain(' Every fix can be undone.');
+    expect(shown).not.toContain('Same entry twice');
   });
 
   it('says all tidy when there is nothing, with every check ticked', async () => {
@@ -159,7 +161,7 @@ describe('Tidy up screen', () => {
     const shown = texts(await render());
     expect(shown).toContain('All tidy');
     expect(shown.filter((t) => t === 'None')).toHaveLength(2);
-    expect(shown).not.toContain('Fixes can be undone');
+    expect(shown).not.toContain(' Every fix can be undone.');
     mockReport.current = saved;
   });
 });

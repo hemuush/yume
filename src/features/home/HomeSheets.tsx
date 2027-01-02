@@ -12,8 +12,9 @@ import type { Account, Category } from '@/types';
 import { useHomeSheets, type HomeSheets as HomeSheetsStore } from './homeSheetsStore';
 
 /**
- * The sheets Home opens: an account's summary (and the edit form it hands over to), an entry's detail, and the new
- * account form. Which is open lives in `sheets`, so Home itself does not redraw when one opens or closes.
+ * The sheets Home opens, and You with it: an account's summary (and the edit form it hands over to), an entry's detail,
+ * and the new account form. Which is open lives in `sheets`, so the page itself does not redraw when one opens or
+ * closes.
  */
 export function HomeSheets({
   shortfalls,
