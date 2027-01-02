@@ -13,6 +13,8 @@ export interface LegendItem {
   key: string;
   label: string;
   minor: number;
+  /** The colour of its share on the ring, as a small dot before its name. */
+  color?: string;
   /** "66%", "<1%": its share of what the month had to spend. */
   share?: string;
   onPress?: () => void;
@@ -23,7 +25,10 @@ export interface LegendItem {
   selected?: boolean;
 }
 
-/** The month's figures as columns on the tile under the ring; one under another, ruled, at large text. */
+/**
+ * The month's figures, each with the colour of its share on the ring: a column beside the ring, columns on the tile
+ * under it, or one under another, ruled, at large text.
+ */
 export function HeroLegend({ items, column = false }: { items: LegendItem[]; column?: boolean }) {
   const stacked = useStacked();
   return (
@@ -34,6 +39,7 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
         const box = [
           legendStyles.metric,
           column && legendStyles.metricColumn,
+          column && it.selected && legendStyles.metricColumnPicked,
           stacked && legendStyles.metricStacked,
           stacked && i > 0 && legendStyles.metricStackedRule,
         ];
@@ -48,7 +54,10 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
             accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
             style={it.onPress ? withPressed(box) : box}
           >
-            <Text style={[legendStyles.label, it.selected && legendStyles.labelSelected]}>{it.label}</Text>
+            <View style={legendStyles.labelLine}>
+              {it.color && <View style={[legendStyles.swatch, { backgroundColor: it.color }]} />}
+              <Text style={[legendStyles.label, it.selected && legendStyles.labelSelected]}>{it.label}</Text>
+            </View>
             <Text
               style={[legendStyles.amount, stacked && legendStyles.amountStacked]}
               numberOfLines={stacked ? undefined : 1}
@@ -70,7 +79,16 @@ export const legendStyles = themedStyles(() =>
   StyleSheet.create({
     list: { flexDirection: 'row', justifyContent: 'center' },
     column: { flexDirection: 'column', width: SIDE_COLUMN },
-    metricColumn: { flex: 0, alignItems: 'flex-start', paddingHorizontal: 0, paddingVertical: 10 },
+    metricColumn: {
+      flex: 0,
+      alignItems: 'flex-start',
+      paddingHorizontal: 10,
+      paddingVertical: 9,
+      marginLeft: -10,
+      borderRadius: theme.radius.lg,
+    },
+    // The picked figure beside the ring stands on a tile of its own.
+    metricColumnPicked: { backgroundColor: theme.colors.surface },
     listStacked: { flexDirection: 'column' },
     metric: {
       flex: 1,
@@ -97,6 +115,8 @@ export const legendStyles = themedStyles(() =>
       borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
+    labelLine: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
+    swatch: { width: 8, height: 8, borderRadius: 4 },
     label: { ...FIGURE_LABEL, flexShrink: 1 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amount: FACT_VALUE,

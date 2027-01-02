@@ -1,38 +1,9 @@
-import { dayAtPoint, dialDays, daysInMonthOf } from './dialDays';
+import { dayAtPoint, daysInMonthOf } from './dialDays';
 
-describe('dialDays', () => {
-  it('has one bead per day of the month', () => {
-    expect(dialDays([], '2026-12-14')).toHaveLength(31);
-    expect(dialDays([], '2026-02-10')).toHaveLength(28);
-    expect(daysInMonthOf('2024-02-29')).toBe(29);
-  });
-
-  it('marks days to come as small dots and today as its own state', () => {
-    const days = dialDays([], '2026-12-14');
-    expect(days[13].state).toBe('today');
-    expect(days[12].state).toBe('past');
-    expect(days[14].state).toBe('future');
-    expect(days[14].radius).toBeLessThan(days[12].radius);
-  });
-
-  it('sizes a day by its spending against the biggest day, ignoring other months', () => {
-    const days = dialDays(
-      [
-        { date: '2026-12-03', totalMinor: 100 },
-        { date: '2026-12-04', totalMinor: 400 },
-        { date: '2026-11-30', totalMinor: 9999 },
-      ],
-      '2026-12-14'
-    );
-    expect(days[3].radius).toBeGreaterThan(days[2].radius);
-    expect(days[3].radius).toBe(8);
-    expect(days[0].radius).toBe(2.4);
-  });
-
-  it('uses the smallest bead for every past day when nothing was spent', () => {
-    const days = dialDays([], '2026-12-14');
-    expect(days.slice(0, 13).every((d) => d.radius === 2.4)).toBe(true);
-  });
+it('counts the days of a month', () => {
+  expect(daysInMonthOf('2026-12-14')).toBe(31);
+  expect(daysInMonthOf('2026-02-10')).toBe(28);
+  expect(daysInMonthOf('2024-02-29')).toBe(29);
 });
 
 describe('dayAtPoint', () => {
@@ -42,7 +13,7 @@ describe('dayAtPoint', () => {
     return dayAtPoint(Math.cos(angle) * radius, Math.sin(angle) * radius, 200, 31, 27);
   };
 
-  it('reads each elapsed day where its bead sits, the 1st at the top', () => {
+  it('reads each elapsed day where it sits on the ring, the 1st at the top', () => {
     expect(dayAtPoint(0, -80, 200, 31, 27)).toBe(1);
     for (let day = 1; day <= 27; day++) expect(at(day)).toBe(day);
   });

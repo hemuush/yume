@@ -29,7 +29,6 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { ThisMonthHero } from './ThisMonthHero';
 import { usePressScale } from '@/hooks/usePressScale';
 import { SuuRefreshBadge } from './SuuRefreshBadge';
-import { SpendBars } from './SpendBars';
 
 const text = (r: ReactTestRenderer) =>
   r.root
@@ -114,7 +113,7 @@ it('keeps the month label, figures and current-month chips together through inte
   act(() => r.update(hero('month:-1', 200000)));
   const stale = mockCompletions.at(-1)!;
   expect(text(r)).toContain('month:0');
-  expect(text(r)).toContain('₹368 left');
+  expect(text(r)).toContain('₹34 a day');
   act(() => r.update(hero('month:-2', 300000)));
   const latest = mockCompletions.at(-1)!;
   act(() => stale.finish(true));
@@ -122,7 +121,7 @@ it('keeps the month label, figures and current-month chips together through inte
   act(() => latest.finish(true));
   expect(text(r)).toContain('month:-2');
   expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(300000);
-  expect(text(r)).not.toContain('₹368 left');
+  expect(text(r)).not.toContain('₹34 a day');
   expect(displayed.mock.calls.map(([key]) => key)).toEqual(['month:0', 'month:-2']);
   act(() => r.unmount());
   roots = roots.filter((root) => root !== r);
@@ -167,61 +166,6 @@ it('cancels press feedback on reduced-motion changes and unmount', () => {
   act(() => r.unmount());
   roots = roots.filter((root) => root !== r);
   expect(stop).toHaveBeenCalled();
-});
-
-it('labels days with full dates and takes its chart range from the parent period', () => {
-  mockReduce = true;
-  const daily = [{ date: '2026-10-10', totalMinor: 13200 }];
-  const r = render(<SpendBars daily={daily} today="2026-10-10" />);
-  expect(
-    r.root.findAll(
-      (n) =>
-        typeof n.props.accessibilityLabel === 'string' &&
-        /Saturday.*10.*October.*₹132/.test(n.props.accessibilityLabel)
-    ).length
-  ).toBeGreaterThan(0);
-  expect(r.root.findAll((n) => n.props.accessibilityRole === 'tab')).toHaveLength(0);
-  act(() => r.update(<SpendBars daily={daily} today="2026-10-31" periodMode="month" />));
-  expect(text(r)).toContain('W5');
-  expect(text(r)).toContain('Week 5 · 29–31 Oct ₹0');
-});
-
-it('inspects exact amounts and resets selection when the parent period changes', () => {
-  mockReduce = true;
-  const daily = [
-    { date: '2026-10-05', totalMinor: 2650000 },
-    { date: '2026-10-10', totalMinor: 13200 },
-  ];
-  const r = render(<SpendBars daily={daily} today="2026-10-10" />);
-  const day = r.root.find(
-    (n) =>
-      n.props.onPress &&
-      typeof n.props.accessibilityLabel === 'string' &&
-      /Monday.*5.*October/.test(n.props.accessibilityLabel)
-  );
-  act(() => day.props.onPress());
-  expect(text(r)).toContain('Mon, 5 Oct ₹26,500');
-  expect(day.props.accessibilityState.selected).toBe(true);
-  const picked = () =>
-    String(
-      r.root.find(
-        (n) =>
-          n.props.accessibilityRole === 'button' &&
-          n.props.accessibilityState?.selected === true &&
-          typeof n.props.accessibilityLabel === 'string' &&
-          n.props.accessibilityLabel.includes('₹')
-      ).props.accessibilityLabel
-    );
-  act(() => r.update(<SpendBars daily={daily} today="2026-10-31" periodMode="month" />));
-  expect(picked()).toMatch(/Week 5 .*₹0/);
-  const week = r.root.find((n) => n.props.onPress && n.props.accessibilityLabel?.startsWith('Week 2 of'));
-  act(() => week.props.onPress());
-  expect(picked()).toMatch(/Week 2 .*₹132/);
-  expect(text(r)).toContain('Week 2 · 8–14 Oct ₹132');
-  act(() => r.update(<SpendBars daily={daily} today="2026-10-10" />));
-  expect(picked()).toMatch(/10 .*₹132/);
-  act(() => r.update(<SpendBars daily={[]} today="2026-10-11" />));
-  expect(picked()).toMatch(/11 .*₹0/);
 });
 
 it('stops the refresh badge on a new pull or a change to reduced motion', () => {

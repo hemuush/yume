@@ -75,14 +75,13 @@ export function ThisMonthHeroSkeleton() {
             {dial}
           </View>
         </View>
-        <View style={hero.panel}>
-          {!beside && <View style={hero.panelFigures}>{legend}</View>}
-          {!beside && <View style={hero.panelRule} />}
-          <View style={[hero.linkRow, styles.links]}>
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} width={Math.min(60, innerWidth / 5)} height={13} radius={4} />
-            ))}
+        {!beside && (
+          <View style={hero.panel}>
+            <View style={hero.panelFigures}>{legend}</View>
           </View>
+        )}
+        <View style={styles.links}>
+          <Skeleton width={Math.min(110, innerWidth / 3)} height={13} radius={4} />
         </View>
       </View>
       <HeroActionsSkeleton />
@@ -166,7 +165,7 @@ const styles = themedStyles(() =>
     headingLine: { height: 17, justifyContent: 'center' },
     stepSlot: { width: 44, height: 44 },
     inRing: { alignItems: 'center', justifyContent: 'center' },
-    links: { minHeight: 44, alignItems: 'center', justifyContent: 'space-around' },
+    links: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
