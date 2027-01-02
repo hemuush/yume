@@ -193,8 +193,6 @@ export default function DashboardScreen() {
   );
 
   const pull = usePullRefresh(reload, headerHeight);
-  // While a finger reads days off the month dial, neither scrolling nor pull-to-refresh may take it away.
-  const [dialHeld, setDialHeld] = useState(false);
 
   // What the sections below say of accounts, categories and savings: only names, currencies and which are savings or
   // investments. Balances move with every entry, and must not redraw sections that do not show them.
@@ -359,8 +357,7 @@ export default function DashboardScreen() {
           paddingTop: headerHeight,
           paddingBottom: tabScrollPad + insets.bottom,
         }}
-        scrollEnabled={!dialHeld}
-        refreshControl={<RefreshControl {...pull} enabled={!dialHeld} />}
+        refreshControl={<RefreshControl {...pull} />}
       >
         {loadError && <ScreenLoadError title="your data" message={loadError} onRetry={retryLoad} embedded />}
 
@@ -394,7 +391,6 @@ export default function DashboardScreen() {
                 streakDays={streakDays}
                 onEditGoal={openGoalSheet}
                 onOpenGarden={openGarden}
-                onDialHold={setDialHeld}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
               />
             </SolidFade>

@@ -6,7 +6,6 @@ import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
-import { MonthDialSkeleton, useBalanceDialSize, useSideDialSize, MONTH_DIAL_SIZE } from './MonthDial';
 import { homeRow } from './homeRow';
 import { accountStyles } from './HomeAccounts';
 import { legendStyles } from './HeroLegend';
@@ -17,49 +16,11 @@ import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Matches the balance and breakdown while the overview loads.
+ * Matches the figure, the month's bar and its figures while the overview loads.
  */
 export function ThisMonthHeroSkeleton() {
   const innerWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   const stacked = useStacked();
-  const balanceSize = useBalanceDialSize();
-  const sideSize = useSideDialSize();
-  const beside = !stacked && sideSize != null;
-  const dialSize = stacked ? MONTH_DIAL_SIZE : beside ? sideSize : balanceSize;
-  const figure = (
-    <View style={styles.figure}>
-      <Skeleton width={100} height={11} radius={4} />
-      <Skeleton width={180} height={40} radius={10} />
-      <Skeleton width={140} height={11} radius={4} />
-    </View>
-  );
-  const dial = (
-    <View style={[styles.dial, { height: dialSize }, beside && { width: dialSize }]}>
-      <MonthDialSkeleton size={dialSize} />
-      {!stacked && <View style={[StyleSheet.absoluteFill, styles.inRing]}>{figure}</View>}
-    </View>
-  );
-  const legend = (
-    <View style={[legendStyles.list, stacked && legendStyles.listStacked, beside && legendStyles.column]}>
-      {[0, 1, 2].map((i) => (
-        <View
-          key={i}
-          style={[
-            legendStyles.metric,
-            stacked && legendStyles.metricStacked,
-            beside && legendStyles.metricColumn,
-          ]}
-        >
-          <View style={styles.label}>
-            <Skeleton width={46} height={11} radius={4} />
-          </View>
-          <View style={styles.amount}>
-            <Skeleton width={65} height={15} radius={4} />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
   return (
     <>
       <View style={hero.card}>
@@ -68,18 +29,29 @@ export function ThisMonthHeroSkeleton() {
           <Skeleton width={Math.min(140, innerWidth)} height={11} radius={4} />
           <View style={styles.stepSlot} />
         </View>
-        <View style={hero.body}>
-          {stacked && figure}
-          <View style={[hero.dialTop, beside && hero.dialBeside]}>
-            {beside && legend}
-            {dial}
+        <View style={styles.figure}>
+          <Skeleton width={100} height={11} radius={4} />
+          <Skeleton width={190} height={44} radius={10} />
+          <Skeleton width={200} height={11} radius={4} />
+        </View>
+        <View style={hero.parts}>
+          <Skeleton width={innerWidth} height={10} radius={5} />
+          <View style={[legendStyles.list, stacked && legendStyles.listStacked]}>
+            {[0, 1, 2].map((i) => (
+              <View
+                key={i}
+                style={[legendStyles.metric, stacked && legendStyles.metricStacked, styles.noRule]}
+              >
+                <View style={styles.label}>
+                  <Skeleton width={46} height={11} radius={4} />
+                </View>
+                <View style={styles.amount}>
+                  <Skeleton width={65} height={15} radius={4} />
+                </View>
+              </View>
+            ))}
           </View>
         </View>
-        {!beside && (
-          <View style={hero.panel}>
-            <View style={hero.panelFigures}>{legend}</View>
-          </View>
-        )}
         <View style={styles.links}>
           <Skeleton width={Math.min(110, innerWidth / 3)} height={13} radius={4} />
         </View>
@@ -160,13 +132,12 @@ export function AccountsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    dial: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
     heading: { flex: 1, minWidth: 0, gap: 1 },
     headingLine: { height: 17, justifyContent: 'center' },
     stepSlot: { width: 44, height: 44 },
-    inRing: { alignItems: 'center', justifyContent: 'center' },
-    links: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    figure: { alignItems: 'center', justifyContent: 'center', gap: 10, paddingVertical: 8 },
+    links: { minHeight: 44, marginTop: 40, alignItems: 'flex-start', justifyContent: 'center' },
+    noRule: { borderBottomColor: 'transparent' },
+    figure: { alignItems: 'flex-start', gap: 10, paddingTop: 14 },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },

@@ -8,17 +8,8 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginHorizontal: SCREEN.gutter },
-    // The soft light stays still behind the ring while the month's own figures slide.
-    light: { position: 'absolute', top: 38, left: 0, right: 0 },
-    dialFigure: { alignItems: 'stretch', gap: 4 },
-    dialTop: { alignItems: 'center', justifyContent: 'center' },
-    dialBeside: { flexDirection: 'row', justifyContent: 'space-between' },
-    // The light stays behind the ring, which sits to the right of the figures' column.
-    lightBeside: { left: 112 },
-    dialTopStacked: { flexDirection: 'column', alignItems: 'stretch' },
-    balanceValue: { flexGrow: 1, alignItems: 'stretch' },
-    dialBalance: { flexGrow: 0 },
-    dialCaption: FIGURE_SUB,
+    // The soft light stays still behind the figure, at the left where it stands, while the month's figures slide.
+    light: { position: 'absolute', top: 30, left: -70, width: 380, height: 300 },
     step: {
       width: 44,
       height: 44,
@@ -27,20 +18,23 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     stepOff: { opacity: theme.opacity.disabled },
-    balanceLabel: FIGURE_LABEL,
-    // The month's figures on a tile under the ring, where there is no room for them beside it.
-    panel: { ...tile(), marginTop: 10, paddingVertical: 0, overflow: 'hidden' },
-    panelFigures: { paddingTop: 12, paddingBottom: 6 },
-    // What a picked figure means, centred under the ring.
-    focusLine: { alignItems: 'center', paddingHorizontal: 8 },
+    balanceLabel: { ...FIGURE_LABEL, textAlign: 'left' },
+    // The line under the figure, its amount a day in the figure's ink.
+    figureLine: { ...FIGURE_SUB, textAlign: 'left', marginTop: 2 },
+    figureLineStrong: { fontFamily: theme.font.bodyBold, color: summaryInk.text },
+    // The month's bar and the figures under it.
+    parts: { marginTop: 22, gap: 12 },
+    // What a picked figure means, under the figures.
+    focusLine: { alignItems: 'flex-start' },
     // The one link under the ring, and the tile its sum opens in: no height of its own while the sum is closed.
     sumLink: {
-      alignSelf: 'center',
+      alignSelf: 'flex-start',
+      marginLeft: -4,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
       minHeight: 44,
-      paddingHorizontal: 14,
+      paddingHorizontal: 4,
     },
     sumLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
     sumTile: { ...tile(), paddingVertical: 0, overflow: 'hidden' },
@@ -53,22 +47,23 @@ export const styles = themedStyles(() =>
       marginHorizontal: -8,
     },
     body: { gap: 2 },
-    figure: {
-      minWidth: 0,
-      gap: 8,
-      paddingBottom: 4,
-    },
+    figure: { minWidth: 0, paddingTop: 14 },
 
-    headValue: { ...FIGURE, color: summaryInk.text },
+    headValue: {
+      ...FIGURE,
+      fontFamily: theme.font.body,
+      fontSize: 48,
+      lineHeight: 58,
+      letterSpacing: -1.6,
+      textAlign: 'left',
+      color: summaryInk.text,
+    },
     headValueNeg: { color: summaryInk.negative },
-    figureCaption: FIGURE_SUB,
-    headCaption: { ...FIGURE_SUB, flexShrink: 1, paddingVertical: 4 },
+    headCaption: { ...FIGURE_SUB, textAlign: 'left', flexShrink: 1, paddingVertical: 4 },
 
     beforeLess: { color: theme.colors.incomeText, paddingTop: 0 },
     beforeMore: { color: theme.colors.expenseText, paddingTop: 0 },
 
-    figureTop: { alignItems: 'center', paddingVertical: 20 },
-    figureTopStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     figureValue: { flexShrink: 1, minWidth: 0, maxWidth: '100%', minHeight: 44, justifyContent: 'center' },
     // The sum's rows, on their own tile under the link that opens them.
     working: {

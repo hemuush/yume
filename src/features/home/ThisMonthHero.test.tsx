@@ -3,7 +3,6 @@
  * share, today and bills still to pay, the Add buttons, and stepping the period. All figures are made up.
  */
 import { Text, StyleSheet, View } from 'react-native';
-import { Text as AppText } from '@/components/Text';
 import { create, act, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 // The allowance and the day tick read the date: fix it (22 October, 9 days left) so the figures are steady.
 beforeAll(() => {
@@ -748,7 +747,6 @@ it('offers a screen reader a day selector with only elapsed dates and opens the 
 
 describe('the allocation breakdown', () => {
   const { HeroLegend } = require('./HeroLegend');
-  const { MonthDial } = require('./MonthDial');
   const withScreen = (size: { width: number; fontScale: number }, fn: () => void) => {
     const spy = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
@@ -760,7 +758,7 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('lays the metrics out in columns below the dial on a small phone', () =>
+  it('lays the metrics out in a row under the bar on a small phone', () =>
     withScreen({ width: 360, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legend = r.root.findByType(HeroLegend);
@@ -768,15 +766,19 @@ describe('the allocation breakdown', () => {
       act(() => r.unmount());
     }));
 
-  it('keeps the balance inside the dial and puts the three metrics in columns below it', () =>
+  it('puts the month’s bar under the balance and the three metrics in a row under it', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
       expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
-      const dial = r.root.findByType(MonthDial);
-      expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
+      // Spent, saved, the bill still to pay and what is free.
+      expect(
+        r.root.findAll((n) => /^month-bar-/.test(n.props.testID ?? '')).map((n) => n.props.testID)
+      ).toEqual(
+        expect.arrayContaining(['month-bar-spent', 'month-bar-saved', 'month-bar-due', 'month-bar-free'])
+      );
       const nodes = r.root.findAll(() => true);
       expect(nodes.findIndex((node) => node.props.accessibilityHint === 'How it adds up')).toBeLessThan(
         nodes.indexOf(legends[0])
@@ -788,11 +790,11 @@ describe('the allocation breakdown', () => {
       act(() => r.unmount());
     }));
 
-  it('centres the dash that stands for no figure, under its centred label', () =>
+  it('starts the dash that stands for no figure at the left, under its label', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 });
       const dash = r.root.findAllByType(Text).find((t) => t.props.children === '—');
-      expect(StyleSheet.flatten(dash?.props.style).textAlign).toBe('center');
+      expect(StyleSheet.flatten(dash?.props.style).textAlign).toBe('left');
       act(() => r.unmount());
     }));
 
@@ -843,58 +845,7 @@ describe('the allocation breakdown', () => {
     }
   });
 
-  it('reads a day from the dial when it is tapped, and goes back when the figure is tapped', () =>
-    withScreen({ width: 392, fontScale: 1 }, () => {
-      const r = render({});
-      const dial = r.root.findByType(MonthDial);
-      const days = dial.findAll((n) => n.props.importantForAccessibility === 'no-hide-descendants');
-      expect(days.length).toBeGreaterThan(0);
-      // Hidden from a screen reader, which has “Choose day”; still there for a finger.
-      expect(days[0].props.accessibilityElementsHidden).toBe(true);
-      act(() => days[0].findAll((n) => n.props.onPress)[0].props.onPress());
-      expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(true);
-      // The picked day's figure shrinks to the ring like the balance does, instead of breaking over two lines.
-      const picked = r.root.find(
-        (n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress
-      );
-      const figure = picked.findAllByType(AppText)[1];
-      expect(figure.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
-      act(() =>
-        r.root
-          .find((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress)
-          .props.onPress()
-      );
-      expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(false);
-      act(() => r.unmount());
-    }));
-
-  it('reads days while one is held, holds Home still, and goes back shortly after the finger lifts', () =>
-    withScreen({ width: 392, fontScale: 1 }, () => {
-      const onDialHold = jest.fn();
-      const r = render({ onDialHold });
-      const dial = r.root.findByType(MonthDial);
-      const day = dial.findAll((n) => n.props.importantForAccessibility === 'no-hide-descendants')[0];
-      const target = day.findAll((n) => n.props.onLongPress)[0];
-      const ring = dial.findAll((n) => n.props.onTouchEnd && n.props.onTouchCancel)[0];
-      const reading = () => texts(r).some((t) => t.endsWith('tap to go back'));
-      // A plain touch that ends without a hold changes nothing.
-      act(() => ring.props.onTouchEnd());
-      expect(onDialHold).not.toHaveBeenCalled();
-      act(() => target.props.onLongPress());
-      expect(onDialHold).toHaveBeenLastCalledWith(true);
-      expect(reading()).toBe(true);
-      const later = jest.spyOn(global, 'setTimeout');
-      act(() => ring.props.onTouchEnd());
-      expect(onDialHold).toHaveBeenLastCalledWith(false);
-      expect(reading()).toBe(true);
-      const [goBack] = later.mock.calls.find(([, ms]) => ms === 1600)!;
-      later.mockRestore();
-      act(() => (goBack as () => void)());
-      expect(reading()).toBe(false);
-      act(() => r.unmount());
-    }));
-
-  it('opens the same sum from the balance in the ring and from its link', () =>
+  it('opens the same sum from the balance and from its link', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ spendingTrend: { daily: [], today: '2026-10-22' } });
       const line = () =>

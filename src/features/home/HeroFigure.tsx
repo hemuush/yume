@@ -6,20 +6,10 @@ import { formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { styles } from './hero.styles';
 
-/** The ring the sizes below are drawn for. */
-const FULL_RING = 300;
-
-/** The figure shrinks a step as it grows, and with a smaller ring, so a long amount stays clear of the ring. */
-function ringFigure(amount: string, ringSize: number) {
-  const full = amount.length <= 9 ? 46 : amount.length <= 12 ? 40 : 34;
-  const fontSize = Math.round(full * Math.min(1, ringSize / FULL_RING));
-  return { fontSize, lineHeight: Math.round(fontSize * 1.22) };
-}
-
 /**
- * The month card's figure: what is left (tap for the sum behind it), or, with a day picked on the dial, what that day
- * spent (tap to go back). A screen reader steps the period from it, standing in for the sideways swipe, and picks a day
- * from it, standing in for a tap on the ring.
+ * The month card's figure, left-aligned on the page: what is left (tap for the sum behind it), or, with a day picked,
+ * what that day spent (tap to go back), and the one line under it. A screen reader steps the period from it, standing in
+ * for the sideways swipe, and picks a day of the month from it.
  */
 export function HeroFigure({
   periodKey,
@@ -27,10 +17,8 @@ export function HeroFigure({
   amountMinor,
   negative,
   caption,
-  ringCaption,
+  line,
   day,
-  withDial,
-  ringSize,
   hasSum,
   sumOpen,
   onWarm,
@@ -47,12 +35,9 @@ export function HeroFigure({
   negative: boolean;
   /** What the figure is after ("after spending and savings"). */
   caption: string;
-  /** The line under the figure inside the ring. */
-  ringCaption: string;
+  /** The line under the figure: what it allows a day, or what the picked day is. */
+  line: React.ReactNode;
   day: { name: string; spentMinor: number } | null;
-  withDial: boolean;
-  /** How wide the ring around the figure is; left out where the figure stands on its own. */
-  ringSize?: number;
   /** There is income, so there is a sum to open. */
   hasSum: boolean;
   sumOpen: boolean;
@@ -61,20 +46,18 @@ export function HeroFigure({
   onClearDay: () => void;
   canStepForward: boolean;
   onStep: (dir: -1 | 1) => void;
-  /** Opens the list of the month's days, a screen reader's way to pick one instead of tapping the ring. */
+  /** Opens the list of the month's days, a screen reader's way to pick one. */
   onChooseDay?: () => void;
 }) {
   const stacked = useStacked();
   const amount = formatMoneyDisplay(day ? day.spentMinor : (amountMinor ?? 0));
-  const inRing = ringSize != null;
-  const ringText = inRing && ringFigure(amount, ringSize);
   const opensSum = hasSum && !day;
   return (
     <Pressable
       disabled={!hasSum && !day}
       onPressIn={day ? undefined : onWarm}
       onPress={day ? onClearDay : onToggleSum}
-      style={withPressed([styles.figureValue, withDial && styles.balanceValue, inRing && styles.dialBalance])}
+      style={withPressed(styles.figureValue)}
       accessible
       accessibilityRole={hasSum || day ? 'button' : undefined}
       accessibilityState={opensSum ? { expanded: sumOpen } : undefined}
@@ -100,7 +83,7 @@ export function HeroFigure({
       <Text style={styles.balanceLabel}>{day ? day.name : label}</Text>
       {day ? (
         <Text
-          style={[styles.headValue, ringText]}
+          style={styles.headValue}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
           minimumFontScale={0.5}
@@ -111,7 +94,7 @@ export function HeroFigure({
         <CountUpAmount
           key={periodKey}
           minor={amountMinor}
-          style={[styles.headValue, ringText, negative && styles.headValueNeg]}
+          style={[styles.headValue, negative && styles.headValueNeg]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
           minimumFontScale={0.5}
@@ -119,7 +102,7 @@ export function HeroFigure({
       ) : (
         <Text style={styles.headValue}>—</Text>
       )}
-      {inRing && <Text style={styles.dialCaption}>{ringCaption}</Text>}
+      <Text style={styles.figureLine}>{line}</Text>
     </Pressable>
   );
 }

@@ -1,16 +1,15 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
-import { MonthDial, MONTH_DIAL_SIZE, useBalanceDialSize, useSideDialSize } from './MonthDial';
+import { MonthBar } from './MonthBar';
 import { daysInMonthOf } from './dialDays';
 import { SoftLight } from '@/components/SoftLight';
 import { ActionSheet } from '@/components/ActionSheet';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { DURATIONS } from '@/lib/motionTimings';
 import { Collapsible } from '@/components/Collapsible';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -52,8 +51,9 @@ function FocusCaption({ text, before }: { text: string | null; before: SpentBefo
 }
 
 /**
- * The top of Home: the month as a money ring around what is left, its figures beside or under it, the line a picked
- * figure opens, the sum behind it, then the entry shortcuts and today's goal. Swipe it sideways to step the period. `displayed` lags `periodKey` so the
+ * The top of Home, straight on the page: what is left, large and left-aligned, with what it allows a day; one bar split
+ * into what the month's money went to, the figures under it, the line a picked figure opens, the sum behind it, then the
+ * entry shortcuts and today's goal. Swipe it sideways to step the period. `displayed` lags `periodKey` so the
  * old figures slide out first (see useHeroTurn).
  */
 export function ThisMonthHero({
@@ -83,7 +83,6 @@ export function ThisMonthHero({
   streakDays = null,
   onEditGoal,
   onOpenGarden,
-  onDialHold,
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
   savedExpenseIds?: string[];
   /** Day numbers of this month with a bill due, marked around the dial. */
@@ -93,8 +92,6 @@ export function ThisMonthHero({
   /** Opens the daily goal sheet; handed what the month allows a day, which the sheet mentions. */
   onEditGoal?: (paceMinor: number | null) => void;
   onOpenGarden?: () => void;
-  /** True while a finger is reading days off the dial, so the page can stop scrolling under it. */
-  onDialHold?: (held: boolean) => void;
   dueMinor?: number | null;
   carryMinor?: number;
   periodKey: string;
@@ -114,8 +111,6 @@ export function ThisMonthHero({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const balanceDialSize = useBalanceDialSize();
-  const sideDialSize = useSideDialSize() ?? undefined;
   const { displayed, slideStyle, figuresSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
     todaySpentMinor,
@@ -145,14 +140,10 @@ export function ThisMonthHero({
   const [showWorking, setShowWorking] = useState(false);
   // A finger is on the control that opens the sum: build it now, so it glides open with the tap.
   const [warmWorking, setWarmWorking] = useState(false);
-  // The day picked on the dial: the figure in the middle speaks for it until it is tapped again.
+  // The day picked from the list of the month's days: the figure speaks for it until it is tapped.
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   // It keeps the month it was picked in: past midnight on the 1st, "this month" is another one.
   const [selDay, setSelDay] = useState<{ month: string; day: number } | null>(null);
-  // A day read by holding the dial goes back to the balance shortly after the finger lifts.
-  const linger = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const stopLinger = () => clearTimeout(linger.current);
-  useEffect(() => () => clearTimeout(linger.current), []);
   const toggleWorking = () => {
     haptics.tap();
     setShowWorking((v) => !v);
@@ -299,21 +290,20 @@ export function ThisMonthHero({
           : []),
       ];
 
+  // A month has its days: a screen reader can pick one from the figure.
   const dial = displayed.spendingTrend != null;
-  const balanceInDial = dial && !stacked;
-  // Where there is room, the month's figures stand in a column to the left of the ring.
-  const beside = balanceInDial && sideDialSize != null && legend.length > 0;
-  const legendBelow = !beside && legend.length > 0;
-  // The ring's shares: what was spent, saved and is still owed in bills, and the rest of the month's money as free, so
-  // the ring always closes (money set aside for goals, and savings while amounts are hidden, count as free there).
-  const shares = slices.hasIncome
-    ? {
-        spent: slices.spent,
-        saved: slices.saved,
-        due: slices.due ?? 0,
-        free: Math.max(0, 1 - slices.spent - slices.saved - (slices.due ?? 0)),
-      }
-    : null;
+  // The bar's parts: what was spent, saved and is still owed in bills, and the rest of the month's money as free, so
+  // the bar always fills (money set aside for goals counts as free there). With amounts hidden there is no bar, as its
+  // parts are shares of income.
+  const shares =
+    slices.hasIncome && !hideAmounts
+      ? {
+          spent: slices.spent,
+          saved: slices.saved,
+          due: slices.due ?? 0,
+          free: Math.max(0, 1 - slices.spent - slices.saved - (slices.due ?? 0)),
+        }
+      : null;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
   const monthProgress = isCurrentMonth
@@ -344,20 +334,24 @@ export function ThisMonthHero({
       spoken: [label, amount && `${amount} spent`, bill && 'bill due'].filter(Boolean).join(', '),
     };
   };
-  const ringCaption = dayIso
-    ? daySpent > 0
-      ? 'spent that day · tap to go back'
-      : 'nothing spent · tap to go back'
-    : perDayMinor != null
-      ? // The smaller ring beside the figures is too narrow for both halves on one line.
-        `${formatMoney(perDayMinor)} a day${beside ? '\n' : ' · '}${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
-      : headCaption;
-  // Inside the ring the figure says its own line; outside it, this one follows it.
-  const captionLine = (
-    <Text style={styles.figureCaption} accessibilityElementsHidden importantForAccessibility="no">
-      {headCaption}
-    </Text>
+  // The line under the figure: the picked day's, or what the month allows a day from here on.
+  const line = dayIso ? (
+    daySpent > 0 ? (
+      'spent that day · tap to go back'
+    ) : (
+      'nothing spent · tap to go back'
+    )
+  ) : perDayMinor != null ? (
+    <>
+      <Text style={styles.figureLineStrong}>{`${formatMoney(perDayMinor)} a day`}</Text>
+      {daysLeft === 1 ? ' for the last day' : ` for the next ${daysLeft} days`}
+    </>
+  ) : (
+    headCaption
   );
+  const barLabel = shares
+    ? `Of this month’s money, ${sharePct(shares.spent)} spent, ${sharePct(shares.saved)} saved, ${sharePct(shares.due)} for bills and ${sharePct(shares.free)} free`
+    : '';
   const figure = (
     <HeroFigure
       periodKey={displayed.periodKey}
@@ -365,16 +359,13 @@ export function ThisMonthHero({
       amountMinor={shownFigure ? headMinor : null}
       negative={headNeg}
       caption={headCaption}
-      ringCaption={ringCaption}
+      line={line}
       day={dayIso ? { name: weekdayDayMonth(dayIso), spentMinor: daySpent } : null}
-      withDial={dial}
-      ringSize={balanceInDial ? (beside ? sideDialSize : balanceDialSize) : undefined}
       hasSum={slices.hasIncome}
       sumOpen={showWorking}
       onWarm={() => setWarmWorking(true)}
       onToggleSum={toggleWorking}
       onClearDay={() => {
-        stopLinger();
         setSelDay(null);
       }}
       canStepForward={canStepForward}
@@ -383,9 +374,9 @@ export function ThisMonthHero({
     />
   );
 
-  // With the balance in the ring, the day's figure is already said there, so without a goal the goal row also says what
-  // today can still take. Where the ring has no room for it (large text), the allowance keeps its own lines.
-  const todayInRow = balanceInDial && shownTodaySpend != null;
+  // What the month allows a day is already said under the figure, so without a goal the goal row also says what today can
+  // still take. At large text, the allowance keeps its own lines.
+  const todayInRow = dial && !stacked && shownTodaySpend != null;
   const allowance = (
     <>
       {isCurrentMonth && onEditGoal && onOpenGarden ? (
@@ -420,16 +411,8 @@ export function ThisMonthHero({
   );
   return (
     <View>
-      <View
-        style={[
-          styles.light,
-          beside && styles.lightBeside,
-          {
-            height: dial ? (stacked ? MONTH_DIAL_SIZE : beside ? sideDialSize : balanceDialSize) : 130,
-          },
-        ]}
-      >
-        <SoftLight size={dial ? 460 : 380} />
+      <View style={styles.light}>
+        <SoftLight size={380} height={300} />
       </View>
       <View style={styles.card}>
         <View style={styles.bar}>
@@ -457,74 +440,23 @@ export function ThisMonthHero({
         <View>
           <View>
             <ReanimatedAnimated.View style={[styles.body, slideStyle]} {...panHandlers}>
-              <View style={dial ? styles.dialFigure : styles.figure}>
+              <View style={styles.figure}>
                 {displayed.savedExpenseIds && (
                   <JustAddedGlow ids={displayed.savedExpenseIds} surface="homeBalance" />
                 )}
-                {dial && displayed.spendingTrend ? (
-                  <>
-                    <View
-                      style={[styles.dialTop, stacked && styles.dialTopStacked, beside && styles.dialBeside]}
-                    >
-                      {beside && <HeroLegend items={legend} column />}
-                      {!balanceInDial && figure}
-                      {!balanceInDial && captionLine}
-                      <MonthDial
-                        today={displayed.spendingTrend.today}
-                        shares={shares}
-                        focus={focus}
-                        billDays={displayed.billDays}
-                        currentMonth={isCurrentMonth}
-                        progressLabel={monthProgress}
-                        balance={balanceInDial ? figure : undefined}
-                        balanceDialSize={beside ? sideDialSize : undefined}
-                        selectedDay={pickedDay}
-                        onScrubStart={(day) => {
-                          stopLinger();
-                          haptics.tap();
-                          setSelDay({ month: dialMonth, day });
-                          onDialHold?.(true);
-                        }}
-                        onScrub={(day) => {
-                          haptics.tap();
-                          setSelDay({ month: dialMonth, day });
-                        }}
-                        onScrubEnd={() => {
-                          onDialHold?.(false);
-                          stopLinger();
-                          linger.current = setTimeout(() => setSelDay(null), DURATIONS.holdLinger);
-                        }}
-                        onSelectDay={(day) => {
-                          stopLinger();
-                          haptics.tap();
-                          setSelDay((prev) =>
-                            prev && prev.month === dialMonth && prev.day === day
-                              ? null
-                              : { month: dialMonth, day }
-                          );
-                        }}
-                      />
-                    </View>
-                  </>
-                ) : (
-                  <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>
-                    {figure}
-                    {captionLine}
-                  </View>
-                )}
+                {figure}
               </View>
             </ReanimatedAnimated.View>
           </View>
         </View>
-        {/* The figures under the ring, where the page has no room for them beside it. */}
-        {legendBelow && (
-          <View style={styles.panel}>
-            <ReanimatedAnimated.View style={[styles.panelFigures, figuresSlideStyle]} {...panHandlers}>
-              <HeroLegend items={legend} />
-            </ReanimatedAnimated.View>
-          </View>
+        {/* The month’s bar and its figures, on the page. Only they turn with the period; the links stay. */}
+        {(shares || legend.length > 0) && (
+          <ReanimatedAnimated.View style={[styles.parts, figuresSlideStyle]} {...panHandlers}>
+            {shares && <MonthBar shares={shares} focus={focus} label={barLabel} />}
+            {legend.length > 0 && <HeroLegend items={legend} />}
+          </ReanimatedAnimated.View>
         )}
-        {/* What a picked figure means, under the ring. Keyed by period: a new month arrives without the old month’s
+        {/* What a picked figure means, under the figures. Keyed by period: a new month arrives without the old month’s
             line closing in it. */}
         <ReanimatedAnimated.View style={[styles.focusLine, figuresSlideStyle]} {...panHandlers}>
           <FocusCaption
@@ -574,7 +506,6 @@ export function ThisMonthHero({
                     key: 'month',
                     label: 'Month overview',
                     onPress: () => {
-                      stopLinger();
                       setSelDay(null);
                     },
                   },
@@ -586,7 +517,6 @@ export function ThisMonthHero({
                 ...dayRow(day),
                 picked: pickedDay === day,
                 onPress: () => {
-                  stopLinger();
                   setSelDay({ month: dialMonth, day });
                 },
               };

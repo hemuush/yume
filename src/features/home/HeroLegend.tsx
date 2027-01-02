@@ -1,5 +1,4 @@
 import { View, Pressable, StyleSheet } from 'react-native';
-import { AccentDot } from '@/components/AccentDot';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FACT_VALUE, FIGURE_LABEL } from '@/constants/textStyles';
@@ -7,13 +6,12 @@ import { withPressed } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
-import { SIDE_COLUMN } from './MonthDial';
 
 export interface LegendItem {
   key: string;
   label: string;
   minor: number;
-  /** The colour of its share on the ring, as a small dot before its name. */
+  /** The colour of its part of the month's bar, as a small dot before its name. */
   color?: string;
   /** "66%", "<1%": its share of what the month had to spend. */
   share?: string;
@@ -26,22 +24,23 @@ export interface LegendItem {
 }
 
 /**
- * The month's figures, each with the colour of its share on the ring: a column beside the ring, columns on the tile
- * under it, or one under another, ruled, at large text.
+ * The month's figures in a row under its bar, left-aligned on the page, each with the colour of its part of the bar and,
+ * where amounts show, its share of the month under it; one under another, ruled, at large text. The picked one is
+ * underlined in its colour.
  */
-export function HeroLegend({ items, column = false }: { items: LegendItem[]; column?: boolean }) {
+export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
   return (
-    <View style={[legendStyles.list, stacked && legendStyles.listStacked, column && legendStyles.column]}>
+    <View style={[legendStyles.list, stacked && legendStyles.listStacked]}>
       {items.map((it, i) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
         const box = [
           legendStyles.metric,
-          column && legendStyles.metricColumn,
-          column && it.selected && legendStyles.metricColumnPicked,
           stacked && legendStyles.metricStacked,
           stacked && i > 0 && legendStyles.metricStackedRule,
+          // Always drawn, so picking a figure moves nothing.
+          !stacked && { borderBottomColor: it.selected ? (it.color ?? theme.colors.link) : 'transparent' },
         ];
         return (
           <Container
@@ -66,8 +65,11 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
             >
               {amount}
             </Text>
-            {/* Always there, so picking a figure moves nothing. */}
-            {!stacked && !column && <AccentDot style={!it.selected && legendStyles.dotOff} />}
+            {it.share && !stacked && (
+              <Text style={legendStyles.share} accessibilityElementsHidden importantForAccessibility="no">
+                {`${it.share} of the month`}
+              </Text>
+            )}
           </Container>
         );
       })}
@@ -77,50 +79,44 @@ export function HeroLegend({ items, column = false }: { items: LegendItem[]; col
 
 export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    list: { flexDirection: 'row', justifyContent: 'center' },
-    column: { flexDirection: 'column', width: SIDE_COLUMN },
-    metricColumn: {
-      flex: 0,
-      alignItems: 'flex-start',
-      paddingHorizontal: 10,
-      paddingVertical: 9,
-      marginLeft: -10,
-      borderRadius: theme.radius.lg,
-    },
-    // The picked figure beside the ring stands on a tile of its own.
-    metricColumnPicked: { backgroundColor: theme.colors.surface },
+    list: { flexDirection: 'row', columnGap: 8 },
     listStacked: { flexDirection: 'column' },
     metric: {
       flex: 1,
-      // Two figures stay as wide as three would be, side by side in the middle.
-      maxWidth: 130,
       minWidth: 0,
       minHeight: 48,
-      paddingVertical: 2,
-      paddingHorizontal: 4,
-      alignItems: 'center',
+      paddingTop: 6,
+      paddingBottom: 8,
+      alignItems: 'flex-start',
       justifyContent: 'center',
       gap: 3,
+      borderBottomWidth: 2,
     },
     metricStacked: {
       flex: 0,
-      maxWidth: '100%',
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
+      alignItems: 'center',
       columnGap: 12,
-      paddingHorizontal: 0,
+      borderBottomWidth: 0,
     },
     metricStackedRule: {
       borderTopWidth: 1,
       borderTopColor: theme.colors.borderSoft,
     },
-    labelLine: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
-    swatch: { width: 8, height: 8, borderRadius: 4 },
-    label: { ...FIGURE_LABEL, flexShrink: 1 },
+    labelLine: { flexDirection: 'row', alignItems: 'center', gap: 7, maxWidth: '100%' },
+    swatch: { width: 9, height: 9, borderRadius: 4.5 },
+    label: { ...FIGURE_LABEL, textAlign: 'left', flexShrink: 1 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    amount: FACT_VALUE,
+    amount: { ...FACT_VALUE, textAlign: 'left' },
     amountStacked: { flexShrink: 1, textAlign: 'right' },
-    dotOff: { opacity: 0 },
+    share: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: theme.colors.textMuted,
+      fontVariant: ['tabular-nums'],
+    },
   })
 );
