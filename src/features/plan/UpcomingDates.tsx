@@ -1,9 +1,8 @@
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
 import { FIGURE_SUB, LINK } from '@/constants/textStyles';
-import { HeaderDisc } from '@/components/HeaderDisc';
 import { Capsule } from '@/components/Capsule';
-import { HEADER } from '@/components/headerMetrics';
-import { SCREEN, screenStyles } from '@/components/screenStyles';
+import { GrowFill } from '@/components/GrowFill';
+import { SCREEN } from '@/components/screenStyles';
 import { SwipeView } from '@/components/SwipeView';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -12,7 +11,6 @@ import { ShortfallNotice } from './ShortfallNotice';
 import { ScheduleCalendar } from './ScheduleCalendar';
 import type { AccountShortfall } from './accountShortfalls';
 import { ChoiceRow } from '@/components/ChoiceRow';
-import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -20,7 +18,7 @@ import { theme } from '@/constants/theme';
 import { dayMonth, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { parseLocalIsoDate } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
-import { withPressed, withPressedTint } from '@/lib/pressed';
+import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { isMoneyIn, type Runway, type RunwayDay } from './runway';
 import { PLAN_DAYS } from './planOverview';
@@ -33,6 +31,19 @@ const TRACK = 48;
 const ALL = 'all';
 
 export type UpcomingSelection = { mode: Mode; dates: Record<Mode, string> };
+type PaidEntry = { date: string; flow: 'out' | 'in'; amountMinor: number };
+
+/** The dates with something listed for a direction: by what is listed, not by the total, which a typed payment leaves. */
+const listedDays = (runway: Runway, mode: Mode) =>
+  runway.days.filter((day) => day.items.some((item) => isMoneyIn(item) === (mode === 'income')));
+
+const paidFor = (paid: PaidEntry[] | null | undefined, mode: Mode) =>
+  (paid ?? []).filter((entry) => entry.flow === (mode === 'income' ? 'in' : 'out'));
+
+/** Whether a calendar has anything to choose from: Scheduled's header shows its button only then. */
+export function hasDateChoice(runway: Runway, paid: PaidEntry[] | null | undefined, mode: Mode): boolean {
+  return listedDays(runway, mode).length > 1 || paidFor(paid, mode).length > 0;
+}
 
 export function upcomingSelection(date?: string): UpcomingSelection {
   return { mode: 'outgoing', dates: { outgoing: date ?? ALL, income: ALL } };
@@ -50,6 +61,8 @@ export function UpcomingDates({
   onAdd,
   paid,
   leftThisMonthMinor = 0,
+  pickerOpen = false,
+  onPickerClose,
 }: {
   runway: Runway;
   shortfalls?: AccountShortfall[];
@@ -63,17 +76,16 @@ export function UpcomingDates({
   /** Opens a new scheduled entry, from the button on an empty list. */
   onAdd?: () => void;
   /** What schedules and EMIs have moved this month; null or left out where it is not to be said. */
-  paid?: { date: string; flow: 'out' | 'in'; amountMinor: number }[] | null;
+  paid?: PaidEntry[] | null;
   /** Still to leave before the month ends. */
   leftThisMonthMinor?: number;
+  /** The month grid, opened from the header's calendar button. */
+  pickerOpen?: boolean;
+  onPickerClose?: () => void;
 }) {
   const { accent } = useAccent();
-  const [pickerOpen, setPickerOpen] = useState(false);
   const { mode } = selection;
-  // By what is listed, not by the total: a day whose only payment was typed in already adds up to nothing.
-  const dates = runway.days.filter((day) =>
-    day.items.some((item) => isMoneyIn(item) === (mode === 'income'))
-  );
+  const dates = listedDays(runway, mode);
   const picked = selection.dates[mode];
   // A date that left the window (or the other mode has none) falls back to the whole list.
   const index = dates.findIndex((day) => day.date === picked);
@@ -116,12 +128,16 @@ export function UpcomingDates({
     : mode === 'income'
       ? `Expected in ${PLAN_DAYS} days`
       : `Due in ${PLAN_DAYS} days`;
-  const paidHere = (paid ?? []).filter((entry) => entry.flow === (mode === 'income' ? 'in' : 'out'));
+  const paidHere = paidFor(paid, mode);
   const paidMinor = paidHere.reduce((sum, entry) => sum + entry.amountMinor, 0);
   // The month as a whole, so not beside a single picked date.
-  const monthLine =
+  const month =
     mode === 'outgoing' && paid && !selected && paidMinor + leftThisMonthMinor > 0
-      ? `This month: ${formatMoney(paidMinor, currency)} paid · ${formatMoney(leftThisMonthMinor, currency)} left`
+      ? {
+          paid: `${formatMoney(paidMinor, currency)} paid this month`,
+          left: `${formatMoney(leftThisMonthMinor, currency)} left`,
+          share: Math.max(0, paidMinor) / (Math.max(0, paidMinor) + Math.max(0, leftThisMonthMinor) || 1),
+        }
       : null;
   // With nothing listed and nothing paid, the page below says so on its own: a ₹0 over it would only say it twice.
   const bare = dates.length === 0 && paidHere.length === 0;
@@ -134,7 +150,6 @@ export function UpcomingDates({
         : overdueMinor > 0
           ? `${formatMoney(overdueMinor, currency)} overdue · ${countLabel}`
           : countLabel}
-      {monthLine && <Text style={s.monthLine}>{`\n${monthLine}`}</Text>}
     </Text>
   );
   return (
@@ -151,18 +166,6 @@ export function UpcomingDates({
       />
       {!bare && (
         <View>
-          {(dates.length > 1 || paidHere.length > 0) && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Choose scheduled date"
-              accessibilityState={{ expanded: pickerOpen }}
-              onPress={() => setPickerOpen(true)}
-              style={withPressed(s.calendar)}
-            >
-              <HeaderDisc />
-              <Feather name="calendar" size={18} color={theme.colors.link} />
-            </Pressable>
-          )}
           {/* A sideways drag on the total moves between Money out and Money in. The chart scrolls, so it is left out. */}
           <SwipeView
             testID="runway-swipe"
@@ -184,7 +187,19 @@ export function UpcomingDates({
                 </Text>
               }
               sub={headSub}
-            />
+            >
+              {month && (
+                <View style={s.month} accessible accessibilityLabel={`${month.paid}, ${month.left}`}>
+                  <View style={s.monthTrack}>
+                    <GrowFill animKey="plan:month" pct={month.share * 100} style={s.monthFill} />
+                  </View>
+                  <View style={s.monthEnds}>
+                    <Text style={s.monthText}>{month.paid}</Text>
+                    <Text style={s.monthText}>{month.left}</Text>
+                  </View>
+                </View>
+              )}
+            </FigureBlock>
           </SwipeView>
           {columns.length > 0 && (
             <ScrollView
@@ -278,7 +293,7 @@ export function UpcomingDates({
           picked={selected?.date}
           currency={currency}
           onShow={pickDate}
-          onClose={() => setPickerOpen(false)}
+          onClose={() => onPickerClose?.()}
         />
       )}
       {dates.length > 0 ? (
@@ -303,31 +318,25 @@ const s = themedStyles(() =>
   StyleSheet.create({
     root: { gap: 6 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    monthLine: { fontFamily: theme.font.body, color: theme.colors.textPrimary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    // In the corner, beside the figure's label and drawn above the light; its disc ends on the gutter.
     // The figure sits a little tighter than on other screens, so the list under it starts higher.
     figureBlock: { paddingTop: 16 },
     figure: { fontFamily: theme.font.body, fontSize: 42, lineHeight: 48 },
-    calendar: {
-      position: 'absolute',
-      // Centred on the label's line ("Due in 30 days").
-      top: 1,
-      right: SCREEN.gutter + (HEADER.disc - 48) / 2,
-      zIndex: 1,
-      width: 48,
-      height: 48,
-      alignItems: 'center',
-      justifyContent: 'center',
+    // This month so far: what has gone out of what was to go.
+    month: { marginTop: 14, gap: 6 },
+    monthTrack: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: theme.colors.track },
+    monthFill: { height: 8, borderRadius: 4, backgroundColor: theme.colors.data },
+    monthEnds: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+    monthText: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 16,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textSecondary,
     },
-    chart: {
-      ...screenStyles.card,
-      marginTop: 14,
-      paddingHorizontal: 0,
-      paddingVertical: 10,
-      overflow: 'hidden',
-    },
-    columns: { flexGrow: 1, paddingHorizontal: 6 },
+    // The chart stands straight on the page.
+    chart: { marginTop: 14, marginHorizontal: SCREEN.gutter },
+    columns: { flexGrow: 1 },
     column: {
       flexGrow: 1,
       minWidth: 72,

@@ -102,7 +102,6 @@ const styles = themedStyles(() =>
       ...tile(),
       alignSelf: 'stretch',
       flexShrink: 1,
-      marginTop: 12,
       paddingTop: 14,
       paddingBottom: 14,
       gap: 10,

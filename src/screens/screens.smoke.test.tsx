@@ -129,7 +129,7 @@ const SCREENS: [string, () => { default: React.ComponentType }][] = [
   ['savings goals', () => require('@/features/goals/GoalsWorkspace')],
   ['split', () => require('../../app/split')],
   ['tidy up', () => require('../../app/tidy-up')],
-  ['you', () => require('../../app/(tabs)/you')],
+  ['you', () => require('../../app/profile')],
   ['investments', () => require('../../app/investments')],
   ['export', () => require('../../app/export')],
   ['add by chat', () => require('../../app/add-chat')],
@@ -771,8 +771,9 @@ describe('Home, stepping between months on a lived-in phone', () => {
         .props.onAccessibilityAction({ nativeEvent: { actionName: dir } });
     });
   };
-  const { periodLabel } = require('@/lib/period');
-  const monthName = (offset: number) => periodLabel({ granularity: 'month', offset });
+  // The header's pill is what names the month.
+  const { periodShortLabel } = require('@/lib/period');
+  const monthName = (offset: number) => periodShortLabel({ granularity: 'month', offset });
 
   beforeAll(async () => {
     await livedIn();
@@ -860,16 +861,13 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(textOf(tree)).toContain(monthName(-1));
     act(() => tree.unmount());
   });
-  it('keeps Upcoming before Accounts, with no Recent list on Home', async () => {
+  it('is one screen, its sections in order, with three entries under Activity', async () => {
     const tree = await open(SCREENS[0][1]);
     const { Section } = require('@/components/Section');
     const titles = tree.root.findAllByType(Section).map((n) => n.props.title);
-    expect(titles.indexOf('Upcoming')).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf('Your accounts')).toBeGreaterThan(titles.indexOf('Upcoming'));
-    expect(titles).not.toContain('Spending');
-    expect(tree.root.findAllByProps({ testID: 'home-swipe-pages' })).toHaveLength(0);
+    expect(titles).toEqual(['Your accounts', 'Activity', 'Scheduled', 'More', 'Today']);
     const { RecentTransactionRow } = require('@/features/home/RecentTransactionRow');
-    expect(tree.root.findAllByType(RecentTransactionRow)).toHaveLength(0);
+    expect(tree.root.findAllByType(RecentTransactionRow)).toHaveLength(3);
     act(() => tree.unmount());
   });
 
@@ -903,24 +901,27 @@ describe('Home’s header, on a lived-in phone', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('brings the month card back into view when the month is changed from the shrunk header, not otherwise', async () => {
+  it('brings the month’s figures back into view when the month is changed from the header, only if scrolled past', async () => {
     const tree = await open(SCREENS[0][1]);
     const { HomeHeader } = require('@/features/home/HomeHeader');
     const header = () => tree.root.findByType(HomeHeader);
     // Home's own list (the first scroller in the tree; the account tiles scroll sideways inside it).
     const { ScrollView } = require('react-native');
-    const scrollTo = () => tree.root.findAllByType(ScrollView)[0].instance.scrollTo as jest.Mock;
+    const page = () => tree.root.findAllByType(ScrollView)[0];
+    const scrollTo = () => page().instance.scrollTo as jest.Mock;
+    const scrolledTo = (y: number) =>
+      act(() => page().props.onScroll({ nativeEvent: { contentOffset: { y } } }));
     scrollTo().mockClear();
-    // At the top the month card is on screen: changing the month there leaves the page where it is.
+    // At the top the figures are on screen: changing the month there leaves the page where it is.
     await act(async () => header().props.onChange({ granularity: 'month', offset: -1 }));
     expect(scrollTo()).not.toHaveBeenCalled();
-    // The lower part of the dial can still be swiped after the picker has scrolled away.
-    header().props.scrollY.set(140);
+    // A swipe on figures still partly in view never moves the page.
+    scrolledTo(140);
     const { ThisMonthHero } = require('@/features/home/ThisMonthHero');
     await act(async () => tree.root.findByType(ThisMonthHero).props.onStep(1));
     expect(scrollTo()).not.toHaveBeenCalled();
-    // Scrolled down, the card is out of sight and the header's chip is the control in use.
-    header().props.scrollY.set(300);
+    // Scrolled past them, the header's pill brings them back.
+    scrolledTo(300);
     await act(async () => header().props.onChange({ granularity: 'month', offset: -2 }));
     expect(scrollTo()).toHaveBeenCalledWith({ y: 0, animated: false });
     act(() => tree.unmount());

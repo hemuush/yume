@@ -46,11 +46,8 @@ export interface HeroContent {
   dueMinor: number | null;
   /** Which period these figures are for: a new period remounts the rolling figures instead of rolling them. */
   periodKey: string;
-  todaySpentMinor?: number | null;
   billDays?: number[];
-  streakDays?: number | null;
   savedExpenseIds?: string[];
-  today?: { spentMinor: number; goalMinor: number } | null;
   pace?: { projectedMinor: number; byLabel: string } | null;
 }
 
@@ -65,9 +62,7 @@ const SWIPE_STEP_PX = 60;
  */
 export function useHeroTurn({
   periodKey,
-  todaySpentMinor,
   billDays,
-  streakDays,
   savedExpenseIds,
   direction,
   incomeMinor,
@@ -81,7 +76,6 @@ export function useHeroTurn({
   laterInMinor,
   refundOverMinor,
   dueMinor,
-  today,
   pace,
   spendingTrend,
   onPeriodDisplayed,
@@ -107,8 +101,6 @@ export function useHeroTurn({
     directionRef.current = direction;
     displayedCallback.current = onPeriodDisplayed;
   }, [direction, onPeriodDisplayed]);
-  const todaySpent = today?.spentMinor;
-  const todayGoal = today?.goalMinor;
   const paceProjected = pace?.projectedMinor;
   const paceLabel = pace?.byLabel;
   const trendDaily = spendingTrend?.daily;
@@ -129,14 +121,10 @@ export function useHeroTurn({
       refundOverMinor,
       dueMinor,
       periodKey,
-      todaySpentMinor,
       billDays,
-      streakDays,
       savedExpenseIds,
       spendingTrend:
         trendDaily && trendToday ? { daily: trendDaily, today: trendToday, mode: trendMode } : null,
-      today:
-        todaySpent != null && todayGoal != null ? { spentMinor: todaySpent, goalMinor: todayGoal } : null,
       pace:
         paceProjected != null && paceLabel != null
           ? { projectedMinor: paceProjected, byLabel: paceLabel }
@@ -144,9 +132,7 @@ export function useHeroTurn({
     }),
     [
       periodKey,
-      todaySpentMinor,
       billDays,
-      streakDays,
       savedExpenseIds,
       incomeMinor,
       spentMinor,
@@ -159,8 +145,6 @@ export function useHeroTurn({
       laterInMinor,
       refundOverMinor,
       dueMinor,
-      todaySpent,
-      todayGoal,
       paceProjected,
       paceLabel,
       trendDaily,
@@ -234,16 +218,6 @@ export function useHeroTurn({
     transform: [{ translateX: tx.value + dragX.value }],
     opacity: opacity.value,
   }));
-  // The figures under the ring and the week's bars turn their page with it (one animated style can't drive two views).
-  const figuresSlideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value + dragX.value }],
-    opacity: opacity.value,
-  }));
-  const rhythmSlideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value + dragX.value }],
-    opacity: opacity.value,
-  }));
-
   // The drag reads the latest props through refs — the responder itself is
   // created once (same "latest ref" pattern as useSwipeDrag).
   const onStepRef = useRef(onStep);
@@ -285,5 +259,5 @@ export function useHeroTurn({
     });
   });
 
-  return { displayed, slideStyle, figuresSlideStyle, rhythmSlideStyle, panHandlers: pan.panHandlers };
+  return { displayed, slideStyle, panHandlers: pan.panHandlers };
 }

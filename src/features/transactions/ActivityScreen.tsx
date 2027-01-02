@@ -70,14 +70,12 @@ import { useValueNotes } from './useValueNotes';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useScrollToTopOnChange } from '@/hooks/useScrollToTopOnChange';
 import { useSwipeDrag } from '@/hooks/useSwipeDrag';
-import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { toLocalIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { longMonth, weekdayDayMonth } from '@/lib/dateLabels';
 import { haptics } from '@/lib/haptics';
 import { investmentIdsOf } from '@/lib/investment';
 import { useStableSet } from '@/lib/stableData';
-import { useTabScrollPad } from '@/lib/uiScale';
 import { usePrivacy } from '@/theme/PrivacyContext';
 
 // Prefetch mounts the list offscreen. Only the frame observes focus so the entrance plays on the first arrival,
@@ -95,7 +93,6 @@ export default function TransactionsScreen() {
   const insets = useSafeAreaInsets();
   // Activity's top stands the week beside the figure unless the phone is narrow or the text large (see ActivityHero).
   const stackedTop = useStacked();
-  const tabScrollPad = useTabScrollPad();
   const { hideAmounts } = usePrivacy();
   const {
     transactions,
@@ -132,7 +129,6 @@ export default function TransactionsScreen() {
   // The header sits over the list and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } =
     useCollapsingHeader<FlatListInstance>('activity');
-  useTabScrollToTop(scrollRef);
   // Which stacked lines ("Food & Dining ×5") are open lives here, not in TimelineDay: FlatList unmounts
   // off-screen rows, and local state there would silently close a stack the user opened. It is not React state:
   // opening a stack then re-renders that one line instead of this screen and the whole day.
@@ -521,8 +517,7 @@ export default function TransactionsScreen() {
       {/* The header and list share one inset. Their combined spacing is correct even before onLayout. */}
       <SkyHeader
         title="Activity"
-        mainTab
-        onTabTitlePress={(animated) => scrollRef.current?.scrollToOffset({ offset: 0, animated })}
+        showBack
         collapse={collapse}
         listInset={headerHeight}
         wallpaper
@@ -621,7 +616,7 @@ export default function TransactionsScreen() {
               contentContainerStyle={{
                 // Under the header; search results have no headline above them, so keep the first day off the bar.
                 paddingTop: headerHeight + (searching ? 14 : 0),
-                paddingBottom: tabScrollPad + insets.bottom + (selection.on ? barSpace : 0),
+                paddingBottom: theme.layout.screenScrollPad + insets.bottom + (selection.on ? barSpace : 0),
               }}
               ListHeaderComponent={
                 searching ? (
@@ -771,11 +766,11 @@ export default function TransactionsScreen() {
           onHeight={setBarSpace}
           accounts={accounts}
           categories={categories}
-          bottom={insets.bottom + tabScrollPad - 12}
+          bottom={insets.bottom + 12}
         />
       )}
 
-      {dragging && <ActivityDragHint bottom={insets.bottom + tabScrollPad - 12} />}
+      {dragging && <ActivityDragHint bottom={insets.bottom + 12} />}
 
       <ModalSheet
         visible={insightsVisible}

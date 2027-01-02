@@ -7,7 +7,7 @@ import { withPressed } from '@/lib/pressed';
 import { styles } from './hero.styles';
 
 /**
- * The month card's figure, left-aligned on the page: what is left (tap for the sum behind it), or, with a day picked,
+ * Home's figure, centred in its column: what is left (tap for the sum behind it), or, with a day picked,
  * what that day spent (tap to go back), and the one line under it. A screen reader steps the period from it, standing in
  * for the sideways swipe, and picks a day of the month from it.
  */
@@ -21,7 +21,6 @@ export function HeroFigure({
   day,
   hasSum,
   sumOpen,
-  onWarm,
   onToggleSum,
   onClearDay,
   canStepForward,
@@ -41,7 +40,6 @@ export function HeroFigure({
   /** There is income, so there is a sum to open. */
   hasSum: boolean;
   sumOpen: boolean;
-  onWarm: () => void;
   onToggleSum: () => void;
   onClearDay: () => void;
   canStepForward: boolean;
@@ -55,7 +53,6 @@ export function HeroFigure({
   return (
     <Pressable
       disabled={!hasSum && !day}
-      onPressIn={day ? undefined : onWarm}
       onPress={day ? onClearDay : onToggleSum}
       style={withPressed(styles.figureValue)}
       accessible

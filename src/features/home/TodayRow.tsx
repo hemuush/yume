@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
 import { GrowFill } from '@/components/GrowFill';
-import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
@@ -129,26 +128,9 @@ export const TodayRow = memo(function TodayRow({
   );
 });
 
-/** The same line while Home loads, as tall as the real one so nothing under it moves. */
-export function TodayRowSkeleton() {
-  const stacked = useStacked();
-  return (
-    <View style={styles.wrap}>
-      <View style={[styles.row, stacked && styles.stacked]}>
-        <View style={[styles.main, stacked && styles.mainStacked, styles.loading]}>
-          <Skeleton width={120} height={14} radius={4} />
-          <Skeleton width={150} height={11} radius={4} />
-        </View>
-        <Skeleton width={82} height={36} radius={18} style={stacked && styles.gardenStacked} />
-      </View>
-      <View style={styles.track} />
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { ...tile(), marginTop: 12, paddingTop: 8, paddingBottom: 16 },
+    wrap: { ...tile(), paddingTop: 8, paddingBottom: 16 },
     row: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
     stacked: { flexDirection: 'column', alignItems: 'stretch' },
     main: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center' },
@@ -197,7 +179,6 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.incomeTint,
     },
-    loading: { rowGap: 9 },
     gardenBare: { width: 36, paddingLeft: 0, paddingRight: 0 },
     gardenStacked: { alignSelf: 'flex-start', marginBottom: 8 },
     gardenText: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.positive },

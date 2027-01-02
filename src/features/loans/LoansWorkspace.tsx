@@ -66,7 +66,7 @@ export default function LoansWorkspace() {
     if (!selected) showAlert('Loan unavailable', 'It may have been deleted.');
   }, [loaded, loadError, payLoanId, detailLoanId, loans, sheets]);
 
-  const { activeLoans, closedLoans, totals, shares, next, timeline } = useMemo(
+  const { activeLoans, closedLoans, totals, shares, timeline } = useMemo(
     () => buildLoansModel(loans, progress, today ? parseLocalIsoDate(today) : new Date()),
     [loans, progress, today]
   );
@@ -93,9 +93,7 @@ export default function LoansWorkspace() {
           placement="section"
         />
       )}
-      {(loading || loans.length > 0) && (
-        <Hero totals={totals} next={next} onPay={sheets.payLoan} loading={loading} />
-      )}
+      {(loading || loans.length > 0) && <Hero totals={totals} loading={loading} />}
       {loading ? (
         <View style={{ marginTop: SCREEN.sectionGap }}>
           <CardRowsSkeleton rows={2} subtitle meter />

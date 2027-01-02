@@ -29,10 +29,10 @@ and India-friendly dates.
 
 | Screen       | What you can do                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home**     | Review free-to-use money, today's spending allowance, spending trends, upcoming payments and account balances. Open money tools from the Home shortcuts. |
+| **Home**     | The one screen: free-to-use money, accounts, this week's activity, the next payment and today's spending allowance. Every other screen opens from it; there is no tab bar. |
 | **Activity** | Browse entries by day, switch periods, search words or amounts, filter transactions and open entry details.                                                   |
 | **Add**      | Record expenses, income, transfers and friend entries with a calculator pad, usual entries, reusable labels, splits, staged entries and local draft recovery. A category can be added from the picker without leaving the screen. Settings can switch the + button to **Add by chat**: Suu asks one thing at a time and you tap your answer, then check it before it is saved. |
-| **You**      | Manage accounts and settings, and open Reports and other money tools. Budgets, Goals, Loans, Friends and Scheduled each have their own screen. |
+| **You**      | Manage accounts and settings, from the profile button on Home. Reports, Budgets, Goals, Loans, Friends and Scheduled each have their own screen. |
 | **Reports**  | Explore daily spending, category or account breakdowns, income, trends, comparisons and custom date ranges.                                                   |
 
 ### How it fits together
@@ -214,7 +214,7 @@ back gestures, enlarged text, scrolling, app-resume behavior and widgets are dev
 
 ```text
 app/                  Expo Router screens and navigation
-  (tabs)/             Home, Activity, You, the Add entry route and the legacy Plan redirect
+  (tabs)/             Home, Activity, the Add entry route and the legacy Plan redirect
 src/
   components/         Shared controls, cards, sheets and dialogs
   features/           Screen-specific UI, styles and helpers

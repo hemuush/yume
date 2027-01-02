@@ -24,14 +24,6 @@ import { ProfileIdentity } from './ProfileIdentity';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
-import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
-import { useTabScrollPad } from '@/lib/uiScale';
-
-// The dock owns the keyboard-aware ref. Subscribe only for the actual bottom tab.
-function YouTabReselect({ scrollRef }: { scrollRef: Parameters<typeof useTabScrollToTop>[0] }) {
-  useTabScrollToTop(scrollRef);
-  return null;
-}
 
 // Keep changes to the name draft out of both sections.
 const You = memo(YouSection);
@@ -39,11 +31,10 @@ const Settings = memo(SettingsSection);
 
 /**
  * The You page: the name card with its inline edit, then a You/Settings switch over YouSection and SettingsSection
- * (Settings has no route of its own). Its own screen with a back button, or the You tab (`asTab`, none).
+ * (Settings has no route of its own). Opened from the initial in Home's header.
  */
-export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
+export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const tabScrollPad = useTabScrollPad();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
   const { collapse, headerHeight, scrollHandler } = useCollapsingHeader('profile');
   const [name, setName] = useState<string | null>(null);
@@ -51,10 +42,10 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const [savingName, setSavingName] = useState(false);
   const [draft, setDraft] = useState('');
   const [memberSince, setMemberSince] = useState<number | null>(null);
-  const [list, setList] = useKeptAcrossModeChange(asTab ? 'you-account-list' : 'profile-account-list', true);
+  const [list, setList] = useKeptAcrossModeChange('profile-account-list', true);
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useKeptAcrossModeChange<ProfileTab>(
-    asTab ? 'you-tab' : 'profile-tab',
+    'profile-tab',
     requestedTab === 'settings' ? 'settings' : 'you'
   );
   const switched = useHasChanged(tab);
@@ -84,28 +75,20 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   });
 
   if (!hasData && loadError)
-    return (
-      <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} showBack={!asTab} />
-    );
+    return <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} showBack />;
 
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock scrollY={collapse.scrollY} navShade={!asTab}>
+      <AmountPadDock scrollY={collapse.scrollY} navShade>
         {(scrollProps) => (
           <>
-            {asTab && <YouTabReselect scrollRef={scrollProps.ref} />}
             <SkyHeader
-              mainTab={asTab}
-              onTabTitlePress={
-                asTab ? (animated) => scrollProps.ref.current?.scrollTo({ y: 0, animated }) : undefined
-              }
               title="You"
-              showBack={!asTab}
+              showBack
               wallpaper
               collapse={collapse}
               listInset={headerHeight}
-              backdropColor={asTab ? theme.colors.home.background : undefined}
               actions={<HeaderPrivacyToggle />}
             />
             <KeyboardAwareScrollView
@@ -113,7 +96,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
               onScroll={scrollHandler}
               contentContainerStyle={{
                 paddingTop: headerHeight,
-                paddingBottom: (asTab ? tabScrollPad : theme.layout.screenScrollPad) + insets.bottom,
+                paddingBottom: theme.layout.screenScrollPad + insets.bottom,
               }}
               keyboardShouldPersistTaps="handled"
               bottomOffset={20}
@@ -182,8 +165,4 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
       </AmountPadDock>
     </View>
   );
-}
-
-export default function ProfileScreen() {
-  return <ProfileScreenBody />;
 }

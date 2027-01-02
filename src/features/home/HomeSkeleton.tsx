@@ -10,56 +10,42 @@ import { homeRow } from './homeRow';
 import { accountStyles } from './HomeAccounts';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
-import { TodayRowSkeleton } from './TodayRow';
 import { ROW_ICON } from '@/components/rowMetrics';
 import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Matches the figure, the month's bar and its figures while the overview loads.
+ * Matches the top of Home while it loads: the three figures at the left, the headline at the right, then the entry
+ * buttons.
  */
 export function ThisMonthHeroSkeleton() {
   const innerWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   const stacked = useStacked();
   return (
     <>
-      <View style={hero.card}>
-        <View style={hero.bar}>
-          <View style={styles.stepSlot} />
-          <Skeleton width={Math.min(140, innerWidth)} height={11} radius={4} />
-          <View style={styles.stepSlot} />
-        </View>
-        <View style={styles.figure}>
-          <Skeleton width={100} height={11} radius={4} />
-          <Skeleton width={190} height={44} radius={10} />
-          <Skeleton width={200} height={11} radius={4} />
-        </View>
-        <View style={hero.parts}>
-          <Skeleton width={innerWidth} height={10} radius={5} />
-          <View style={[legendStyles.list, stacked && legendStyles.listStacked]}>
-            {[0, 1, 2].map((i) => (
-              <View
-                key={i}
-                style={[legendStyles.metric, stacked && legendStyles.metricStacked, styles.noRule]}
-              >
-                <View style={styles.label}>
-                  <Skeleton width={46} height={11} radius={4} />
-                </View>
-                <View style={styles.amount}>
-                  <Skeleton width={65} height={15} radius={4} />
-                </View>
+      <View style={[hero.split, stacked && hero.splitStacked]}>
+        <View style={[legendStyles.list, !stacked && hero.side]}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={[legendStyles.metric, stacked && legendStyles.metricStacked]}>
+              <View style={styles.label}>
+                <Skeleton width={46} height={11} radius={4} />
               </View>
-            ))}
-          </View>
+              <View style={styles.amount}>
+                <Skeleton width={65} height={15} radius={4} />
+              </View>
+            </View>
+          ))}
         </View>
-        <View style={styles.links}>
-          <Skeleton width={Math.min(110, innerWidth / 3)} height={13} radius={4} />
+        <View style={[hero.figure, stacked && hero.figureStacked, styles.figure]}>
+          <Skeleton width={100} height={11} radius={4} />
+          <Skeleton width={Math.min(170, innerWidth / 2)} height={44} radius={10} />
+          <Skeleton width={Math.min(150, innerWidth / 2)} height={11} radius={4} />
+          <View style={styles.links}>
+            <Skeleton width={Math.min(100, innerWidth / 3)} height={13} radius={4} />
+          </View>
         </View>
       </View>
       <HeroActionsSkeleton />
-      <View style={hero.card}>
-        <TodayRowSkeleton />
-      </View>
     </>
   );
 }
@@ -134,10 +120,8 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     heading: { flex: 1, minWidth: 0, gap: 1 },
     headingLine: { height: 17, justifyContent: 'center' },
-    stepSlot: { width: 44, height: 44 },
-    links: { minHeight: 44, marginTop: 40, alignItems: 'flex-start', justifyContent: 'center' },
-    noRule: { borderBottomColor: 'transparent' },
-    figure: { alignItems: 'flex-start', gap: 10, paddingTop: 14 },
+    links: { minHeight: 44, justifyContent: 'center' },
+    figure: { alignItems: 'center', gap: 10 },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },

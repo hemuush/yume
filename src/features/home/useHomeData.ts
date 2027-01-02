@@ -36,6 +36,7 @@ import { errorMessage } from '@/lib/errorMessage';
 import { keepFieldsIfEqual, keepIfEqual, reuseUnchanged } from '@/lib/stableData';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
+import { loadActivityPeek, type ActivityPeek } from './homeActivity';
 import { loadNeedsYou } from './needsYouData';
 import { spendBarsStart } from './spendBarData';
 
@@ -75,6 +76,8 @@ export function useHomeData(cursor: PeriodCursor) {
   );
   const [loanProgress, setLoanProgress] = useState<Awaited<ReturnType<typeof getLoanProgress>>>([]);
   const [cardBills, setCardBills] = useState<Awaited<ReturnType<typeof listCardCycles>>>([]);
+  // The Activity tile's week and latest entries; null until read, and then always about today.
+  const [activity, setActivity] = useState<ActivityPeek | null>(null);
   // The default currency: Home's in-hand total counts only accounts in it.
   const [currency, setCurrency] = useState('INR');
   const [refunds, setRefunds] = useState<ExpectedRefund[]>([]);
@@ -264,6 +267,7 @@ export function useHomeData(cursor: PeriodCursor) {
           listCardCycles().catch(() => null),
           listExpectedRefunds().catch(() => null),
           getStillToPayParts(undefined, hideAmounts).catch(() => null),
+          loadActivityPeek(toLocalIsoDate(new Date()), hideAmounts).catch(() => null),
         ]);
         const supplemental = Promise.all([
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
@@ -277,7 +281,7 @@ export function useHomeData(cursor: PeriodCursor) {
             setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, streak }));
           }
         });
-        const [loanData, rules, cycles, refundRows, dueParts] = await upcoming;
+        const [loanData, rules, cycles, refundRows, dueParts, peek] = await upcoming;
         if (fSeq !== fullSeq.current) return false;
         const samePrivacy = lastComingUpPrivacy.current === hideAmounts;
         lastComingUpPrivacy.current = hideAmounts;
@@ -313,6 +317,7 @@ export function useHomeData(cursor: PeriodCursor) {
           refundRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, refundRows)
         );
         setRefundError(refundRows === null);
+        setActivity((prev) => (peek === null ? (samePrivacy ? prev : null) : keepIfEqual(prev, peek)));
         // The same parts keep the same map, so a reload that found nothing new draws nothing again.
         setStillToPayParts((prev) =>
           prev && dueParts && JSON.stringify([...prev]) === JSON.stringify([...dueParts]) ? prev : dueParts
@@ -409,6 +414,7 @@ export function useHomeData(cursor: PeriodCursor) {
     currency,
     refunds,
     refundError,
+    activity,
     dailySpend,
     todaySpendMinor,
     todayEverydayMinor,

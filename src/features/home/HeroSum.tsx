@@ -13,7 +13,7 @@ const WORKING_ESTIMATE = 200;
 const takenOff = (minor: number) =>
   minor === 0 ? formatMoney(0) : `${minor < 0 ? '+' : '−'}${formatMoney(Math.abs(minor))}`;
 
-/** "How it adds up": the sum behind the month card's figure, opened in place. */
+/** "How it adds up": the sum behind Home's figure, in the sheet that opens over the page. */
 export function HeroSum({
   content,
   freeMinor,

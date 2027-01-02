@@ -14,6 +14,8 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
   recurringRefreshRef,
   selection,
   onSelectionChange,
+  pickerOpen,
+  onPickerClose,
 }: {
   data: PlanData;
   actions: PlanActions;
@@ -21,6 +23,9 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
   recurringRefreshRef: RefObject<(() => Promise<void>) | null>;
   selection: UpcomingSelection;
   onSelectionChange: (selection: UpcomingSelection) => void;
+  /** The month grid, opened from the header. */
+  pickerOpen?: boolean;
+  onPickerClose?: () => void;
 }) {
   const { open, openDetail, payEmi } = actions;
   const { schedule, today } = data;
@@ -64,6 +69,8 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
         onAdd={() => openDetail('new-rule', '')}
         paid={data.paidThisMonth}
         leftThisMonthMinor={data.leftThisMonthMinor}
+        pickerOpen={pickerOpen}
+        onPickerClose={onPickerClose}
       />
       <RecurringWorkspace
         scheduledRuleIds={scheduledRuleIds}

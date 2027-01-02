@@ -152,7 +152,7 @@ it('shows compact refunds below Upcoming only for pending data or a failed read'
   expect(texts(tree)).toContain('Couldn’t load refunds');
 });
 
-it('lists payments in Upcoming and keeps the full schedule reachable', () => {
+it('shows the most pressing payment and keeps the full schedule reachable', () => {
   const { router } = require('expo-router');
   const item = (key: string) => ({
     key,
@@ -175,16 +175,16 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
     />
   );
   expect(texts(tree)).toContain('First');
-  expect(texts(tree)).toContain('+2 Second, Third');
+  expect(texts(tree)).toContain('2 more coming up');
+  expect(texts(tree)).not.toContain('Second');
   const { UpcomingRow } = require('./UpcomingRow');
   expect(tree.root.findAllByType(UpcomingRow)).toHaveLength(1);
-  press(tree, '2 more coming up. Show them');
-  expect(texts(tree)).toContain('Second');
-  expect(texts(tree)).toContain('Third');
+  press(tree, '2 more coming up. Open Scheduled');
+  expect(all).toHaveBeenCalledTimes(1);
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
-  press(tree, 'View scheduled, Upcoming');
-  expect(all).toHaveBeenCalled();
+  press(tree, 'View all, Scheduled');
+  expect(all).toHaveBeenCalledTimes(2);
 });
 
 it('sums several pending refunds in the compact view and opens them from the total', () => {

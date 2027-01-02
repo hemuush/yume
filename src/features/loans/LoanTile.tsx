@@ -61,10 +61,13 @@ export function LoanTile({
           : weekdayDayMonthMaybeYear(dueDate);
   const foot = !dueDate
     ? ''
-    : `${late ? `${when} · ${formatMoney(manyLate ? progress!.overdueMinor! : emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
+    : late
+      ? `${when} · ${formatMoney(manyLate ? progress!.overdueMinor! : emi)}`
+      : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`;
+  const count = borrowed && progress ? `${progress.paidCount}/${progress.totalCount} paid` : '';
   // An EMI due today is as pressing as a late one, in the same red as on Home and Plan.
   const pressing = late || days === 0;
-  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}, ${repaid} repaid${foot ? ', ' + foot : ''}`;
+  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}, ${repaid} repaid${foot ? ', ' + foot : ''}${count ? ', ' + count : ''}`;
   // Lent money can always be marked received; an EMI of yours offers Pay once it is late or close.
   const urgent = late || soon;
   const action = borrowed ? (urgent ? (manyLate ? 'Pay oldest' : 'Pay') : null) : dueDate ? 'Received' : null;
@@ -126,7 +129,7 @@ export function LoanTile({
       <ProgressRule
         animKey={`loan-repaid:${loan.id}`}
         pct={fraction * 100}
-        end={`${repaid} repaid`}
+        end={count ? `${count} · ${repaid} repaid` : `${repaid} repaid`}
         style={styles.rule}
       />
     </View>

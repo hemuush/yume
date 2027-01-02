@@ -50,7 +50,6 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     periodArrowOff: { opacity: theme.opacity.limit },
-    tray: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: 4 },
     // One white pill, as tall as the header's discs; its three buttons take the rest of their touch area from `hitSlop`.
     stepper: {
       flexDirection: 'row',
@@ -66,19 +65,8 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    returnPeriod: {
-      flex: 1,
-      minHeight: HEADER.disc,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      columnGap: 4,
-      borderRadius: HEADER.disc / 2,
-      paddingHorizontal: 0,
-    },
-
     stepperLabel: {
-      flexShrink: 1,
+      flex: 1,
       textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
@@ -94,6 +82,17 @@ export const styles = themedStyles(() =>
     },
     granChip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingLeft: 8 },
     granChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
+    // The period type beside Export in Reports' title row: a white pill, as tall as the header's discs.
+    typeButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: HEADER.disc,
+      paddingHorizontal: 14,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.surface,
+    },
+    typeText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.ink },
     // Shared section headings.
     storyHead: {
       flexDirection: 'row',

@@ -1,4 +1,4 @@
-/** Home's Upcoming on screen: payments due in the next 10 days, folded to one row that opens and closes in place. */
+/** Home's Scheduled on screen: the most pressing payment due in the next 10 days, and one line for the rest. */
 import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
@@ -47,18 +47,15 @@ const base = {
   today,
   onSeeAll: jest.fn(),
 };
-const moreButton = (r: ReactTestRenderer) =>
+const moreLineOf = (r: ReactTestRenderer) =>
   r.root.findAll(
-    (n) => n.props.onPress && /more coming up/.test(String(n.props.accessibilityLabel ?? ''))
+    (n) => n.props.onPress && /(more payments?|more coming up)/.test(String(n.props.accessibilityLabel ?? ''))
   )[0];
-/** Renders Upcoming opened out, as most of these tests need; `folded` keeps Home's closed first view. */
-function render(over: Partial<React.ComponentProps<typeof HomeComingUp>> = {}, folded = false) {
+function render(over: Partial<React.ComponentProps<typeof HomeComingUp>> = {}) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(<HomeComingUp {...base} {...over} />);
   });
-  const more = moreButton(r);
-  if (!folded && more) act(() => more.props.onPress());
   return r;
 }
 afterEach(() => {
@@ -66,11 +63,12 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-it('lists payments soonest first, whatever order they come in', () => {
+it('shows the soonest payment, whatever order they come in, and counts the rest', () => {
   const r = render({
     upcoming: { items: [payment('Net', 6), payment('Rent', 2), payment('Gym', 4)], next: null },
   });
-  expect(texts(r).filter((t) => ['Rent', 'Gym', 'Net'].includes(t))).toEqual(['Rent', 'Gym', 'Net']);
+  expect(texts(r).filter((t) => ['Rent', 'Gym', 'Net'].includes(t))).toEqual(['Rent']);
+  expect(texts(r)).toContain('2 more coming up');
   act(() => r.unmount());
 });
 
@@ -134,51 +132,43 @@ it('says a foreign card’s bill in the card’s own currency', () => {
   act(() => later.unmount());
 });
 
-describe('the closed first view', () => {
-  // The rows leave once the panel has closed over them.
-  beforeAll(() => jest.useFakeTimers());
-  afterAll(() => jest.useRealTimers());
+describe('the line for the rest', () => {
+  const parts = (entries: [string, number, number][]) =>
+    new Map(entries.map(([key, count, totalMinor]) => [key, { count, totalMinor }]));
 
-  it('shows the most pressing row and names what else follows', () => {
-    const r = render({}, true);
-    expect(texts(r)).toContain('Rent');
-    expect(texts(r)).toContain('Gym, Net');
-    expect(texts(r)).not.toContain('Gym');
-    expect(texts(r)).toContain('+2');
-    act(() => r.unmount());
-  });
-  it('opens the rest in place, and Show less folds it again', () => {
-    const r = render({}, true);
-    act(() => moreButton(r).props.onPress());
-    expect(texts(r)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Net', 'Show less']));
-    expect(router.push).not.toHaveBeenCalled();
-    press(r, 'Show less');
-    expect(texts(r)).toContain('Gym, Net');
-    // Still there while the panel closes, so nothing snaps shut.
-    expect(texts(r)).toContain('Gym');
-    act(() => {
-      jest.advanceTimersByTime(500);
+  it('counts this month’s other payments and what they come to, and opens Scheduled', () => {
+    const r = render({
+      upcoming: { items: [payment('Rent', 2)], next: null },
+      stillToPayMinor: 1_350_000,
+      stillToPayParts: parts([
+        ['Rent', 1, 450000],
+        ['Later', 2, 900000],
+      ]),
     });
-    expect(texts(r)).not.toContain('Gym');
-    expect(texts(r)).toContain('+2');
+    expect(texts(r)).toEqual(expect.arrayContaining(['2 more payments', '₹9,000']));
+    press(r, '2 more payments. ₹9,000. Open Scheduled');
+    expect(base.onSeeAll).toHaveBeenCalled();
     act(() => r.unmount());
   });
-  it('has no more row when only one thing is coming up', () => {
-    const r = render({ upcoming: { items: [payment('Rent', 2)], next: null } }, true);
-    expect(moreButton(r)).toBeUndefined();
+
+  it('is left out when the one payment shown is all there is to pay', () => {
+    const r = render({
+      upcoming: { items: [payment('Rent', 2)], next: null },
+      stillToPayMinor: 450000,
+      stillToPayParts: parts([['Rent', 1, 450000]]),
+    });
+    expect(moreLineOf(r)).toBeUndefined();
+    act(() => r.unmount());
+  });
+
+  it('is left out when only one thing is coming up', () => {
+    const r = render({ upcoming: { items: [payment('Rent', 2)], next: null } });
+    expect(moreLineOf(r)).toBeUndefined();
     act(() => r.unmount());
   });
 });
 
-it('says "Due soon" once for payments due the same day, and again on a new day', () => {
-  const r = render({
-    upcoming: { items: [payment('A', 5), payment('B', 5), payment('C', 6)], next: null },
-  });
-  expect(texts(r).filter((t) => t === 'Due soon')).toHaveLength(2);
-  act(() => r.unmount());
-});
-
-it('shows late pay and a late SIP waiting to be recorded, each with Review and what it is', () => {
+it('shows late pay waiting to be recorded, with Review and what it is', () => {
   const waiting = (key: string, sign: '+' | '', amountMinor: number): UpcomingItem => ({
     ...payment(key, -3),
     subtitle: 'Overdue by 3 days',
@@ -188,26 +178,16 @@ it('shows late pay and a late SIP waiting to be recorded, each with Review and w
     ruleId: key,
   });
   const long = 'SIP · A very long fund name that will not fit on one line of a small phone';
-  const r = render({
-    upcoming: { items: [waiting('Salary', '+', 123456789012), waiting(long, '', 500000)], next: null },
-  });
-  expect(texts(r).filter((t) => t === 'Review')).toHaveLength(2);
-  const labels = r.root
-    .findAll((n) => n.props.onPress && typeof n.props.accessibilityLabel === 'string')
-    .map((n) => n.props.accessibilityLabel as string);
-  expect(labels.find((l) => l.startsWith('Salary'))).toMatch(/Overdue by 3 days, \+₹.*Review$/);
-  expect(labels.find((l) => l.startsWith(long))).toMatch(/Overdue by 3 days, ₹5,000.*Review$/);
-  act(() => r.unmount());
-});
-
-it('leaves out the total when the one payment listed is all of it', () => {
-  const one = { items: [payment('Rent', 2)], next: null };
-  const parts = new Map([['Rent', { totalMinor: 450000 }]]) as never;
-  const summary = (r: ReactTestRenderer) => texts(r).some((t) => t.includes('still to pay this month'));
-  const only = render({ upcoming: one, stillToPayMinor: 450000, stillToPayParts: parts });
-  expect(summary(only)).toBe(false);
-  const more = render({ upcoming: one, stillToPayMinor: 900000, stillToPayParts: parts });
-  expect(summary(more)).toBe(true);
-  act(() => only.unmount());
-  act(() => more.unmount());
+  for (const [item, spoken] of [
+    [waiting('Salary', '+', 123456789012), /^Salary, Overdue by 3 days, \+₹.*Review$/],
+    [waiting(long, '', 500000), /^SIP .*Overdue by 3 days, ₹5,000.*Review$/],
+  ] as const) {
+    const r = render({ upcoming: { items: [item], next: null } });
+    expect(texts(r)).toContain('Review');
+    const labels = r.root
+      .findAll((n) => n.props.onPress && typeof n.props.accessibilityLabel === 'string')
+      .map((n) => n.props.accessibilityLabel as string);
+    expect(labels.some((label) => spoken.test(label))).toBe(true);
+    act(() => r.unmount());
+  }
 });

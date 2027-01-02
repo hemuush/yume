@@ -1,6 +1,6 @@
 import type { LoanProgress } from '@/db/loans';
 import type { Loan } from '@/types';
-import { debtShares, nextPayment, summarizeLoans } from './loanTotals';
+import { debtShares, summarizeLoans } from './loanTotals';
 import { buildTimeline } from './timelineLayout';
 
 /**
@@ -15,7 +15,6 @@ export function buildLoansModel(loans: Loan[], progress: Record<string, LoanProg
     closedLoans,
     totals: summarizeLoans(loans, progress),
     shares: debtShares(loans),
-    next: nextPayment(loans, progress),
     timeline: buildTimeline(
       activeLoans.flatMap((l) => {
         const end = progress[l.id]?.lastDueDate;

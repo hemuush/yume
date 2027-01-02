@@ -1,4 +1,3 @@
-import { useTabScrollPad } from '@/lib/uiScale';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, PanResponder, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -192,7 +191,6 @@ function ToastView({
 }) {
   useSchemeVersion();
   const insets = useSafeAreaInsets();
-  const tabScrollPad = useTabScrollPad();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
   // A downward swipe sends the toast away when it is in the way of what is behind it.
   const reduce = useReduceMotion();
@@ -234,8 +232,8 @@ function ToastView({
       exiting={FadeOutDown.duration(DURATIONS.rowExit).easing(MOTION.exit).reduceMotion(ReduceMotion.System)}
       // Fades as one layer: Android otherwise fades the pill's parts one by one.
       needsOffscreenAlphaCompositing
-      // Always clear of the tab bar, which most deletes happen above.
-      style={[styles.wrap, { bottom: insets.bottom + tabScrollPad - 12 }]}
+      // Just clear of the phone's own bar.
+      style={[styles.wrap, { bottom: insets.bottom + 12 }]}
       pointerEvents="box-none"
     >
       <Animated.View

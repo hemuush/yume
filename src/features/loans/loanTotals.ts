@@ -68,36 +68,3 @@ export function debtShares(loans: Loan[]): DebtShare[] {
 
 /** A borrowed loan counts as "needs paying" when its next EMI is this many days away or less, or already late. */
 export const LOAN_ATTENTION_DAYS = 7;
-
-export interface NextPayment {
-  loan: Loan;
-  dueDate: string;
-  emiMinor: number;
-  /** Late EMIs on this loan and their total; the strip says so when there is more than one. */
-  overdueCount?: number;
-  overdueMinor?: number;
-}
-
-/** The borrowed loan whose next EMI comes first (a late one first of all), for the hero's Pay strip. */
-export function nextPayment(
-  loans: Loan[],
-  progress: Record<string, LoanProgress | undefined>
-): NextPayment | null {
-  let best: NextPayment | null = null;
-  for (const loan of loans) {
-    if (loan.status === 'closed' || loan.direction !== 'borrowed') continue;
-    const p = progress[loan.id];
-    const dueDate = p ? p.nextDueDate : loan.nextDueDate;
-    if (!dueDate) continue;
-    if (!best || dueDate < best.dueDate)
-      best = {
-        loan,
-        dueDate,
-        emiMinor: p?.nextEmiMinor ?? loan.emiAmountMinor,
-        ...((p?.overdueCount ?? 0) > 1
-          ? { overdueCount: p!.overdueCount, overdueMinor: p!.overdueMinor }
-          : {}),
-      };
-  }
-  return best;
-}
