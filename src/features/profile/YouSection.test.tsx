@@ -200,8 +200,7 @@ describe('Profile · You section', () => {
 
   it('leaves the screens Home opens to Home', async () => {
     const shown = texts(await render());
-    for (const repeated of ['Entries', 'Active loan', 'Friend', 'Family sheet'])
-      expect(shown).not.toContain(repeated);
+    for (const repeated of ['Entries', 'Active loan', 'Friend']) expect(shown).not.toContain(repeated);
   });
 
   it('opens an account’s summary from its tile, as Home does, and the edit form from there', async () => {

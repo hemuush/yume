@@ -15,15 +15,7 @@ type Shortcut = {
   key: string;
   label: string;
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
-  route:
-    | '/budgets'
-    | '/reports'
-    | '/investments'
-    | '/loans'
-    | '/savings-goals'
-    | '/people'
-    | '/categories'
-    | '/family-sheet';
+  route: '/budgets' | '/reports' | '/investments' | '/loans' | '/savings-goals' | '/people' | '/categories';
 };
 
 /** The screens Home's "More" tiles open. Scheduled has a section of its own. */
@@ -35,7 +27,6 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', route: '/savings-goals' },
   { key: 'friends', label: 'Friends', icon: 'account-group-outline', route: '/people' },
   { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
-  { key: 'family', label: 'Family sheet', icon: 'file-document-outline', route: '/family-sheet' },
 ];
 const ICON = 22;
 /** Between two tiles, across and down. */
@@ -59,7 +50,7 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
       accessibilityElementsHidden={loading}
       importantForAccessibility={loading ? 'no-hide-descendants' : 'auto'}
     >
-      {Array.from({ length: SHORTCUTS.length / columns }, (_, row) => (
+      {Array.from({ length: Math.ceil(SHORTCUTS.length / columns) }, (_, row) => (
         <View key={row} style={styles.row}>
           {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s) => {
             if (loading)
@@ -103,7 +94,7 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons, a small tile each.
+    // A small tile each; a shorter last row shares the width.
     grid: { marginHorizontal: SCREEN.gutter, rowGap: GAP },
     row: { flexDirection: 'row', columnGap: GAP },
     item: {

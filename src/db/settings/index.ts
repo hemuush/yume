@@ -65,4 +65,3 @@ export {
   addQueuedAlerts,
 } from './alertQueue';
 export { resetSettingsCache } from './resetCache';
-export { getFamilySheetPrefs, saveFamilySheetPrefs } from './familySheet';
