@@ -1,9 +1,8 @@
 import { memo, useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, type LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk as summaryInk } from '@/theme/ink';
-import { SoftLight } from '@/components/SoftLight';
 import { ActionSheet } from '@/components/ActionSheet';
 import { ModalSheet } from '@/components/ModalSheet';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -14,7 +13,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
 import { sharePct } from '@/lib/format';
 import { daysLeftInMonth, dailyAllowance } from './allowance';
-import { heroMoney } from './heroMoney';
+import { heroHeadline } from './heroMoney';
 import { HeroLegend, type LegendItem } from './HeroLegend';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { periodLabel } from '@/lib/period';
@@ -25,6 +24,8 @@ import { HeroSum } from './HeroSum';
 import { HeroActions } from './HeroActions';
 import { withPressed } from '@/lib/pressed';
 
+/** The sum's pill is 36 tall: the rest of a full touch target lies around it. */
+const SUM_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 // It does not change when the sum is opened, so it is not drawn again for it.
 const EntryButtons = memo(HeroActions);
 
@@ -35,8 +36,8 @@ const periodName = (key: string) => {
 };
 
 /**
- * The top of Home, straight on the page in two columns: spent, saved and bills left at the left; what is left, large
- * and centred at the right, with what it allows a day and the link to the sum behind it (a sheet). Then the entry
+ * The top of Home, over its sky in two columns: spent, saved and bills left on a rounded panel at the left; what is
+ * left, large and centred at the right, with what it allows a day and the link to the sum behind it (a sheet). Then the entry
  * shortcuts. Swipe it sideways to step the period. `displayed` lags `periodKey` so the old figures slide out first
  * (see useHeroTurn).
  */
@@ -61,7 +62,13 @@ export function ThisMonthHero({
   spendingTrend = null,
   savedExpenseIds,
   billDays,
+  fadeStyle,
+  onFigureBottom,
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
+  /** Fades the figures as the page scrolls them under the header. */
+  fadeStyle?: React.ComponentProps<typeof ReanimatedAnimated.View>['style'];
+  /** Where the large figure ends, from the top of the card: past it, the header keeps the figure. */
+  onFigureBottom?: (bottom: number) => void;
   savedExpenseIds?: string[];
   /** Day numbers of this month with a bill due, marked in the list of days. */
   billDays?: number[];
@@ -110,12 +117,19 @@ export function ThisMonthHero({
     haptics.tap();
     setShowWorking(true);
   };
-  const { billsMinor, slices, over, hasDue, freeMinor, label: headLabel } = heroMoney(displayed, hideAmounts);
+  const isCurrentMonth = displayed.periodKey === 'month:0';
   // With no income there is nothing to be left or short of: once something has gone out, the figure is that spending.
-  const spentOnly = !slices.hasIncome && displayed.spentMinor > 0;
-  const shownFigure = slices.hasIncome || spentOnly;
-  const headMinor = spentOnly ? displayed.spentMinor : Math.abs(freeMinor);
-  const headNeg = slices.hasIncome && freeMinor < 0;
+  const {
+    billsMinor,
+    slices,
+    over,
+    hasDue,
+    freeMinor,
+    spentOnly,
+    minor: headMinor,
+    negative: headNeg,
+    figureLabel,
+  } = heroHeadline(displayed, hideAmounts, isCurrentMonth || displayed.periodKey === 'year:0');
   // Keep the caption about deductions; the sum retains the full income/carryover.
   const fromSavings = !hideAmounts && displayed.savingsMinor < 0;
   const refundOnly = !slices.hasIncome && !spentOnly && (displayed.refundOverMinor ?? 0) > 0;
@@ -130,13 +144,6 @@ export function ThisMonthHero({
         : fromSavings
           ? `after spending${hasDue ? ' and bills' : ''}, with savings used`
           : `after ${hasDue ? (hideAmounts ? 'deductions and bills' : 'spending, savings and bills') : hideAmounts ? 'deductions' : 'spending and savings'}`;
-
-  const isCurrentMonth = displayed.periodKey === 'month:0';
-  const figureLabel = spentOnly
-    ? isCurrentMonth || displayed.periodKey === 'year:0'
-      ? 'Spent so far'
-      : 'Spent'
-    : headLabel;
 
   // The current month also says what can be spent a day from here on.
   const now = new Date();
@@ -221,7 +228,7 @@ export function ThisMonthHero({
     <HeroFigure
       periodKey={displayed.periodKey}
       label={figureLabel}
-      amountMinor={shownFigure ? headMinor : null}
+      amountMinor={headMinor}
       negative={headNeg}
       caption={headCaption}
       line={line}
@@ -240,34 +247,43 @@ export function ThisMonthHero({
 
   return (
     <View>
-      <ReanimatedAnimated.View
-        style={[styles.split, stacked && styles.splitStacked, slideStyle]}
-        {...panHandlers}
-      >
-        {legend.length > 0 && (
-          <View style={!stacked && styles.side}>
-            <HeroLegend items={legend} />
+      {/* Only in two columns: at large text the figures stand under the headline, still in view as it leaves. */}
+      <ReanimatedAnimated.View style={!stacked && fadeStyle}>
+        <ReanimatedAnimated.View
+          style={[styles.split, stacked && styles.splitStacked, slideStyle]}
+          {...panHandlers}
+        >
+          {legend.length > 0 && (
+            <View style={[styles.panel, !stacked && styles.side]}>
+              <HeroLegend items={legend} />
+            </View>
+          )}
+          <View
+            style={[styles.figure, stacked && styles.figureStacked]}
+            onLayout={(e: LayoutChangeEvent) => {
+              const { y, height } = e.nativeEvent.layout;
+              onFigureBottom?.(y + height);
+            }}
+          >
+            {displayed.savedExpenseIds && (
+              <JustAddedGlow ids={displayed.savedExpenseIds} surface="homeBalance" />
+            )}
+            {figure}
+            {slices.hasIncome && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="How it adds up"
+                accessibilityState={{ expanded: showWorking }}
+                onPress={openWorking}
+                hitSlop={SUM_SLOP}
+                style={withPressed(styles.sumLink)}
+              >
+                <Text style={styles.sumLinkText}>How it adds up</Text>
+                <Feather name="chevron-right" size={15} color={summaryInk.link} />
+              </Pressable>
+            )}
           </View>
-        )}
-        <View style={[styles.figure, stacked && styles.figureStacked]}>
-          <SoftLight size={300} height={230} />
-          {displayed.savedExpenseIds && (
-            <JustAddedGlow ids={displayed.savedExpenseIds} surface="homeBalance" />
-          )}
-          {figure}
-          {slices.hasIncome && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="How it adds up"
-              accessibilityState={{ expanded: showWorking }}
-              onPress={openWorking}
-              style={withPressed(styles.sumLink)}
-            >
-              <Text style={styles.sumLinkText}>How it adds up</Text>
-              <Feather name="chevron-right" size={15} color={summaryInk.link} />
-            </Pressable>
-          )}
-        </View>
+        </ReanimatedAnimated.View>
       </ReanimatedAnimated.View>
       <EntryButtons />
       <ModalSheet

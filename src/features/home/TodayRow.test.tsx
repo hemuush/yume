@@ -1,12 +1,12 @@
 /** Home's Today row: today against the daily goal, and the garden pill. Made-up figures. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 const mockWarn = jest.fn();
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: () => mockWarn() } }));
 
-import { GrowFill } from '@/components/GrowFill';
+import { ArcGauge } from './ArcGauge';
 import { theme } from '@/constants/theme';
 import { TodayRow } from './TodayRow';
 
@@ -43,17 +43,21 @@ beforeEach(() => {
 it('says what is left of the goal, and the goal itself', () => {
   const shown = texts(render().tree);
   expect(shown).toEqual(
-    expect.arrayContaining(['₹1,953 left today', 'of ₹2,000 daily goal', 'Garden · 3 days'])
+    expect.arrayContaining(['₹1,953 left today', '₹47 spent of ₹2,000 goal', 'Garden · 3 days'])
   );
+});
+
+it('says only the goal before anything has gone out', () => {
+  expect(texts(render({ spentMinor: 0 }).tree)).toContain('of ₹2,000 daily goal');
 });
 
 it('turns to what is over once today passes the goal', () => {
   const { tree } = render({ spentMinor: 234000 });
   expect(texts(tree)).toContain('₹340 over today');
-  // The line and the words turn the same red, and the line is full.
-  const line = tree.root.findByType(GrowFill).props;
-  expect(StyleSheet.flatten(line.style).backgroundColor).toBe(theme.colors.expenseText);
-  expect(line.pct).toBe(100);
+  // The ring and the words turn the same red, and the ring is full.
+  const ring = tree.root.findByType(ArcGauge).props;
+  expect(ring.color).toBe(theme.colors.expenseText);
+  expect(ring.pct).toBe(100);
 });
 
 it('invites a goal when there is none, and the garden pill shows no count', () => {

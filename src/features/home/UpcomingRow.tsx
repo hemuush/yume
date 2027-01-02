@@ -87,7 +87,7 @@ export function UpcomingRow({
         .join(', ')}
       style={homeRow.row}
     >
-      <HomeMark name={icon ?? 'calendar-clock'} tone={urgent ? 'bad' : soon ? 'warn' : 'plain'} />
+      <HomeMark name={icon ?? 'calendar-clock'} tone={urgent ? 'bad' : soon ? 'warn' : 'plain'} round />
       <View style={homeRow.copy}>
         <Text style={homeRow.title}>{title}</Text>
         <View style={styles.whenLine}>

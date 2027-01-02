@@ -72,3 +72,47 @@ describe('Home header', () => {
     act(() => r.unmount());
   });
 });
+
+describe('Home header, folded', () => {
+  const headline = { label: 'Left after bills', amount: '₹28,317' };
+  const plus = (r: ReactTestRenderer) =>
+    r.root.findAll(
+      (n) => n.props.accessibilityLabel === 'Add expense' && typeof n.props.onPress === 'function'
+    );
+  const hidden = (r: ReactTestRenderer, text: string) => {
+    let node = r.root.findAllByType(Text).find((t) => [t.props.children].flat().includes(text))!.parent;
+    while (node) {
+      if (node.props.accessibilityElementsHidden != null) return node.props.accessibilityElementsHidden;
+      node = node.parent;
+    }
+    return false;
+  };
+
+  it('keeps the large figure and a + for a new expense', () => {
+    const onAdd = jest.fn();
+    const onBrandPress = jest.fn();
+    const r = render({ headline, fold: 180, folded: true, onAdd, onBrandPress });
+    expect(texts(r)).toEqual(expect.arrayContaining(['Left after bills', '₹28,317']));
+    expect(hidden(r, '₹28,317')).toBe(false);
+    expect(hidden(r, 'Yume')).toBe(true);
+    act(() => plus(r)[0].props.onPress());
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    const figure = r.root.find(
+      (n) => n.props.accessibilityLabel === 'Left after bills, ₹28,317. Back to top' && n.props.onPress
+    );
+    act(() => figure.props.onPress());
+    expect(onBrandPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the name, not the figure, before the page is scrolled', () => {
+    const r = render({ headline, fold: 180, folded: false });
+    expect(hidden(r, '₹28,317')).toBe(true);
+    expect(hidden(r, 'Yume')).toBe(false);
+  });
+
+  it('never folds with no figure to keep', () => {
+    const r = render({ fold: 180, folded: true });
+    expect(plus(r)).toHaveLength(0);
+    expect(hidden(r, 'Yume')).toBe(false);
+  });
+});

@@ -70,7 +70,9 @@ afterEach(() => jest.restoreAllMocks());
 it('sets everything spent today against the daily goal, with the garden a tap away', () => {
   const onOpenGarden = jest.fn();
   const r = render({ onOpenGarden });
-  expect(texts(r)).toEqual(expect.arrayContaining(['Today', '₹2,955 left today', 'of ₹5,000 daily goal']));
+  expect(texts(r)).toEqual(
+    expect.arrayContaining(['Today', '₹2,955 left today', '₹2,045 spent of ₹5,000 goal'])
+  );
   // One way to the garden on this block: the pill on the tile, which names it.
   const links = r.root.findAll(
     (n) =>

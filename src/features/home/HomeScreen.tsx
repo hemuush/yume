@@ -1,6 +1,12 @@
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { View, ScrollView, StyleSheet, RefreshControl, type ScrollViewInstance } from 'react-native';
+import { View, StyleSheet, RefreshControl, type ScrollViewInstance } from 'react-native';
+import Animated, {
+  runOnJS,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
@@ -13,12 +19,24 @@ import { toLocalIsoDate } from '@/lib/date';
 import { dayMonth } from '@/lib/dateLabels';
 import { investmentIdsOf } from '@/lib/investment';
 import { monthPace } from '@/lib/pace';
-import { CURRENT_PERIOD, PeriodCursor, periodRange, stepPeriod, canStepForward } from '@/lib/period';
+import {
+  CURRENT_PERIOD,
+  PeriodCursor,
+  periodRange,
+  periodShortLabel,
+  stepPeriod,
+  canStepForward,
+} from '@/lib/period';
 import { recurringRulesInCurrency } from '@/lib/recurringScope';
 import { roundedMinor } from '@/lib/round';
 import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { HEADER } from '@/components/headerMetrics';
+import { formatMoneyDisplay } from '@/lib/money';
+import { openAddOfType } from '@/lib/openAdd';
 import { HomeHeader } from './HomeHeader';
+import { HomeSky } from './HomeSky';
+import { heroHeadline } from './heroMoney';
 import { ThisMonthHero } from './ThisMonthHero';
 import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
@@ -46,6 +64,14 @@ import { themedStyles } from '@/theme/themedStyles';
 
 /** Scrolled past this, the month's figures are out of sight: a change from the header's pill brings them back. */
 const CARD_OUT_OF_VIEW = 80;
+/** Where the header folds before the large figure has been measured. */
+const FOLD_GUESS = 150;
+/** How far through the fold the header's small figure and + take over the touches. */
+const FOLDED_AT = 0.55;
+/** How far below the header the sky reaches. */
+const SKY_BELOW_HEADER = 290;
+
+const addExpense = () => void openAddOfType('expense');
 
 // Each section of the page compares its props by identity and is drawn again only when one of them changed: the page
 // hands them values that keep their identity until what is in them changes (see useHomeData).
@@ -130,8 +156,34 @@ export default function DashboardScreen() {
 
   // Tapping the logo scrolls Home back to the top.
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const scrollY = useRef(0);
+  const scrollY = useSharedValue(0);
   const reduceMotion = useReduceMotion();
+  // The header is drawn over the page: the page leaves its height free, and folds it once the large figure has gone
+  // under it.
+  const [headerHeight, setHeaderHeight] = useState(
+    insets.top + HEADER.topGap + HEADER.actionSize + HEADER.bottomGap
+  );
+  const [figureBottom, setFigureBottom] = useState<number | null>(null);
+  const measureFigure = useCallback((bottom: number) => setFigureBottom(Math.round(bottom)), []);
+  const fold = figureBottom == null ? FOLD_GUESS : theme.layout.screenTopGap + figureBottom;
+  const [folded, setFolded] = useState(false);
+  const foldedNow = useSharedValue(false);
+  const track = (y: number) => {
+    'worklet';
+    scrollY.value = y;
+    const next = y >= fold * FOLDED_AT;
+    if (next !== foldedNow.value) {
+      foldedNow.value = next;
+      runOnJS(setFolded)(next);
+    }
+  };
+  // The last throttled event can be a few points short of where the page stopped, so the end of a drag and of a
+  // glide are read too.
+  const scrollHandler = useAnimatedScrollHandler({
+    onScroll: (e) => track(e.contentOffset.y),
+    onEndDrag: (e) => track(e.contentOffset.y),
+    onMomentumEnd: (e) => track(e.contentOffset.y),
+  });
 
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
@@ -156,10 +208,10 @@ export default function DashboardScreen() {
   // partially visible figures must never start a second, vertical animation.
   const changeFromHeader = useCallback(
     (next: PeriodCursor) => {
-      if (scrollY.current > CARD_OUT_OF_VIEW) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
+      if (scrollY.value > CARD_OUT_OF_VIEW) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
       handleCursorChange(next);
     },
-    [handleCursorChange, reduceMotion]
+    [handleCursorChange, reduceMotion, scrollY]
   );
   const stepHero = useCallback(
     (dir: -1 | 1) => handleCursorChange(stepPeriod(cursorRef.current, dir)),
@@ -169,7 +221,7 @@ export default function DashboardScreen() {
     () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion }),
     [reduceMotion]
   );
-  const pull = usePullRefresh(reload, 0);
+  const pull = usePullRefresh(reload, headerHeight);
 
   // What the sections below say of accounts, categories and savings: only names, currencies and which are savings or
   // investments. Balances move with every entry, and must not redraw sections that do not show them.
@@ -271,6 +323,23 @@ export default function DashboardScreen() {
     dueMinor: isThisMonth ? stillToCome : null,
   });
 
+  // What the folded header keeps of the large figure, once there is one.
+  const canFold = loaded && historyAccounts.length > 0;
+  const headline = heroHeadline(todayMoney, hideAmounts, isThisMonth || loadedCursor.offset === 0);
+  const foldedLabel =
+    loadedCursor.offset === 0
+      ? headline.figureLabel
+      : `${headline.figureLabel} · ${periodShortLabel(loadedCursor)}`;
+  const foldedAmount = headline.minor == null ? null : formatMoneyDisplay(headline.minor);
+  const foldedHeadline = useMemo(
+    () => (canFold && foldedAmount != null ? { label: foldedLabel, amount: foldedAmount } : null),
+    [canFold, foldedLabel, foldedAmount]
+  );
+  const folds = foldedHeadline != null;
+  const fadeStyle = useAnimatedStyle(() => ({
+    opacity: folds ? Math.max(0, 1 - scrollY.value / (fold * 0.75)) : 1,
+  }));
+
   // Rebuilt only when its inputs change, not on every swipe or scroll-driven render.
   const upcoming = useMemo(() => {
     const cat = (id: string | null) => (id ? categoriesById.get(id) : undefined);
@@ -319,24 +388,36 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.container}>
+      {/* First, so a screen reader meets it first; its own style draws it over the page. */}
       <Header
         cursor={displayedCursor}
         onChange={changeFromHeader}
         userName={userName}
         alertCount={needsYouCount}
         onBrandPress={scrollToTop}
+        scrollY={scrollY}
+        fold={fold}
+        folded={folded}
+        headline={foldedHeadline}
+        onAdd={addExpense}
+        onHeight={setHeaderHeight}
       />
       {/* The one screen: this month, the accounts, the week, what is scheduled, the other screens and today. */}
-      <ScrollView
+      <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        onScroll={(e) => {
-          scrollY.current = e.nativeEvent.contentOffset.y;
-        }}
+        onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingBottom: theme.layout.screenScrollPad + insets.bottom }}
+        // Let go part way through the fold and it settles, open or folded; past it the page scrolls freely.
+        snapToOffsets={folds ? [fold] : undefined}
+        snapToEnd={false}
+        contentContainerStyle={{
+          paddingTop: headerHeight,
+          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
+        }}
         refreshControl={<RefreshControl {...pull} />}
       >
+        <HomeSky height={headerHeight + SKY_BELOW_HEADER} />
         {loadError && <ScreenLoadError title="your data" message={loadError} onRetry={retryLoad} embedded />}
 
         <View style={styles.heroGap}>
@@ -363,6 +444,8 @@ export default function DashboardScreen() {
                 pace={pace}
                 billDays={billDays}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
+                fadeStyle={fadeStyle}
+                onFigureBottom={measureFigure}
               />
             </SolidFade>
           ) : (
@@ -470,7 +553,7 @@ export default function DashboardScreen() {
             onOpenGarden={openGarden}
           />
         )}
-      </ScrollView>
+      </Animated.ScrollView>
 
       <SuuRefreshBadge refreshing={pull.refreshing} />
 

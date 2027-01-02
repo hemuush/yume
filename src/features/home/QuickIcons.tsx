@@ -66,9 +66,7 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <IconBadge size={BADGE} style={styles.square}>
-                    {null}
-                  </IconBadge>
+                  <IconBadge size={BADGE}>{null}</IconBadge>
                   <View style={styles.labelLine}>
                     <Skeleton width={45} height={11} radius={4} />
                   </View>
@@ -85,7 +83,7 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
                 }}
                 style={itemStyle}
               >
-                <IconBadge size={BADGE} style={styles.square}>
+                <IconBadge size={BADGE}>
                   <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
                 </IconBadge>
                 {/* A slightly larger phone font shrinks “Categories” a touch rather than breaking it mid-word. */}
@@ -108,10 +106,10 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on rounded squares, all on one tile.
-    square: { borderRadius: Math.round(BADGE * 0.34) },
+    // Eight line icons on round badges, all on one tile.
     card: {
       ...tile(),
+      borderRadius: theme.radius.xl2,
       marginHorizontal: SCREEN.gutter,
       paddingHorizontal: SIDE,
       paddingVertical: 12,

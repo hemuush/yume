@@ -152,7 +152,7 @@ const AccountTile = memo(function AccountTile({
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
       style={[homeRow.row, accountStyles.tile]}
     >
-      <HomeMark name={accountIcon(a.type, a.investment)} tone={sensitive ? 'good' : 'plain'} />
+      <HomeMark name={accountIcon(a.type, a.investment)} tone={sensitive ? 'good' : 'plain'} round />
       <View style={homeRow.copy}>
         {/* The badge says what kind of account it is; a screen reader is told in words. */}
         <Text style={accountStyles.name} numberOfLines={2}>
@@ -173,14 +173,14 @@ export const accountStyles = themedStyles(() =>
     cell: { width: '50%', paddingRight: 5 },
     cellRight: { paddingRight: 0, paddingLeft: 5 },
     // Two tiles side by side stay as tall as each other, whatever a long name does to one.
-    tile: { ...tile(), flexGrow: 1, paddingVertical: 12 },
+    tile: { ...tile(), borderRadius: theme.radius.pill, flexGrow: 1, paddingVertical: 12 },
     // A dashed outline: a place for an account, not an account.
     addTile: {
       flexGrow: 1,
       minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: theme.radius.xl,
+      borderRadius: theme.radius.pill,
       borderWidth: 1.5,
       borderStyle: 'dashed',
       borderColor: homeInk.rest,

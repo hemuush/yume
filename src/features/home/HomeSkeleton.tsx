@@ -13,6 +13,7 @@ import { HeroActionsSkeleton } from './HeroActions';
 import { ROW_ICON } from '@/components/rowMetrics';
 import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { theme } from '@/constants/theme';
 
 /**
  * Matches the top of Home while it loads: the three figures at the left, the headline at the right, then the entry
@@ -24,7 +25,7 @@ export function ThisMonthHeroSkeleton() {
   return (
     <>
       <View style={[hero.split, stacked && hero.splitStacked]}>
-        <View style={[legendStyles.list, !stacked && hero.side]}>
+        <View style={[hero.panel, legendStyles.list, !stacked && hero.side]}>
           {[0, 1, 2].map((i) => (
             <View key={i} style={[legendStyles.metric, stacked && legendStyles.metricStacked]}>
               <View style={styles.label}>
@@ -83,7 +84,7 @@ export function HomeSectionSkeleton({
 /** The first payment as Upcoming draws it, while it loads. */
 export function UpcomingSkeleton() {
   return (
-    <View style={screenStyles.card}>
+    <View style={[screenStyles.card, styles.round]}>
       <View style={homeRow.row}>
         <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
         <View style={[homeRow.copy, styles.lines]}>
@@ -99,14 +100,10 @@ export function UpcomingSkeleton() {
 /** Activity's tile while it loads: the week's line, its seven days and the latest entries. */
 export function ActivitySkeleton() {
   return (
-    <View style={screenStyles.card}>
+    <View style={[screenStyles.card, styles.round]}>
       <View style={styles.week}>
         <Skeleton width={190} height={13} radius={4} />
-        <View style={styles.days}>
-          {[0, 1, 2, 3, 4, 5, 6].map((day) => (
-            <Skeleton key={day} width={10} height={40} radius={5} />
-          ))}
-        </View>
+        <Skeleton width={0} height={52} radius={16} style={styles.chart} />
       </View>
       {[0, 1, 2].map((row) => (
         <View key={row} style={homeRow.row}>
@@ -145,6 +142,8 @@ export function AccountsSkeleton() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     heading: { flex: 1, minWidth: 0, gap: 1 },
+    round: { borderRadius: theme.radius.xl2 },
+    chart: { width: '100%' },
     headingLine: { height: 17, justifyContent: 'center' },
     links: { minHeight: 44, justifyContent: 'center' },
     figure: { alignItems: 'center', gap: 10 },
@@ -152,7 +151,6 @@ const styles = themedStyles(() =>
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },
     week: { paddingTop: 10, paddingBottom: 12, gap: 14 },
-    days: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
     // As tall as a name over its balance.
     accountLines: { height: 40, justifyContent: 'space-around' },
   })

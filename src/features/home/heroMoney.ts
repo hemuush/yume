@@ -29,3 +29,20 @@ export function heroMoney(input: HeroMoneyInput, hideAmounts: boolean) {
   );
   return { billsMinor, slices, ...balance };
 }
+
+/**
+ * The top of Home's headline: what is left, or with no income what has gone out. `minor` is null when nothing has come
+ * in or gone out. Said the same way by the large figure and by the folded header.
+ */
+export function heroHeadline(input: HeroMoneyInput, hideAmounts: boolean, soFar: boolean) {
+  const money = heroMoney(input, hideAmounts);
+  const spentOnly = !money.slices.hasIncome && input.spentMinor > 0;
+  const shown = money.slices.hasIncome || spentOnly;
+  return {
+    ...money,
+    spentOnly,
+    minor: shown ? (spentOnly ? input.spentMinor : Math.abs(money.freeMinor)) : null,
+    negative: money.slices.hasIncome && money.freeMinor < 0,
+    figureLabel: spentOnly ? (soFar ? 'Spent so far' : 'Spent') : money.label,
+  };
+}

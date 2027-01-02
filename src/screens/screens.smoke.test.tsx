@@ -920,6 +920,17 @@ describe('Home’s header, on a lived-in phone', () => {
     const { ThisMonthHero } = require('@/features/home/ThisMonthHero');
     await act(async () => tree.root.findByType(ThisMonthHero).props.onStep(1));
     expect(scrollTo()).not.toHaveBeenCalled();
+    // Scrolled past them, the header folds, and its + and small figure take over.
+    scrolledTo(300);
+    expect(header().props.folded).toBe(true);
+    expect(header().props.headline).toEqual(
+      expect.objectContaining({ amount: expect.stringContaining('₹') })
+    );
+    // A page let go part way through the fold settles open or folded.
+    expect(page().props.snapToOffsets).toEqual([header().props.fold]);
+    expect(page().props.snapToEnd).toBe(false);
+    scrolledTo(0);
+    expect(header().props.folded).toBe(false);
     // Scrolled past them, the header's pill brings them back.
     scrolledTo(300);
     await act(async () => header().props.onChange({ granularity: 'month', offset: -2 }));
@@ -1192,7 +1203,7 @@ it('refreshes today spending when Home returns from the background without navig
       await settle();
     });
     expect(textOf(tree)).toContain('₹430 left');
-    expect(textOf(tree)).toContain('₹70 spent | Goal ₹500');
+    expect(textOf(tree)).toContain('₹70 spent of ₹500 goal');
   } finally {
     act(() => tree.unmount());
     subscription.mockRestore();

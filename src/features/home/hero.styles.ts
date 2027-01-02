@@ -17,7 +17,14 @@ export const styles = themedStyles(() =>
     },
     // At large text the headline comes first, with the figures under it at full width.
     splitStacked: { flexDirection: 'column-reverse', alignItems: 'stretch', rowGap: 12 },
-    side: { width: 112 },
+    // The month's figures stand on a rounded panel that lets the sky through.
+    panel: {
+      borderRadius: 32,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      backgroundColor: `${theme.colors.surface}A8`,
+    },
+    side: { width: 120 },
     balanceLabel: { ...FIGURE_LABEL },
     // The line under the figure, its amount a day in the figure's ink.
     figureLine: { ...FIGURE_SUB, marginTop: 2 },
@@ -28,8 +35,11 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      minHeight: 44,
-      paddingHorizontal: 8,
+      minHeight: 36,
+      marginTop: 8,
+      paddingHorizontal: 14,
+      borderRadius: theme.radius.pill,
+      backgroundColor: `${theme.colors.surface}BF`,
     },
     sumLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
     sumTile: { ...tile(), paddingVertical: 0, overflow: 'hidden' },
