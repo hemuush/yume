@@ -1,6 +1,7 @@
 import { chartColor } from '@/lib/categoryTone';
-import { View, Pressable, ActivityIndicator } from 'react-native';
+import { View, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { useStacked } from '@/hooks/useStacked';
@@ -223,11 +224,7 @@ export function CategoryList({
             ) : (
               selected.hasSubcategories &&
               (split === null ? (
-                <ActivityIndicator
-                  accessibilityLabel="Loading breakdown"
-                  color={theme.colors.ink}
-                  style={styles.catSplitLoading}
-                />
+                <LoadingRows label="Loading breakdown" rows={2} />
               ) : (
                 <View>
                   <Text style={styles.breakdownHeading} accessibilityRole="header">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -101,10 +102,7 @@ export function CategoryDetail({
         onRetry={() => setAttempt((n) => n + 1)}
       />
     );
-  if (!loaded)
-    return (
-      <ActivityIndicator accessibilityLabel="Loading entries" color={theme.colors.ink} style={styles.busy} />
-    );
+  if (!loaded) return <LoadingRows label="Loading entries" />;
 
   const { overview, entries, accounts, categories } = loaded;
   // With amounts hidden, a family holding savings or investments lists nothing, as its own page does.
@@ -195,7 +193,6 @@ export function CategoryDetail({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    busy: { marginVertical: 16 },
     block: { marginTop: 14, gap: 14 },
     chart: { paddingVertical: 14 },
     head: {

@@ -63,7 +63,7 @@ const styles = themedStyles(() =>
       minHeight: 56,
       paddingHorizontal: 14,
       paddingVertical: 10,
-      borderRadius: theme.radius.xl,
+      borderRadius: theme.radius.xl2,
       backgroundColor: theme.colors.surface,
     },
     wide: { flexBasis: '100%' },

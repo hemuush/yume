@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { GrowFill } from '@/components/GrowFill';
+import { ArcGauge } from '@/features/home/ArcGauge';
 import { ScaleButton } from '@/components/ScaleButton';
 import { SCREEN, screenStyles, tile } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
@@ -8,14 +8,13 @@ import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
-const BAR = 8;
 /** The pill is 36 tall: the rest of a full touch target lies around it. */
 const SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 
 /**
- * Today under the plants, on the same tile as Home's: what is left of the daily goal, a bar that fills as the day's
- * spending nears it, and the way to change the goal. While the day's figures are not known (or sensitive amounts are
- * hidden: `showBar` off) the bar is left out.
+ * Today under the plants, on the same tile as Home's: what is left of the daily goal, Home's half ring filling as the
+ * day's spending nears it, and the way to change the goal. While the day's figures are not known (or sensitive amounts
+ * are hidden: `showBar` off) the ring is left out.
  */
 export function GardenToday({
   goalMinor,
@@ -36,6 +35,16 @@ export function GardenToday({
   return (
     <View style={styles.tile}>
       <View style={[styles.row, stacked && styles.stacked]}>
+        {showBar && (
+          <View
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={`Spent ${Math.round(share * 100)}% of today’s goal`}
+          >
+            {/* It stops at full; the words say how far past the goal the day is. */}
+            <ArcGauge pct={share * 100} color={over ? theme.colors.expenseText : theme.colors.data} />
+          </View>
+        )}
         <View style={[styles.words, stacked && styles.wordsStacked]}>
           {spentMinor != null ? (
             <>
@@ -45,7 +54,7 @@ export function GardenToday({
                   : `${formatMoney(goalMinor - spent)} left today`}
               </Text>
               <Text style={styles.sub}>
-                Spent {formatMoneyDisplay(spent)} · goal {formatMoney(goalMinor)} a day
+                {formatMoneyDisplay(spent)} spent of {formatMoney(goalMinor)} goal
               </Text>
             </>
           ) : (
@@ -56,27 +65,12 @@ export function GardenToday({
           accessibilityRole="button"
           accessibilityLabel="Change daily goal"
           hitSlop={SLOP}
-          style={[screenStyles.pill, stacked && styles.pillStacked]}
+          style={[screenStyles.pill, styles.pill, stacked && styles.pillStacked]}
           onPress={onEditGoal}
         >
           <Text style={screenStyles.pillText}>Edit goal</Text>
         </ScaleButton>
       </View>
-      {showBar && (
-        <View
-          style={styles.track}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={`Spent ${Math.round(share * 100)}% of today’s goal`}
-        >
-          {/* It stops at full; the words say how far past the goal the day is. */}
-          <GrowFill
-            animKey="garden:today"
-            pct={Math.min(1, share) * 100}
-            style={[styles.fill, over && styles.fillOver]}
-          />
-        </View>
-      )}
     </View>
   );
 }
@@ -84,11 +78,13 @@ export function GardenToday({
 const styles = themedStyles(() =>
   StyleSheet.create({
     tile: { ...tile(), marginHorizontal: SCREEN.gutter, marginTop: 16, paddingVertical: 14 },
-    row: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
-    stacked: { flexDirection: 'column', alignItems: 'stretch', rowGap: 10 },
-    words: { flex: 1, minWidth: 0 },
-    wordsStacked: { flex: 0 },
-    pillStacked: { alignSelf: 'flex-start' },
+    // Short of room, the pill takes the next line, as the garden's does on Home.
+    row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8 },
+    stacked: { flexDirection: 'column', alignItems: 'flex-start' },
+    words: { flexGrow: 1, flexShrink: 1, flexBasis: 128, minWidth: 128 },
+    wordsStacked: { flexGrow: 0, flexBasis: 'auto', minWidth: 0, alignSelf: 'stretch' },
+    pill: { marginLeft: 'auto' },
+    pillStacked: { marginLeft: 0 },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: theme.typeSize.row,
@@ -104,14 +100,5 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       fontVariant: ['tabular-nums'],
     },
-    track: {
-      height: BAR,
-      marginTop: 12,
-      borderRadius: BAR / 2,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.track,
-    },
-    fill: { height: BAR, borderRadius: BAR / 2, backgroundColor: theme.colors.data },
-    fillOver: { backgroundColor: theme.colors.expenseText },
   })
 );

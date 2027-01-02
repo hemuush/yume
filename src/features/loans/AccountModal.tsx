@@ -58,7 +58,6 @@ export function AccountModal({
       dismissible={!saving}
       visible
       onClose={onClose}
-      variant="center"
       title={direction === 'lent' ? 'Receiving account' : 'EMI account'}
       footer={
         <View style={f.footerCol}>

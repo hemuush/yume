@@ -642,7 +642,7 @@ describe('days as a heading above their rows', () => {
       expect(flat.backgroundColor).toBeUndefined();
       const tiles = lane.findAll(
         (n) =>
-          typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.borderRadius === theme.radius.xl
+          typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.borderRadius === theme.radius.xl2
       );
       expect(tiles).toHaveLength(1);
       const tile = StyleSheet.flatten(tiles[0].props.style);

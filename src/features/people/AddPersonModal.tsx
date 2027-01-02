@@ -62,7 +62,6 @@ export function AddPersonModal({
       dismissible={!saving}
       visible={visible}
       onClose={askThenClose}
-      variant="center"
       title="New person"
       footer={
         <View style={f.footerCol}>

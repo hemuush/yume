@@ -1,7 +1,8 @@
 import { memo, useMemo } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { REPORT_LIGHT, SoftLight } from '@/components/SoftLight';
 import { Amount } from '@/components/Amount';
@@ -230,11 +231,7 @@ export const BreakdownTab = memo(function BreakdownTab({
       <ExpenseLabelsReport visible={labelsOpen} range={range} onClose={onCloseLabels} />
       {byAccount ? (
         accountsError ? null : accountItems === null ? (
-          <ActivityIndicator
-            accessibilityLabel="Loading accounts"
-            color={theme.colors.ink}
-            style={styles.daySpinner}
-          />
+          <CardRowsSkeleton rows={3} label="Loading accounts" />
         ) : accountBreakdown.length === 0 ? (
           <Text style={styles.empty}>{emptyLabel}</Text>
         ) : (

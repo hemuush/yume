@@ -173,7 +173,6 @@ export function PayInstallmentSheet({
       dismissible={!busy}
       visible
       onClose={onClose}
-      variant="center"
       title={
         lent
           ? early

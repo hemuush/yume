@@ -1,10 +1,10 @@
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
-import { FigureFacts, type FigureFact } from '@/features/shared/FigureFacts';
+import { SplitFigure, splitFigureStyle, type SideFact } from '@/features/shared/SplitFigure';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { percentText } from '@/lib/savingsGoalProgress';
@@ -14,17 +14,18 @@ import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
- * What Loans leads with: what you owe, the debt-free month and how much is repaid, then the EMIs a month, the interest
- * still to pay and anything owed to you. Paid off, or only lending, it says so instead. Paying is on each loan's own row.
+ * What Loans leads with: the EMIs a month, the interest still to pay and anything owed to you on the left; what you
+ * owe on the right with the debt-free month and how much is repaid. Paid off, or only lending, it says so instead.
+ * Paying is on each loan's own row.
  */
 export function LoansHero({ totals, loading }: { totals: LoanTotals; loading?: boolean }) {
   const stacked = useStacked();
-  if (loading) return <FigureSkeleton />;
+  if (loading) return <FigureSkeleton split />;
 
   const owes = totals.youOweMinor > 0;
   const onlyLent = !owes && totals.owedToYouMinor > 0;
   const allClear = !owes && !onlyLent;
-  const facts: FigureFact[] = owes
+  const facts: SideFact[] = owes
     ? [
         { label: 'EMIs a month', value: formatMoney(totals.emiPerMonthMinor) },
         ...(totals.interestLeftMinor > 0
@@ -63,37 +64,32 @@ export function LoansHero({ totals, loading }: { totals: LoanTotals; loading?: b
     );
 
   return (
-    <View>
-      <FigureBlock
-        label={onlyLent ? 'Owed to you' : 'You owe'}
-        figure={
-          <CountUpAmount
-            minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
-            style={[figureStyle, onlyLent && { color: theme.colors.incomeText }]}
-            numberOfLines={stacked ? undefined : 1}
-            adjustsFontSizeToFit={!stacked}
-          />
-        }
-        sub={
-          owes ? (
-            <Text style={styles.sub}>
-              {totals.debtFreeDate && (
-                <>
-                  <Text>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
-                  {' · '}
-                </>
-              )}
-              <Text>{`${percentText(totals.repaidFraction, 1)} repaid`}</Text>
-            </Text>
-          ) : undefined
-        }
-      >
-        {facts.length > 0 && <FigureFacts facts={facts} />}
-        {owes && !totals.debtFreeDate && (
-          <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
-        )}
-      </FigureBlock>
-    </View>
+    <SplitFigure
+      side={facts}
+      label={onlyLent ? 'Owed to you' : 'You owe'}
+      figure={
+        <CountUpAmount
+          minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
+          style={[splitFigureStyle.figure, onlyLent && { color: theme.colors.incomeText }]}
+          numberOfLines={stacked ? undefined : 1}
+          adjustsFontSizeToFit={!stacked}
+        />
+      }
+      sub={
+        owes ? (
+          <>
+            {totals.debtFreeDate && (
+              <Text style={styles.sub}>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
+            )}
+            <Text style={styles.sub}>{`${percentText(totals.repaidFraction, 1)} repaid`}</Text>
+          </>
+        ) : undefined
+      }
+    >
+      {owes && !totals.debtFreeDate && (
+        <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
+      )}
+    </SplitFigure>
   );
 }
 

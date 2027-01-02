@@ -127,7 +127,6 @@ export function RateChangeModal({
       dismissible={!saving}
       visible
       onClose={onClose}
-      variant="center"
       title="Update interest rate"
       footer={
         <View style={f.footerCol}>

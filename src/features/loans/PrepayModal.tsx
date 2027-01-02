@@ -312,7 +312,6 @@ export function PrepayModal({
       dismissible={!saving}
       visible
       onClose={onClose}
-      variant="center"
       title={lent ? 'Record a prepayment' : 'Make a prepayment'}
       footer={
         <View style={f.footerCol}>

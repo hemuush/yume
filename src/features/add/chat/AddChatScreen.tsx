@@ -209,15 +209,6 @@ export function AddChatScreen() {
           <View style={s.foot}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Edit in form"
-              onPress={switchToForm}
-              hitSlop={8}
-              style={withPressed(s.footPill)}
-            >
-              <Text style={s.footText}>Edit in form</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
               accessibilityLabel="Start over"
               onPress={() => chat.reset()}
               hitSlop={8}
