@@ -41,8 +41,9 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
 
   it('keeps the top of Home readable over its sky', () => {
     const ink = HOME_INK[scheme];
-    for (const fill of [ink.skyTop, ink.skyDawn, ink.skyDusk, ink.skyLight]) {
-      for (const text of [ink.text, ink.secondary]) {
+    for (const fill of [ink.skyTop, ink.skyDawn, ink.skyLight]) {
+      // The link to the sum stands on the sky too.
+      for (const text of [ink.text, ink.secondary, ink.link]) {
         expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
       }
     }

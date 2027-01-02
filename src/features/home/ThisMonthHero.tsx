@@ -36,10 +36,10 @@ const periodName = (key: string) => {
 };
 
 /**
- * The top of Home, over its sky in two columns: spent, saved and bills left on a rounded panel at the left; what is
- * left, large and centred at the right, with what it allows a day and the link to the sum behind it (a sheet). Then the entry
- * shortcuts. Swipe it sideways to step the period. `displayed` lags `periodKey` so the old figures slide out first
- * (see useHeroTurn).
+ * The top of Home, over its sky in two columns: what is left, large, at the left, with what it allows a day and the
+ * link to the sum behind it (a sheet); spent, saved and bills left ruled off at the right. Then the entry shortcuts.
+ * Swipe it sideways to step the period. `displayed` lags `periodKey` so the old figures slide out first (see
+ * useHeroTurn).
  */
 export function ThisMonthHero({
   periodKey,
@@ -224,6 +224,8 @@ export function ThisMonthHero({
   ) : (
     headCaption
   );
+  // In two columns the headline reads from the left; alone or stacked it stays centred.
+  const beside = !stacked && legend.length > 0;
   const figure = (
     <HeroFigure
       periodKey={displayed.periodKey}
@@ -242,6 +244,7 @@ export function ThisMonthHero({
       canStepForward={canStepForward}
       onStep={onStep}
       onChooseDay={dial ? () => setDayPickerOpen(true) : undefined}
+      beside={beside}
     />
   );
 
@@ -253,11 +256,6 @@ export function ThisMonthHero({
           style={[styles.split, stacked && styles.splitStacked, slideStyle]}
           {...panHandlers}
         >
-          {legend.length > 0 && (
-            <View style={[styles.panel, !stacked && styles.side]}>
-              <HeroLegend items={legend} />
-            </View>
-          )}
           <View
             style={[styles.figure, stacked && styles.figureStacked]}
             onLayout={(e: LayoutChangeEvent) => {
@@ -276,13 +274,18 @@ export function ThisMonthHero({
                 accessibilityState={{ expanded: showWorking }}
                 onPress={openWorking}
                 hitSlop={SUM_SLOP}
-                style={withPressed(styles.sumLink)}
+                style={withPressed([styles.sumLink, beside && styles.besideLink])}
               >
                 <Text style={styles.sumLinkText}>How it adds up</Text>
                 <Feather name="chevron-right" size={15} color={summaryInk.link} />
               </Pressable>
             )}
           </View>
+          {legend.length > 0 && (
+            <View style={!stacked && styles.side}>
+              <HeroLegend items={legend} />
+            </View>
+          )}
         </ReanimatedAnimated.View>
       </ReanimatedAnimated.View>
       <EntryButtons />

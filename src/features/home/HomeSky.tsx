@@ -9,8 +9,8 @@ import { themedStyles } from '@/theme/themedStyles';
 const WIDTH = 480;
 
 /**
- * The soft dawn behind the top of Home: a dome of sky with no edge, fading into the page, a warm light at the right, a
- * dusk one at the left and a pale one where the headline stands. Decorative, and never takes a touch.
+ * The soft dawn behind the top of Home: a dome of sky with no edge, fading into the page, a warm light at the right and
+ * a pale one where the headline stands. Decorative, and never takes a touch.
  */
 export const HomeSky = memo(function HomeSky({ height }: { height: number }) {
   const width = useContentWidth();
@@ -18,9 +18,8 @@ export const HomeSky = memo(function HomeSky({ height }: { height: number }) {
   const lights = [
     // The sky itself holds its colour past the middle, then lets go into the page.
     { key: 'top', colour: homeInk.skyTop, cx: 240, cy: 40, rx: 420, ry: 340, peak: 1, mid: 0.85 },
-    { key: 'dawn', colour: homeInk.skyDawn, cx: 440, cy: 40, rx: 220, ry: 170, peak: 0.95, mid: 0.5 },
-    { key: 'dusk', colour: homeInk.skyDusk, cx: 40, cy: 190, rx: 200, ry: 130, peak: 0.5, mid: 0.25 },
-    { key: 'light', colour: homeInk.skyLight, cx: 310, cy: 150, rx: 168, ry: 112, peak: 0.75, mid: 0.4 },
+    { key: 'dawn', colour: homeInk.skyDawn, cx: 440, cy: 40, rx: 220, ry: 170, peak: 0.7, mid: 0.35 },
+    { key: 'light', colour: homeInk.skyLight, cx: 150, cy: 150, rx: 180, ry: 112, peak: 0.7, mid: 0.35 },
   ];
   return (
     <View

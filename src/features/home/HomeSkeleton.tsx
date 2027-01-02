@@ -16,7 +16,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 
 /**
- * Matches the top of Home while it loads: the three figures at the left, the headline at the right, then the entry
+ * Matches the top of Home while it loads: the headline at the left, the three figures at the right, then the entry
  * buttons.
  */
 export function ThisMonthHeroSkeleton() {
@@ -25,9 +25,20 @@ export function ThisMonthHeroSkeleton() {
   return (
     <>
       <View style={[hero.split, stacked && hero.splitStacked]}>
-        <View style={[hero.panel, legendStyles.list, !stacked && hero.side]}>
+        <View style={[hero.figure, stacked && hero.figureStacked, styles.figure, !stacked && styles.beside]}>
+          <Skeleton width={100} height={11} radius={4} />
+          <Skeleton width={Math.min(170, innerWidth / 2)} height={44} radius={10} />
+          <Skeleton width={Math.min(150, innerWidth / 2)} height={11} radius={4} />
+          <View style={styles.links}>
+            <Skeleton width={Math.min(100, innerWidth / 3)} height={13} radius={4} />
+          </View>
+        </View>
+        <View style={[stacked ? legendStyles.list : hero.side]}>
           {[0, 1, 2].map((i) => (
-            <View key={i} style={[legendStyles.metric, stacked && legendStyles.metricStacked]}>
+            <View
+              key={i}
+              style={[legendStyles.metric, stacked ? legendStyles.metricStacked : styles.sideMetric]}
+            >
               <View style={styles.label}>
                 <Skeleton width={46} height={11} radius={4} />
               </View>
@@ -36,14 +47,6 @@ export function ThisMonthHeroSkeleton() {
               </View>
             </View>
           ))}
-        </View>
-        <View style={[hero.figure, stacked && hero.figureStacked, styles.figure]}>
-          <Skeleton width={100} height={11} radius={4} />
-          <Skeleton width={Math.min(170, innerWidth / 2)} height={44} radius={10} />
-          <Skeleton width={Math.min(150, innerWidth / 2)} height={11} radius={4} />
-          <View style={styles.links}>
-            <Skeleton width={Math.min(100, innerWidth / 3)} height={13} radius={4} />
-          </View>
         </View>
       </View>
       <HeroActionsSkeleton />
@@ -147,6 +150,8 @@ const styles = themedStyles(() =>
     headingLine: { height: 17, justifyContent: 'center' },
     links: { minHeight: 44, justifyContent: 'center' },
     figure: { alignItems: 'center', gap: 10 },
+    beside: { alignItems: 'flex-start' },
+    sideMetric: { alignItems: 'flex-end' },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },

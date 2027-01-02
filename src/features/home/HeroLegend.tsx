@@ -20,13 +20,13 @@ export interface LegendItem {
 }
 
 /**
- * The month's figures, one under another beside the headline figure: each a name over its amount. Tapping one opens how
- * the headline adds up. At large text each name and amount share a row under the headline.
+ * The month's figures, one under another at the right of the headline figure: each a name over its amount. Tapping one
+ * opens how the headline adds up. At large text each name and amount share a row under the headline.
  */
 export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
   return (
-    <View style={legendStyles.list}>
+    <View style={stacked && legendStyles.list}>
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
@@ -42,9 +42,9 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
             accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
             style={it.onPress ? withPressed(box) : box}
           >
-            <Text style={legendStyles.label}>{it.label}</Text>
+            <Text style={[legendStyles.label, !stacked && legendStyles.end]}>{it.label}</Text>
             <Text
-              style={[legendStyles.amount, stacked && legendStyles.amountStacked]}
+              style={[legendStyles.amount, stacked ? legendStyles.amountStacked : legendStyles.end]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
               minimumFontScale={0.6}
@@ -74,5 +74,7 @@ export const legendStyles = themedStyles(() =>
     label: { ...FIGURE_LABEL, textAlign: 'left' },
     amount: { ...FACT_VALUE, textAlign: 'left' },
     amountStacked: { flexShrink: 1, textAlign: 'right' },
+    // In their column the figures line up on the right edge.
+    end: { textAlign: 'right' },
   })
 );

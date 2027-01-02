@@ -28,7 +28,6 @@ const LIGHT = {
   // and the pale light the headline stands on.
   skyTop: '#C4D9FF',
   skyDawn: '#FFE9DE',
-  skyDusk: '#DDD3FF',
   skyLight: '#FFFFFF',
 };
 const DARK = {
@@ -52,7 +51,6 @@ const DARK = {
   today: PALETTES.dark.coral,
   skyTop: '#1D2D4E',
   skyDawn: '#3A2830',
-  skyDusk: '#2A2547',
   skyLight: '#2B3F68',
 };
 /** Both modes' roles, for the contrast test. */

@@ -8,23 +8,23 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginHorizontal: SCREEN.gutter },
-    // The top of Home in two columns: the month's figures at the left, what is left centred at the right.
+    // The top of Home in two columns: what is left at the left, the month's figures at the right.
     split: {
       marginHorizontal: SCREEN.gutter,
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: 12,
+      columnGap: 14,
     },
-    // At large text the headline comes first, with the figures under it at full width.
-    splitStacked: { flexDirection: 'column-reverse', alignItems: 'stretch', rowGap: 12 },
-    // The month's figures stand on a rounded panel that lets the sky through.
-    panel: {
-      borderRadius: 32,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      backgroundColor: `${theme.colors.surface}A8`,
+    // At large text the headline keeps the full width, with the figures under it.
+    splitStacked: { flexDirection: 'column', alignItems: 'stretch', rowGap: 12 },
+    // The month's figures, ruled off from the headline: as wide as their longest amount, up to a share of the row.
+    side: {
+      flexShrink: 1,
+      maxWidth: '42%',
+      paddingLeft: 12,
+      borderLeftWidth: 1,
+      borderLeftColor: theme.colors.track,
     },
-    side: { width: 120 },
     balanceLabel: { ...FIGURE_LABEL },
     // The line under the figure, its amount a day in the figure's ink.
     figureLine: { ...FIGURE_SUB, marginTop: 2 },
@@ -35,13 +35,13 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      minHeight: 36,
-      marginTop: 8,
-      paddingHorizontal: 14,
-      borderRadius: theme.radius.pill,
-      backgroundColor: `${theme.colors.surface}BF`,
+      minHeight: 32,
+      marginTop: 2,
     },
     sumLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
+    // Beside the month's figures, the headline's column reads from the left.
+    besideText: { textAlign: 'left' },
+    besideLink: { alignSelf: 'flex-start' },
     sumTile: { ...tile(), paddingVertical: 0, overflow: 'hidden' },
     figure: { flex: 1, minWidth: 0 },
     figureStacked: { flex: 0 },
