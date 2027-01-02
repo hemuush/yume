@@ -27,6 +27,7 @@ export function AddStyleSetting() {
   return (
     <SettingsRow
       compact
+      roomy
       icon="message-text-outline"
       label="Add by chat"
       divider

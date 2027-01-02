@@ -97,7 +97,7 @@ export const TodayRow = memo(function TodayRow({
           <Text style={[styles.title, alarm && styles.over]}>{title}</Text>
           <View style={styles.subRow}>
             <Text style={styles.sub}>{sub}</Text>
-            {(hasGoal || pace) && <Feather name="edit-2" size={12} color={homeInk.secondary} />}
+            {(hasGoal || pace) && <Feather name="edit-2" size={12} color={homeInk.link} />}
           </View>
         </Pressable>
         <Pressable
@@ -118,6 +118,13 @@ export const TodayRow = memo(function TodayRow({
       <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <GrowFill animKey="home:today" pct={filled} style={[styles.fill, { backgroundColor: lineColor }]} />
       </View>
+      {/* Said in the button’s own label, so a screen reader hears it once. */}
+      {hasGoal && (
+        <View style={styles.ends} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Text style={styles.end}>{`${money(spentMinor)} spent`}</Text>
+          <Text style={styles.end}>{`Goal ${money(goalMinor ?? 0)}`}</Text>
+        </View>
+      )}
     </View>
   );
 });
@@ -154,6 +161,14 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.track,
     },
     fill: { height: BAR, borderRadius: BAR / 2 },
+    ends: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+    end: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: homeInk.secondary,
+      fontVariant: ['tabular-nums'],
+    },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: theme.typeSize.row,

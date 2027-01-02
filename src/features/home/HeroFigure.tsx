@@ -18,7 +18,8 @@ function ringFigure(amount: string, ringSize: number) {
 
 /**
  * The month card's figure: what is left (tap for the sum behind it), or, with a day picked on the dial, what that day
- * spent (tap to go back). A screen reader steps the period from it, standing in for the sideways swipe.
+ * spent (tap to go back). A screen reader steps the period from it, standing in for the sideways swipe, and picks a day
+ * from it, standing in for a tap on the ring.
  */
 export function HeroFigure({
   periodKey,
@@ -37,6 +38,7 @@ export function HeroFigure({
   onClearDay,
   canStepForward,
   onStep,
+  onChooseDay,
 }: {
   periodKey: string;
   label: string;
@@ -59,6 +61,8 @@ export function HeroFigure({
   onClearDay: () => void;
   canStepForward: boolean;
   onStep: (dir: -1 | 1) => void;
+  /** Opens the list of the month's days, a screen reader's way to pick one instead of tapping the ring. */
+  onChooseDay?: () => void;
 }) {
   const stacked = useStacked();
   const amount = formatMoneyDisplay(day ? day.spentMinor : (amountMinor ?? 0));
@@ -85,10 +89,12 @@ export function HeroFigure({
       accessibilityActions={[
         { name: 'decrement', label: 'Previous period' },
         ...(canStepForward ? [{ name: 'increment', label: 'Next period' }] : []),
+        ...(onChooseDay ? [{ name: 'chooseDay', label: 'Choose day' }] : []),
       ]}
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === 'decrement') onStep(-1);
         else if (e.nativeEvent.actionName === 'increment' && canStepForward) onStep(1);
+        else if (e.nativeEvent.actionName === 'chooseDay') onChooseDay?.();
       }}
     >
       <Text style={styles.balanceLabel}>{day ? day.name : label}</Text>

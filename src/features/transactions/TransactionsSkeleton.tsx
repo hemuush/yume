@@ -6,10 +6,13 @@ import { ROW_GAP, ROW_ICON } from '@/components/rowMetrics';
 import { SCREEN, screenStyles, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
-import { WEEK_AREA, WEEK_TRACK } from './ActivityWeekStrip';
+import { COMPACT_TRACK, WEEK_AREA, WEEK_TRACK } from './ActivityWeekStrip';
 import { ROW_H, styles as timeline } from './TimelineDay.styles';
 import { styles as activity } from './transactions.styles';
 import { useStacked } from '@/hooks/useStacked';
+
+/** A week's strip beside the figure: its amounts' line and the shorter capsule. */
+const COMPACT_AREA = WEEK_AREA - WEEK_TRACK + COMPACT_TRACK;
 
 /** The placeholder week's columns: any seven uneven heights. */
 const WEEK_HEIGHTS = [24, 42, 62, 20, 54, 14, WEEK_TRACK];
@@ -27,39 +30,42 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
   return (
     <View>
       <View style={styles.strip}>
-        <View style={styles.lead}>
-          <Skeleton width={120} height={10} radius={5} />
-          <Skeleton width={190} height={38} radius={10} />
-          <Skeleton width={150} height={10} radius={5} />
-        </View>
         <View style={styles.panel}>
-          {week ? (
-            <View style={styles.week}>
-              {WEEK_HEIGHTS.map((height, day) => (
-                <View key={day} style={styles.date}>
-                  <View style={styles.column}>
-                    <Skeleton width={CAPSULE} height={height} radius={CAPSULE / 2} />
+          <View style={[styles.top, week && !stacked && styles.topBeside]}>
+            <View style={[styles.lead, week && !stacked && styles.leadBeside]}>
+              <Skeleton width={100} height={10} radius={5} />
+              <Skeleton width={120} height={28} radius={8} />
+              <Skeleton width={140} height={10} radius={5} />
+            </View>
+            {week ? (
+              <View style={[styles.week, !stacked && styles.weekBeside]}>
+                {WEEK_HEIGHTS.map((height, day) => (
+                  <View key={day} style={styles.date}>
+                    <View style={[styles.column, { height: stacked ? WEEK_AREA : COMPACT_AREA }]}>
+                      <Skeleton
+                        width={CAPSULE}
+                        height={stacked ? height : Math.round((height * COMPACT_TRACK) / WEEK_TRACK)}
+                        radius={CAPSULE / 2}
+                      />
+                    </View>
+                    <Skeleton width={stacked ? 22 : 10} height={9} radius={4} style={styles.weekday} />
                   </View>
-                  <Skeleton width={22} height={9} radius={4} style={styles.weekday} />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.month}>
-              <Skeleton width={112} height={14} radius={5} />
-            </View>
-          )}
+                ))}
+              </View>
+            ) : (
+              <View style={styles.month}>
+                <Skeleton width={112} height={14} radius={5} />
+              </View>
+            )}
+          </View>
           <View style={styles.split}>
             <View style={styles.splitBar} />
             <View style={[styles.keys, stacked && styles.stacked]}>
-              {[0, 1, 2].map((key) => (
+              {[0, 1].map((key) => (
                 <View key={key} style={styles.key} />
               ))}
+              <Skeleton width={56} height={11} radius={4} style={styles.insights} />
             </View>
-          </View>
-          <View style={styles.foot}>
-            <Skeleton width={128} height={9} radius={4} />
-            <Skeleton width={48} height={11} radius={4} />
           </View>
         </View>
       </View>
@@ -102,27 +108,25 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
 const styles = themedStyles(() =>
   StyleSheet.create({
     strip: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
-    // The label's 16, the figure's 56 and the line's 19, with the real block's own padding around them.
-    lead: {
-      height: 111,
-      paddingTop: 12,
-      paddingBottom: 8,
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    panel: { ...tile(), marginTop: 10 },
+    panel: { ...tile(), paddingTop: 12, paddingBottom: 12 },
+    top: { flexDirection: 'column' },
+    topBeside: { flexDirection: 'row', alignItems: 'flex-start', columnGap: 12 },
+    // The kicker's 18, the figure's 38 and the change line's 19, as on the real tile.
+    lead: { height: 75, justifyContent: 'space-between' },
+    leadBeside: { flex: 1 },
     week: { flexDirection: 'row', marginTop: 12 },
+    weekBeside: { width: '50%', maxWidth: 220, marginTop: 0 },
     date: { flex: 1, alignItems: 'center' },
     // The weekday's 14 dp line under its gap.
     weekday: { marginTop: 11, marginBottom: 2 },
-    column: { height: WEEK_AREA, justifyContent: 'flex-end' },
-    month: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+    column: { justifyContent: 'flex-end' },
+    month: { minHeight: 44, alignItems: 'flex-start', justifyContent: 'center', marginTop: 4 },
     split: { marginTop: 12 },
-    keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
-    stacked: { flexDirection: 'column' },
+    keys: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+    stacked: { flexDirection: 'column', alignItems: 'stretch' },
     splitBar: { height: 8, borderRadius: 4, backgroundColor: theme.colors.surfaceAlt },
-    key: { flexGrow: 1, minHeight: 40, borderRadius: 20, backgroundColor: theme.colors.surfaceAlt },
-    foot: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    key: { width: 96, minHeight: 36, borderRadius: 18, backgroundColor: theme.colors.surfaceAlt },
+    insights: { marginLeft: 'auto' },
     // The filter row: the Filters button, then the type choices, in the real row's 50 dp.
     filters: {
       flexDirection: 'row',

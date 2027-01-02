@@ -27,6 +27,7 @@ export function ActivityPicture({
   onSelect,
   onStep,
   canForward,
+  compact = false,
 }: {
   scope: 'week' | 'month';
   periodKey: string;
@@ -42,6 +43,8 @@ export function ActivityPicture({
   onSelect: (date: string) => void;
   onStep: (direction: -1 | 1) => void;
   canForward: boolean;
+  /** A week's strip beside the figure: shorter capsules and one-letter day names. */
+  compact?: boolean;
 }) {
   const month = scope === 'month';
   return (
@@ -50,9 +53,13 @@ export function ActivityPicture({
       canBack
       canForward={canForward}
       onStep={onStep}
-      before={<AdjacentPeriod month={month} fromDate={fromDate} today={today} offset={-1} />}
+      before={
+        <AdjacentPeriod month={month} fromDate={fromDate} today={today} offset={-1} compact={compact} />
+      }
       after={
-        canForward ? <AdjacentPeriod month={month} fromDate={fromDate} today={today} offset={1} /> : null
+        canForward ? (
+          <AdjacentPeriod month={month} fromDate={fromDate} today={today} offset={1} compact={compact} />
+        ) : null
       }
     >
       {month ? (
@@ -72,6 +79,7 @@ export function ActivityPicture({
           selected={selected}
           hideAmounts={hideAmounts}
           onSelect={onSelect}
+          compact={compact}
         />
       )}
     </ActivityPager>
@@ -83,11 +91,13 @@ const AdjacentPeriod = memo(function AdjacentPeriod({
   fromDate,
   today,
   offset,
+  compact,
 }: {
   month: boolean;
   fromDate: string;
   today: string;
   offset: -1 | 1;
+  compact: boolean;
 }) {
   if (month) {
     const start = addMonthsToIsoDate(fromDate, offset);
@@ -113,6 +123,7 @@ const AdjacentPeriod = memo(function AdjacentPeriod({
       selected={null}
       hideAmounts
       inert
+      compact={compact}
       onSelect={() => undefined}
     />
   );

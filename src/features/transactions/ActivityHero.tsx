@@ -15,12 +15,15 @@ import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePeriodSlide } from './usePeriodSlide';
 import { FoldChevron } from '@/components/FoldChevron';
+import { useStacked } from '@/hooks/useStacked';
+import Feather from '@expo/vector-icons/Feather';
 
 /**
- * Activity's top: what was spent in the period as the screen's one large figure on the soft light and how it compares
- * with the period before; then, on one tile, (children) the calendar or the week's capsules, where the money went, and a
- * last line with the daily average and the link to Insights. Only the figures glide in. The calendar already follows the
- * finger.
+ * Activity's top, on one tile: what was spent in the period (small, at the left) and how it compares with the period
+ * before, with a week's capsules (children) beside it, or a month's calendar toggle under it; then (footer) where the
+ * money went, with the link to Insights at the end of its row. The tile stays short so the list comes into view early.
+ * On a narrow phone or at large text the capsules go under the figure instead of beside it. Only the figures glide in.
+ * The calendar already follows the finger.
  */
 export function ActivityHero({
   periodKey,
@@ -60,14 +63,15 @@ export function ActivityHero({
   calendarOpen?: boolean;
   onToggleCalendar?: () => void;
   selectedDateLabel?: string;
-  /** The week's daily average, drawn dashed across its capsules; 0 leaves it out. */
+  /** The week's daily average, drawn dashed across its capsules and named under the figure; 0 leaves it out. */
   averageMinor?: number;
   onInsights: () => void;
   children?: React.ReactNode;
-  /** Under the picture: where the money went. */
-  footer?: React.ReactNode;
+  /** Under the picture: where the money went, handed the Insights link to end its row with. */
+  footer?: (insights: React.ReactNode) => React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
+  const stacked = useStacked();
   // A finger is on the calendar toggle: build the month now, so it glides open with the tap.
   const [warm, setWarm] = useState(false);
   // The day bar below the card names the picked day, so this does not say it a second time.
@@ -81,8 +85,9 @@ export function ActivityHero({
         : 'Spent';
   const change = narrowedTo ? null : expenseChangeMinor;
   const more = change != null && change > 0;
-  // A month's panel starts with its calendar's toggle, and the link stands across from it; a week's ends with both.
-  const monthHead = !!children && viewScope === 'month' && !!onToggleCalendar;
+  const week = viewScope === 'week';
+  // The week's capsules stand beside the figure; a narrow phone or large text puts them under it.
+  const beside = week && !!children && !stacked;
   const insights = (
     <Pressable
       onPress={onInsights}
@@ -92,43 +97,56 @@ export function ActivityHero({
       accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
     >
       <Text style={styles.insightsText}>Insights</Text>
+      <Feather name="chevron-right" size={15} color={theme.colors.link} />
     </Pressable>
+  );
+  const figures = (
+    <View style={[styles.figures, beside && styles.figuresBeside]}>
+      <ReanimatedAnimated.View style={slideStyle}>
+        <Text style={styles.kicker}>{kicker}</Text>
+        <CountUpAmount
+          minor={spentMinor}
+          style={styles.figure}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+        />
+      </ReanimatedAnimated.View>
+      {change != null && change !== 0 ? (
+        <Text style={styles.changeText}>
+          <Text
+            style={[
+              styles.changeAmount,
+              { color: more ? theme.colors.expenseText : theme.colors.incomeText },
+            ]}
+          >
+            {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
+          </Text>{' '}
+          than {compareLabel}
+        </Text>
+      ) : entryCount != null ? (
+        <Text style={styles.changeText}>
+          {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
+        </Text>
+      ) : null}
+      {week && averageMinor > 0 && (
+        <View style={styles.average}>
+          <DashedKey>{`Average ${formatMoneyDisplay(averageMinor)} a day`}</DashedKey>
+        </View>
+      )}
+    </View>
   );
   return (
     <View style={styles.hero}>
-      <View style={styles.summary}>
-        <SoftLight />
-        <ReanimatedAnimated.View style={slideStyle}>
-          <Text style={styles.kicker}>{kicker}</Text>
-          <CountUpAmount
-            minor={spentMinor}
-            style={styles.figure}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.5}
-          />
-        </ReanimatedAnimated.View>
-        {change != null && change !== 0 ? (
-          <Text style={styles.changeText}>
-            <Text
-              style={[
-                styles.changeAmount,
-                { color: more ? theme.colors.expenseText : theme.colors.incomeText },
-              ]}
-            >
-              {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
-            </Text>{' '}
-            than {compareLabel}
-          </Text>
-        ) : entryCount != null ? (
-          <Text style={styles.changeText}>
-            {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
-          </Text>
-        ) : null}
-      </View>
-      <View style={[styles.panel, monthHead && styles.panelMonth]}>
-        {monthHead && (
-          <View style={styles.foot}>
+      {/* Behind the tile, so it glows past the tile’s edges on the page rather than on its white. */}
+      <SoftLight size={440} height={300} />
+      <View style={styles.panel}>
+        <View style={[styles.top, beside && styles.topBeside]}>
+          {figures}
+          {week && children && <View style={beside ? styles.weekBeside : styles.weekUnder}>{children}</View>}
+        </View>
+        {!week && !!children && !!onToggleCalendar && (
+          <>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={calendarAction}
@@ -143,28 +161,12 @@ export function ActivityHero({
               <Text style={styles.toggleText}>{calendarAction}</Text>
               <FoldChevron open={calendarOpen} size={15} color={theme.colors.link} />
             </Pressable>
-            {insights}
-          </View>
-        )}
-        {children &&
-          (viewScope === 'week' ? (
-            <View style={styles.weekChart}>{children}</View>
-          ) : (
             <Collapsible open={calendarOpen} warm={warm} estimate={300}>
               {() => <View style={styles.calendar}>{children}</View>}
             </Collapsible>
-          ))}
-        {footer}
-        {!monthHead && (
-          <View style={styles.foot}>
-            <View style={styles.average}>
-              {averageMinor > 0 && (
-                <DashedKey>{`Average ${formatMoneyDisplay(averageMinor)} a day`}</DashedKey>
-              )}
-            </View>
-            {insights}
-          </View>
+          </>
         )}
+        {footer ? footer(insights) : <View style={styles.foot}>{insights}</View>}
       </View>
     </View>
   );
@@ -173,22 +175,37 @@ export function ActivityHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
-    // The light spills past this block on every side; what follows is drawn over it.
-    summary: { paddingTop: 12, paddingBottom: 8 },
-    kicker: { ...FIGURE_LABEL },
-    figure: { ...FIGURE },
-    changeText: { ...FIGURE_SUB },
+    panel: { ...tile(), paddingTop: 12, paddingBottom: 12 },
+    top: { flexDirection: 'column' },
+    topBeside: { flexDirection: 'row', alignItems: 'flex-start', columnGap: 12 },
+    figures: { minWidth: 0 },
+    figuresBeside: { flex: 1 },
+    kicker: { ...FIGURE_LABEL, textAlign: 'left' },
+    figure: {
+      ...FIGURE,
+      fontFamily: theme.font.body,
+      fontSize: 30,
+      lineHeight: 38,
+      letterSpacing: -0.6,
+      textAlign: 'left',
+    },
+    changeText: { ...FIGURE_SUB, textAlign: 'left' },
     changeAmount: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
-    panel: { ...tile(), marginTop: 10 },
-    // It ends with the split, where a week's ends with its foot row.
-    panelMonth: { paddingBottom: 14 },
-    weekChart: { marginTop: 12 },
+    average: { marginTop: 6, alignItems: 'flex-start' },
+    // About half the tile: seven capsules a little over the width of one each.
+    weekBeside: { width: '50%', maxWidth: 220 },
+    weekUnder: { marginTop: 12 },
     calendar: { paddingBottom: 6 },
-    calendarToggle: { flexShrink: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    calendarToggle: {
+      alignSelf: 'flex-start',
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
     toggleText: { ...LINK, flexShrink: 1 },
-    foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-    average: { flex: 1, alignItems: 'flex-start' },
-    insights: { minHeight: 44, justifyContent: 'center' },
+    foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 },
+    insights: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2 },
     insightsText: LINK,
   })
 );

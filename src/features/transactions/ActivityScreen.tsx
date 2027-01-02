@@ -1,15 +1,8 @@
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  View,
-  Keyboard,
-  RefreshControl,
-  useWindowDimensions,
-  type FlatListInstance,
-  type TextInputInstance,
-} from 'react-native';
+import { View, Keyboard, RefreshControl, type FlatListInstance, type TextInputInstance } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
@@ -24,6 +17,9 @@ import { setDayOrder } from '@/db/ledger';
 import type { Transaction } from '@/types';
 import { PeriodButton } from '@/features/home/MonthPill';
 import { SkyHeader } from '@/components/SkyHeader';
+import { useStacked } from '@/hooks/useStacked';
+import { privateComparison } from '@/lib/privateSummary';
+import type { SpendBar } from './spendChart';
 import { ActivityBanners } from './ActivityBanners';
 import { ActivityDay } from './ActivityDay';
 import { ActivityDayBar, ActivityShowAll } from './ActivityDayBar';
@@ -40,7 +36,7 @@ import { ActivityPicture } from './ActivityPicture';
 import { ActivitySearchBar } from './ActivitySearchBar';
 import { FilterModal } from './FilterModal';
 import { TransactionDetailModal } from './TransactionDetailModal';
-import { TransactionsHeadline } from './TransactionsHeadline';
+import { ActivityInsights } from './ActivityInsights';
 import { TransactionsSkeleton } from './TransactionsSkeleton';
 import { dailySpendMap } from './dailySpend';
 import { SEARCH_MIN_CHARS, SEARCH_RESULT_LIMIT } from './searchLimits';
@@ -93,9 +89,12 @@ function ActivityListFrame(props: ComponentProps<typeof SolidFade>) {
   return <SolidFade {...props} play={arrived} coverColor={theme.colors.home.background} />;
 }
 
+const NO_BARS: SpendBar[] = [];
+
 export default function TransactionsScreen() {
   const insets = useSafeAreaInsets();
-  const { height, fontScale } = useWindowDimensions();
+  // Activity's top stands the week beside the figure unless the phone is narrow or the text large (see ActivityHero).
+  const stackedTop = useStacked();
   const tabScrollPad = useTabScrollPad();
   const { hideAmounts } = usePrivacy();
   const {
@@ -361,6 +360,11 @@ export default function TransactionsScreen() {
     narrowedTransactions,
     narrowedTo,
   });
+  // What Insights sets against the period before: the same private totals as the figure, and nothing while unsettled.
+  const insightsComparison = useMemo(
+    () => (comparisonPending || comparisonFailed ? null : privateComparison(comparison, hideAmounts)),
+    [comparison, comparisonPending, comparisonFailed, hideAmounts]
+  );
   // Of the whole period, whatever is filtered, so another category can be picked from here. Left out with amounts
   // hidden, as the week's shape is.
   const split = useMemo(
@@ -407,14 +411,17 @@ export default function TransactionsScreen() {
             setInsightsVisible(true);
           }}
           footer={
-            split && (
-              <ActivitySplit
-                split={split}
-                categoriesById={categoriesById}
-                picked={onlyCategory}
-                onPick={pickCategory}
-              />
-            )
+            split
+              ? (insights) => (
+                  <ActivitySplit
+                    split={split}
+                    categoriesById={categoriesById}
+                    picked={onlyCategory}
+                    onPick={pickCategory}
+                    trailing={insights}
+                  />
+                )
+              : undefined
           }
         >
           <ActivityPicture
@@ -434,6 +441,7 @@ export default function TransactionsScreen() {
             }}
             onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
             canForward={!atLast}
+            compact={!stackedTop}
           />
         </ActivityHero>
       ),
@@ -461,6 +469,7 @@ export default function TransactionsScreen() {
       stepForward,
       atLast,
       billDays,
+      stackedTop,
     ]
   );
   const jumpToToday = () => {
@@ -773,26 +782,40 @@ export default function TransactionsScreen() {
         onClose={() => setInsightsVisible(false)}
         title="Insights"
         subtitle={heading.title}
-        // A short sheet with nothing to type into: it sits flush at the bottom. It scrolls only when large
-        // text or a short screen would make it taller than the phone.
-        scrollable={fontScale > 1.2 || height < 700}
+        // Several tiles, so it scrolls rather than grow past a short phone.
+        scrollable
       >
-        <TransactionsHeadline
+        <ActivityInsights
           periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
           direction={direction}
+          viewScope={loadedPeriod.scope}
+          fromDate={loadedPeriod.fromDate}
+          toDate={loadedPeriod.toDate}
+          today={today}
           expenseMinor={spentMinor}
           incomeMinor={incomeMinor}
-          expenseChangeMinor={expenseChangeMinor}
-          viewScope={loadedPeriod.scope}
+          comparison={insightsComparison}
           compareLabel={compareLabel}
-          bars={bars}
-          // Picking a day answers in the list: the sheet steps aside first so the day is in view.
+          daily={dailyTotals}
+          // A week's days are on Activity itself; a month's weeks are only here.
+          bars={loadedPeriod.scope === 'month' ? bars : NO_BARS}
+          // Picking a week answers in the list: the sheet steps aside first so it is in view.
           onPressDay={(key) => {
             if (dayPick.pickBar(key)) setInsightsVisible(false);
           }}
           selectedKey={dayPick.selectedBar}
-          current={periodIsCurrent}
           narrowedTo={narrowedTo}
+          hideAmounts={hideAmounts}
+          onOpenReport={() => {
+            setInsightsVisible(false);
+            router.navigate({
+              pathname: '/reports',
+              params:
+                loadedPeriod.scope === 'month' && periodIsCurrent
+                  ? { month: '0' }
+                  : { from: loadedPeriod.fromDate, to: loadedPeriod.toDate },
+            });
+          }}
         />
       </ModalSheet>
 

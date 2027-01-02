@@ -34,6 +34,7 @@ export function Section({
   right,
   first,
   compact,
+  prominent,
   children,
 }: {
   title: string;
@@ -48,17 +49,26 @@ export function Section({
   first?: boolean;
   /** Denser spacing for overview screens; retains full-size actions. */
   compact?: boolean;
+  /** A page of a few big groups (Profile): the title a step larger, with more air above it. */
+  prominent?: boolean;
   children: React.ReactNode;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const stacked = useStacked() && (onSeeAll != null || right != null);
   return (
-    <View style={[styles.wrap, compact && { marginTop: 12 }, first && styles.wrapFirst]}>
+    <View
+      style={[
+        styles.wrap,
+        compact && { marginTop: 12 },
+        prominent && styles.wrapProminent,
+        first && styles.wrapFirst,
+      ]}
+    >
       <View
         style={[
           styles.head,
           !!subtitle && !stacked && styles.headTop,
-          compact && { marginBottom: 6 },
+          compact && { marginBottom: prominent ? 8 : 6 },
           stacked && styles.headStacked,
           stacked && right != null && styles.headStackedRight,
         ]}
@@ -66,7 +76,7 @@ export function Section({
         {heading ?? (
           <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
             <View style={styles.titleCol}>
-              <Text style={styles.title} accessibilityRole="header">
+              <Text style={[styles.title, prominent && styles.titleProminent]} accessibilityRole="header">
                 {title}
               </Text>
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -106,6 +116,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginTop: SECTION_GAP.top },
     wrapFirst: { marginTop: theme.layout.screenTopGap },
+    wrapProminent: { marginTop: 24 },
     head: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -124,6 +135,7 @@ const styles = themedStyles(() =>
     titleRowStacked: { flex: 0, width: '100%' },
     titleCol: { flexShrink: 1, minWidth: 0, gap: 1 },
     title: { ...SECTION_TITLE, flexShrink: 1 },
+    titleProminent: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 22 },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 12,

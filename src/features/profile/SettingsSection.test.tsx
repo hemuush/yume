@@ -149,7 +149,7 @@ describe('Profile · Settings section', () => {
     expect(texts(tree)).not.toContain('Never backed up');
     expect(texts(tree)).toContain('Some settings couldn’t be read');
     await press(tree, 'Retry');
-    expect(texts(tree)).toContain('Last backup yesterday · no copy elsewhere yet');
+    expect(texts(tree)).toContain('No copy outside this phone yet');
     act(() => tree.unmount());
   });
   it('stays quiet about backups when the last one worked', async () => {
@@ -157,13 +157,17 @@ describe('Profile · Settings section', () => {
     expect(shown).not.toContain('Backup failed');
     expect(shown).not.toContain('Back up soon');
     expect(shown).not.toContain('Never backed up');
-    expect(shown).toContain('Last backup yesterday · no copy elsewhere yet');
+    expect(shown).toContain('No copy outside this phone yet');
   });
 
   it('asks for a fresh backup once the last one is a week old', async () => {
     mockBackupResult.mockResolvedValue({ at: daysAgo(9), ok: true });
     const tree = await render();
-    expect(texts(tree)).toContain('Last backup 9 days ago · back up soon · no copy elsewhere yet');
+    // The label says it is due and the figure says when, so the line under them says only where the copies are.
+    expect(texts(tree)).toEqual(
+      expect.arrayContaining(['Back up soon', '9 days ago', 'No copy outside this phone yet', 'Back up now'])
+    );
+    expect(texts(tree).join('|')).not.toMatch(/Last backup 9 days ago/);
     mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true });
     act(() => tree.unmount());
   });
@@ -320,7 +324,7 @@ describe('Profile · Settings section', () => {
         'Notifications',
         '3 of 7 on',
         'Backup & restore',
-        'Last backup yesterday · no copy elsewhere yet',
+        'No copy outside this phone yet',
         'Tidy up',
         'All tidy',
         'Yume · v1.4.0',
@@ -358,7 +362,7 @@ describe('Profile · Settings section', () => {
     mockOffPhone = daysAgo(45);
     const shown = texts(await render());
     expect(shown).toContain('Backed up on this phone');
-    expect(shown).toContain('Last backup yesterday · copy elsewhere 45 days ago');
+    expect(shown).toContain('Copy outside this phone 45 days ago');
   });
 
   it('names a copy elsewhere when there is no automatic backup', async () => {
@@ -373,7 +377,7 @@ describe('Profile · Settings section', () => {
     mockBackupResult.mockReturnValue({ ok: true, at: new Date().toISOString() });
     mockOffPhone = daysAgo(3);
     const tree = await render();
-    expect(texts(tree)).toContain('Last backup today · copy elsewhere 3 days ago');
+    expect(texts(tree)).toContain('Copy outside this phone 3 days ago');
     expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up']));
     await press(tree, 'Back up');
     expect(router.push).toHaveBeenLastCalledWith('/backup');

@@ -11,8 +11,9 @@ const TABS: { label: string; value: ProfileTab }[] = [
 /** You | Settings as the app's tabs. Drawn over what follows them, so the light of the figure below does not tint them. */
 export function ProfileTabs({ value, onChange }: { value: ProfileTab; onChange: (tab: ProfileTab) => void }) {
   return (
-    <View style={{ marginHorizontal: SCREEN.gutter, marginTop: 8, marginBottom: 0, zIndex: 1 }}>
-      <SegmentedControl compact options={TABS} value={value} onChange={onChange} />
+    // The full-height switch (38 dp, not the compact 34): the one control that changes the whole page.
+    <View style={{ marginHorizontal: SCREEN.gutter, marginTop: 14, marginBottom: 0, zIndex: 1 }}>
+      <SegmentedControl options={TABS} value={value} onChange={onChange} />
     </View>
   );
 }

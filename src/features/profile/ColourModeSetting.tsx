@@ -1,7 +1,10 @@
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ChoiceRow } from '@/components/ChoiceRow';
-import { EYEBROW } from '@/constants/textStyles';
+import MaterialCommunityIcons from '@/components/MaterialCommunityIcons';
+import { badgeInk, IconBadge } from '@/components/IconBadge';
+import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
+import { screenStyles as h } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
 import type { AppearancePreference } from '@/theme/scheme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -12,7 +15,7 @@ const OPTIONS: { label: string; value: AppearancePreference }[] = [
   { label: 'Dark', value: 'dark' },
 ];
 
-/** The colour mode: the same switch as everywhere, at the head of its tile. */
+/** The colour mode: a row's badge and label, then the same switch as everywhere under them. */
 export const ColourModeSetting = memo(function ColourModeSetting({
   value,
   onChange,
@@ -22,7 +25,12 @@ export const ColourModeSetting = memo(function ColourModeSetting({
 }) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Colour mode</Text>
+      <View style={styles.head}>
+        <IconBadge>
+          <MaterialCommunityIcons name="theme-light-dark" size={ROW_GLYPH} color={badgeInk()} />
+        </IconBadge>
+        <Text style={h.title}>Colour mode</Text>
+      </View>
       <ChoiceRow
         onTile
         label="Colour mode"
@@ -37,7 +45,7 @@ export const ColourModeSetting = memo(function ColourModeSetting({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { paddingTop: 10, paddingBottom: 12, rowGap: 8 },
-    title: EYEBROW,
+    wrap: { paddingTop: 11, paddingBottom: 12, rowGap: 10 },
+    head: { flexDirection: 'row', alignItems: 'center', columnGap: ROW_GAP },
   })
 );

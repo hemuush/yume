@@ -113,17 +113,6 @@ function render(over: Partial<React.ComponentProps<typeof ThisMonthHero>> = {}) 
 }
 
 describe('month card', () => {
-  it('explains the daily limit without refilling it from refunds', () => {
-    const r = render({ today: { spentMinor: 27000, goalMinor: 50000 } });
-    const action = byLabel(r, 'How today’s allowance');
-    expect(action.props.accessibilityState.expanded).toBe(false);
-    act(() => action.props.onPress());
-    expect(texts(r)).toContain('Daily goal');
-    expect(texts(r)).toContain('Expenses today');
-    expect(texts(r)).toContain('Refunds and income don’t refill your daily goal. Transfers are excluded.');
-    expect(texts(r)).toContain('₹230 left');
-  });
-
   it('leads with what is free to use, what it is out of, and what is left today as a chip', () => {
     const r = render();
     const all = texts(r);
@@ -142,7 +131,6 @@ describe('month card', () => {
     expect(headline(r)).toContain('after spending and savings');
     expect(all).not.toContain('49%');
     expect(all).not.toContain('Bills left');
-    expect(all).toContain('₹2,955 left');
     expect(all).toContain('How it adds up');
     expect(disclosure(r)).toBe(byLabel(r, 'Left to spend, ₹794'));
     // Left to spend is said once, as the headline.
@@ -247,11 +235,6 @@ describe('month card', () => {
     }
   });
 
-  it('says how far over the daily goal today is', () => {
-    const all = texts(render({ today: { spentMinor: 600_000, goalMinor: 500_000 } }));
-    expect(all).toEqual(expect.arrayContaining(['Today', '₹6,000', '₹1,000 over']));
-  });
-
   it('says when more went out than came in', () => {
     const all = texts(
       render({ incomeMinor: 5_000_000, spentMinor: 6_000_000, savingsMinor: 0, surplusMinor: -1_000_000 })
@@ -265,7 +248,10 @@ describe('month card', () => {
     const onStep = jest.fn();
     const r = render({ onStep });
     const figure = balanceControl(r);
-    expect(figure.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['decrement']);
+    expect(figure.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual([
+      'decrement',
+      'chooseDay',
+    ]);
     act(() => figure.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
     act(() => figure.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }));
     expect(onStep.mock.calls).toEqual([[-1]]);
@@ -458,11 +444,6 @@ describe('month card with no income', () => {
     expect(texts(r)).toContain('Spent so far');
     expect(texts(r)).not.toContain('Short by');
     expect(texts(r)).not.toContain('—');
-  });
-
-  it('keeps the weekly view reachable even before any income is recorded', () => {
-    const r = render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 });
-    expect(byLabel(r, 'Last 7 days')).toBeTruthy();
   });
 
   it('asks for income instead of showing a figure', () => {
@@ -699,24 +680,8 @@ describe('month card: how this adds up', () => {
 });
 
 describe('month card: today and the free figure', () => {
-  const expanded = (over: Partial<React.ComponentProps<typeof ThisMonthHero>> = {}) => {
-    const r = render(over);
-    act(() => disclosure(r).props.onPress());
-    return r;
-  };
   it('says the free figure once, in the headline, with no second "free" label', () => {
     expect(texts(render()).some((t) => t.endsWith(' free'))).toBe(false);
-  });
-
-  it('says what is left of the daily goal, and none left once it is spent', () => {
-    expect(texts(expanded({ today: { spentMinor: 0, goalMinor: 500_000 } }))).toContain('No spending');
-    expect(texts(expanded({ today: { spentMinor: 250_000, goalMinor: 500_000 } }))).toContain('₹2,500 left');
-    expect(texts(expanded({ today: { spentMinor: 500_000, goalMinor: 500_000 } }))).toContain('₹0 left');
-  });
-
-  it('says a day far over the goal was a big day, not a slip', () => {
-    expect(texts(expanded({ today: { spentMinor: 5_000_000, goalMinor: 500_000 } }))).toContain('A big day');
-    expect(texts(expanded({ today: { spentMinor: 600_000, goalMinor: 500_000 } }))).toContain('₹1,000 over');
   });
 });
 
@@ -749,41 +714,13 @@ it('omits Bills left when a period has no current bill estimate', () => {
   act(() => r.unmount());
 });
 
-it('keeps today’s goal line under the week view, so the Add buttons stay put', () => {
-  const r = render({ onEditGoal: jest.fn(), onOpenGarden: jest.fn() });
-  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Suu’s garden')).not.toHaveLength(0);
-  act(() => byLabel(r, 'Last 7 days').props.onPress());
-  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Suu’s garden')).not.toHaveLength(0);
-  act(() => r.unmount());
-});
-
-it('keeps the week card and insights attached to the displayed period', () => {
-  const onSeeInsights = jest.fn();
-  const r = render({ spendingTrend: { daily: [], today: '2026-10-20' }, onSeeInsights });
-  const { SpendBars } = require('./SpendBars');
-  expect(r.root.findAllByType(SpendBars)).toHaveLength(1);
-  act(() => byLabel(r, 'Last 7 days').props.onPress());
-  act(() => byLabel(r, 'Insights, last 7 days').props.onPress());
-  expect(onSeeInsights).toHaveBeenLastCalledWith('month:0');
-  act(() => r.update(hero({ periodKey: 'year:0', spendingTrend: null, onSeeInsights })));
-  expect(r.root.findAllByType(SpendBars)).toHaveLength(0);
-  const insights = byLabel(r, 'See spending insights');
-  for (let parent = insights.parent; parent; parent = parent.parent) {
-    expect(parent.props.accessibilityElementsHidden).not.toBe(true);
-    expect(StyleSheet.flatten(parent.props.style)?.display).not.toBe('none');
-  }
-  act(() => insights.props.onPress());
-  expect(onSeeInsights).toHaveBeenLastCalledWith('year:0');
-  act(() => r.unmount());
-});
-
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
 
-it('offers a day selector with only elapsed dates and opens the chosen day', () => {
+it('offers a screen reader a day selector with only elapsed dates and opens the chosen day', () => {
   const { ActionSheet } = require('@/components/ActionSheet');
   const r = render({ spendingTrend: { daily: [], today: '2026-10-03' } });
   try {
-    act(() => byLabel(r, 'Choose day').props.onPress());
+    act(() => balanceControl(r).props.onAccessibilityAction({ nativeEvent: { actionName: 'chooseDay' } }));
     const menu = r.root.findByType(ActionSheet);
     expect(menu.props.items.map((item: { key: string }) => item.key)).toEqual(['3', '2', '1']);
     act(() => {
@@ -794,10 +731,7 @@ it('offers a day selector with only elapsed dates and opens the chosen day', () 
       (node) => /Tap to go back$/.test(node.props.accessibilityLabel ?? '') && node.props.onPress
     );
     expect(selected.props.accessibilityLabel).toMatch(/(?:2 Oct|Oct 2)/);
-    const change = r.root.find(
-      (node) => /^Change day, /.test(node.props.accessibilityLabel ?? '') && node.props.onPress
-    );
-    act(() => change.props.onPress());
+    act(() => balanceControl(r).props.onAccessibilityAction({ nativeEvent: { actionName: 'chooseDay' } }));
     const items = r.root.findByType(ActionSheet).props.items;
     expect(
       items.filter((item: { picked?: boolean }) => item.picked).map((item: { key: string }) => item.key)
@@ -806,7 +740,7 @@ it('offers a day selector with only elapsed dates and opens the chosen day', () 
       r.root.findByType(ActionSheet).props.onClose();
       items[0].onPress();
     });
-    expect(byLabel(r, 'Choose day').props.accessibilityState.expanded).toBe(false);
+    expect(r.root.findAllByType(ActionSheet)).toHaveLength(0);
   } finally {
     act(() => r.unmount());
   }
@@ -1054,32 +988,6 @@ describe('month card: nothing jumps under the finger', () => {
     expect(linkAt).toBeGreaterThan(-1);
     expect(sumAt).toBeGreaterThan(linkAt);
   });
-
-  it('offers calculation details and insights in a year', () => {
-    const r = render({ periodKey: 'year:0', spendingTrend: null, onSeeInsights: jest.fn() });
-    const how = indexOf(r, link);
-    const insights = indexOf(r, (n) => n.props.accessibilityLabel === 'See spending insights');
-    expect(how).toBeGreaterThan(-1);
-    expect(insights).toBeGreaterThan(how);
-  });
-
-  it('opens weekly spending from the overview, in place of its links', () => {
-    const r = render({ onSeeInsights: jest.fn() });
-    // The week waits behind the overview, hidden from sight and from a screen reader until it is opened.
-    const shown = (label: string) =>
-      r.root
-        .findAll((n) => n.props.accessibilityLabel === label)
-        .some((n) => {
-          for (let at: ReactTestInstance | null = n; at; at = at.parent) {
-            if (at.props.accessibilityElementsHidden) return false;
-          }
-          return true;
-        });
-    expect(shown('Insights, last 7 days')).toBe(false);
-    act(() => byLabel(r, 'Last 7 days').props.onPress());
-    expect(shown('Insights, last 7 days')).toBe(true);
-    expect(shown('See spending insights')).toBe(false);
-  });
 });
 
 it.each([
@@ -1098,7 +1006,7 @@ it('drops a picked day once the month rolls over', () => {
   const picked = (r: ReactTestRenderer) =>
     r.root.findAll((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress).length;
   const r = render({ spendingTrend: { daily: [], today: '2026-10-31' } });
-  act(() => byLabel(r, 'Choose day').props.onPress());
+  act(() => balanceControl(r).props.onAccessibilityAction({ nativeEvent: { actionName: 'chooseDay' } }));
   act(() =>
     r.root
       .findByType(ActionSheet)

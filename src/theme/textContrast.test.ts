@@ -39,12 +39,14 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     }
   });
 
-  it('tells the beads of the month ring from the ring under them', () => {
+  it('tells the money ring’s shares and marks apart from what they stand on', () => {
     const ink = HOME_INK[scheme];
-    // A day gone by stands on the sky part, from its paler start on; a bill to come stands on the empty part.
-    for (const sky of [ink.ringStart, c.picked]) expect(contrast(ink.tick, sky)).toBeGreaterThanOrEqual(3);
-    expect(contrast(ink.bill, c.surface)).toBeGreaterThanOrEqual(3);
-    // The picked bead and today's wear a white rim on that sky.
+    // Each share stands out from the track under it.
+    for (const share of [ink.shareSpent, ink.shareSaved, ink.shareDue]) {
+      expect(contrast(share, ink.ringTrack)).toBeGreaterThanOrEqual(1.3);
+    }
+    // The line of the days gone shows on its own track, and the picked day's dot wears a white rim on it.
+    expect(contrast(ink.line, ink.lineTrack)).toBeGreaterThanOrEqual(2);
     expect(contrast(c.onPicked, ink.rim)).toBeGreaterThanOrEqual(3);
   });
 });

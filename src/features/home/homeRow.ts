@@ -26,7 +26,7 @@ export const homeRow = themedStyles(() =>
     },
     sub: {
       fontFamily: theme.font.body,
-      fontSize: 11,
+      fontSize: 12,
       lineHeight: 16,
       color: theme.colors.textSecondary,
       fontVariant: ['tabular-nums'],

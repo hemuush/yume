@@ -15,7 +15,7 @@ export const styles = themedStyles(() =>
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     // The Later, Paused and Not set up yet tiles: rows with a hairline between.
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: theme.space.row },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10 },
     rowMuted: { opacity: 0.6 },
     rowTitle: {
       fontFamily: theme.font.bodyMedium,

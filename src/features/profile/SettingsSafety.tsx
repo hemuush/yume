@@ -48,7 +48,23 @@ export const SettingsSafety = memo(function SettingsSafety({
         <SoftLight />
         {when ? (
           <>
-            <Text style={[styles.label, due && styles.labelDue]}>{title}</Text>
+            <View style={styles.labelRow}>
+              {backupLoaded && (
+                <View
+                  style={[
+                    styles.dot,
+                    {
+                      backgroundColor: failed
+                        ? theme.colors.expense
+                        : due
+                          ? theme.colors.slice.due
+                          : theme.colors.slice.saved,
+                    },
+                  ]}
+                />
+              )}
+              <Text style={[styles.label, styles.labelStrong, due && styles.labelDue]}>{title}</Text>
+            </View>
             <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
               {when.charAt(0).toUpperCase() + when.slice(1)}
             </Text>
@@ -71,8 +87,13 @@ export const SettingsSafety = memo(function SettingsSafety({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    block: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
+    // The tabs above already leave 12 under them.
+    block: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.row },
     label: FIGURE_LABEL,
+    // The state in one colour before its words: green kept, amber due, red failed. Decoration; the words say it.
+    labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+    labelStrong: { fontFamily: theme.font.bodyMedium },
+    dot: { width: 8, height: 8, borderRadius: 4 },
     labelDue: { color: theme.colors.warnInk },
     figure: { ...FIGURE, marginTop: 4 },
     title: {

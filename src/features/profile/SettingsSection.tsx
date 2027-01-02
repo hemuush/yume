@@ -271,11 +271,13 @@ export function SettingsSection() {
     : lastBackupFailed
       ? 'Last backup failed · tap to check'
       : lastBackupAt
-        ? `Last backup ${daysAgoLabel(lastBackupAt)}${backupStale ? ' · back up soon' : ''}${
-            offPhone
-              ? ` · ${offPhone.at ? `copy elsewhere ${daysAgoLabel(offPhone.at)}` : 'no copy elsewhere yet'}`
-              : ''
-          }`
+        ? // The figure above already says when ("3 days ago") and its label whether one is due: this line says only
+          // where the copies are.
+          offPhone
+          ? offPhone.at
+            ? `Copy outside this phone ${daysAgoLabel(offPhone.at)}`
+            : 'No copy outside this phone yet'
+          : 'Kept on this phone'
         : offPhone?.at
           ? `Copy elsewhere ${daysAgoLabel(offPhone.at)} · no automatic backup`
           : 'Never backed up';
@@ -298,10 +300,11 @@ export function SettingsSection() {
         sub={backupSub}
         when={backupLoaded && lastBackupAt ? daysAgoLabel(lastBackupAt) : null}
       />
-      <Section compact title="Privacy">
+      <Section compact prominent title="Privacy">
         <ListCard>
           <SettingsRow
             compact
+            roomy
             icon="fingerprint"
             label="App lock"
             sub="Fingerprint, face or PIN"
@@ -309,6 +312,7 @@ export function SettingsSection() {
           />
           <SettingsRow
             compact
+            roomy
             icon="eye-off-outline"
             label="Hide amounts"
             sub="Savings and investments"
@@ -325,11 +329,11 @@ export function SettingsSection() {
         </ListCard>
       </Section>
 
-      <Section compact title="Manage">
+      <Section compact prominent title="Manage">
         <ManageTiles tiles={tiles} />
       </Section>
 
-      <Section compact title="Look and feel">
+      <Section compact prominent title="Look and feel">
         <ListCard>
           <ColourModeSetting
             value={colourMode}

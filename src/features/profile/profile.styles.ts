@@ -101,7 +101,7 @@ export const styles = themedStyles(() =>
     footerName: {
       flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 11,
+      fontSize: 12,
       color: theme.colors.textSecondary,
     },
     footerLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },

@@ -94,7 +94,7 @@ export function LinkTiles({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginHorizontal: SCREEN.gutter, rowGap: 12 },
+    card: { marginHorizontal: SCREEN.gutter, rowGap: 10 },
     strip: { flexDirection: 'row', columnGap: 10 },
     stripStacked: { flexDirection: 'column', rowGap: 10 },
     rows: tile(),
@@ -102,9 +102,9 @@ const styles = themedStyles(() =>
       ...tile(),
       flex: 1,
       minWidth: 0,
-      minHeight: 64,
+      minHeight: 76,
       paddingHorizontal: 8,
-      paddingVertical: 10,
+      paddingVertical: 12,
       alignItems: 'center',
       justifyContent: 'center',
       gap: 2,
@@ -119,7 +119,7 @@ const styles = themedStyles(() =>
     },
     top: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     value: {
-      fontFamily: theme.font.body,
+      fontFamily: theme.font.bodyBold,
       fontSize: 22,
       lineHeight: 28,
       fontVariant: ['tabular-nums'],

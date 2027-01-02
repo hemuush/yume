@@ -21,6 +21,9 @@ import { FoldChevron } from '@/components/FoldChevron';
 import { RowRule } from '@/features/shared/RowRule';
 import { LINK, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 
+/** The gap above each date's heading on Scheduled. */
+export const DAY_GAP = 20;
+
 const KIND_LABEL: Record<PlanDueItem['kind'], string> = {
   emi: 'EMI',
   bill: 'Bill',
@@ -201,14 +204,18 @@ export function ComingUpSection({
                         >
                           {money}
                         </Text>
-                        {payable && (
-                          <View style={screenStyles.pill}>
-                            <Text style={screenStyles.pillText}>{lateCount ? 'Pay oldest' : 'Pay'}</Text>
-                          </View>
-                        )}
-                        {!payable && !recordable && (
-                          <View style={s.rowAction}>
-                            <Feather name="chevron-right" size={14} color={theme.colors.textSecondary} />
+                        {/* Pay and the chevron share one slot, so every amount in a card ends on the same edge. */}
+                        {(payable || !recordable) && (
+                          <View style={!stacked && s.slot}>
+                            {payable ? (
+                              <View style={screenStyles.pill}>
+                                <Text style={screenStyles.pillText}>{lateCount ? 'Pay oldest' : 'Pay'}</Text>
+                              </View>
+                            ) : (
+                              <View style={s.rowAction}>
+                                <Feather name="chevron-right" size={14} color={theme.colors.textSecondary} />
+                              </View>
+                            )}
                           </View>
                         )}
                       </View>
@@ -255,7 +262,8 @@ const s = themedStyles(() =>
     actionRow: { flexDirection: 'row', alignItems: 'center' },
     rowBeforeAction: { flex: 1, paddingRight: 8 },
     recordTarget: { minHeight: 48, justifyContent: 'center' },
-    dayBlock: { marginTop: SECTION_GAP.top },
+    // A little tighter than a section's usual gap: the dates follow each other as one list.
+    dayBlock: { marginTop: DAY_GAP },
     dayHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -263,7 +271,7 @@ const s = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginBottom: SECTION_GAP.bottom,
+      marginBottom: SECTION_GAP.bottom - 2,
     },
     dayHeadMain: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
     dayHeadText: { ...SECTION_TITLE, flexShrink: 1, fontVariant: ['tabular-nums'] },
@@ -279,7 +287,7 @@ const s = themedStyles(() =>
       alignItems: 'center',
       columnGap: ROW_GAP,
       minHeight: 54,
-      paddingVertical: theme.space.row,
+      paddingVertical: 10,
     },
     mid: { flex: 1, minWidth: 0 },
     entry: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -310,5 +318,7 @@ const s = themedStyles(() =>
     income: { color: theme.colors.incomeText },
     // The Pay pill is part of the row, which is the one tap target.
     rowAction: { minWidth: 20, minHeight: 36, justifyContent: 'center', alignItems: 'flex-end' },
+    // Wide enough for the Pay pill; the chevron sits at its end.
+    slot: { minWidth: 56, alignItems: 'flex-end', justifyContent: 'center' },
   })
 );

@@ -65,16 +65,6 @@ const cursorOf = (key: string): PeriodCursor => {
   return { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
 };
 
-const openSpendingReports = (key: string) => {
-  const shown = cursorOf(key);
-  const range = periodRange(shown);
-  router.navigate({
-    pathname: '/reports',
-    params:
-      shown.granularity === 'month' ? { month: String(shown.offset) } : { from: range.start, to: range.end },
-  });
-};
-
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
@@ -385,7 +375,6 @@ export default function DashboardScreen() {
                 canStepForward={canStepForward(cursor)}
                 onStep={stepHero}
                 spendingTrend={spendingTrend}
-                onSeeInsights={openSpendingReports}
                 incomeMinor={dispIncome}
                 spentMinor={dispExpense}
                 refundOverMinor={refundOver}
