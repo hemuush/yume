@@ -8,23 +8,21 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginHorizontal: SCREEN.gutter },
-    // The top of Home in two columns: what is left at the left, the month's figures at the right.
+    // The top of Home as tiles: what is left on the large blue one, the month's figures stacked beside it.
     split: {
       marginHorizontal: SCREEN.gutter,
       flexDirection: 'row',
-      alignItems: 'center',
-      columnGap: 14,
+      alignItems: 'stretch',
+      columnGap: 8,
     },
     // At large text the headline keeps the full width, with the figures under it.
-    splitStacked: { flexDirection: 'column', alignItems: 'stretch', rowGap: 12 },
-    // The month's figures, ruled off from the headline: as wide as their longest amount, up to a share of the row.
-    side: {
-      flexShrink: 1,
-      maxWidth: '42%',
-      paddingLeft: 12,
-      borderLeftWidth: 1,
-      borderLeftColor: theme.colors.track,
-    },
+    splitStacked: { flexDirection: 'column', rowGap: 8 },
+    // As wide as the longest amount asks for, up to a share of the row.
+    side: { flexShrink: 1, minWidth: 104, maxWidth: '42%' },
+    // The logo's dot, beside the figure's name.
+    labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', columnGap: 6 },
+    labelDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.coral },
+    besideRow: { justifyContent: 'flex-start' },
     balanceLabel: { ...FIGURE_LABEL },
     // The line under the figure, its amount a day in the figure's ink.
     figureLine: { ...FIGURE_SUB, marginTop: 2 },
@@ -43,15 +41,24 @@ export const styles = themedStyles(() =>
     besideText: { textAlign: 'left' },
     besideLink: { alignSelf: 'flex-start' },
     sumTile: { ...tile(), paddingVertical: 0, overflow: 'hidden' },
-    figure: { flex: 1, minWidth: 0 },
+    figure: {
+      flex: 1,
+      minWidth: 0,
+      justifyContent: 'center',
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      paddingBottom: 8,
+      borderRadius: theme.radius.xl,
+      backgroundColor: summaryInk.heroTile,
+    },
     figureStacked: { flex: 0 },
 
     headValue: {
       ...FIGURE,
       fontFamily: theme.font.body,
-      fontSize: 48,
-      lineHeight: 58,
-      letterSpacing: -1.6,
+      fontSize: 44,
+      lineHeight: 52,
+      letterSpacing: -1.5,
       color: summaryInk.text,
     },
     headValueNeg: { color: summaryInk.negative },

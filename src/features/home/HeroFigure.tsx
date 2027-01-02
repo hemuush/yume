@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Text } from '@/components/Text';
 import { useStacked } from '@/hooks/useStacked';
@@ -84,7 +84,10 @@ export function HeroFigure({
         else if (e.nativeEvent.actionName === 'chooseDay') onChooseDay?.();
       }}
     >
-      <Text style={[styles.balanceLabel, side]}>{day ? day.name : label}</Text>
+      <View style={[styles.labelRow, beside && styles.besideRow]}>
+        <View style={styles.labelDot} />
+        <Text style={[styles.balanceLabel, side]}>{day ? day.name : label}</Text>
+      </View>
       {day ? (
         <Text
           style={[styles.headValue, side]}

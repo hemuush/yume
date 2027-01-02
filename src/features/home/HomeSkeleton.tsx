@@ -16,7 +16,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 
 /**
- * Matches the top of Home while it loads: the headline at the left, the three figures at the right, then the entry
+ * Matches the top of Home while it loads: the headline's tile at the left, three small ones beside it, then the entry
  * buttons.
  */
 export function ThisMonthHeroSkeleton() {
@@ -33,12 +33,9 @@ export function ThisMonthHeroSkeleton() {
             <Skeleton width={Math.min(100, innerWidth / 3)} height={13} radius={4} />
           </View>
         </View>
-        <View style={[stacked ? legendStyles.list : hero.side]}>
+        <View style={[legendStyles.list, !stacked && hero.side]}>
           {[0, 1, 2].map((i) => (
-            <View
-              key={i}
-              style={[legendStyles.metric, stacked ? legendStyles.metricStacked : styles.sideMetric]}
-            >
+            <View key={i} style={[legendStyles.metric, stacked && legendStyles.metricStacked]}>
               <View style={styles.label}>
                 <Skeleton width={46} height={11} radius={4} />
               </View>
@@ -100,13 +97,12 @@ export function UpcomingSkeleton() {
   );
 }
 
-/** Activity's tile while it loads: the week's line, its seven days and the latest entries. */
+/** Activity's tile while it loads: the week's line and the latest entries. */
 export function ActivitySkeleton() {
   return (
     <View style={[screenStyles.card, styles.round]}>
       <View style={styles.week}>
-        <Skeleton width={190} height={13} radius={4} />
-        <Skeleton width={0} height={52} radius={16} style={styles.chart} />
+        <Skeleton width={0} height={38} radius={16} style={styles.chart} />
       </View>
       {[0, 1, 2].map((row) => (
         <View key={row} style={homeRow.row}>
@@ -145,17 +141,16 @@ export function AccountsSkeleton() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     heading: { flex: 1, minWidth: 0, gap: 1 },
-    round: { borderRadius: theme.radius.xl2 },
+    round: { borderRadius: theme.radius.xl },
     chart: { width: '100%' },
     headingLine: { height: 17, justifyContent: 'center' },
     links: { minHeight: 44, justifyContent: 'center' },
     figure: { alignItems: 'center', gap: 10 },
     beside: { alignItems: 'flex-start' },
-    sideMetric: { alignItems: 'flex-end' },
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },
-    week: { paddingTop: 10, paddingBottom: 12, gap: 14 },
+    week: { paddingTop: 10, paddingBottom: 12 },
     // As tall as a name over its balance.
     accountLines: { height: 40, justifyContent: 'space-around' },
   })

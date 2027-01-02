@@ -46,8 +46,26 @@ export function HomeActivity({
     change === 0
       ? `${formatMoney(spent)} spent this week`
       : `${formatMoney(Math.abs(change))} ${more ? 'more' : 'less'} than ${peek.compareLabel}`;
+  const line =
+    change === 0 ? (
+      summary
+    ) : (
+      <>
+        <Text style={[styles.change, { color: more ? theme.colors.expenseText : theme.colors.incomeText }]}>
+          {`${formatMoney(Math.abs(change))} ${more ? 'more' : 'less'}`}
+        </Text>
+        {` than ${peek.compareLabel}`}
+      </>
+    );
   return (
-    <Section compact title="Activity" onSeeAll={onSeeAll} actionLabel="See all">
+    <Section
+      compact
+      title="Activity"
+      subtitle={line}
+      subtitleBeside
+      onSeeAll={onSeeAll}
+      actionLabel="See all"
+    >
       <View style={styles.tile}>
         <Pressable
           accessibilityRole="button"
@@ -55,18 +73,6 @@ export function HomeActivity({
           onPress={onSeeAll}
           style={withPressed(styles.week)}
         >
-          {change === 0 ? (
-            <Text style={styles.summary}>{summary}</Text>
-          ) : (
-            <Text style={styles.summary}>
-              <Text
-                style={[styles.change, { color: more ? theme.colors.expenseText : theme.colors.incomeText }]}
-              >
-                {`${formatMoney(Math.abs(change))} ${more ? 'more' : 'less'}`}
-              </Text>
-              {` than ${peek.compareLabel}`}
-            </Text>
-          )}
           <WeekLine days={peek.days} hideAmounts={hideAmounts} />
         </Pressable>
         {peek.entries.map((entry) => {
@@ -98,14 +104,8 @@ export function HomeActivity({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    tile: { ...tile(), borderRadius: theme.radius.xl2, marginHorizontal: SCREEN.gutter },
-    week: { paddingTop: 8, paddingBottom: 10 },
-    summary: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.textSecondary,
-    },
+    tile: { ...tile(), borderRadius: theme.radius.xl, marginHorizontal: SCREEN.gutter },
+    week: { paddingTop: 4, paddingBottom: 8 },
     change: { fontFamily: theme.font.bodyBold },
     entry: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
   })

@@ -1,10 +1,11 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { FACT_VALUE, FIGURE_LABEL } from '@/constants/textStyles';
+import { FACT_LABEL, FACT_VALUE } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 
 export interface LegendItem {
@@ -20,17 +21,22 @@ export interface LegendItem {
 }
 
 /**
- * The month's figures, one under another at the right of the headline figure: each a name over its amount. Tapping one
- * opens how the headline adds up. At large text each name and amount share a row under the headline.
+ * The month's figures, a small tile each, stacked at the right of the headline figure: a name over its amount, what is
+ * still due on the coral one. Tapping one opens how the headline adds up. At large text each name and amount share a row
+ * under the headline.
  */
 export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
   return (
-    <View style={stacked && legendStyles.list}>
+    <View style={legendStyles.list}>
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
-        const box = [legendStyles.metric, stacked && legendStyles.metricStacked];
+        const box = [
+          legendStyles.metric,
+          it.key === 'due' && legendStyles.due,
+          stacked && legendStyles.metricStacked,
+        ];
         return (
           <Container
             key={it.key}
@@ -42,9 +48,9 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
             accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
             style={it.onPress ? withPressed(box) : box}
           >
-            <Text style={[legendStyles.label, !stacked && legendStyles.end]}>{it.label}</Text>
+            <Text style={legendStyles.label}>{it.label}</Text>
             <Text
-              style={[legendStyles.amount, stacked ? legendStyles.amountStacked : legendStyles.end]}
+              style={[legendStyles.amount, stacked && legendStyles.amountStacked]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
               minimumFontScale={0.6}
@@ -60,21 +66,27 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
 
 export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    list: { rowGap: 8 },
-    metric: { minHeight: 44, justifyContent: 'center' },
+    // Fills the headline tile's height: the figures share it.
+    list: { flexGrow: 1, rowGap: 8 },
+    metric: {
+      flexGrow: 1,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: theme.radius.lg,
+      backgroundColor: theme.colors.surface,
+    },
+    due: { backgroundColor: homeInk.dueTile },
     metricStacked: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       columnGap: 12,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.borderSoft,
     },
-    label: { ...FIGURE_LABEL, textAlign: 'left' },
+    label: { ...FACT_LABEL, textAlign: 'left' },
     amount: { ...FACT_VALUE, textAlign: 'left' },
     amountStacked: { flexShrink: 1, textAlign: 'right' },
-    // In their column the figures line up on the right edge.
-    end: { textAlign: 'right' },
   })
 );

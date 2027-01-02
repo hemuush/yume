@@ -35,7 +35,6 @@ import { HEADER } from '@/components/headerMetrics';
 import { formatMoneyDisplay } from '@/lib/money';
 import { openAddOfType } from '@/lib/openAdd';
 import { HomeHeader } from './HomeHeader';
-import { HomeSky } from './HomeSky';
 import { heroHeadline } from './heroMoney';
 import { ThisMonthHero } from './ThisMonthHero';
 import { takeSetAside } from './heroSlices';
@@ -68,8 +67,6 @@ const CARD_OUT_OF_VIEW = 80;
 const FOLD_GUESS = 150;
 /** How far through the fold the header's small figure and + take over the touches. */
 const FOLDED_AT = 0.55;
-/** How far below the header the sky reaches. */
-const SKY_BELOW_HEADER = 290;
 
 const addExpense = () => void openAddOfType('expense');
 
@@ -417,7 +414,6 @@ export default function DashboardScreen() {
         }}
         refreshControl={<RefreshControl {...pull} />}
       >
-        <HomeSky height={headerHeight + SKY_BELOW_HEADER} />
         {loadError && <ScreenLoadError title="your data" message={loadError} onRetry={retryLoad} embedded />}
 
         <View style={styles.heroGap}>

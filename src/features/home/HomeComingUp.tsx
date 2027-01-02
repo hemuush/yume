@@ -194,7 +194,7 @@ export function HomeComingUp({
 const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter },
-    list: { ...tile(), borderRadius: theme.radius.xl2 },
+    list: { ...tile(), borderRadius: theme.radius.xl },
     more: {
       minHeight: 44,
       flexDirection: 'row',

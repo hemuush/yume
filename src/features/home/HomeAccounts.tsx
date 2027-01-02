@@ -16,7 +16,6 @@ import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/theme/ink';
 import { HomeMark } from './HomeMark';
 import { homeRow } from './homeRow';
 
@@ -88,6 +87,7 @@ export function HomeAccounts({
       compact
       title="Your accounts"
       subtitle={inHandLine}
+      subtitleBeside
       onSeeAll={onOpenAccounts}
       actionLabel="See all"
     >
@@ -152,7 +152,7 @@ const AccountTile = memo(function AccountTile({
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
       style={[homeRow.row, accountStyles.tile]}
     >
-      <HomeMark name={accountIcon(a.type, a.investment)} tone={sensitive ? 'good' : 'plain'} round />
+      <HomeMark name={accountIcon(a.type, a.investment)} tone={sensitive ? 'good' : 'plain'} />
       <View style={homeRow.copy}>
         {/* The badge says what kind of account it is; a screen reader is told in words. */}
         <Text style={accountStyles.name} numberOfLines={2}>
@@ -167,23 +167,30 @@ const AccountTile = memo(function AccountTile({
 export const accountStyles = themedStyles(() =>
   StyleSheet.create({
     list: { marginHorizontal: SCREEN.gutter },
-    stack: { rowGap: 10 },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
-    // Half the width each, five of it the gap between the two.
-    cell: { width: '50%', paddingRight: 5 },
-    cellRight: { paddingRight: 0, paddingLeft: 5 },
+    stack: { rowGap: 8 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+    // Half the width each, four of it the gap between the two.
+    cell: { width: '50%', paddingRight: 4 },
+    cellRight: { paddingRight: 0, paddingLeft: 4 },
     // Two tiles side by side stay as tall as each other, whatever a long name does to one.
-    tile: { ...tile(), borderRadius: theme.radius.pill, flexGrow: 1, paddingVertical: 12 },
+    tile: {
+      ...tile(),
+      borderRadius: theme.radius.lg,
+      flexGrow: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      columnGap: 10,
+    },
     // A dashed outline: a place for an account, not an account.
     addTile: {
       flexGrow: 1,
       minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: theme.radius.pill,
+      borderRadius: theme.radius.lg,
       borderWidth: 1.5,
       borderStyle: 'dashed',
-      borderColor: homeInk.rest,
+      borderColor: theme.colors.primary,
     },
     addLine: { width: '100%', alignItems: 'center' },
     name: {

@@ -12,14 +12,14 @@ import type { ActivityDaySpend } from './homeActivity';
 const DAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const DAY_NAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** The chart's height; its line stands between `TOP` (the dearest day) and `FOOT` (nothing spent). */
-const HEIGHT = 52;
-const TOP = 10;
-const FOOT = 44;
+const HEIGHT = 38;
+const TOP = 9;
+const FOOT = 30;
 /** How high a day with spending is drawn while amounts are hidden, as on Activity. */
 const HIDDEN_SHARE = 0.25;
 
 /**
- * The week's spending as one smooth line, a dot a day and today's the largest. A day not here yet, or in the
+ * The week's spending as one smooth line, a dot a day and today's the largest, in the logo's blue and coral. A day not here yet, or in the
  * neighbouring month, is a hollow dot at the foot. The letters under it say each day to a screen reader.
  */
 export function WeekLine({ days, hideAmounts }: { days: ActivityDaySpend[]; hideAmounts: boolean }) {
@@ -46,8 +46,8 @@ export function WeekLine({ days, hideAmounts }: { days: ActivityDaySpend[]; hide
           <Svg width={width} height={HEIGHT}>
             <Defs>
               <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={theme.colors.data} stopOpacity={0.24} />
-                <Stop offset="1" stopColor={theme.colors.data} stopOpacity={0} />
+                <Stop offset="0" stopColor={theme.colors.primary} stopOpacity={0.45} />
+                <Stop offset="1" stopColor={theme.colors.primary} stopOpacity={0} />
               </LinearGradient>
             </Defs>
             {area && <Path d={area} fill={`url(#${id})`} />}
@@ -70,10 +70,10 @@ export function WeekLine({ days, hideAmounts }: { days: ActivityDaySpend[]; hide
                   key={day.key}
                   cx={x}
                   cy={y}
-                  r={8}
-                  fill={theme.colors.data}
+                  r={7}
+                  fill={theme.colors.coral}
                   stroke={theme.colors.surface}
-                  strokeWidth={3}
+                  strokeWidth={2}
                 />
               ) : (
                 <Circle
@@ -120,7 +120,7 @@ export function WeekLine({ days, hideAmounts }: { days: ActivityDaySpend[]; hide
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    chart: { height: HEIGHT, marginTop: 6 },
+    chart: { height: HEIGHT, marginTop: 4 },
     days: { flexDirection: 'row', marginTop: 2 },
     day: { flex: 1, minWidth: 0, alignItems: 'center' },
     mark: {

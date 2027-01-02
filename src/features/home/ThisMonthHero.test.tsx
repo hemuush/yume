@@ -727,6 +727,23 @@ describe('the allocation breakdown', () => {
     expect(align({ dueMinor: 10_000 }, 359)).toBe('center');
   });
 
+  it('puts only what is still due on the coral tile', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const { homeInk } = require('@/theme/ink');
+      const r = render({ dueMinor: 10_000 });
+      // A pressable's style is a function of whether it is held.
+      const fill = (label: string) => {
+        const { style } = r.root.find(
+          (n) => n.props.accessibilityLabel?.startsWith(`${label}, ₹`) && n.props.style
+        ).props;
+        return StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style)
+          ?.backgroundColor;
+      };
+      expect(fill('Bills left')).toBe(homeInk.dueTile);
+      expect(fill('Spent')).not.toBe(homeInk.dueTile);
+      act(() => r.unmount());
+    }));
+
   it('drops the plus from “Add expense” when both would not fit on one line', () => {
     const { HeroActions } = require('./HeroActions');
     const Feather = require('@expo/vector-icons/Feather');

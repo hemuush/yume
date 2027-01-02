@@ -5,7 +5,6 @@ import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
-import { IconBadge } from '@/components/IconBadge';
 import { SCREEN, tile } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -27,7 +26,7 @@ type Shortcut = {
     | '/family-sheet';
 };
 
-/** The screens Home's "More" tile opens. Scheduled has a section of its own. */
+/** The screens Home's "More" tiles open. Scheduled has a section of its own. */
 export const SHORTCUTS: Shortcut[] = [
   { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', route: '/budgets' },
   { key: 'reports', label: 'Reports', icon: 'chart-box-outline', route: '/reports' },
@@ -38,23 +37,23 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
   { key: 'family', label: 'Family sheet', icon: 'file-document-outline', route: '/family-sheet' },
 ];
-const ICON = 21;
-/** The round badge an icon stands on. */
-const BADGE = 44;
-/** The tile's side padding: small, so four names fit beside each other. */
-const SIDE = 8;
+const ICON = 22;
+/** Between two tiles, across and down. */
+const GAP = 8;
+/** A tile's side padding: small, so four names fit beside each other. */
+const SIDE = 4;
 
 export const QuickIcons = memo(function QuickIcons({ loading = false }: { loading?: boolean }) {
   const compact = useStacked();
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
-  // Allow for the badge, gap and padding before placing Categories beside it.
-  const labelSpace = (width - 2 * (SCREEN.gutter + SIDE)) / columns - BADGE - 8 - 6;
+  // Allow for the icon, gap and padding before placing Categories beside it.
+  const labelSpace = (width - 2 * SCREEN.gutter - GAP * (columns - 1)) / columns - ICON - 8 - 2 * SIDE;
   const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
   const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
     <View
-      style={styles.card}
+      style={styles.grid}
       accessibilityRole="toolbar"
       accessibilityLabel="More screens"
       accessibilityElementsHidden={loading}
@@ -66,7 +65,7 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <IconBadge size={BADGE}>{null}</IconBadge>
+                  <View style={styles.iconSpace} />
                   <View style={styles.labelLine}>
                     <Skeleton width={45} height={11} radius={4} />
                   </View>
@@ -83,9 +82,7 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
                 }}
                 style={itemStyle}
               >
-                <IconBadge size={BADGE}>
-                  <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
-                </IconBadge>
+                <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
                 {/* A slightly larger phone font shrinks “Categories” a touch rather than breaking it mid-word. */}
                 <Text
                   style={[styles.label, inline && styles.inlineLabel]}
@@ -106,26 +103,24 @@ export const QuickIcons = memo(function QuickIcons({ loading = false }: { loadin
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on round badges, all on one tile.
-    card: {
-      ...tile(),
-      borderRadius: theme.radius.xl2,
-      marginHorizontal: SCREEN.gutter,
-      paddingHorizontal: SIDE,
-      paddingVertical: 12,
-      rowGap: 12,
-    },
-    row: { flexDirection: 'row' },
+    // Eight line icons, a small tile each.
+    grid: { marginHorizontal: SCREEN.gutter, rowGap: GAP },
+    row: { flexDirection: 'row', columnGap: GAP },
     item: {
+      ...tile(),
+      borderRadius: theme.radius.lg,
       flex: 1,
       minWidth: 0,
-      paddingHorizontal: 3,
+      minHeight: 60,
+      paddingHorizontal: SIDE,
+      paddingVertical: 8,
       justifyContent: 'center',
       alignItems: 'center',
-      gap: 7,
+      gap: 4,
     },
-    inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
+    inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
+    iconSpace: { height: ICON },
     labelLine: { height: 16, justifyContent: 'center' },
     label: {
       fontFamily: theme.font.body,
