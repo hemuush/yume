@@ -114,32 +114,36 @@ export function CashHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    block: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
+    // The tabs above already leave 12 under them.
+    block: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.row },
     label: FIGURE_LABEL,
     figure: { ...FIGURE, marginTop: 4 },
     sub: FIGURE_SUB,
-    shares: { gap: 10, marginTop: 20 },
+    shares: { gap: 12, marginTop: 22 },
     // The same air under the figure whether or not the share bar is drawn between them.
     under: { marginTop: 16 },
     bar: { flexDirection: 'row', gap: 3, height: 10 },
     // A sliver stays visible however small its share.
     barPart: { flexBasis: 10, borderRadius: 5 },
-    // Two even columns, so the percentages line up.
-    legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 4 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6, width: '47%' },
+    // Two even columns, each percentage at its column's right edge, so they line up down the legend.
+    legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 6 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 7, width: '45%' },
     legendItemWide: { width: '100%' },
     dot: { width: 8, height: 8, borderRadius: 4 },
     legendName: {
-      flexShrink: 1,
+      flex: 1,
+      minWidth: 0,
       fontFamily: theme.font.body,
-      fontSize: 11,
+      fontSize: 12,
+      lineHeight: 17,
       color: theme.colors.textSecondary,
     },
     legendPercent: {
-      fontFamily: theme.font.body,
-      fontSize: 11,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12,
+      lineHeight: 17,
       fontVariant: ['tabular-nums'],
-      color: theme.colors.textSecondary,
+      color: theme.colors.textPrimary,
     },
   })
 );

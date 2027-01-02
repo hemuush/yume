@@ -166,6 +166,7 @@ export function YouSection({
 
       <Section
         compact
+        prominent
         title="Accounts"
         right={
           accounts.length > 0 ? (
@@ -212,7 +213,7 @@ export function YouSection({
 
       {accounts.length === 0 && showTracked && <View style={styles.tracked}>{trackedCard}</View>}
 
-      <View style={{ marginTop: 16 }}>
+      <View style={{ marginTop: 24 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}
@@ -223,6 +224,7 @@ export function YouSection({
         >
           <SettingsRow
             compact
+            roomy
             icon="file-account-outline"
             label="Family sheet"
             sub="One page for your family"

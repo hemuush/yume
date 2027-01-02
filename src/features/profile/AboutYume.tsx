@@ -67,7 +67,7 @@ export const AboutYume = memo(function AboutYume() {
     <>
       <View style={styles.footer}>
         <View style={styles.footerLine}>
-          <YumeLogo size={20} />
+          <YumeLogo size={22} />
           <Text style={styles.footerName}>
             Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}
             {Constants.expoConfig?.extra?.build ? ` (${Constants.expoConfig.extra.build})` : ''}

@@ -107,27 +107,34 @@ const local = themedStyles(() =>
   StyleSheet.create({
     // Over the soft light of the figure below, which reaches up to here.
     card: { marginHorizontal: SCREEN.gutter, zIndex: 1 },
-    row: { flexDirection: 'row', alignItems: 'center', columnGap: 12 },
+    row: { flexDirection: 'row', alignItems: 'center', columnGap: 14 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
     // The logo's sky, as everything chosen: this is you.
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
       backgroundColor: theme.colors.picked,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarInitial: { fontFamily: theme.font.bodyMedium, fontSize: 17, color: theme.colors.onPicked },
+    avatarInitial: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.onPicked },
     text: { flex: 1, minWidth: 0, justifyContent: 'center' },
     textStacked: { flexBasis: '65%' },
+    // The page starts with whose it is: a step above a row's title.
     name: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 17,
+      lineHeight: 22,
       color: theme.colors.textPrimary,
     },
-    sub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    sub: {
+      marginTop: 1,
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+    },
     editForm: { marginTop: 8, gap: 6 },
     inputLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     editActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

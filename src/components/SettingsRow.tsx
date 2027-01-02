@@ -32,6 +32,7 @@ export function SettingsRow({
   dimmed,
   field = false,
   compact = false,
+  roomy = false,
 }: {
   icon: string;
   label: string;
@@ -53,6 +54,8 @@ export function SettingsRow({
   field?: boolean;
   /** The denser row Settings uses, with a smaller value. */
   compact?: boolean;
+  /** With `compact`, Profile's Settings rows: 58 dp tall, a 12 pt second line and the value in the ink. */
+  roomy?: boolean;
 }) {
   const placeValueBelow = useStacked();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
@@ -82,6 +85,7 @@ export function SettingsRow({
           <Text
             style={[
               h.sub,
+              roomy && styles.roomySub,
               field && { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
               subColor && { color: subColor },
             ]}
@@ -91,18 +95,30 @@ export function SettingsRow({
         ) : null}
       </View>
       {value && !placeValueBelow ? (
-        <Text style={[styles.value, compact && styles.compactValue]}>{value}</Text>
+        <Text style={[styles.value, compact && styles.compactValue, roomy && styles.roomyValue]}>
+          {value}
+        </Text>
       ) : null}
       {right ?? (onPress ? chevron : null)}
     </>
   );
 
   if (!onPress) {
-    return <View style={[h.row, compact && styles.compactRow, dimmed && styles.dimmed]}>{content}</View>;
+    return (
+      <View style={[h.row, compact && styles.compactRow, roomy && styles.roomyRow, dimmed && styles.dimmed]}>
+        {content}
+      </View>
+    );
   }
   return (
     <AnimatedPressable
-      style={[h.row, compact && styles.compactRow, animatedStyle, dimmed && styles.dimmed]}
+      style={[
+        h.row,
+        compact && styles.compactRow,
+        roomy && styles.roomyRow,
+        animatedStyle,
+        dimmed && styles.dimmed,
+      ]}
       onPress={onPress}
       onPressIn={() => {
         onPressIn();
@@ -136,5 +152,8 @@ const styles = themedStyles(() =>
     dimmed: { opacity: theme.opacity.disabled },
     compactRow: { paddingVertical: 8 },
     compactValue: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
+    roomyRow: { paddingVertical: 9, minHeight: 58 },
+    roomySub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17 },
+    roomyValue: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
   })
 );

@@ -194,7 +194,7 @@ const styles = themedStyles(() =>
     },
     cell: { flexGrow: 1, flexBasis: '44%', minWidth: 0 },
     cellWide: { flexBasis: '100%' },
-    tile: { ...tile(), flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: 12, gap: 8 },
+    tile: { ...tile(), flexGrow: 1, minWidth: 0, minHeight: 52, paddingVertical: 12, gap: 12 },
     row: { minHeight: 52, paddingVertical: theme.space.row, gap: 6 },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0 },
@@ -204,7 +204,7 @@ const styles = themedStyles(() =>
     kind: {
       flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 11,
+      fontSize: 12,
       lineHeight: 16,
       color: theme.colors.textSecondary,
     },
@@ -225,11 +225,12 @@ const styles = themedStyles(() =>
     },
     // A list row at large text: the balance goes under the name, in the name's own column.
     footUnder: { marginLeft: ROW_TEXT },
+    // What a tile is looked at for: its firmest line.
     amount: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 17,
+      lineHeight: 22,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },

@@ -77,7 +77,7 @@ export function TrackedCard({
       >
         <View style={styles.headText}>
           <Text style={styles.label}>Tracked balance</Text>
-          <Text style={styles.headSub}>after loans and friends</Text>
+          <Text style={styles.headSub}>After loans and friends</Text>
         </View>
         <Text
           style={[styles.value, !masked && totalMinor < 0 && { color: theme.colors.expenseText }]}
@@ -87,7 +87,9 @@ export function TrackedCard({
         >
           {signedMoney(totalMinor, false, masked, currency)}
         </Text>
-        <FoldChevron open={open} size={16} color={theme.colors.textSecondary} />
+        <View style={styles.chevron}>
+          <FoldChevron open={open} size={14} color={theme.colors.textSecondary} />
+        </View>
       </Pressable>
       <Collapsible open={open} warm={warm} estimate={200}>
         {() => (
@@ -144,10 +146,10 @@ const styles = themedStyles(() =>
     head: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 10,
       flexWrap: 'wrap',
-      paddingVertical: theme.space.row,
-      minHeight: 56,
+      paddingVertical: 10,
+      minHeight: 60,
     },
     headText: {
       flexGrow: 1,
@@ -162,7 +164,16 @@ const styles = themedStyles(() =>
       lineHeight: 20,
       color: theme.colors.textPrimary,
     },
-    headSub: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 16, color: theme.colors.textSecondary },
+    headSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
+    // The fold's chevron on a small disc of the page's own colour, so it reads as the card's one control.
+    chevron: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.background,
+    },
     value: {
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyBold,
