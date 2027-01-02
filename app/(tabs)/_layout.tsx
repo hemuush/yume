@@ -1,6 +1,9 @@
-import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentProps, memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type Animated, Easing, Platform, useWindowDimensions } from 'react-native';
 import { Tabs, router, useNavigation, usePathname, useRoute } from 'expo-router';
 import { theme } from '@/constants/theme';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { DURATIONS } from '@/lib/motionTimings';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
 import { schemeScreenLayout, useSchemeVersion } from '@/theme/SchemeBoundary';
@@ -41,6 +44,40 @@ export default function TabsLayout() {
 
 const noTabBar = () => null;
 
+/** The fade up every pushed screen opens with (`app/_layout.tsx`): Android's own is 8% of the screen over 350 ms. */
+const OPENING = {
+  animation: 'timing',
+  config: {
+    duration: Platform.OS === 'ios' ? DURATIONS.screen : 350,
+    easing: Easing.out(Easing.poly(5)),
+  },
+} as const;
+
+type TabOptions = ComponentProps<typeof Tabs.Screen>['options'];
+
+/**
+ * Activity sits with Home, so the stack's opening never reaches it: this gives it the same one. Home carries the same
+ * timing and no style, which keeps it drawn underneath until Activity has arrived. Back shows Home at once.
+ */
+function openingOptions(rise: number): { home: TabOptions; activity: TabOptions } {
+  const shared = { animation: undefined, transitionSpec: OPENING };
+  return {
+    home: { ...shared, sceneStyleInterpolator: () => ({ sceneStyle: {} }) },
+    activity: {
+      ...shared,
+      // `progress` is 0 when the tab is in front and 1 while it waits to the right of Home.
+      sceneStyleInterpolator: ({ current }: { current: { progress: Animated.Value } }) => ({
+        sceneStyle: {
+          opacity: current.progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+          transform: [
+            { translateY: current.progress.interpolate({ inputRange: [0, 1], outputRange: [0, rise] }) },
+          ],
+        },
+      }),
+    },
+  };
+}
+
 const TabNavigator = memo(function TabNavigator() {
   // Draws the tabs again when the colour mode changes (their scene colour is read here).
   useSchemeVersion();
@@ -54,6 +91,12 @@ const TabNavigator = memo(function TabNavigator() {
     return first != null && first !== route.key;
   });
   const sceneColor = theme.colors.background;
+  const reduceMotion = useReduceMotion();
+  const { height } = useWindowDimensions();
+  const opening = useMemo(
+    () => (reduceMotion ? null : openingOptions(Math.round(height * 0.08))),
+    [reduceMotion, height]
+  );
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
@@ -75,8 +118,8 @@ const TabNavigator = memo(function TabNavigator() {
       backBehavior={stacked ? 'history' : 'firstRoute'}
       screenOptions={screenOptions}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', ...opening?.home }} />
+      <Tabs.Screen name="transactions" options={{ title: 'Activity', ...opening?.activity }} />
       {/* Add and Plan only redirect old links. */}
       <Tabs.Screen name="add" options={{ title: 'Add' }} />
       <Tabs.Screen name="plan" options={{ title: 'Plan' }} />

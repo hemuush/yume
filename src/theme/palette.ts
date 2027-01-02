@@ -73,8 +73,7 @@ const LIGHT = {
   flatLime: '#E0F0A8',
   onFlat: '#12130F',
 
-  // Two pale fills: money owed on the family sheet, and the pencil of a balance corrected by hand.
-  idCoral: '#FFE3D6',
+  // A pale fill behind the pencil of a balance corrected by hand.
   idGold: '#FBF0CE',
 
   // A soft warm hairline for the calm card style, separating cards by a thin line and whitespace.
@@ -168,7 +167,6 @@ const DARK: Palette = {
   flatLime: '#E0F0A8',
   onFlat: '#12130F',
 
-  idCoral: '#33241F',
   idGold: '#2E2A1A',
 
   borderSoft: '#323844',

@@ -170,19 +170,16 @@ describe('Profile · You section', () => {
     );
   });
 
-  it('shows each account as a tile with its type, name and balance', async () => {
-    const shown = texts(await render());
+  it('shows each account as Home’s tile, its name over its balance, and says its type in words', async () => {
+    const tree = await render();
+    const shown = texts(tree);
     expect(shown).toEqual(
-      expect.arrayContaining([
-        'Accounts',
-        'Bank',
-        'Salary account',
-        '₹84,200',
-        'Savings',
-        'Rainy day',
-        '₹15,799',
-      ])
+      expect.arrayContaining(['Accounts', 'Salary account', '₹84,200', 'Rainy day', '₹15,799'])
     );
+    const spoken = tree.root.findAll((n) =>
+      String(n.props.accessibilityLabel).startsWith('Salary account, Bank')
+    );
+    expect(spoken.length).toBeGreaterThan(0);
     // The accounts total is shown once, in the card, not again as a footer or a group subtotal.
     expect(shown.some((t) => t.startsWith('Account balance'))).toBe(false);
     expect(shown.some((t) => t.startsWith('Bank ·'))).toBe(false);
@@ -200,8 +197,7 @@ describe('Profile · You section', () => {
 
   it('leaves the screens Home opens to Home', async () => {
     const shown = texts(await render());
-    for (const repeated of ['Entries', 'Active loan', 'Friend', 'Family sheet'])
-      expect(shown).not.toContain(repeated);
+    for (const repeated of ['Entries', 'Active loan', 'Friend']) expect(shown).not.toContain(repeated);
   });
 
   it('opens an account’s summary from its tile, as Home does, and the edit form from there', async () => {

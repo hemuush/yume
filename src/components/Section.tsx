@@ -27,6 +27,7 @@ const SEE_ALL_ALONE = { marginVertical: OVER_TITLE };
 export function Section({
   title,
   subtitle,
+  subtitleBeside,
   badge,
   heading,
   onSeeAll,
@@ -39,7 +40,9 @@ export function Section({
 }: {
   title: string;
   /** One quiet line under the title: the block's own total ("₹12,300 still to pay this month"). */
-  subtitle?: string;
+  subtitle?: React.ReactNode;
+  /** The line stands on the title's row, and drops under it only when there is no room. */
+  subtitleBeside?: boolean;
   badge?: number;
   heading?: React.ReactNode;
   onSeeAll?: () => void;
@@ -67,7 +70,7 @@ export function Section({
       <View
         style={[
           styles.head,
-          !!subtitle && !stacked && styles.headTop,
+          !!subtitle && !subtitleBeside && !stacked && styles.headTop,
           compact && { marginBottom: prominent ? 8 : 6 },
           stacked && styles.headStacked,
           stacked && right != null && styles.headStackedRight,
@@ -75,7 +78,7 @@ export function Section({
       >
         {heading ?? (
           <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
-            <View style={styles.titleCol}>
+            <View style={[styles.titleCol, subtitleBeside && styles.titleBeside]}>
               <Text style={styles.title} accessibilityRole="header">
                 {title}
               </Text>
@@ -98,7 +101,7 @@ export function Section({
             accessibilityLabel={`${actionLabel}, ${title}`}
             style={[
               styles.seeAll,
-              !stacked && (subtitle ? SEE_ALL_ON_TITLE : SEE_ALL_ALONE),
+              !stacked && (subtitle && !subtitleBeside ? SEE_ALL_ON_TITLE : SEE_ALL_ALONE),
               stacked && styles.seeAllStacked,
               animatedStyle,
             ]}
@@ -134,6 +137,7 @@ const styles = themedStyles(() =>
     titleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     titleRowStacked: { flex: 0, width: '100%' },
     titleCol: { flexShrink: 1, minWidth: 0, gap: 1 },
+    titleBeside: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
     title: { ...SECTION_TITLE, flexShrink: 1 },
     subtitle: {
       fontFamily: theme.font.body,

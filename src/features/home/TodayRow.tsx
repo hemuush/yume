@@ -81,7 +81,7 @@ export const TodayRow = memo(function TodayRow({
   return (
     <View style={styles.wrap}>
       <View style={[styles.row, stacked && styles.stacked]}>
-        <ArcGauge pct={filled} color={lineColor} />
+        <ArcGauge pct={filled} color={lineColor} width={56} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
@@ -121,7 +121,7 @@ export const TodayRow = memo(function TodayRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { ...tile(), borderRadius: theme.radius.xl2, paddingVertical: 10 },
+    wrap: { ...tile(), borderRadius: theme.radius.xl, paddingVertical: 6 },
     // Short of room, the garden's pill takes the next line.
     row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
     stacked: { flexDirection: 'column', alignItems: 'flex-start', rowGap: 6 },
@@ -130,7 +130,7 @@ const styles = themedStyles(() =>
       flexShrink: 1,
       flexBasis: 128,
       minWidth: 128,
-      minHeight: 48,
+      minHeight: 44,
       justifyContent: 'center',
     },
     mainStacked: { flexGrow: 0, flexBasis: 'auto', minWidth: 0, alignSelf: 'stretch' },

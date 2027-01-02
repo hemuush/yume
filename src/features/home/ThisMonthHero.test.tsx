@@ -698,15 +698,49 @@ describe('the allocation breakdown', () => {
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
       expect(direction(legends[0])).toBeUndefined();
-      // The figures come before the headline, as they stand at its left.
+      // The headline comes first, at the left; the figures after it, at its right.
       const nodes = r.root.findAll(() => true);
-      expect(nodes.indexOf(legends[0])).toBeLessThan(
+      expect(nodes.indexOf(legends[0])).toBeGreaterThan(
         nodes.findIndex((node) => node.props.accessibilityHint === 'How it adds up')
       );
       const labels = legends[0]
         .findAllByType(Text)
         .filter((node) => ['Spent', 'Saved', 'Bills left'].includes(node.props.children));
       expect(labels).toHaveLength(3);
+      act(() => r.unmount());
+    }));
+
+  it('reads the headline from the left beside the figures, and centres it when it stands alone', () => {
+    const align = (over: Parameters<typeof render>[0], width: number) => {
+      let found: unknown;
+      withScreen({ width, fontScale: 1 }, () => {
+        const r = render(over);
+        const label = r.root
+          .findAllByType(Text)
+          .find((node) => ['Left after bills', 'Left to spend'].includes(node.props.children))!;
+        found = StyleSheet.flatten(label.props.style)?.textAlign;
+        act(() => r.unmount());
+      });
+      return found;
+    };
+    expect(align({ dueMinor: 10_000 }, 392)).toBe('left');
+    expect(align({ dueMinor: 10_000 }, 359)).toBe('center');
+  });
+
+  it('puts only what is still due on the coral tile', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const { homeInk } = require('@/theme/ink');
+      const r = render({ dueMinor: 10_000 });
+      // A pressable's style is a function of whether it is held.
+      const fill = (label: string) => {
+        const { style } = r.root.find(
+          (n) => n.props.accessibilityLabel?.startsWith(`${label}, ₹`) && n.props.style
+        ).props;
+        return StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style)
+          ?.backgroundColor;
+      };
+      expect(fill('Bills left')).toMatch(homeInk.dueTile);
+      expect(fill('Spent')).not.toMatch(homeInk.dueTile);
       act(() => r.unmount());
     }));
 
@@ -749,7 +783,8 @@ describe('the allocation breakdown', () => {
         const r = render({ dueMinor: 10_000 });
         const split = r.root
           .findAllByType(View)
-          .find((view) => StyleSheet.flatten(view.props.style)?.flexDirection === 'column-reverse');
+          .find((view) => StyleSheet.flatten(view.props.style)?.flexDirection === 'column');
+
         expect(split?.findAllByType(HeroLegend)).toHaveLength(1);
         act(() => r.unmount());
       });

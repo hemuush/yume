@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Text } from '@/components/Text';
 import { useStacked } from '@/hooks/useStacked';
@@ -6,10 +6,13 @@ import { formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { styles } from './hero.styles';
 
+/** A crore's worth still shows whole in the narrower column of a small phone. */
+const MIN_SCALE = 0.4;
+
 /**
- * Home's figure, centred in its column: what is left (tap for the sum behind it), or, with a day picked,
- * what that day spent (tap to go back), and the one line under it. A screen reader steps the period from it, standing in
- * for the sideways swipe, and picks a day of the month from it.
+ * Home's figure: what is left (tap for the sum behind it), or, with a day picked, what that day spent (tap to go
+ * back), and the one line under it. Centred across the page, or read from the left beside the month's figures. A
+ * screen reader steps the period from it, standing in for the sideways swipe, and picks a day of the month from it.
  */
 export function HeroFigure({
   periodKey,
@@ -26,6 +29,7 @@ export function HeroFigure({
   canStepForward,
   onStep,
   onChooseDay,
+  beside = false,
 }: {
   periodKey: string;
   label: string;
@@ -46,10 +50,13 @@ export function HeroFigure({
   onStep: (dir: -1 | 1) => void;
   /** Opens the list of the month's days, a screen reader's way to pick one. */
   onChooseDay?: () => void;
+  /** The month's figures stand beside it. */
+  beside?: boolean;
 }) {
   const stacked = useStacked();
   const amount = formatMoneyDisplay(day ? day.spentMinor : (amountMinor ?? 0));
   const opensSum = hasSum && !day;
+  const side = beside && styles.besideText;
   return (
     <Pressable
       disabled={!hasSum && !day}
@@ -77,13 +84,16 @@ export function HeroFigure({
         else if (e.nativeEvent.actionName === 'chooseDay') onChooseDay?.();
       }}
     >
-      <Text style={styles.balanceLabel}>{day ? day.name : label}</Text>
+      <View style={[styles.labelRow, beside && styles.besideRow]}>
+        <View style={styles.labelDot} />
+        <Text style={[styles.balanceLabel, side]}>{day ? day.name : label}</Text>
+      </View>
       {day ? (
         <Text
-          style={styles.headValue}
+          style={[styles.headValue, side]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
-          minimumFontScale={0.5}
+          minimumFontScale={MIN_SCALE}
         >
           {amount}
         </Text>
@@ -91,15 +101,15 @@ export function HeroFigure({
         <CountUpAmount
           key={periodKey}
           minor={amountMinor}
-          style={[styles.headValue, negative && styles.headValueNeg]}
+          style={[styles.headValue, negative && styles.headValueNeg, side]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
-          minimumFontScale={0.5}
+          minimumFontScale={MIN_SCALE}
         />
       ) : (
-        <Text style={styles.headValue}>—</Text>
+        <Text style={[styles.headValue, side]}>—</Text>
       )}
-      <Text style={styles.figureLine}>{line}</Text>
+      <Text style={[styles.figureLine, side]}>{line}</Text>
     </Pressable>
   );
 }

@@ -30,6 +30,8 @@ const LIGHT = {
   skyDawn: '#FFE9DE',
   skyDusk: '#DDD3FF',
   skyLight: '#FFFFFF',
+  // A wash of the logo's coral behind what is still due.
+  dueTile: '#FFE9E3',
 };
 const DARK = {
   background: PALETTES.dark.background,
@@ -54,6 +56,7 @@ const DARK = {
   skyDawn: '#3A2830',
   skyDusk: '#2A2547',
   skyLight: '#2B3F68',
+  dueTile: '#3A2426',
 };
 /** Both modes' roles, for the contrast test. */
 export const HOME_INK = { light: LIGHT, dark: DARK } as const;

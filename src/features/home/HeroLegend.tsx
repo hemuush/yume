@@ -1,10 +1,11 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { FACT_VALUE, FIGURE_LABEL } from '@/constants/textStyles';
+import { FACT_LABEL, FACT_VALUE } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 
 export interface LegendItem {
@@ -20,8 +21,9 @@ export interface LegendItem {
 }
 
 /**
- * The month's figures, one under another beside the headline figure: each a name over its amount. Tapping one opens how
- * the headline adds up. At large text each name and amount share a row under the headline.
+ * The month's figures, a small tile each, stacked at the right of the headline figure: a name over its amount, what is
+ * still due on the coral one. Tapping one opens how the headline adds up. At large text each name and amount share a row
+ * under the headline.
  */
 export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
@@ -30,7 +32,11 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
-        const box = [legendStyles.metric, stacked && legendStyles.metricStacked];
+        const box = [
+          legendStyles.metric,
+          it.key === 'due' && legendStyles.due,
+          stacked && legendStyles.metricStacked,
+        ];
         return (
           <Container
             key={it.key}
@@ -60,18 +66,26 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
 
 export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    list: { rowGap: 8 },
-    metric: { minHeight: 44, justifyContent: 'center' },
+    // Fills the headline tile's height: the figures share it.
+    list: { flexGrow: 1, rowGap: 8 },
+    metric: {
+      flexGrow: 1,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: theme.radius.lg,
+      backgroundColor: `${theme.colors.surface}B8`,
+    },
+    due: { backgroundColor: `${homeInk.dueTile}E6` },
     metricStacked: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
       alignItems: 'center',
       columnGap: 12,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.borderSoft,
     },
-    label: { ...FIGURE_LABEL, textAlign: 'left' },
+    label: { ...FACT_LABEL, textAlign: 'left' },
     amount: { ...FACT_VALUE, textAlign: 'left' },
     amountStacked: { flexShrink: 1, textAlign: 'right' },
   })

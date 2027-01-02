@@ -39,13 +39,19 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     }
   });
 
-  it('keeps the top of Home readable over its sky', () => {
+  it('keeps the top of Home readable over its sky and on its coral tile', () => {
     const ink = HOME_INK[scheme];
-    for (const fill of [ink.skyTop, ink.skyDawn, ink.skyDusk, ink.skyLight]) {
-      for (const text of [ink.text, ink.secondary]) {
+    for (const fill of [ink.skyTop, ink.skyDawn, ink.skyDusk, ink.skyLight, ink.dueTile]) {
+      for (const text of [ink.text, ink.secondary, ink.link]) {
         expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+
+  // A screen’s “You owe” tile is the coral one, with its amount in the red of money owed.
+  it('keeps an owed amount readable on the coral tile', () => {
+    const ink = HOME_INK[scheme];
+    expect(contrast(ink.negative, ink.dueTile)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('tells the parts of the month’s bar apart from the page under them', () => {

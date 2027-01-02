@@ -5,7 +5,7 @@ import { QuickIcons, SHORTCUTS } from './QuickIcons';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
-it('opens the screens that have no section of their own on Home, the family sheet among them', () => {
+it('opens the screens that have no section of their own on Home, four to a row and the rest sharing the next', () => {
   let tree!: ReturnType<typeof create>;
   act(() => {
     tree = create(<QuickIcons />);
@@ -18,12 +18,15 @@ it('opens the screens that have no section of their own on Home, the family shee
     'Goals',
     'Friends',
     'Categories',
-    'Family sheet',
   ]);
-  const family = tree.root.find(
-    (n) => n.props.accessibilityLabel === 'Family sheet' && typeof n.props.onPress === 'function'
+  // Seven tiles in two rows, none dropped by the uneven last row.
+  const tiles = tree.root.findAll(
+    (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function'
   );
-  act(() => family.props.onPress());
-  expect(router.push).toHaveBeenCalledWith('/family-sheet');
+  const shown = new Set(tiles.map((n) => n.props.accessibilityLabel));
+  expect(shown).toEqual(new Set(SHORTCUTS.map((s) => s.label)));
+  const categories = tiles.find((n) => n.props.accessibilityLabel === 'Categories')!;
+  act(() => categories.props.onPress());
+  expect(router.push).toHaveBeenCalledWith('/categories');
   act(() => tree.unmount());
 });

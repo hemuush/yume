@@ -146,7 +146,7 @@ export function HomeComingUp({
                 .join('. ')}
               style={withPressed(homeRow.row)}
             >
-              <HomeMark name="check" tone="good" round />
+              <HomeMark name="check" tone="good" />
               <View style={homeRow.copy}>
                 <Text style={homeRow.title}>Nothing due in the next 10 days</Text>
                 {laterLine && <Text style={homeRow.sub}>{laterLine}</Text>}
@@ -194,7 +194,7 @@ export function HomeComingUp({
 const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter },
-    list: { ...tile(), borderRadius: theme.radius.xl2 },
+    list: { ...tile(), borderRadius: theme.radius.xl },
     more: {
       minHeight: 44,
       flexDirection: 'row',

@@ -12,11 +12,20 @@ const ARC = `M${LEFT} ${FOOT}A${RADIUS} ${RADIUS} 0 0 1 ${WIDTH - LEFT} ${FOOT}`
 const LENGTH = Math.PI * RADIUS;
 
 /** A half ring that fills from the left with `pct` (0-100). Decorative: the words beside it say the same. */
-export function ArcGauge({ pct, color = theme.colors.data }: { pct: number; color?: string }) {
+export function ArcGauge({
+  pct,
+  color = theme.colors.data,
+  width = WIDTH,
+}: {
+  pct: number;
+  color?: string;
+  /** Drawn smaller, in the same shape. */
+  width?: number;
+}) {
   const filled = (LENGTH * Math.max(0, Math.min(100, pct))) / 100;
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={WIDTH} height={HEIGHT}>
+      <Svg width={width} height={(width * HEIGHT) / WIDTH} viewBox={`0 0 ${WIDTH} ${HEIGHT}`}>
         <Path d={ARC} fill="none" stroke={theme.colors.track} strokeWidth={STROKE} strokeLinecap="round" />
         {filled > 0 ? (
           <Path
