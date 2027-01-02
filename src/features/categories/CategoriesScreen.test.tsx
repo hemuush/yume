@@ -43,6 +43,8 @@ const mockCategories = [
   category('Salary', 'income'),
   category('Old category', 'expense', { archived: true }),
 ];
+const mockPush = jest.fn();
+jest.mock('@/lib/pushOnce', () => ({ pushOnce: (href: string) => mockPush(href) }));
 jest.mock('@/db/ledger', () => ({
   listCategories: async () => mockCategories,
   getCategoryUseCounts: async () => new Map([['Coffee', 3]]),
@@ -111,18 +113,14 @@ it('keeps archived categories reachable alongside either type', async () => {
   expect(tree.root.findByType(SheetTabs).props.value).toBe('income');
 });
 
-it('finds a subcategory directly, shows its parent and opens its editor', async () => {
+it('finds a subcategory directly, shows its parent and opens its page', async () => {
   const tree = await render();
   act(() => tree.root.findByType(TextInput).props.onChangeText('COF'));
   const tile = tree.root.findByType(CategoryTile);
   expect(tile.props.category.id).toBe('Coffee');
   expect(tile.props.context).toBe('Food');
   act(() => tile.props.onPress(tile.props.category));
-  expect(
-    tree.root
-      .findAllByType(AddCategoryModal)
-      .some((node) => node.props.visible && node.props.category?.id === 'Coffee')
-  ).toBe(true);
+  expect(mockPush).toHaveBeenCalledWith('/category/Coffee');
 });
 
 it('counts a found parent’s subcategory entries as its own use', async () => {

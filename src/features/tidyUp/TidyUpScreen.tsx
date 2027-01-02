@@ -1,4 +1,3 @@
-import { SoftLight } from '@/components/SoftLight';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
@@ -27,7 +26,6 @@ import { theme } from '@/constants/theme';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
 import { SCREEN, screenStyles as h, tile } from '@/components/screenStyles';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB } from '@/constants/textStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -36,11 +34,11 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ShowMoreButton } from '@/components/ShowMoreButton';
-import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
+import { Skeleton } from '@/components/Skeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
-import { dayMonthMaybeYear, longMonth, shortMonthYear } from '@/lib/dateLabels';
+import { dayMonthMaybeYear, shortMonthYear } from '@/lib/dateLabels';
 import { noBreak } from '@/lib/keepTogether';
 import { errorMessage } from '@/lib/errorMessage';
 import { categoryPath } from '@/lib/categoryLabel';
@@ -211,7 +209,9 @@ export default function TidyUpScreen() {
 
           {!loaded || !report ? (
             <>
-              <FigureSkeleton />
+              <View style={styles.hero}>
+                <Skeleton width={240} height={13} radius={6} />
+              </View>
               <View style={{ marginTop: 16 }}>
                 <CardRowsSkeleton rows={3} />
               </View>
@@ -219,23 +219,23 @@ export default function TidyUpScreen() {
           ) : (
             <>
               <View style={styles.hero}>
-                <View style={styles.lead}>
-                  <SoftLight />
-                  <Text style={styles.leadLabel}>{allTidy ? 'All tidy' : 'To look at'}</Text>
-                  <Text
-                    style={[styles.leadFigure, allTidy && { color: theme.colors.incomeText }]}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                  >
-                    {toLook}
-                  </Text>
-                  <Text style={styles.leadSub}>
-                    {allTidy
-                      ? 'Nothing to fix'
-                      : `${toLook} ${toLook === 1 ? 'thing' : 'things'} · Fixes can be undone`}
-                  </Text>
-                </View>
-                {checklist}
+                {/* One line: the sections below say what was found. With nothing found, the checks say what was looked for. */}
+                <Text style={styles.lead}>
+                  {allTidy ? (
+                    <>
+                      <Text style={[styles.leadBold, { color: theme.colors.incomeText }]}>All tidy</Text>
+                      <Text>{' · Nothing to fix'}</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.leadBold}>
+                        {`${toLook} ${toLook === 1 ? 'thing' : 'things'} to look at.`}
+                      </Text>
+                      <Text>{' Every fix can be undone.'}</Text>
+                    </>
+                  )}
+                </Text>
+                {allTidy && checklist}
               </View>
 
               {report.repeats.length > 0 && (
@@ -322,17 +322,9 @@ export default function TidyUpScreen() {
                           </View>
                           <View style={styles.afterPane}>
                             <Text style={styles.afterText}>
-                              Income {one ? `in ${longMonth(g.firstDate)}` : 'across those months'}
+                              Income drops {money(g.totalMinor, g.isSavings, g.currency)}
                             </Text>
-                            <Text style={styles.afterBold}>
-                              −{money(g.totalMinor, g.isSavings, g.currency)}
-                            </Text>
-                          </View>
-                          <View style={styles.afterPane}>
-                            <Text style={styles.afterText}>{g.accountName}’s balance</Text>
-                            <Text style={[styles.afterBold, { color: theme.colors.incomeText }]}>
-                              Stays the same
-                            </Text>
+                            <Text style={styles.afterKept}>{g.accountName}’s balance stays the same</Text>
                           </View>
                           <View style={styles.actions}>
                             <PrimaryButton
@@ -366,18 +358,16 @@ export default function TidyUpScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl },
-    lead: { alignItems: 'center' },
-    leadLabel: FIGURE_LABEL,
-    leadFigure: { ...FIGURE, marginTop: 4 },
-    leadSub: FIGURE_SUB,
-    checks: { ...tile(), marginTop: 20 },
+    hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
+    lead: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: homeInk.secondary },
+    leadBold: { fontFamily: theme.font.bodyMedium, color: homeInk.text },
+    checks: { ...tile(), marginTop: 12 },
     check: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: 48 },
     checkRule: { borderTopWidth: 1, borderTopColor: theme.colors.borderSoft },
     checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
     checkFoundTodo: { color: theme.colors.warnInk },
     checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.secondary },
-    // What a fix changes: one ruled line each under the item.
+    // What the move changes, in one ruled line under the item.
     afterPane: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -395,7 +385,13 @@ const styles = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.textSecondary,
     },
-    afterBold: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    afterKept: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.incomeText,
+    },
     item: { paddingVertical: 12, gap: 8 },
     // Each item has buttons of its own under it: the rule between two runs the tile's whole width.
     itemRule: { left: 0 },

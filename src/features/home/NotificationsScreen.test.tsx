@@ -169,16 +169,15 @@ it.each(['onDismiss', 'onSnooze'] as const)(
   }
 );
 
-it('counts each urgency under the figure, and starts the groups with Do first', async () => {
+it('leaves each urgency’s count to its group, and starts the groups with Do first', async () => {
   mockData.loadNeedsYou.mockResolvedValue({
     shown: [item('a', { tone: 'urgent' }), item('b'), item('c'), item('d', { tone: 'info' })],
     dismissed: [],
   });
   const tree = await render();
   const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-  expect(shown).toEqual(
-    expect.arrayContaining(['1 now', '2 soon', '1 later', 'Do first', 'Coming up', 'When you can'])
-  );
+  expect(shown).toEqual(expect.arrayContaining(['Do first', 'Coming up', 'When you can']));
+  expect(shown.some((t) => /^\d+ (now|soon|later)$/.test(t))).toBe(false);
   expect(keys(tree)).toEqual(['a', 'b', 'c', 'd']);
 });
 

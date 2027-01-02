@@ -94,7 +94,7 @@ describe('InvestmentsHero', () => {
         trend={null}
       />
     );
-    expect(texts(tree)).toContain(`${inr(10_000_00)} loss`);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Loss', inr(10_000_00)]));
   });
 
   it.each([30, -30])('reads a gain of %i paise as plain zero, not as up or down', (gain) => {
@@ -106,7 +106,7 @@ describe('InvestmentsHero', () => {
         trend={null}
       />
     );
-    expect(texts(tree)).toContain(`${inr(0)} gain`);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Gain', inr(0)]));
   });
 });
 

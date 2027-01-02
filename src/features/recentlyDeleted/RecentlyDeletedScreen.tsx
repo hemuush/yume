@@ -16,11 +16,9 @@ import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
-import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { theme } from '@/constants/theme';
-import { FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
-import { SoftLight } from '@/components/SoftLight';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
 import { listAccounts } from '@/db/accounts';
@@ -211,10 +209,7 @@ export default function RecentlyDeletedScreen() {
             />
           )}
           {!loaded ? (
-            <View>
-              <FigureSkeleton />
-              <CardRowsSkeleton rows={3} subtitle />
-            </View>
+            <CardRowsSkeleton rows={3} subtitle />
           ) : entries.length === 0 ? (
             <EmptyState
               scene="clear"
@@ -223,12 +218,6 @@ export default function RecentlyDeletedScreen() {
             />
           ) : (
             <>
-              <View style={styles.info}>
-                <SoftLight />
-                <Text style={styles.infoLabel}>Recently deleted</Text>
-                <Text style={styles.infoFigure}>{entries.length}</Text>
-                <Text style={styles.infoText}>Kept for 30 days, then gone for good.</Text>
-              </View>
               <ChoiceRow<'all' | 'soon'>
                 label="Deletion date"
                 value={filter}
@@ -243,6 +232,7 @@ export default function RecentlyDeletedScreen() {
                   scrollRef.current?.scrollTo({ y: 0, animated: false });
                 }}
               />
+              <Text style={styles.kept}>Kept for 30 days, then gone for good.</Text>
               {groups.total === 0 && <Text style={styles.noneSoon}>Nothing is leaving this week.</Text>}
               {groups.list.map((g) => (
                 <View key={g.title}>
@@ -324,10 +314,6 @@ export default function RecentlyDeletedScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    info: { marginHorizontal: SCREEN.gutter, marginTop: theme.space.xl, marginBottom: 12 },
-    infoLabel: FIGURE_LABEL,
-    infoFigure: { ...FIGURE, marginTop: 4 },
-    infoText: { ...FIGURE_SUB },
     deleteAll: {
       minHeight: 48,
       alignSelf: 'center',
@@ -336,7 +322,15 @@ const styles = themedStyles(() =>
       marginTop: 8,
     },
     deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    chips: { marginHorizontal: SCREEN.gutter, marginTop: 2 },
+    chips: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
+    kept: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 10,
+    },
     noneSoon: {
       fontFamily: theme.font.body,
       fontSize: 13,

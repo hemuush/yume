@@ -6,11 +6,10 @@ import { EmptyState } from '@/components/EmptyState';
 import { Text, TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { SwitchRow } from '@/components/SwitchRow';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
-import { SCREEN, tile } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { fieldStyles } from '@/components/fieldStyles';
 import { showAlert } from '@/components/AppDialog';
 import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
@@ -21,6 +20,7 @@ import { useAppLock } from '@/lib/AppLockContext';
 import { authenticate } from '@/lib/appLock';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useStacked } from '@/hooks/useStacked';
 import { listAccounts } from '@/db/ledger';
 import { listLoans } from '@/db/loans';
 import { listPeople } from '@/db/people';
@@ -39,6 +39,7 @@ import { shareTempFile } from '@/lib/shareTempFile';
 import { errorMessage } from '@/lib/errorMessage';
 import { toLocalIsoDate } from '@/lib/date';
 import { plural } from '@/lib/plural';
+import { ChoiceChip } from './ChoiceChip';
 import { FamilyPicture, type FamilyPictureHandle } from './FamilyPicture';
 
 const NONE: FamilyData = { have: [], owe: [], owed: [] };
@@ -53,6 +54,7 @@ export default function FamilySheetScreen() {
   const insets = useSafeAreaInsets();
   const { lockEnabled } = useAppLock();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const [data, setData] = useState(NONE);
   const [prefs, setPrefs] = useState(DEFAULT_FAMILY_SHEET);
   const [busy, setBusy] = useState(false);
@@ -177,71 +179,44 @@ export default function FamilySheetScreen() {
           />
         )}
         <View style={styles.choices}>
-          <SwitchRow
-            grouped
+          <ChoiceChip
             title="What you have"
             hint={counted(data.have, 'account', 'No accounts yet')}
             value={prefs.have}
             onChange={(have) => toggle({ have })}
             disabled={!loaded}
+            wide={stacked}
           />
-          <SwitchRow
-            grouped
-            divider
+          <ChoiceChip
             title="What you owe"
             hint={oweHint}
             value={prefs.owe}
             onChange={(owe) => toggle({ owe })}
             disabled={!loaded}
+            wide={stacked}
           />
-          <SwitchRow
-            grouped
-            divider
+          <ChoiceChip
             title="Owed to you"
             hint={counted(data.owed, 'balance', 'Nobody owes you')}
             value={prefs.owed}
             onChange={(owed) => toggle({ owed })}
             disabled={!loaded}
+            wide={stacked}
           />
-          <SwitchRow
-            grouped
-            divider
+          <ChoiceChip
             title="Amounts"
-            hint="Off lists names only"
+            hint={prefs.amounts ? 'Shown' : 'Names only'}
             value={prefs.amounts}
             onChange={(amounts) => toggle({ amounts })}
             disabled={!loaded}
+            wide={stacked}
           />
         </View>
-
-        <Text style={styles.fieldLabel} accessibilityRole="header">
-          Papers and anything else
-        </Text>
-        <TextInput
-          accessibilityLabel="Papers and anything else"
-          style={[fieldStyles.box, writing && fieldStyles.focused, styles.note]}
-          value={prefs.note}
-          onChangeText={(note) => {
-            dirty.current = true;
-            change({ note });
-          }}
-          onFocus={() => setWriting(true)}
-          onBlur={() => {
-            setWriting(false);
-            if (dirty.current) void save();
-          }}
-          editable={loaded}
-          multiline
-          maxLength={FAMILY_NOTE_MAX}
-          placeholder="Where papers are, nominees, who to call"
-          placeholderTextColor={theme.colors.textMuted}
-          textAlignVertical="top"
-        />
 
         {loaded && empty ? (
           <EmptyState
             title="Nothing to put in yet"
-            subtitle="Add an account or a loan, or write a note above."
+            subtitle="Add an account or a loan, or write a note below."
           />
         ) : loaded ? (
           <>
@@ -272,6 +247,30 @@ export default function FamilySheetScreen() {
             </View>
           </>
         ) : null}
+
+        <Text style={styles.fieldLabel} accessibilityRole="header">
+          Papers and anything else
+        </Text>
+        <TextInput
+          accessibilityLabel="Papers and anything else"
+          style={[fieldStyles.box, writing && fieldStyles.focused, styles.note]}
+          value={prefs.note}
+          onChangeText={(note) => {
+            dirty.current = true;
+            change({ note });
+          }}
+          onFocus={() => setWriting(true)}
+          onBlur={() => {
+            setWriting(false);
+            if (dirty.current) void save();
+          }}
+          editable={loaded}
+          multiline
+          maxLength={FAMILY_NOTE_MAX}
+          placeholder="Where papers are, nominees, who to call"
+          placeholderTextColor={theme.colors.textMuted}
+          textAlignVertical="top"
+        />
       </KeyboardAwareScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         <Text style={styles.foot}>
@@ -295,10 +294,9 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     content: { paddingHorizontal: SCREEN.gutter, paddingTop: theme.layout.screenTopGap, paddingBottom: 24 },
     label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top, marginBottom: SECTION_GAP.bottom },
-    choices: tile(),
+    choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     fieldLabel: { ...FIELD_LABEL, marginTop: 20, marginBottom: 8 },
     note: {
-      marginBottom: 16,
       paddingVertical: 12,
       fontFamily: theme.font.body,
       fontSize: 15,

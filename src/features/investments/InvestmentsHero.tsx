@@ -1,4 +1,4 @@
-import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
+import { SplitFigure, splitFigureStyle } from '@/features/shared/SplitFigure';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { undatedHoldings, type Portfolio } from '@/lib/portfolio';
 import { memo } from 'react';
@@ -16,8 +16,8 @@ import { useStacked } from '@/hooks/useStacked';
 import { SCREEN } from '@/components/screenStyles';
 
 /**
- * What the Investments page leads with: what the holdings are worth and, in one line, the gain on what went in and
- * the yearly rate, above the trend. With amounts hidden the figures are masked and the colours neutral.
+ * What the Investments page leads with: what went in and the gain on the left, what the holdings are worth on the
+ * right with the yearly rate, above the trend. With amounts hidden the figures are masked and the colours neutral.
  */
 export const InvestmentsHero = memo(function InvestmentsHero({
   portfolio,
@@ -38,24 +38,32 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   // By the figure shown: a few paise read as ₹0, neither a gain nor a loss.
   const gain = portfolio.gainMinor == null ? null : roundedMinor(portfolio.gainMinor);
   const returnTone = hideAmounts || gain == null || gain === 0 ? undefined : gain > 0 ? 'good' : 'bad';
-  const gainText =
-    gain == null
-      ? null
-      : hideAmounts
-        ? '•••• gain'
-        : // "loss" already says it went down, so it takes no minus sign.
-          `${gain > 0 ? '+' : ''}${money(Math.abs(gain))} ${gain < 0 ? 'loss' : 'gain'}`;
-  const after = [
-    portfolio.takenOutMinor > 0 ? `${money(portfolio.takenOutMinor)} taken out` : null,
+  const notes = [
     rate ? `${hideAmounts ? '••%' : formatReturnPct(rate.rate * 100).replace('+', '')} a year` : null,
-  ]
-    .filter(Boolean)
-    .map((part) => ` · ${part}`)
-    .join('');
+    portfolio.takenOutMinor > 0 ? `${money(portfolio.takenOutMinor)} taken out` : null,
+  ].filter((line) => line != null);
   const missing = missingLine(portfolio, rate, hideAmounts);
   return (
     <View>
-      <FigureBlock
+      <SplitFigure
+        side={[
+          { label: 'Put in', value: money(portfolio.investedMinor) },
+          ...(gain == null
+            ? []
+            : [
+                {
+                  // "Loss" already says it went down, so its figure takes no minus sign.
+                  label: !hideAmounts && gain < 0 ? 'Loss' : 'Gain',
+                  value: hideAmounts ? '••••' : `${gain > 0 ? '+' : ''}${money(Math.abs(gain))}`,
+                  color:
+                    returnTone === 'good'
+                      ? theme.colors.incomeText
+                      : returnTone === 'bad'
+                        ? theme.colors.expenseText
+                        : undefined,
+                },
+              ]),
+        ]}
         label="Worth now"
         figure={
           hideAmounts ? (
@@ -64,27 +72,20 @@ export const InvestmentsHero = memo(function InvestmentsHero({
             <CountUpAmount
               minor={portfolio.valueMinor}
               currency={currency}
-              style={figureStyle}
+              style={splitFigureStyle.figure}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
             />
           )
         }
         sub={
-          <Text style={styles.summary}>
-            {gainText && (
-              <Text
-                style={[
-                  styles.gain,
-                  returnTone === 'good' && styles.gainGood,
-                  returnTone === 'bad' && styles.gainBad,
-                ]}
-              >
-                {gainText}
+          <>
+            {notes.map((line) => (
+              <Text key={line} style={styles.summary}>
+                {line}
               </Text>
-            )}
-            {`${gainText ? ' on ' : ''}${money(portfolio.investedMinor)} put in${after}`}
-          </Text>
+            ))}
+          </>
         }
       />
       <View style={styles.trend}>
@@ -119,9 +120,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     hint: { ...summaryNote, marginTop: 8 },
     summary: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    gain: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    gainGood: { color: theme.colors.incomeText },
-    gainBad: { color: theme.colors.expenseText },
-    trend: { marginHorizontal: SCREEN.gutter, marginTop: 14 },
+    trend: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
   })
 );

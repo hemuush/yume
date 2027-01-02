@@ -221,7 +221,7 @@ export default function CategoryScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      {/* Over the page, with the period control in its band; it shrinks as the page scrolls. */}
+      {/* As on Reports: the type of period in the title row, the period stepped under it. */}
       <SkyHeader
         title={category && category.id === params.id ? category.name : 'Category'}
         showBack

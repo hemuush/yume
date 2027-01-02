@@ -16,7 +16,7 @@ import { dayMonthYear } from '@/lib/dateLabels';
 import type { SeriesPoint } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 
-const HEIGHT = 112;
+const HEIGHT = 96;
 const PAD = 8;
 
 /**

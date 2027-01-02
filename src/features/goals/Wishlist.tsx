@@ -8,7 +8,7 @@ import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { EmptyState } from '@/components/EmptyState';
-import { FigureBlock } from '@/features/shared/FigureBlock';
+import { SplitFigure } from '@/features/shared/SplitFigure';
 import { ProgressRule } from '@/features/shared/ProgressRule';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
@@ -25,7 +25,6 @@ import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
-import { useFontScale } from '@/hooks/useFontScale';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -59,7 +58,6 @@ export function Wishlist({
   const [data, setData] = useState<WishData>();
   const today = useToday();
   const stacked = useStacked();
-  const fontScale = useFontScale();
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const filtered = useHasChanged(filter);
@@ -102,14 +100,14 @@ export function Wishlist({
         }}
       />
     );
-  // The label and Arrange share a line only while both fit across the narrowest phone.
-  const beside = !stacked && fontScale <= 1;
   const rows = filter === 'all' ? active : groups[filter];
   const shown = sections.filter(
     ([kind]) =>
       (filter === 'all' ? kind !== 'purchased' && kind !== 'removed' : filter === kind) &&
       groups[kind].length > 0
   );
+  const figureShown = active.length > 0 && filter !== 'purchased' && filter !== 'removed';
+  const meter = saved > 0 && !data.underfunded.size;
   const close = () => {
     setSelected(null);
     closeAdd();
@@ -124,45 +122,40 @@ export function Wishlist({
           titleRole="alert"
         />
       )}
-      {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
-        <View>
-          {canArrange && (
-            <ScaleButton
-              style={[s.sort, beside && s.sortBeside]}
-              accessibilityLabel="Arrange wishlist"
-              accessibilityRole="button"
-              onPress={() => setOrdering(true)}
-            >
-              <Text style={s.sortText}>Arrange</Text>
-            </ScaleButton>
+      {figureShown && (
+        <SplitFigure
+          style={s.hero}
+          side={[
+            { label: 'Set aside', value: money(saved) },
+            { label: 'Still needed', value: money(Math.max(0, total - saved)) },
+          ]}
+          label="Planned purchases"
+          figure={money(total)}
+          sub={
+            <Text style={s.heroSub}>
+              {plural(active.length, 'wish', 'wishes')}
+              {meter
+                ? ` · ${saved < total ? Math.min(99, Math.round((100 * saved) / total)) : 100}% set aside`
+                : ''}
+            </Text>
+          }
+        >
+          {data.underfunded.size > 0 && (
+            <Text style={s.short}>
+              {data.shortfall > 0
+                ? 'Linked accounts short by ' + money(data.shortfall) + ' across all reservations'
+                : 'Check unavailable accounts before spending'}
+            </Text>
           )}
-          <FigureBlock
-            style={[s.hero, !beside && s.heroBelow]}
-            label="Planned purchases"
-            figure={money(total)}
-            sub={
-              <Text style={s.heroSub}>
-                {plural(active.length, 'wish', 'wishes')} · {money(saved)} set aside
-              </Text>
-            }
-          >
-            {data.underfunded.size > 0 && (
-              <Text style={s.short}>
-                {data.shortfall > 0
-                  ? 'Linked accounts short by ' + money(data.shortfall) + ' across all reservations'
-                  : 'Check unavailable accounts before spending'}
-              </Text>
-            )}
-            {saved > 0 && !data.underfunded.size && (
-              <ProgressRule
-                animKey="wishlist-total"
-                size="figure"
-                pct={(100 * saved) / total}
-                style={s.heroRule}
-              />
-            )}
-          </FigureBlock>
-        </View>
+          {meter && (
+            <ProgressRule
+              animKey="wishlist-total"
+              size="figure"
+              pct={(100 * saved) / total}
+              style={s.heroRule}
+            />
+          )}
+        </SplitFigure>
       )}
       {data.hasItems && (
         <ChoiceRow<Filter>
@@ -199,9 +192,22 @@ export function Wishlist({
           const group = groups[kind];
           return (
             <View key={kind} style={place > 0 ? [s.section, s.sectionNext] : s.section}>
-              <Text accessibilityRole="header" style={s.heading}>
-                {title}
-              </Text>
+              <View style={s.headingRow}>
+                <Text accessibilityRole="header" style={s.heading}>
+                  {title}
+                </Text>
+                {/* Beside the first list it arranges. */}
+                {place === 0 && figureShown && canArrange && (
+                  <ScaleButton
+                    style={s.sort}
+                    accessibilityLabel="Arrange wishlist"
+                    accessibilityRole="button"
+                    onPress={() => setOrdering(true)}
+                  >
+                    <Text style={s.sortText}>Arrange</Text>
+                  </ScaleButton>
+                )}
+              </View>
               <View style={s.list}>
                 {group.map((w, i) => {
                   const hasAccount = !!w.account && data.allocations.has(w.account);
@@ -302,24 +308,20 @@ export function Wishlist({
 const s = themedStyles(() =>
   StyleSheet.create({
     page: { marginHorizontal: SCREEN.gutter, gap: 12 },
-    // In the corner of the figure's block, drawn above the light: on its label's line, or over it with larger text.
+    headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    // 44 tall to press, on a 20 dp line: the rest reaches into the gaps above and below.
     sort: {
-      position: 'absolute',
-      top: 0,
-      right: 0,
-      zIndex: 1,
       minWidth: 48,
       minHeight: 44,
+      marginVertical: -12,
       alignItems: 'flex-end',
       justifyContent: 'center',
     },
-    sortBeside: { top: 6 },
     sortText: LINK,
     loading: { margin: SCREEN.gutter },
     hero: { marginHorizontal: 0 },
-    heroBelow: { paddingTop: 44 },
     heroSub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    heroRule: { marginTop: 24, marginBottom: 6 },
+    heroRule: { marginTop: 12, marginBottom: 6 },
     short: { ...FIGURE_SUB, marginTop: 6, color: theme.colors.warnInk },
     // The page's own gap makes up the rest of the space over the first one.
     section: { gap: SECTION_GAP.bottom, marginTop: SECTION_GAP.top - 12 },

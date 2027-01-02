@@ -34,7 +34,7 @@ import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
 import { NeedsYouRow } from '@/features/home/NeedsYouRow';
 import { HeaderIconButton } from '@/components/AppHeader';
-import { FigureBlock } from '@/features/shared/FigureBlock';
+import { SoftLight } from '@/components/SoftLight';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SuuIllustration } from '@/components/SuuIllustration';
@@ -58,19 +58,10 @@ const GROUP_TITLE: Record<NeedsYouTone, string> = {
   warn: 'Coming up',
   info: 'When you can',
 };
-/** The chips under the figure: how many are wanted at each urgency. */
-const CHIP_WORD: Record<NeedsYouTone, string> = { urgent: 'now', warn: 'soon', info: 'later' };
-/** Read while drawing, so they follow the colour mode. */
-const CHIP: Record<NeedsYouTone, () => { fill: string; ink: string }> = {
-  urgent: () => ({ fill: theme.colors.expenseTint, ink: theme.colors.expenseText }),
-  warn: () => ({ fill: theme.colors.goldTint, ink: theme.colors.warnInk }),
-  info: () => ({ fill: theme.colors.primaryTint, ink: theme.colors.link }),
-};
-
 /**
  * The bell's screen: the full list of what needs you, whose count is the number on Home's bell. The figure
- * is what is to be paid soon (loan EMI and card bills; a count when there is nothing to pay), with a chip for each
- * urgency; the items follow in groups, most urgent first. Dismiss hides an item until its situation changes
+ * is what is to be paid soon (loan EMI and card bills; a count when there is nothing to pay); the items follow in
+ * groups, most urgent first, each saying how many it holds. Dismiss hides an item until its situation changes
  * (undoable, restorable). Suu's check-in is a line from Suu, not an alert.
  */
 export default function NeedsYouScreen() {
@@ -314,30 +305,27 @@ export default function NeedsYouScreen() {
             )
           ) : (
             <>
-              <FigureBlock
-                label={
-                  toPay > 0
+              {/* One short block: the total to pay soon, or the count when there is nothing to pay. */}
+              <View style={styles.total}>
+                <SoftLight size={320} height={110} />
+                <Text style={styles.totalLabel}>
+                  {toPay > 0
                     ? shown.some((i) => i.action === 'payCard')
                       ? 'To pay soon, card bills included'
                       : 'To pay soon'
-                    : 'Needs you'
-                }
-                figure={toPay > 0 ? formatMoney(toPay) : String(shown.length)}
-                sub={toPay > 0 ? undefined : shown.length === 1 ? 'thing needs you' : 'things need you'}
-              >
-                <View style={styles.chips}>
-                  {TONES.map((t) => {
-                    const count = shown.filter((i) => i.tone === t).length;
-                    return count > 0 ? (
-                      <View key={t} style={[styles.chip, { backgroundColor: CHIP[t]().fill }]}>
-                        <Text
-                          style={[styles.chipText, { color: CHIP[t]().ink }]}
-                        >{`${count} ${CHIP_WORD[t]}`}</Text>
-                      </View>
-                    ) : null;
-                  })}
+                    : 'Needs you'}
+                </Text>
+                <View style={styles.totalLine}>
+                  <Text style={styles.totalFigure}>
+                    {toPay > 0 ? formatMoney(toPay) : String(shown.length)}
+                  </Text>
+                  {toPay <= 0 && (
+                    <Text style={styles.totalLabel}>
+                      {shown.length === 1 ? 'thing needs you' : 'things need you'}
+                    </Text>
+                  )}
                 </View>
-              </FigureBlock>
+              </View>
               {TONES.map((t) => {
                 const group = shown.filter((i) => i.tone === t);
                 return group.length > 0 ? (
@@ -409,14 +397,22 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10 },
-    chip: {
-      minHeight: 30,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
+    total: { marginHorizontal: SCREEN.gutter, paddingTop: 8, paddingBottom: 4 },
+    totalLabel: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: theme.colors.textSecondary,
     },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18 },
+    totalLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+    totalFigure: {
+      fontFamily: theme.font.body,
+      fontSize: 34,
+      lineHeight: 44,
+      letterSpacing: -1,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
     // Suu, then its lines.
     suu: {
       flexDirection: 'row',

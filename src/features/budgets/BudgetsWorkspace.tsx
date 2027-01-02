@@ -110,7 +110,7 @@ export default function BudgetsWorkspace() {
         <HomeWallpaper />
         <SkyHeader title="Budgets" showBack wallpaper />
         <View style={{ paddingTop: 8 }}>
-          <FigureSkeleton />
+          <FigureSkeleton split />
           <View style={{ marginTop: 16 }}>
             <CardRowsSkeleton rows={4} meter />
           </View>

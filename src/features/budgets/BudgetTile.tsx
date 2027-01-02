@@ -3,10 +3,13 @@ import Animated from 'react-native-reanimated';
 import { ROW_EXIT, ROW_LAYOUT } from '@/lib/animation';
 import { memo } from 'react';
 import { View, Pressable, StyleSheet, Animated as CoreAnimated } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { theme } from '@/constants/theme';
 import { formatMoneyExact } from '@/lib/money';
+import { withPressedTint } from '@/lib/pressed';
+import { useAccent } from '@/theme/AccentContext';
 import { BUDGET_PACE_LABEL } from '@/lib/pace';
 import { categorySentence } from '@/lib/categoryLabel';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -42,6 +45,7 @@ export const BudgetTile = memo(function BudgetTile({
 }) {
   const today = useToday();
   const stacked = useStacked();
+  const { accent } = useAccent();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.975);
   const state = budgetState(progress, today);
   const over = state === 'over';
@@ -111,6 +115,14 @@ export const BudgetTile = memo(function BudgetTile({
             style={styles.rule}
           />
         </Pressable>
+        <Pressable
+          onPress={() => onMore(progress)}
+          style={withPressedTint(accent, styles.more)}
+          accessibilityRole="button"
+          accessibilityLabel={`More options for ${categorySentence(progress.categoryName, progress.parentName)} budget`}
+        >
+          <Feather name="more-horizontal" size={18} color={theme.colors.textSecondary} />
+        </Pressable>
       </CoreAnimated.View>
     </Animated.View>
   );
@@ -126,6 +138,18 @@ const styles = themedStyles(() =>
       gap: 10,
       paddingTop: theme.space.row,
       paddingBottom: 9,
+      // Room for the ⋯ button, which stands over the row's end.
+      paddingRight: 30,
+    },
+    more: {
+      position: 'absolute',
+      top: 8,
+      right: -12,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     bodyStacked: { flexDirection: 'column', gap: 2 },
     lead: {

@@ -178,7 +178,7 @@ export default function GoalsWorkspace() {
         {/* Shaped like the page: the two tabs, the total, the first goals. */}
         <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading goals">
           <View style={styles.tabsSpace} />
-          <FigureSkeleton />
+          <FigureSkeleton split />
           <View style={styles.list}>
             {[0, 1, 2].map((i) => (
               <View key={i} style={styles.rowSkeleton}>

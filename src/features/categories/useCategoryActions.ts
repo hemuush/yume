@@ -107,9 +107,14 @@ export function useCategoryActions({
   // A single-button information notice for a built-in category, not a menu; anything else opens the manage sheet.
   const onManage = useStableCallback((cat: Category) => {
     if (cat.isSystem) {
+      // A tap on the row opens its page now, so this is the way to its icon and colour.
       showAlert(
         'Built-in category',
-        `Yume files entries under “${cat.name}”, so it can’t be renamed, archived or deleted. Its icon and colour can be changed.`
+        `Yume files entries under “${cat.name}”, so it can’t be renamed, archived or deleted. Its icon and colour can be changed.`,
+        [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Change them', onPress: () => sheets.edit(cat) },
+        ]
       );
       return;
     }

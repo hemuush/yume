@@ -136,7 +136,7 @@ export default function InvestmentsWorkspace() {
           {!loaded && !loadError ? (
             // The same placeholders every other screen shows while it loads, instead of an empty screen.
             <>
-              <FigureSkeleton />
+              <FigureSkeleton split />
               <View style={styles.skeletonRows}>
                 <CardRowsSkeleton rows={3} subtitle />
               </View>

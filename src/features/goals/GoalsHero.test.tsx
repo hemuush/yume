@@ -53,16 +53,14 @@ describe('GoalsHero', () => {
         formatMoney(20000000),
         'Still to save',
         formatMoney(15000000),
-        'A month · 2 goals',
-        '₹3,000',
+        '₹3,000 a month · 2 goals',
       ])
     );
   });
 
   it('shows a dash for the monthly amount when no goal needs one', () => {
     const shown = texts(render({ perMonthMinor: 0, goalCount: 1 }));
-    expect(shown).toContain('A month · 1 goal');
-    expect(shown).toContain('—');
+    expect(shown).toContain('— a month · 1 goal');
   });
 
   it('withholds the figures, the share and the pace with amounts hidden', () => {
@@ -73,7 +71,7 @@ describe('GoalsHero', () => {
     expect(shown.some((t) => t.includes('25%'))).toBe(false);
     expect(shown).not.toContain('₹50,000');
     expect(shown.join(' ')).not.toContain(formatMoney(20000000));
-    expect(shown.some((t) => t.startsWith('A month'))).toBe(false);
-    expect(shown).not.toContain('₹3,000');
+    expect(shown.some((t) => t.includes('a month'))).toBe(false);
+    expect(shown.join(' ')).not.toContain('₹3,000');
   });
 });

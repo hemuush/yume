@@ -91,6 +91,14 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
       color: theme.colors.textSecondary,
     },
+    tileAmount: { alignItems: 'flex-end', maxWidth: '45%' },
+    tileMoney: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
     tileUses: { maxWidth: '45%', fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     tileName: {
       fontSize: 15,

@@ -11,20 +11,20 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
-import { ROW_GAP, ROW_GLYPH } from '@/components/rowMetrics';
-import { SCREEN, screenStyles as h, tile } from '@/components/screenStyles';
+import { ROW_GLYPH } from '@/components/rowMetrics';
+import { SCREEN, tile } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
-import { SECTION_TITLE, FIGURE, FIGURE_LABEL, FIGURE_SUB, SECTION_GAP } from '@/constants/textStyles';
+import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { SoftLight } from '@/components/SoftLight';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAppLock } from '@/lib/AppLockContext';
 import { authenticate } from '@/lib/appLock';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
+import { useStacked } from '@/hooks/useStacked';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { errorMessage } from '@/lib/errorMessage';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
@@ -51,6 +51,7 @@ export default function ExportScreen() {
   const { accent, secondary, dot } = useAccent();
   const { lockEnabled } = useAppLock();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const [months, setMonths] = useState<EntryMonth[]>([]);
   const { from, to } = useLocalSearchParams<{ from?: string; to?: string }>();
   const [period, setPeriod] = useState<ReportPeriod | null>(() =>
@@ -271,22 +272,17 @@ export default function ExportScreen() {
               <Text style={styles.stripText}>{`Back to ${periodLabel(range)}`}</Text>
             </ScaleButton>
           )}
-          <View style={styles.figureBlock}>
-            <SoftLight />
-            <Text style={styles.factLabel}>Entries</Text>
-            <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
-              {loaded && !empty ? preview.count.toLocaleString() : '—'}
-            </Text>
-            <Text style={styles.factSub}>
-              Spent <Text>{loaded && !empty ? formatMoney(preview.spentMinor) : '—'}</Text>
-            </Text>
-          </View>
+          <Text style={styles.holds}>
+            {loaded && !empty
+              ? `${preview.count.toLocaleString()} ${preview.count === 1 ? 'entry' : 'entries'} · spent ${formatMoney(preview.spentMinor)}`
+              : '—'}
+          </Text>
         </View>
 
         <Text style={styles.label} accessibilityRole="header">
           File type
         </Text>
-        <View style={styles.formats} accessibilityRole="radiogroup">
+        <View style={[styles.formats, stacked && styles.formatsStacked]} accessibilityRole="radiogroup">
           {(
             [
               { value: 'pdf', title: 'PDF report', hint: 'To read or print', icon: 'file-text' },
@@ -308,17 +304,16 @@ export default function ExportScreen() {
                 accessibilityLabel={choice.title}
                 accessibilityHint={choice.hint}
                 accessibilityState={{ checked: on, selected: on, disabled: busy }}
-                style={styles.format}
+                style={[styles.format, stacked && styles.formatWide, on && styles.formatOn]}
               >
-                {choice.value === 'excel' && <View style={h.rowRule} />}
-                <IconBadge>
-                  <Feather name={choice.icon} size={ROW_GLYPH} color={badgeInk()} />
-                </IconBadge>
-                <View style={styles.formatText}>
-                  <Text style={styles.formatTitle}>{choice.title}</Text>
-                  <Text style={styles.hint}>{choice.hint}</Text>
+                <View style={styles.formatHead}>
+                  <IconBadge>
+                    <Feather name={choice.icon} size={ROW_GLYPH} color={badgeInk()} />
+                  </IconBadge>
+                  {on && <Feather name="check" size={20} color={theme.colors.link} />}
                 </View>
-                {on && <Feather name="check" size={20} color={theme.colors.link} />}
+                <Text style={styles.formatTitle}>{choice.title}</Text>
+                <Text style={styles.hint}>{choice.hint}</Text>
               </ScaleButton>
             );
           })}
@@ -351,15 +346,17 @@ const styles = themedStyles(() =>
     card: { gap: 8 },
     // A heading keeps the room above it that every section has (the content's gap makes up the rest).
     label: { ...SECTION_TITLE, marginTop: SECTION_GAP.top - 8 },
-    formats: tile(),
-    format: {
+    formats: { flexDirection: 'row', gap: 8 },
+    formatsStacked: { flexDirection: 'column' },
+    format: { ...tile(), flex: 1, paddingVertical: 12, borderWidth: 2, borderColor: theme.colors.surface },
+    formatWide: { flex: 0 },
+    formatOn: { borderColor: theme.colors.picked },
+    formatHead: {
       flexDirection: 'row',
       alignItems: 'center',
-      columnGap: ROW_GAP,
-      minHeight: 56,
-      paddingVertical: theme.space.row,
+      justifyContent: 'space-between',
+      marginBottom: 8,
     },
-    formatText: { flex: 1, minWidth: 0 },
     formatTitle: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
@@ -393,10 +390,13 @@ const styles = themedStyles(() =>
       color: homeInk.secondary,
       textAlign: 'center',
     },
-    figureBlock: { paddingVertical: 16 },
-    factLabel: { ...FIGURE_LABEL },
-    factSub: FIGURE_SUB,
-    factValue: { ...FIGURE, marginTop: 4 },
+    holds: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: homeInk.secondary,
+      textAlign: 'center',
+    },
     footer: {
       paddingHorizontal: SCREEN.gutter,
       paddingTop: 8,

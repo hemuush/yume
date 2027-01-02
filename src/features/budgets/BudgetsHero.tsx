@@ -1,17 +1,17 @@
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FIGURE_SUB } from '@/constants/textStyles';
-import { FigureBlock } from '@/features/shared/FigureBlock';
 import { ProgressRule } from '@/features/shared/ProgressRule';
+import { SplitFigure } from '@/features/shared/SplitFigure';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { stateBar, stateColor, type BudgetRowState } from './budgetRowState';
 import type { BudgetsHeroFigures } from './budgetsOverview';
 
 /**
- * What Budgets leads with: what is left (or over) across all limits, the limit and what a day allows under it, then
- * one line of what is used with a mark where an even spend would be today, what was spent and how the month is doing.
+ * What Budgets leads with: the limits and what was spent on the left, what is left (or over) on the right with what a
+ * day allows and how the month is doing, then one line of what is used with a mark where an even spend would be today.
  */
 export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
   const over = h.spentMinor > h.limitMinor;
@@ -32,60 +32,43 @@ export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
   const allowance = h.perDayMinor != null ? ` ${perDay} a day, ${daysLeft}.` : '';
   const spoken = `${over ? 'Over' : 'Left'} this month, ${figure}. ${formatMoneyExact(h.spentMinor)} spent of ${formatMoneyExact(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today.${allowance} ${status}.`;
   return (
-    <FigureBlock
+    <SplitFigure
+      side={[
+        { label: 'Budget', value: formatMoneyExact(h.limitMinor) },
+        { label: 'Spent', value: formatMoneyExact(h.spentMinor) },
+      ]}
       label={over ? 'Over this month' : 'Left this month'}
       figure={figure}
       tone={over ? 'bad' : 'ink'}
       accessible
       accessibilityLabel={spoken}
       sub={
-        <Text style={styles.sub}>
-          <Text>{`of ${formatMoneyExact(h.limitMinor)}`}</Text>
-          {' · '}
-          <Text>{`${perDay} a day · ${daysLeft}`}</Text>
-        </Text>
-      }
-    >
-      <View style={styles.progress}>
-        <ProgressRule
-          animKey="budgets-hero"
-          size="figure"
-          pct={usedPct}
-          color={stateBar(over ? 'over' : 'ok')}
-          today={h.expectedPct}
-        />
-        <View style={styles.foot}>
-          <Text style={styles.footText}>{`${formatMoneyExact(h.spentMinor)} spent`}</Text>
-          <Text style={[styles.footText, styles.status, tone !== 'ok' && { color: stateColor(tone) }]}>
+        <>
+          <Text style={styles.sub}>{`${perDay} a day · ${daysLeft}`}</Text>
+          <Text style={[styles.sub, styles.status, tone !== 'ok' && { color: stateColor(tone) }]}>
             {status}
           </Text>
-        </View>
-      </View>
+        </>
+      }
+    >
+      <ProgressRule
+        animKey="budgets-hero"
+        size="figure"
+        pct={usedPct}
+        color={stateBar(over ? 'over' : 'ok')}
+        today={h.expectedPct}
+        style={styles.progress}
+      />
       {!!h.nestedCount && <Text style={styles.note}>Subcategory limits count inside their parent’s.</Text>}
-    </FigureBlock>
+    </SplitFigure>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
     sub: { ...FIGURE_SUB, fontVariant: ['tabular-nums'] },
-    progress: { marginTop: 24 },
-    foot: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      columnGap: 8,
-      rowGap: 2,
-      marginTop: 12,
-    },
-    footText: {
-      fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 16,
-      color: theme.colors.textSecondary,
-      fontVariant: ['tabular-nums'],
-    },
     status: { fontFamily: theme.font.bodyBold },
+    progress: { marginTop: 12 },
     note: {
       marginTop: 8,
       fontFamily: theme.font.body,
