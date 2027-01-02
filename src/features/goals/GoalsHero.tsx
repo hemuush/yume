@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { SplitFigure, splitFigureStyle } from '@/features/shared/SplitFigure';
+import { SplitFigure, splitFigureStyle, useBesideFacts } from '@/features/shared/SplitFigure';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { plural } from '@/lib/plural';
@@ -19,6 +19,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
+  const beside = useBesideFacts(!hideAmounts);
   const goals = plural(totals.goalCount, 'goal');
   const percent = Math.max(0, Math.min(100, totals.percent));
   const left = Math.max(0, totals.targetMinor - totals.savedMinor);
@@ -40,7 +41,7 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
         ) : (
           <CountUpAmount
             minor={totals.savedMinor}
-            style={splitFigureStyle.figure}
+            style={[splitFigureStyle.figure, beside]}
             numberOfLines={stacked ? undefined : 1}
             adjustsFontSizeToFit={!stacked}
           />
@@ -48,13 +49,13 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
       }
       sub={
         hideAmounts ? (
-          <Text style={styles.sub}>{goals}</Text>
+          <Text style={[styles.sub, beside]}>{goals}</Text>
         ) : (
           <>
-            <Text style={styles.sub}>
+            <Text style={[styles.sub, beside]}>
               {`${left > 0 ? Math.min(99, Math.round(percent)) : Math.round(percent)}% saved`}
             </Text>
-            <Text style={styles.sub}>{`${perMonth} a month · ${goals}`}</Text>
+            <Text style={[styles.sub, beside]}>{`${perMonth} a month · ${goals}`}</Text>
           </>
         )
       }

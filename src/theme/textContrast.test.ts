@@ -48,6 +48,12 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     }
   });
 
+  // A screen’s “You owe” tile is the coral one, with its amount in the red of money owed.
+  it('keeps an owed amount readable on the coral tile', () => {
+    const ink = HOME_INK[scheme];
+    expect(contrast(ink.negative, ink.dueTile)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('tells the parts of the month’s bar apart from the page under them', () => {
     const ink = HOME_INK[scheme];
     for (const part of [ink.shareSpent, ink.shareSaved, ink.shareDue]) {

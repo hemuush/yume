@@ -8,7 +8,7 @@ import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { EmptyState } from '@/components/EmptyState';
-import { SplitFigure } from '@/features/shared/SplitFigure';
+import { SplitFigure, useBesideFacts } from '@/features/shared/SplitFigure';
 import { ProgressRule } from '@/features/shared/ProgressRule';
 import { badgeInk, IconBadge } from '@/components/IconBadge';
 import { ROW_GAP, ROW_GLYPH, ROW_TEXT } from '@/components/rowMetrics';
@@ -58,6 +58,7 @@ export function Wishlist({
   const [data, setData] = useState<WishData>();
   const today = useToday();
   const stacked = useStacked();
+  const beside = useBesideFacts(true);
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const filtered = useHasChanged(filter);
@@ -132,7 +133,7 @@ export function Wishlist({
           label="Planned purchases"
           figure={money(total)}
           sub={
-            <Text style={s.heroSub}>
+            <Text style={[s.heroSub, beside]}>
               {plural(active.length, 'wish', 'wishes')}
               {meter
                 ? ` · ${saved < total ? Math.min(99, Math.round((100 * saved) / total)) : 100}% set aside`

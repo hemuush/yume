@@ -74,7 +74,7 @@ it('has the filter row (the Filters disc and the pill of types) and two days, ea
   expect(styles.filter((s) => s.minHeight === 32)).toHaveLength(2);
   // One tile a day; the figures stand on the page, as the real ones do. Nothing is edged or lifted.
   expect(
-    styles.filter((s) => s.backgroundColor === theme.colors.surface && s.borderRadius === theme.radius.xl2)
+    styles.filter((s) => s.backgroundColor === theme.colors.surface && s.borderRadius === theme.radius.xl)
   ).toHaveLength(2);
   expect(styles.some((s) => s.borderWidth != null || s.elevation != null)).toBe(false);
   act(() => tree.unmount());

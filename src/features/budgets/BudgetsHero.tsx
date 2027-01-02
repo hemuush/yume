@@ -3,7 +3,7 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { ProgressRule } from '@/features/shared/ProgressRule';
-import { SplitFigure } from '@/features/shared/SplitFigure';
+import { SplitFigure, useBesideFacts } from '@/features/shared/SplitFigure';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { stateBar, stateColor, type BudgetRowState } from './budgetRowState';
@@ -14,6 +14,7 @@ import type { BudgetsHeroFigures } from './budgetsOverview';
  * day allows and how the month is doing, then one line of what is used with a mark where an even spend would be today.
  */
 export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
+  const beside = useBesideFacts(true);
   const over = h.spentMinor > h.limitMinor;
   const daysLeft = h.daysLeft === 0 ? 'last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
   const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
@@ -44,8 +45,8 @@ export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
       accessibilityLabel={spoken}
       sub={
         <>
-          <Text style={styles.sub}>{`${perDay} a day · ${daysLeft}`}</Text>
-          <Text style={[styles.sub, styles.status, tone !== 'ok' && { color: stateColor(tone) }]}>
+          <Text style={[styles.sub, beside]}>{`${perDay} a day · ${daysLeft}`}</Text>
+          <Text style={[styles.sub, styles.status, beside, tone !== 'ok' && { color: stateColor(tone) }]}>
             {status}
           </Text>
         </>

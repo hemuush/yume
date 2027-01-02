@@ -4,7 +4,7 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { FigureSkeleton } from '@/components/FigureSkeleton';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { FigureBlock, figureStyle } from '@/features/shared/FigureBlock';
-import { SplitFigure, splitFigureStyle, type SideFact } from '@/features/shared/SplitFigure';
+import { SplitFigure, splitFigureStyle, useBesideFacts, type SideFact } from '@/features/shared/SplitFigure';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { percentText } from '@/lib/savingsGoalProgress';
@@ -20,6 +20,7 @@ import { useStacked } from '@/hooks/useStacked';
  */
 export function LoansHero({ totals, loading }: { totals: LoanTotals; loading?: boolean }) {
   const stacked = useStacked();
+  const beside = useBesideFacts(true);
   if (loading) return <FigureSkeleton split />;
 
   const owes = totals.youOweMinor > 0;
@@ -27,7 +28,11 @@ export function LoansHero({ totals, loading }: { totals: LoanTotals; loading?: b
   const allClear = !owes && !onlyLent;
   const facts: SideFact[] = owes
     ? [
-        { label: 'EMIs a month', value: formatMoney(totals.emiPerMonthMinor) },
+        {
+          label: 'EMIs a month',
+          value: formatMoney(totals.emiPerMonthMinor),
+          due: totals.emiPerMonthMinor > 0,
+        },
         ...(totals.interestLeftMinor > 0
           ? [{ label: 'Interest to go', value: formatMoney(totals.interestLeftMinor) }]
           : []),
@@ -70,7 +75,7 @@ export function LoansHero({ totals, loading }: { totals: LoanTotals; loading?: b
       figure={
         <CountUpAmount
           minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
-          style={[splitFigureStyle.figure, onlyLent && { color: theme.colors.incomeText }]}
+          style={[splitFigureStyle.figure, beside, onlyLent && { color: theme.colors.incomeText }]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
         />
@@ -79,9 +84,9 @@ export function LoansHero({ totals, loading }: { totals: LoanTotals; loading?: b
         owes ? (
           <>
             {totals.debtFreeDate && (
-              <Text style={styles.sub}>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
+              <Text style={[styles.sub, beside]}>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
             )}
-            <Text style={styles.sub}>{`${percentText(totals.repaidFraction, 1)} repaid`}</Text>
+            <Text style={[styles.sub, beside]}>{`${percentText(totals.repaidFraction, 1)} repaid`}</Text>
           </>
         ) : undefined
       }

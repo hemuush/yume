@@ -25,7 +25,7 @@ export const SCREEN = {
  */
 export const tile = () =>
   ({
-    borderRadius: theme.radius.xl2,
+    borderRadius: theme.radius.xl,
     backgroundColor: theme.colors.surface,
     paddingHorizontal: SCREEN.tilePad,
     // So the first and the last row's pressed tint stays clear of the corners.

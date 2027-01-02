@@ -39,6 +39,7 @@ export function PeopleNet({
           value: formatMoney(youOweMinor),
           color: theme.colors.expenseText,
           sub: `to ${count(oweCount)}`,
+          due: youOweMinor > 0,
         },
       ]}
       label={label}

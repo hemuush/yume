@@ -1,4 +1,4 @@
-import { SplitFigure, splitFigureStyle } from '@/features/shared/SplitFigure';
+import { SplitFigure, splitFigureStyle, useBesideFacts } from '@/features/shared/SplitFigure';
 import { FIGURE_SUB } from '@/constants/textStyles';
 import { undatedHoldings, type Portfolio } from '@/lib/portfolio';
 import { memo } from 'react';
@@ -34,6 +34,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
+  const beside = useBesideFacts(true);
   const money = (minor: number) => formatMaskableMoney(minor, { currency, masked: hideAmounts });
   // By the figure shown: a few paise read as ₹0, neither a gain nor a loss.
   const gain = portfolio.gainMinor == null ? null : roundedMinor(portfolio.gainMinor);
@@ -72,7 +73,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
             <CountUpAmount
               minor={portfolio.valueMinor}
               currency={currency}
-              style={splitFigureStyle.figure}
+              style={[splitFigureStyle.figure, beside]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
             />
@@ -81,7 +82,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
         sub={
           <>
             {notes.map((line) => (
-              <Text key={line} style={styles.summary}>
+              <Text key={line} style={[styles.summary, beside]}>
                 {line}
               </Text>
             ))}

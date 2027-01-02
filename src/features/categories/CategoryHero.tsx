@@ -10,7 +10,7 @@ import type { CategoryOverview } from '@/db/reports';
 import { inParent } from '@/lib/categoryLabel';
 import { formatMoneyDisplay } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
-import { SplitFigure } from '@/features/shared/SplitFigure';
+import { SplitFigure, useBesideFacts } from '@/features/shared/SplitFigure';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
 
@@ -49,6 +49,7 @@ export function CategoryHero({
   onOpenParent: () => void;
   onOpenBudget: () => void;
 }) {
+  const beside = useBesideFacts(true);
   return (
     <SplitFigure
       side={[
@@ -77,13 +78,15 @@ export function CategoryHero({
             </ScaleButton>
           )}
           {perDayMinor != null && (
-            <Text style={styles.compared}>{`${formatMoneyDisplay(perDayMinor)} a day`}</Text>
+            <Text style={[styles.compared, beside]}>{`${formatMoneyDisplay(perDayMinor)} a day`}</Text>
           )}
           {compared && (
-            <Text style={[styles.compared, compared.good && styles.comparedGood]}>{compared.text}</Text>
+            <Text style={[styles.compared, beside, compared.good && styles.comparedGood]}>
+              {compared.text}
+            </Text>
           )}
           {overview.refundMinor > 0 && (
-            <Text style={styles.refund}>
+            <Text style={[styles.refund, beside]}>
               {formatMoneyDisplay(overview.spentMinor)} spent, {formatMoneyDisplay(overview.refundMinor)} came
               back
             </Text>
