@@ -535,7 +535,7 @@ it('recovers from an empty filter result in one action without changing the peri
   expect(texts(tree)).toContain('This week');
 });
 
-it('opens the chart and totals in an Insights sheet from the Spent hero', async () => {
+it('opens the Insights sheet from the Spent tile', async () => {
   const { ModalSheet } = require('@/components/ModalSheet');
   const { ActivityHero } = require('./ActivityHero');
   const dimensions = jest
@@ -547,8 +547,8 @@ it('opens the chart and totals in an Insights sheet from the Spent hero', async 
       .findAllByType(ModalSheet)
       .find((sheet: { props: { title?: string } }) => sheet.props.title === 'Insights')!;
   expect(insights().props.visible).toBe(false);
-  // Short and with nothing to type into, so it sits flush at the bottom instead of using the scrolling layout.
-  expect(insights().props.scrollable).toBe(false);
+  // Several tiles, so it scrolls rather than grow past a short phone.
+  expect(insights().props.scrollable).toBe(true);
   act(() => tree.root.findByType(ActivityHero).props.onInsights());
   expect(insights().props.visible).toBe(true);
   act(() => insights().props.onClose());

@@ -12,8 +12,12 @@ import { parseLocalIsoDate } from '@/lib/date';
 import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/** Beside Activity's figure a day's column is narrow, so it is named by its first letter (today stays "Today"). */
+const LETTER_DAY = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 /** A day's capsule, and the line of amounts above the seven of them. */
 export const WEEK_TRACK = 72;
+/** The capsule's height when the strip stands beside the figure, on half the tile. */
+export const COMPACT_TRACK = 44;
 const AMOUNTS = 20;
 export const WEEK_AREA = AMOUNTS + WEEK_TRACK;
 /** How full every past day's capsule is while amounts are hidden. */
@@ -62,6 +66,7 @@ export function ActivityWeekStrip({
   hideAmounts,
   onSelect,
   inert = false,
+  compact = false,
 }: {
   days: StripDay[];
   selected: string | null;
@@ -69,7 +74,11 @@ export function ActivityWeekStrip({
   onSelect: (date: string) => void;
   /** A page that is only there to slide in: dates and nothing to press. */
   inert?: boolean;
+  /** Beside the figure: shorter capsules and one-letter day names. */
+  compact?: boolean;
 }) {
+  const track = compact ? COMPACT_TRACK : WEEK_TRACK;
+  const area = AMOUNTS + track;
   const elapsed = days.filter((d) => !d.future);
   const peak = Math.max(1, ...elapsed.map((d) => d.totalMinor));
   const average = weekAverageMinor(days, hideAmounts);
@@ -110,22 +119,22 @@ export function ActivityWeekStrip({
                     style={[styles.amount, on && styles.labelOn]}
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                    minimumFontScale={0.8}
+                    minimumFontScale={compact ? 0.7 : 0.8}
                     maxFontSizeMultiplier={1.15}
                   >
                     {compactMoney(day.totalMinor)}
                   </Text>
                 )}
               </View>
-              <Capsule share={share} height={WEEK_TRACK} on={on} />
+              <Capsule share={share} height={track} on={on} />
               <Text
                 style={[styles.name, on && styles.labelOn, day.future && !coming && styles.faint]}
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.85}
+                minimumFontScale={compact ? 0.7 : 0.85}
                 maxFontSizeMultiplier={1.15}
               >
-                {day.today ? 'Today' : SHORT_DAY[dt.getDay()]}
+                {day.today ? 'Today' : (compact ? LETTER_DAY : SHORT_DAY)[dt.getDay()]}
               </Text>
             </Pressable>
           );
@@ -135,10 +144,7 @@ export function ActivityWeekStrip({
         <View
           testID="week-average"
           pointerEvents="none"
-          style={[
-            styles.average,
-            { top: WEEK_AREA - capsuleFill(average / peak, WEEK_TRACK) - DASHED_LINE / 2 },
-          ]}
+          style={[styles.average, { top: area - capsuleFill(average / peak, track) - DASHED_LINE / 2 }]}
         >
           <DashedLine />
         </View>

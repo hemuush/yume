@@ -1,9 +1,9 @@
 /**
- * Top of Activity: the Spent card (the figure, its change on one line, Money in / Left) and the type
+ * Top of Activity: the Insights sheet (money kept, what changed, fixed bills, a month's weeks) and the type
  * filter as one row of chips, picked categories under it only while any. Figures are made up.
  */
 import { Text, StyleSheet, View } from 'react-native';
-import { create, act, ReactTestRenderer } from 'react-test-renderer';
+import { create, act, ReactTestRenderer, type ReactTestInstance } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
@@ -15,28 +15,55 @@ jest.mock('./SpendBarChart', () => ({
 jest.useFakeTimers();
 
 import { theme } from '@/constants/theme';
-import { TransactionsHeadline } from './TransactionsHeadline';
+import { ActivityInsights } from './ActivityInsights';
 import { ActivityFilterChips } from './ActivityFilterChips';
 import { SpendBarChart } from './SpendBarChart';
 
 const texts = (r: ReactTestRenderer) =>
   r.root.findAllByType(Text).map((t) => [t.props.children].flat(Infinity).join(''));
 
-function headline(over: Partial<React.ComponentProps<typeof TransactionsHeadline>> = {}) {
+const breakdown = (rows: [string, string, number][]) =>
+  rows.map(([categoryId, name, totalMinor]) => ({ categoryId, name, color: '#FFA8CE', totalMinor }));
+
+function comparison(current: [string, string, number][], previous: [string, string, number][]) {
+  const summary = (rows: [string, string, number][]) => ({
+    incomeMinor: 0,
+    expenseMinor: rows.reduce((sum, r) => sum + r[2], 0),
+    netMinor: 0,
+    savingsContributionMinor: 0,
+    categoryBreakdown: breakdown(rows),
+    incomeBreakdown: [],
+  });
+  return {
+    period: 'week',
+    current: summary(current),
+    previous: summary(previous),
+    incomeChangePct: null,
+    expenseChangePct: null,
+  } as unknown as React.ComponentProps<typeof ActivityInsights>['comparison'];
+}
+
+function insights(over: Partial<React.ComponentProps<typeof ActivityInsights>> = {}) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(
-      <TransactionsHeadline
+      <ActivityInsights
         periodKey="week-1"
         direction={0}
+        viewScope="week"
+        fromDate="2026-10-04"
+        toDate="2026-10-10"
+        today="2026-10-10"
         expenseMinor={1_706_900}
         incomeMinor={579_600}
-        expenseChangeMinor={-231_000}
-        viewScope="week"
+        comparison={null}
         compareLabel="last week"
+        daily={new Map()}
         bars={[]}
         onPressDay={jest.fn()}
         selectedKey={null}
+        hideAmounts={false}
+        onOpenReport={jest.fn()}
         {...over}
       />
     );
@@ -44,72 +71,88 @@ function headline(over: Partial<React.ComponentProps<typeof TransactionsHeadline
   return r;
 }
 
-describe('Spent card', () => {
-  it('shows the comparison under the figure and cashflow as its own line', () => {
-    const all = texts(headline());
-    expect(all).toEqual(expect.arrayContaining(['Spent', 'Money in', '₹5,796', 'Left', '−₹11,273']));
-    expect(all.some((t) => t === '₹2,310 less')).toBe(true);
-    expect(all.some((t) => t.endsWith('than last week'))).toBe(true);
+describe('Insights sheet', () => {
+  it('shows money in, spent and left, and none of what Activity already shows', () => {
+    const all = texts(insights());
+    expect(all).toEqual(
+      expect.arrayContaining(['Money in', '₹5,796', 'Spent', '₹17,069', 'Left', '−₹11,273'])
+    );
+    expect(all).toContain('You spent more than came in');
+    // The period's change and the daily bars are on Activity itself.
+    expect(all.some((t) => /than last week/.test(t))).toBe(false);
   });
 
-  it('leaves money in and net out when nothing came in, since Net would only repeat Spent', () => {
-    const all = texts(headline({ incomeMinor: 0 }));
-    expect(all.some((t) => t.endsWith(' in'))).toBe(false);
-    expect(all.some((t) => t.startsWith('Left'))).toBe(false);
+  it('says how much of the money that came in was kept', () => {
+    const all = texts(insights({ expenseMinor: 100_000, incomeMinor: 400_000 }));
+    expect(all).toContain('You kept 75%');
+    expect(all).toContain('+₹3,000');
   });
 
-  it('says how much more, in rupees, and what it is compared with', () => {
-    const tree = headline({ expenseChangeMinor: 917_400, compareLabel: 'same days last week' });
+  it('leaves the money out when nothing came in, or while amounts are hidden', () => {
+    expect(texts(insights({ incomeMinor: 0 })).some((t) => t === 'Money in')).toBe(false);
+    expect(texts(insights({ hideAmounts: true })).some((t) => t === 'Money in')).toBe(false);
+  });
+
+  it('names the categories that moved most against the period before, in the colour of their move', () => {
+    const tree = insights({
+      comparison: comparison(
+        [
+          ['home', 'Home', 503_700],
+          ['bills', 'Recharge/Bills', 237_000],
+        ],
+        [
+          ['home', 'Home', 383_700],
+          ['bills', 'Recharge/Bills', 498_400],
+          ['food', 'Food', 390_000],
+        ]
+      ),
+    });
     const all = texts(tree);
-    expect(all.some((t) => t === '₹9,174 more')).toBe(true);
-    expect(all.some((t) => t.endsWith('than same days last week'))).toBe(true);
-    // In the colour of money going out: more spent.
+    expect(all).toContain('What changed from last week');
+    expect(all).toEqual(
+      expect.arrayContaining(['Food', '₹3,900 less', 'Recharge/Bills', '₹2,614 less', 'Home'])
+    );
     const more = tree.root
       .findAllByType(Text)
-      .find((t) => [t.props.children].flat().join('') === '₹9,174 more')!;
+      .find((t) => [t.props.children].flat().join('') === '₹1,200 more')!;
     expect(StyleSheet.flatten(more.props.style).color).toBe(theme.colors.expenseText);
-    expect(all.some((t) => t.includes('%'))).toBe(false);
   });
 
-  it('shows no comparison when there is nothing to compare, or no change', () => {
-    // The amount and its "than last week" are separate texts, so each is looked for on its own.
-    for (const expenseChangeMinor of [null, 0])
-      expect(texts(headline({ expenseChangeMinor })).filter((t) => /more|less|than/.test(t))).toEqual([]);
-  });
-});
-
-describe('Spent card chart', () => {
-  const bar = (key: string, totalMinor: number, state?: 'future' | 'outside') => ({
-    key,
-    label: 'T',
-    totalMinor,
-    isCurrent: false,
-    ...(state ? { state } : {}),
-  });
-
-  it('hands the chart what a day cost so far: the days that have happened, empty ones included', () => {
-    const tree = headline({
-      bars: [
-        bar('2026-10-01', 100_000),
-        bar('2026-10-02', 0),
-        bar('2026-10-03', 50_000),
-        bar('2026-10-04', 0, 'future'),
+  it('says how much went to fixed bills, and steps aside while the list is narrowed to a category', () => {
+    const cmp = comparison(
+      [
+        ['rent', 'Rent', 300_000],
+        ['food', 'Food', 100_000],
       ],
-    });
-    expect(tree.root.findByType(SpendBarChart).props.averageMinor).toBe(50_000);
-    act(() => tree.unmount());
+      []
+    );
+    expect(texts(insights({ comparison: cmp }))).toContain('75%');
+    const narrowed = texts(insights({ comparison: cmp, narrowedTo: 'Food' }));
+    expect(narrowed.some((t) => t === 'Went to fixed bills')).toBe(false);
+    expect(narrowed.some((t) => t === 'Money in')).toBe(false);
   });
 
-  it('draws no average with a single day, or while the figure is narrowed to a category', () => {
-    const one = headline({ bars: [bar('2026-10-01', 100_000)] });
-    expect(one.root.findByType(SpendBarChart).props.averageMinor).toBeNull();
-    act(() => one.unmount());
-    const narrowed = headline({
-      narrowedTo: 'Food',
-      bars: [bar('2026-10-01', 100_000), bar('2026-10-02', 0)],
+  it('shows a month its weeks, with their average, and a week none', () => {
+    const bar = (key: string, totalMinor: number) => ({ key, label: 'W', totalMinor, isCurrent: false });
+    const month = insights({
+      viewScope: 'month',
+      bars: [bar('w1', 100_000), bar('w2', 0), bar('w3', 50_000)],
     });
-    expect(narrowed.root.findByType(SpendBarChart).props.averageMinor).toBeNull();
-    act(() => narrowed.unmount());
+    expect(month.root.findByType(SpendBarChart).props.averageMinor).toBe(50_000);
+    act(() => month.unmount());
+    const week = insights({ bars: [] });
+    expect(week.root.findAllByType(SpendBarChart)).toHaveLength(0);
+    act(() => week.unmount());
+  });
+
+  it('opens the full report', () => {
+    const onOpenReport = jest.fn();
+    const tree = insights({ onOpenReport });
+    const button = tree.root.find(
+      (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function'
+    );
+    act(() => button.props.onPress());
+    expect(onOpenReport).toHaveBeenCalled();
   });
 });
 
@@ -254,18 +297,18 @@ it.each([
   { width: 320, fontScale: 1, direction: 'column' },
   { width: 390, fontScale: 1.5, direction: 'column' },
 ])(
-  'puts money in and what is left side by side, or one under the other, at $width / $fontScale',
+  'puts money in, spent and what is left side by side, or one under the other, at $width / $fontScale',
   ({ direction, ...size }) => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ ...size, height: 800, scale: 3 });
     try {
-      const tree = headline();
+      const tree = insights();
       const cash = tree.root
         .findAllByType(View)
-        .filter((n) => {
-          const labels = n.findAllByType(Text).map((t) => t.props.children);
-          return labels.includes('Money in') && labels.includes('Left') && !labels.includes('Spent');
+        .filter((n: ReactTestInstance) => {
+          const labels = n.findAllByType(Text).map((t: ReactTestInstance) => t.props.children);
+          return labels.includes('Money in') && labels.includes('Spent') && labels.includes('Left');
         })
         .at(-1)!;
       expect(StyleSheet.flatten(cash.props.style).flexDirection).toBe(direction);

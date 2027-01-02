@@ -14,7 +14,7 @@ jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 
 import { capsuleFill } from '@/components/Capsule';
-import { TransactionsHeadline } from './TransactionsHeadline';
+import { ActivityInsights } from './ActivityInsights';
 import { SpendBarChart } from './SpendBarChart';
 import { ActivityHero } from './ActivityHero';
 import type { SpendBar } from './spendChart';
@@ -38,17 +38,23 @@ afterEach(() => {
 it('rapid period turns render the latest bars and bind taps to that same period immediately', () => {
   const press = jest.fn();
   const headline = (key: string) => (
-    <TransactionsHeadline
+    <ActivityInsights
       periodKey={key}
       direction={1}
+      viewScope="month"
+      fromDate="2026-10-01"
+      toDate="2026-10-31"
+      today="2026-10-31"
       expenseMinor={10000}
       incomeMinor={0}
-      expenseChangeMinor={null}
-      viewScope="week"
-      compareLabel="last week"
+      comparison={null}
+      compareLabel="last month"
+      daily={new Map()}
       bars={[bar(key, 10000)]}
       selectedKey={null}
       onPressDay={press}
+      hideAmounts={false}
+      onOpenReport={jest.fn()}
     />
   );
   act(() => {

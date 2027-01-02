@@ -11,19 +11,23 @@ import type { SpendSplit } from './spendSplit';
 
 /**
  * Under the week or the calendar: one thin bar of where the period's money went, and its biggest categories named
- * with their shares. Tapping one lists only its entries; tapping it again lists everything.
+ * with their shares on one line of small pills, the `trailing` link (Insights) at its end. Tapping one lists only its
+ * entries; tapping it again lists everything. At large text or on a narrow phone the pills go one under another.
  */
 export function ActivitySplit({
   split,
   categoriesById,
   picked,
   onPick,
+  trailing,
 }: {
   split: SpendSplit;
   categoriesById: ReadonlyMap<string, Category>;
   /** The one category the list is narrowed to, if it is. */
   picked: string | null;
   onPick: (categoryId: string) => void;
+  /** What ends the row of names: Activity's Insights link. */
+  trailing?: React.ReactNode;
 }) {
   const stacked = useStacked();
   const narrowed = split.top.some((c) => c.id === picked);
@@ -61,27 +65,28 @@ export function ActivitySplit({
               accessibilityLabel={`${name}, ${c.percent}% of spending`}
               accessibilityHint={on ? 'Show all entries' : 'Show only these entries'}
             >
-              <View style={styles.named}>
-                {/* On the picked one’s sky the category’s colour would not read, so the dot is the label’s colour. */}
-                <View
-                  style={[
-                    styles.dot,
-                    { backgroundColor: on ? theme.colors.onPicked : chartColor(category?.color ?? '') },
-                  ]}
-                />
-                <Text
-                  style={[styles.name, on && styles.nameOn]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
-                >
-                  {name}
-                </Text>
-              </View>
+              {/* On the picked one’s sky the category’s colour would not read, so the dot is the label’s colour. */}
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: on ? theme.colors.onPicked : chartColor(category?.color ?? '') },
+                ]}
+              />
+              <Text
+                style={[styles.name, !stacked && styles.nameInline, on && styles.nameOn]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+              >
+                {name}
+              </Text>
               <Text style={[styles.percent, on && styles.nameOn]}>{c.percent}%</Text>
             </Pressable>
           );
         })}
+        {trailing != null && (
+          <View style={[styles.trailing, stacked && styles.trailingStacked]}>{trailing}</View>
+        )}
       </View>
     </View>
   );
@@ -94,45 +99,42 @@ const styles = themedStyles(() =>
     part: { minWidth: 8, borderRadius: 4 },
     rest: { backgroundColor: theme.colors.track },
     faded: { opacity: 0.3 },
-    keys: { flexDirection: 'row', gap: 6, marginTop: 8 },
-    keysStacked: { flexDirection: 'column' },
-    // In the page's own colour, as the tile is white; three share the row evenly, each name over its share so that it
-    // stays whole, and the picked one is filled with the sky.
+    // One line: the names as small pills, then the trailing link pushed to the row's end. They wrap if they must.
+    keys: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 },
+    keysStacked: { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' },
+    // In the page's own colour, as the tile is white; the picked one is filled with the sky.
     key: {
-      flexGrow: 1,
       flexShrink: 1,
-      flexBasis: 0,
-      minHeight: 48,
+      minHeight: 36,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 6,
-      borderRadius: theme.radius.lg,
+      columnGap: 6,
+      paddingHorizontal: 12,
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.background,
     },
     // One under another: the name at the left, its share at the right.
-    keyStacked: {
-      flexBasis: 'auto',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingHorizontal: 14,
-    },
-    named: { maxWidth: '100%', flexShrink: 1, flexDirection: 'row', alignItems: 'center', columnGap: 5 },
+    keyStacked: { minHeight: 44, paddingHorizontal: 14, borderRadius: theme.radius.lg },
     keyOn: { backgroundColor: theme.colors.picked },
     dot: { width: 7, height: 7, borderRadius: 3.5 },
     name: {
       flexShrink: 1,
       fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 15,
+      fontSize: 12,
+      lineHeight: 16,
       color: theme.colors.textSecondary,
     },
+    nameInline: { flexGrow: 0 },
     nameOn: { color: theme.colors.onPicked },
     percent: {
+      marginLeft: 'auto',
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 12,
+      lineHeight: 16,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
+    trailing: { marginLeft: 'auto' },
+    trailingStacked: { alignSelf: 'flex-end' },
   })
 );
