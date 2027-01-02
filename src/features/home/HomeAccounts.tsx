@@ -16,6 +16,7 @@ import { Section } from '@/components/Section';
 import { useStacked } from '@/hooks/useStacked';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from '@/theme/ink';
 import { HomeMark } from './HomeMark';
 import { homeRow } from './homeRow';
 
@@ -151,7 +152,7 @@ const AccountTile = memo(function AccountTile({
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
       style={[homeRow.row, accountStyles.tile]}
     >
-      <HomeMark name={accountIcon(a.type, a.investment)} />
+      <HomeMark name={accountIcon(a.type, a.investment)} tone={sensitive ? 'good' : 'plain'} />
       <View style={homeRow.copy}>
         {/* The badge says what kind of account it is; a screen reader is told in words. */}
         <Text style={accountStyles.name} numberOfLines={2}>
@@ -173,13 +174,16 @@ export const accountStyles = themedStyles(() =>
     cellRight: { paddingRight: 0, paddingLeft: 5 },
     // Two tiles side by side stay as tall as each other, whatever a long name does to one.
     tile: { ...tile(), flexGrow: 1, paddingVertical: 12 },
+    // A dashed outline: a place for an account, not an account.
     addTile: {
       flexGrow: 1,
       minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.primaryTint,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: homeInk.rest,
     },
     addLine: { width: '100%', alignItems: 'center' },
     name: {

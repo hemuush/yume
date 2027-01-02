@@ -72,7 +72,9 @@ export const QuickIcons = memo(function QuickIcons({
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <IconBadge size={BADGE}>{null}</IconBadge>
+                  <IconBadge size={BADGE} style={styles.square}>
+                    {null}
+                  </IconBadge>
                   <View style={styles.labelLine}>
                     <Skeleton width={45} height={11} radius={4} />
                   </View>
@@ -92,7 +94,7 @@ export const QuickIcons = memo(function QuickIcons({
                 }}
                 style={itemStyle}
               >
-                <IconBadge size={BADGE}>
+                <IconBadge size={BADGE} style={styles.square}>
                   <MaterialCommunityIcons name={s.icon} size={ICON} color={theme.colors.link} />
                   {badge > 0 && (
                     <View style={styles.count}>
@@ -120,7 +122,8 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight line icons on round badges, all on one tile.
+    // Eight line icons on rounded squares, all on one tile.
+    square: { borderRadius: Math.round(BADGE * 0.34) },
     card: {
       ...tile(),
       marginHorizontal: SCREEN.gutter,
@@ -139,24 +142,26 @@ const styles = themedStyles(() =>
     },
     inline: { flexDirection: 'row', justifyContent: 'flex-start', gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
-    labelLine: { height: 15, justifyContent: 'center' },
+    labelLine: { height: 16, justifyContent: 'center' },
     count: {
       position: 'absolute',
-      top: -3,
-      right: -5,
+      top: -5,
+      right: -6,
       minWidth: 18,
       minHeight: 18,
       paddingHorizontal: 4,
+      borderWidth: 2,
+      borderColor: theme.colors.surface,
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.coral,
     },
-    countText: { fontFamily: theme.font.bodyBold, fontSize: 11, lineHeight: 13, color: theme.colors.onCoral },
+    countText: { fontFamily: theme.font.bodyBold, fontSize: 10, lineHeight: 12, color: theme.colors.onCoral },
     label: {
       fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 15,
+      fontSize: 12,
+      lineHeight: 16,
       textAlign: 'center',
       color: theme.colors.textSecondary,
     },

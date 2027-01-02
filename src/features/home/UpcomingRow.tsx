@@ -8,6 +8,7 @@ import { dueDateLabel } from '@/lib/dueDate';
 import { Text } from '@/components/Text';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
+import { theme } from '@/constants/theme';
 import { HomeMark } from './HomeMark';
 import { homeRow } from './homeRow';
 
@@ -89,17 +90,24 @@ export function UpcomingRow({
       <HomeMark name={icon ?? 'calendar-clock'} tone={urgent ? 'bad' : soon ? 'warn' : 'plain'} />
       <View style={homeRow.copy}>
         <Text style={homeRow.title}>{title}</Text>
-        <Text style={homeRow.sub}>
-          {when ? <Text style={tone}>{when}</Text> : null}
-          {`${when ? ' · ' : ''}${dayMonth(date)}`}
-        </Text>
+        <View style={styles.whenLine}>
+          {when && tone ? (
+            <View style={[styles.chip, urgent ? styles.chipBad : styles.chipWarn]}>
+              <Text style={[homeRow.sub, styles.chipText, tone]}>{when}</Text>
+            </View>
+          ) : null}
+          <Text style={homeRow.sub}>
+            {when && !tone ? <Text>{when}</Text> : null}
+            {`${when && !tone ? ' · ' : ''}${dayMonth(date)}`}
+          </Text>
+        </View>
         {extra ? <Text style={homeRow.sub}>{extra}</Text> : null}
         {stacked && amount}
       </View>
       {!stacked && amount}
       {actionLabel ? (
-        <View style={screenStyles.pill}>
-          <Text style={screenStyles.pillText}>{actionLabel}</Text>
+        <View style={[screenStyles.pill, actionLabel === 'Pay' && styles.pay]}>
+          <Text style={[screenStyles.pillText, actionLabel === 'Pay' && styles.payText]}>{actionLabel}</Text>
         </View>
       ) : null}
     </ScaleButton>
@@ -113,5 +121,19 @@ const styles = themedStyles(() =>
     figureStacked: { maxWidth: '100%', alignItems: 'flex-start' },
     amount: { maxWidth: '100%' },
     amountStacked: { textAlign: 'left' },
+    whenLine: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 6,
+      rowGap: 2,
+      marginTop: 2,
+    },
+    chip: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: theme.radius.pill },
+    chipWarn: { backgroundColor: theme.colors.goldTint },
+    chipBad: { backgroundColor: theme.colors.expenseTint },
+    chipText: { fontFamily: theme.font.bodyMedium },
+    pay: { backgroundColor: theme.colors.link },
+    payText: { fontFamily: theme.font.bodyBold, color: theme.colors.surface },
   })
 );

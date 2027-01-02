@@ -291,7 +291,7 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       color: theme.colors.inkSoft,
     },
-    labelOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.ink },
+    labelOn: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
     add: {
       width: ADD_SIZE,
       height: ADD_SIZE,

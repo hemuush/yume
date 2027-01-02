@@ -59,7 +59,13 @@ function Action({
       accessibilityLabel={main ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <View style={styles.action}>
-        {showIcon && <Feather name={icon} size={main ? 18 : 17} color={main ? tone : theme.colors.link} />}
+        {showIcon && (
+          <Feather
+            name={icon}
+            size={main ? 18 : 17}
+            color={main ? tone : type === 'income' ? theme.colors.incomeText : theme.colors.link}
+          />
+        )}
         <Text style={[styles.label, main && styles.labelMain, { color: tone }]}>{label}</Text>
       </View>
     </ScaleButton>
@@ -112,7 +118,7 @@ const styles = themedStyles(() =>
     // One coral pill for spending; Income and Transfer stand beside it, as tall as it is.
     wrap: { minWidth: 0, borderRadius: theme.radius.pill },
     fillExpense: { backgroundColor: theme.colors.coral },
-    fillSide: { backgroundColor: theme.colors.surface },
+    fillSide: { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.borderSoft },
     // Each is as wide as its words, so all have the same space round them; most of what is left goes to the main one.
     expenseWide: { flexGrow: 2, flexShrink: 1 },
     sideWide: { flexGrow: 1, flexShrink: 1 },
@@ -130,7 +136,7 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name.
     action: {
-      minHeight: 46,
+      minHeight: 50,
       paddingHorizontal: 6,
       paddingVertical: 6,
       flexDirection: 'row',

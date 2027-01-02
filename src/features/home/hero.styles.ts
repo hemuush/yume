@@ -42,7 +42,7 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       paddingHorizontal: 14,
     },
-    sumLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: summaryInk.link },
+    sumLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
     sumTile: { ...tile(), paddingVertical: 0, overflow: 'hidden' },
     bar: {
       flexDirection: 'row',

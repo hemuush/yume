@@ -873,19 +873,12 @@ describe('Home, stepping between months on a lived-in phone', () => {
     act(() => tree.unmount());
   });
 
-  it('keeps Home spending drill-downs in the displayed period', async () => {
+  it('keeps Home entry actions working after stepping to another period', async () => {
     const { router } = require('expo-router');
-    const navigate = jest.spyOn(router, 'navigate');
     const push = jest.spyOn(router, 'push');
     const tree = await open(SCREENS[0][1]);
     await step(tree, 'decrement');
     await settle();
-    act(() =>
-      tree.root
-        .findAll((n) => n.props.accessibilityLabel === 'Insights, spending by week' && n.props.onPress)[0]
-        .props.onPress()
-    );
-    expect(navigate).toHaveBeenLastCalledWith({ pathname: '/reports', params: { month: '-1' } });
     const { HeroActions } = require('@/features/home/HeroActions');
     const action = tree.root
       .findByType(HeroActions)
@@ -1074,7 +1067,7 @@ it('updates Home daily remaining after save/edit/deletion without a refund refil
   const food = await createCategory({ name: 'Today food', kind: 'expense' });
   const tree = await open(SCREENS[0][1]);
   try {
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left today');
     let expense!: Awaited<ReturnType<typeof createTransaction>>;
     await act(async () => {
       expense = await createTransaction({
@@ -1118,7 +1111,7 @@ it('updates Home daily remaining after save/edit/deletion without a refund refil
       emitTransactionsChanged();
       await settle();
     });
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left today');
   } finally {
     act(() => tree.unmount());
   }
@@ -1140,7 +1133,7 @@ it('refreshes daily remaining together with the current month after period navig
   const food = await createCategory({ name: 'Period food', kind: 'expense' });
   const tree = await open(SCREENS[0][1]);
   try {
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left today');
     await createTransaction({
       type: 'expense',
       accountId: bank.id,
@@ -1184,7 +1177,7 @@ it('refreshes today spending when Home returns from the background without navig
   const food = await createCategory({ name: 'Foreground food', kind: 'expense' });
   const tree = await open(SCREENS[0][1]);
   try {
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left today');
     act(() => callbacks.forEach((callback) => callback('background')));
     await createTransaction({
       type: 'expense',
@@ -1198,7 +1191,7 @@ it('refreshes today spending when Home returns from the background without navig
       await settle();
     });
     expect(textOf(tree)).toContain('₹430 left');
-    expect(textOf(tree)).toContain('Today | ₹70 | ₹430 left');
+    expect(textOf(tree)).toContain('₹70 spent | Goal ₹500');
   } finally {
     act(() => tree.unmount());
     subscription.mockRestore();

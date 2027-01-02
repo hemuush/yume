@@ -39,7 +39,7 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     }
   });
 
-  it("tells the money ring's shares and marks apart from what they stand on", () => {
+  it('tells the money ring’s shares and marks apart from what they stand on', () => {
     const ink = HOME_INK[scheme];
     // Each share stands out from the track under it.
     for (const share of [ink.shareSpent, ink.shareSaved, ink.shareDue]) {
