@@ -28,7 +28,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 type Mode = 'outgoing' | 'income';
 /** How tall the chart's bars are, in dp. */
-const TRACK = 64;
+const TRACK = 48;
 /** Show every scheduled date for this direction. */
 const ALL = 'all';
 
@@ -172,9 +172,10 @@ export function UpcomingDates({
           >
             <FigureBlock
               label={headLabel}
+              style={s.figureBlock}
               figure={
                 <Text
-                  style={figureStyle}
+                  style={[figureStyle, s.figure]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   accessibilityLiveRegion="polite"
@@ -305,9 +306,13 @@ const s = themedStyles(() =>
     monthLine: { fontFamily: theme.font.body, color: theme.colors.textPrimary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     // In the corner, beside the figure's label and drawn above the light; its disc ends on the gutter.
+    // The figure sits a little tighter than on other screens, so the list under it starts higher.
+    figureBlock: { paddingTop: 16 },
+    figure: { fontFamily: theme.font.body, fontSize: 42, lineHeight: 48 },
     calendar: {
       position: 'absolute',
-      top: 8,
+      // Centred on the label's line ("Due in 30 days").
+      top: 1,
       right: SCREEN.gutter + (HEADER.disc - 48) / 2,
       zIndex: 1,
       width: 48,
@@ -317,9 +322,9 @@ const s = themedStyles(() =>
     },
     chart: {
       ...screenStyles.card,
-      marginTop: 16,
+      marginTop: 14,
       paddingHorizontal: 0,
-      paddingVertical: 12,
+      paddingVertical: 10,
       overflow: 'hidden',
     },
     columns: { flexGrow: 1, paddingHorizontal: 6 },
@@ -330,7 +335,7 @@ const s = themedStyles(() =>
       paddingHorizontal: 2,
     },
     columnValue: {
-      marginBottom: 6,
+      marginBottom: 5,
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 16,
@@ -339,7 +344,7 @@ const s = themedStyles(() =>
     },
     columnPicked: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     columnDay: {
-      marginTop: 8,
+      marginTop: 6,
       fontFamily: theme.font.body,
       fontSize: 11,
       lineHeight: 16,
