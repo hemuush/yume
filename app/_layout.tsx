@@ -410,7 +410,6 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
 const AppStack = memo(function AppStack() {
   useSchemeVersion();
   const reduceMotion = useReduceMotion();
-  const rising = reduceMotion ? undefined : ({ animation: 'fade_from_bottom' } as const);
   return (
     <Stack
       // Each pushed screen is drawn again when the colour mode changes (the tabs do their own).
@@ -420,8 +419,8 @@ const AppStack = memo(function AppStack() {
         // The page colour behind every pushed screen: without it the navigator's own light theme shows through
         // a slide or a swipe back, a flash that dark mode makes obvious.
         contentStyle: { backgroundColor: theme.colors.background },
-        // A screen comes in from the side, so it reads as a step deeper; the Add screens rise (below).
-        animation: reduceMotion ? 'none' : 'slide_from_right',
+        // Every screen opens with a fade up from the bottom, not a slide in from the side.
+        animation: reduceMotion ? 'none' : 'fade_from_bottom',
         animationDuration: Platform.OS === 'ios' ? DURATIONS.screen : undefined,
         freezeOnBlur: false,
       }}
@@ -435,9 +434,9 @@ const AppStack = memo(function AppStack() {
       <Stack.Screen name="investments" />
       <Stack.Screen name="notification-settings" />
       <Stack.Screen name="notifications" />
-      <Stack.Screen name="add-transaction" options={rising} />
-      <Stack.Screen name="add-chat" options={rising} />
-      <Stack.Screen name="split" options={rising} />
+      <Stack.Screen name="add-transaction" />
+      <Stack.Screen name="add-chat" />
+      <Stack.Screen name="split" />
       <Stack.Screen name="recurring" />
       <Stack.Screen name="reports" />
       <Stack.Screen name="people" />
