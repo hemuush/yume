@@ -75,9 +75,9 @@ export const legendStyles = themedStyles(() =>
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: `${theme.colors.surface}B8`,
     },
-    due: { backgroundColor: homeInk.dueTile },
+    due: { backgroundColor: `${homeInk.dueTile}E6` },
     metricStacked: {
       flexDirection: 'row',
       flexWrap: 'wrap',

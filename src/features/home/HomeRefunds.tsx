@@ -94,7 +94,7 @@ export function HomeRefunds({
           accessibilityLabel={`${total} refunds pending across ${ordered.length} purchases`}
           style={withPressed(styles.row)}
         >
-          <HomeMark name="arrow-u-down-left" round />
+          <HomeMark name="arrow-u-down-left" />
           <View style={styles.copy}>
             <Text style={styles.title}>{`${total} refunds pending`}</Text>
             <Text style={styles.hint}>{`${ordered.length} purchases · excluded from balance`}</Text>
@@ -148,7 +148,7 @@ export function HomeRefunds({
       accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
       style={withPressed(styles.row)}
     >
-      <HomeMark name="arrow-u-down-left" round />
+      <HomeMark name="arrow-u-down-left" />
       <View style={styles.copy}>
         <Text style={styles.title}>{`${amount} refund pending`}</Text>
         <Text style={[styles.hint, overdue && styles.overdue]}>

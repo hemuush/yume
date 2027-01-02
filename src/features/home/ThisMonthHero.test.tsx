@@ -739,8 +739,8 @@ describe('the allocation breakdown', () => {
         return StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style)
           ?.backgroundColor;
       };
-      expect(fill('Bills left')).toBe(homeInk.dueTile);
-      expect(fill('Spent')).not.toBe(homeInk.dueTile);
+      expect(fill('Bills left')).toMatch(homeInk.dueTile);
+      expect(fill('Spent')).not.toMatch(homeInk.dueTile);
       act(() => r.unmount());
     }));
 

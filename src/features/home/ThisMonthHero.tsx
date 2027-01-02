@@ -36,7 +36,7 @@ const periodName = (key: string) => {
 };
 
 /**
- * The top of Home as tiles: what is left, large, on a blue one, with what it allows a day and the link to the sum
+ * The top of Home as tiles on its sky: what is left, large, on the wide one, with what it allows a day and the link to the sum
  * behind it (a sheet); spent, saved and bills left as small tiles beside it. Then the entry shortcuts.
  * Swipe it sideways to step the period. `displayed` lags `periodKey` so the old figures slide out first (see
  * useHeroTurn).

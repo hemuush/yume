@@ -24,8 +24,13 @@ const LIGHT = {
   // A faint dot, as for a day still to come (the empty scenes, the garden's month).
   rest: '#B9CFEE',
   today: '#C14B39',
-  // The top of Home: a light wash of the logo's blue behind the headline, and of its coral behind what is still due.
-  heroTile: '#DCEAFE',
+  // The soft dawn behind the top of Home: a sky that fades into the page, a warm and a dusk light at its corners,
+  // and the pale light the headline stands on.
+  skyTop: '#C4D9FF',
+  skyDawn: '#FFE9DE',
+  skyDusk: '#DDD3FF',
+  skyLight: '#FFFFFF',
+  // A wash of the logo's coral behind what is still due.
   dueTile: '#FFE9E3',
 };
 const DARK = {
@@ -47,7 +52,10 @@ const DARK = {
   shareFree: PALETTES.dark.surface,
   rest: '#4A628A',
   today: PALETTES.dark.coral,
-  heroTile: '#1C2A45',
+  skyTop: '#1D2D4E',
+  skyDawn: '#3A2830',
+  skyDusk: '#2A2547',
+  skyLight: '#2B3F68',
   dueTile: '#3A2426',
 };
 /** Both modes' roles, for the contrast test. */

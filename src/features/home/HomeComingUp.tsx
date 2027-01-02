@@ -146,7 +146,7 @@ export function HomeComingUp({
                 .join('. ')}
               style={withPressed(homeRow.row)}
             >
-              <HomeMark name="check" tone="good" round />
+              <HomeMark name="check" tone="good" />
               <View style={homeRow.copy}>
                 <Text style={homeRow.title}>Nothing due in the next 10 days</Text>
                 {laterLine && <Text style={homeRow.sub}>{laterLine}</Text>}

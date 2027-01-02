@@ -113,7 +113,7 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // A tile each: coral for spending, Income and Transfer white beside it.
+    // A tile each: coral for spending, Income and Transfer beside it, letting the sky through.
     row: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,
@@ -124,7 +124,7 @@ const styles = themedStyles(() =>
     // Income and Transfer are as tall as the main one.
     wrap: { minWidth: 0, borderRadius: theme.radius.lg },
     fillExpense: { backgroundColor: theme.colors.coral },
-    fillSide: { backgroundColor: theme.colors.surface },
+    fillSide: { backgroundColor: `${theme.colors.surface}B8` },
     // Each is as wide as its words, so all have the same space round them; most of what is left goes to the main one.
     expenseWide: { flexGrow: 2, flexShrink: 1 },
     sideWide: { flexGrow: 1, flexShrink: 1 },

@@ -8,7 +8,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginHorizontal: SCREEN.gutter },
-    // The top of Home as tiles: what is left on the large blue one, the month's figures stacked beside it.
+    // The top of Home as tiles on its sky: what is left on the large one, the month's figures stacked beside it.
     split: {
       marginHorizontal: SCREEN.gutter,
       flexDirection: 'row',
@@ -49,7 +49,7 @@ export const styles = themedStyles(() =>
       paddingTop: 12,
       paddingBottom: 8,
       borderRadius: theme.radius.xl,
-      backgroundColor: summaryInk.heroTile,
+      backgroundColor: `${theme.colors.surface}B8`,
     },
     figureStacked: { flex: 0 },
 
