@@ -20,6 +20,21 @@ export const styles = themedStyles(() =>
       marginTop: SECTION_GAP.top,
       marginBottom: SECTION_GAP.bottom,
     },
+    // The fold of archived goals, on a tile of its own under the list.
+    archived: { ...tile(), marginHorizontal: SCREEN.gutter, marginTop: SECTION_GAP.top },
+    archivedHeader: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      borderRadius: theme.radius.md,
+    },
+    archivedTitle: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
+    },
     tabsSpace: { height: 60 },
     rowSkeleton: {
       minHeight: 68,

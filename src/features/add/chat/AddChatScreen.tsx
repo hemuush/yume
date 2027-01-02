@@ -105,6 +105,8 @@ export function AddChatScreen() {
       <SkyHeader
         title="Add by chat"
         showBack
+        // Closed like the form it stands in for.
+        closeIcon
         wallpaper
         collapse={collapse}
         listInset={headerHeight}

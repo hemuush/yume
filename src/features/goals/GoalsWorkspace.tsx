@@ -15,7 +15,6 @@ import { Account, SavingsGoal } from '@/types';
 import { theme } from '@/constants/theme';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
-import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
@@ -23,6 +22,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { formatMoney } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
+import { ArchivedGoals } from '@/features/goals/ArchivedGoals';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { FigureSkeleton } from '@/components/FigureSkeleton';
@@ -60,7 +60,6 @@ export default function GoalsWorkspace() {
   const [wishlist, setWishlist] = useState(false);
   const [shared, setShared] = useState<ReturnType<typeof sharedProduct>>(null);
   const [newWish, setNewWish] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [contributingGoal, setContributingGoal] = useState<SavingsGoal | null>(null);
@@ -135,7 +134,6 @@ export default function GoalsWorkspace() {
     else {
       const goal = allGoals.find((g) => g.id === goalId);
       if (!goal) showAlert('Goal unavailable', 'This goal no longer exists.');
-      if (goal?.archived) setShowArchived(true);
       setEditingGoal(goal ?? null);
     }
     router.setParams({ goal: undefined, add: undefined });
@@ -153,11 +151,14 @@ export default function GoalsWorkspace() {
 
   const activeGoals = useMemo(() => allGoals.filter((g) => !g.archived), [allGoals]);
   const archivedGoals = useMemo(() => allGoals.filter((g) => g.archived), [allGoals]);
-  const visibleGoals = showArchived ? archivedGoals : activeGoals;
   const today = useToday();
   const tileGoals = useMemo(
-    () => (hideAmounts ? visibleGoals : orderGoalsForGrid(visibleGoals, today)),
-    [visibleGoals, today, hideAmounts]
+    () => (hideAmounts ? activeGoals : orderGoalsForGrid(activeGoals, today)),
+    [activeGoals, today, hideAmounts]
+  );
+  const archivedTiles = useMemo(
+    () => (hideAmounts ? archivedGoals : orderGoalsForGrid(archivedGoals, today)),
+    [archivedGoals, today, hideAmounts]
   );
   const totals = useMemo(() => summarizeGoals(activeGoals, today), [activeGoals, today]);
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -191,6 +192,15 @@ export default function GoalsWorkspace() {
     );
   }
 
+  const goalRow = (goal: SavingsGoal) => (
+    <GoalTile
+      key={goal.id}
+      goal={goal}
+      account={accountsById.get(goal.linkedAccountId ?? '')}
+      onOpen={setEditingGoal}
+      onContribute={setContributingGoal}
+    />
+  );
   const content = (
     <>
       {loadError && (
@@ -199,35 +209,24 @@ export default function GoalsWorkspace() {
 
       <View style={{ height: theme.layout.screenTopGap }} />
 
-      {visibleGoals.length === 0 ? (
+      {activeGoals.length === 0 ? (
         <EmptyState
           scene="grow"
-          title={showArchived ? 'No archived goals' : 'No savings goals yet'}
-          subtitle={showArchived ? undefined : 'A trip, an emergency fund, a big purchase.'}
+          title="No savings goals yet"
+          subtitle="A trip, an emergency fund, a big purchase."
         >
-          {!showArchived && <PrimaryButton title="Add a goal" onPress={() => setAddVisible(true)} />}
+          <PrimaryButton title="Add a goal" onPress={() => setAddVisible(true)} />
         </EmptyState>
       ) : (
         <>
-          {!showArchived && <Totals totals={totals} />}
-          {!showArchived && (
-            <Text style={styles.listHeading} accessibilityRole="header">
-              Your goals
-            </Text>
-          )}
-          <View style={styles.list}>
-            {tileGoals.map((goal) => (
-              <GoalTile
-                key={goal.id}
-                goal={goal}
-                account={accountsById.get(goal.linkedAccountId ?? '')}
-                onOpen={setEditingGoal}
-                onContribute={setContributingGoal}
-              />
-            ))}
-          </View>
+          <Totals totals={totals} />
+          <Text style={styles.listHeading} accessibilityRole="header">
+            Your goals
+          </Text>
+          <View style={styles.list}>{tileGoals.map(goalRow)}</View>
         </>
       )}
+      <ArchivedGoals count={archivedTiles.length}>{() => archivedTiles.map(goalRow)}</ArchivedGoals>
     </>
   );
   const workspaceSheets = (
@@ -277,7 +276,7 @@ export default function GoalsWorkspace() {
         collapse={collapse}
         listInset={headerHeight}
         summary={
-          !wishlist && !showArchived && !hideAmounts && activeGoals.length > 0 ? (
+          !wishlist && !hideAmounts && activeGoals.length > 0 ? (
             <HeaderSummary figure={formatMoney(totals.savedMinor)} rest="saved" />
           ) : undefined
         }
@@ -290,18 +289,7 @@ export default function GoalsWorkspace() {
               <AddButton onPress={() => setNewWish(true)} label="+ Add" accessibilityLabel="Add a wish" />
             )
           ) : (
-            <>
-              <HeaderIconButton
-                icon={showArchived ? 'eye-off' : 'archive'}
-                onPress={() => {
-                  setShowArchived((v) => !v);
-                  scrollRef.current?.scrollTo({ y: 0, animated: false });
-                }}
-                label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
-                badge={!showArchived && archivedGoals.length > 0}
-              />
-              <AddButton onPress={() => setAddVisible(true)} label="+ Add" accessibilityLabel="Add a goal" />
-            </>
+            <AddButton onPress={() => setAddVisible(true)} label="+ Add" accessibilityLabel="Add a goal" />
           )
         }
       />
@@ -327,7 +315,6 @@ export default function GoalsWorkspace() {
             ]}
             onChange={(value) => {
               setWishlist(value === 'wishlist');
-              setShowArchived(false);
               setNewWish(false);
               setShared(null);
               scrollRef.current?.scrollTo({ y: 0, animated: false });

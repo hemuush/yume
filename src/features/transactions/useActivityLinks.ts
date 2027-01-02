@@ -7,24 +7,26 @@ import type { ActivityType } from './activityFilter';
 
 // Read the initial route before starting the ledger, including cold links from Home.
 export function useActivityRoute() {
-  const { category, account, month, entry } = useLocalSearchParams<{
+  const { category, account, month, entry, view } = useLocalSearchParams<{
     category?: string;
     account?: string;
     month?: string;
     entry?: string;
+    view?: string;
   }>();
   return useMemo(() => {
     const [year, index] = month && /^\d{4}-\d{2}$/.test(month) ? month.split('-').map(Number) : [0, 0];
     const start = index >= 1 && index <= 12 && year >= 1000 ? new Date(year, index - 1, 1) : null;
     const monthAnchor = start && start <= new Date() ? start : null;
-    return { category, account, month, entry, monthAnchor };
-  }, [category, account, month, entry]);
+    return { category, account, month, entry, view, monthAnchor };
+  }, [category, account, month, entry, view]);
 }
 
 /**
  * What a link can ask of Activity: `?category=` (a category page's "See all") or `?account=` (Home's account sheet)
  * open it already filtered, with `?month=YYYY-MM`; a month alone (Home's "See all" on a past month) opens that
- * month; `?entry=` opens one entry's detail. Each is spent once it has been applied.
+ * month; `?view=week` (Home's Activity) opens this week with nothing filtered, whatever was left from last time;
+ * `?entry=` opens one entry's detail. Each is spent once it has been applied.
  */
 export function useActivityLinks({
   linkParams,
@@ -38,6 +40,7 @@ export function useActivityLinks({
   setAnchor,
   setViewScope,
   setDetailTx,
+  onFresh,
 }: {
   linkParams: ReturnType<typeof useActivityRoute>;
   /** An entry link waits until the accounts are in, so its detail can name them. */
@@ -51,7 +54,33 @@ export function useActivityLinks({
   setAnchor: Dispatch<SetStateAction<Date>>;
   setViewScope: Dispatch<SetStateAction<'week' | 'month'>>;
   setDetailTx: Dispatch<SetStateAction<Transaction | null>>;
+  /** This week was asked for as new: the screen drops what it keeps of its own (picked day, calendar, ticks). */
+  onFresh: () => void;
 }) {
+  useEffect(() => {
+    if (linkParams.view !== 'week') return;
+    closeSearch();
+    setFilterType('all');
+    setFilterCategoryIds([]);
+    setFilterAccountIds([]);
+    setFilterLabel(undefined);
+    setDirection(0);
+    setViewScope('week');
+    setAnchor(new Date());
+    onFresh();
+    router.setParams({ view: undefined });
+  }, [
+    linkParams.view,
+    closeSearch,
+    setFilterType,
+    setFilterCategoryIds,
+    setFilterAccountIds,
+    setFilterLabel,
+    setDirection,
+    setViewScope,
+    setAnchor,
+    onFresh,
+  ]);
   useEffect(() => {
     const { category, account, month, monthAnchor } = linkParams;
     // A month on its own (Home's "See all") opens that month; a bad one is dropped and the view

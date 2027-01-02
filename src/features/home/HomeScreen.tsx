@@ -24,6 +24,7 @@ import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
 import {
   AccountsSkeleton,
+  ActivitySkeleton,
   HomeSectionSkeleton,
   ThisMonthHeroSkeleton,
   UpcomingSkeleton,
@@ -59,7 +60,7 @@ const openAccounts = () => pushOnce('/profile');
 
 const openComingUp = () => router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
 
-const openActivity = () => router.navigate('/transactions');
+const openActivity = () => router.navigate({ pathname: '/transactions', params: { view: 'week' } });
 
 /** The period behind a month card's key ("month:-1"). */
 const cursorOf = (key: string): PeriodCursor => {
@@ -377,6 +378,11 @@ export default function DashboardScreen() {
               </HomeSectionSkeleton>
             </View>
             <View style={styles.group}>
+              <HomeSectionSkeleton title="Activity" lineWidth={150}>
+                <ActivitySkeleton />
+              </HomeSectionSkeleton>
+            </View>
+            <View style={styles.group}>
               <HomeSectionSkeleton title="Scheduled" lineWidth={170}>
                 <UpcomingSkeleton />
               </HomeSectionSkeleton>
@@ -412,6 +418,14 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
+        {/* Its read comes with Scheduled’s, so it holds its place until then. */}
+        {loaded && historyAccounts.length > 0 && !activity && !comingUpReady && (
+          <View style={styles.group}>
+            <HomeSectionSkeleton title="Activity" lineWidth={150}>
+              <ActivitySkeleton />
+            </HomeSectionSkeleton>
+          </View>
+        )}
         {/* The next payment and pending refunds. */}
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
           <View style={styles.group}>
@@ -438,24 +452,23 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
-        {loaded && historyAccounts.length > 0 && (
-          <>
-            <Section compact title="More">
-              <QuickIcons />
-            </Section>
-            {/* Today is always about today: only alongside the current month. */}
-            {isThisMonth && (
-              <Today
-                money={todayMoney}
-                todaySpentMinor={todaySpendMinor}
-                everydaySpentMinor={todayEverydayMinor}
-                goalMinor={dailyGoalMinor}
-                streakDays={streakDays}
-                onEditGoal={openGoalSheet}
-                onOpenGarden={openGarden}
-              />
-            )}
-          </>
+        {/* The other screens, reached from nowhere else, so shown before the first account too. */}
+        {loaded && !(loadError && historyAccounts.length === 0) && (
+          <Section compact title="More">
+            <QuickIcons />
+          </Section>
+        )}
+        {/* Today is always about today: only alongside the current month. */}
+        {loaded && historyAccounts.length > 0 && isThisMonth && (
+          <Today
+            money={todayMoney}
+            todaySpentMinor={todaySpendMinor}
+            everydaySpentMinor={todayEverydayMinor}
+            goalMinor={dailyGoalMinor}
+            streakDays={streakDays}
+            onEditGoal={openGoalSheet}
+            onOpenGarden={openGarden}
+          />
         )}
       </ScrollView>
 

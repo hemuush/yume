@@ -183,7 +183,7 @@ it('shows the most pressing payment and keeps the full schedule reachable', () =
   expect(all).toHaveBeenCalledTimes(1);
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
-  press(tree, 'View all, Scheduled');
+  press(tree, 'See all, Scheduled');
   expect(all).toHaveBeenCalledTimes(2);
 });
 

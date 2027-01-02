@@ -96,6 +96,32 @@ export function UpcomingSkeleton() {
   );
 }
 
+/** Activity's tile while it loads: the week's line, its seven days and the latest entries. */
+export function ActivitySkeleton() {
+  return (
+    <View style={screenStyles.card}>
+      <View style={styles.week}>
+        <Skeleton width={190} height={13} radius={4} />
+        <View style={styles.days}>
+          {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+            <Skeleton key={day} width={10} height={40} radius={5} />
+          ))}
+        </View>
+      </View>
+      {[0, 1, 2].map((row) => (
+        <View key={row} style={homeRow.row}>
+          <Skeleton width={ROW_ICON} height={ROW_ICON} circle />
+          <View style={[homeRow.copy, styles.lines]}>
+            <Skeleton width={110} height={13} radius={4} />
+            <Skeleton width={70} height={10} radius={4} />
+          </View>
+          <Skeleton width={54} height={13} radius={4} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Two accounts as their tiles draw them, while they load. */
 export function AccountsSkeleton() {
   const stacked = useStacked();
@@ -125,6 +151,8 @@ const styles = themedStyles(() =>
     label: { height: 18, justifyContent: 'center' },
     amount: { height: 22, justifyContent: 'center' },
     lines: { gap: 6 },
+    week: { paddingTop: 10, paddingBottom: 12, gap: 14 },
+    days: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12 },
     // As tall as a name over its balance.
     accountLines: { height: 40, justifyContent: 'space-around' },
   })

@@ -42,7 +42,9 @@ beforeEach(() => {
 
 it('says what is left of the goal, and the goal itself', () => {
   const shown = texts(render().tree);
-  expect(shown).toEqual(expect.arrayContaining(['₹1,953 left today', 'of ₹2,000 daily goal', '3 days']));
+  expect(shown).toEqual(
+    expect.arrayContaining(['₹1,953 left today', 'of ₹2,000 daily goal', 'Garden · 3 days'])
+  );
 });
 
 it('turns to what is over once today passes the goal', () => {

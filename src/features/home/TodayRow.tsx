@@ -21,7 +21,7 @@ const GARDEN_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 /**
  * Today against the daily spending goal, and Suu's Garden, on one tile: a rounded bar fills as the day's spending nears
  * the goal. What is left, over the goal and its pencil, is one button that opens the goal sheet; the mint pill is the
- * garden's streak (the days in a row under the goal) and opens the Garden. With no goal set it invites one, saying too
+ * way to the Garden, with the streak (the days in a row under the goal). With no goal set it invites one, saying too
  * what today can still take when the month's figures are handed to it (`free`), and the pill shows no number.
  */
 export const TodayRow = memo(function TodayRow({
@@ -74,10 +74,9 @@ export const TodayRow = memo(function TodayRow({
     before.current = { over, spentMinor, hasGoal };
     if (over && was.hasGoal && !was.over && spentMinor > was.spentMinor) haptics.warn();
   }, [over, spentMinor, hasGoal]);
-  const counted = hasGoal && streakDays != null;
-  const gardenLabel = counted ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
-  // A streak of nothing says nothing: the sprout alone still opens the garden.
-  const bare = counted && streak === 0;
+  // The one way to the garden from here, so it always names it; a streak of nothing adds no count.
+  const gardenLabel =
+    hasGoal && streak > 0 ? `Garden · ${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
   return (
     <View style={styles.wrap}>
       <View style={[styles.row, stacked && styles.stacked]}>
@@ -108,10 +107,10 @@ export const TodayRow = memo(function TodayRow({
           }
           onPress={onOpenGarden}
           hitSlop={GARDEN_SLOP}
-          style={withPressed([styles.garden, bare && styles.gardenBare, stacked && styles.gardenStacked])}
+          style={withPressed([styles.garden, stacked && styles.gardenStacked])}
         >
           <MaterialCommunityIcons name="sprout" size={18} color={homeInk.positive} />
-          {!bare && <Text style={styles.gardenText}>{gardenLabel}</Text>}
+          <Text style={styles.gardenText}>{gardenLabel}</Text>
         </Pressable>
       </View>
       <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -179,7 +178,6 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.incomeTint,
     },
-    gardenBare: { width: 36, paddingLeft: 0, paddingRight: 0 },
     gardenStacked: { alignSelf: 'flex-start', marginBottom: 8 },
     gardenText: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.positive },
   })

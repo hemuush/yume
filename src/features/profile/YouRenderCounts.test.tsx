@@ -46,8 +46,10 @@ const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 const mockAccounts = jest.fn();
 jest.mock('@/db/ledger', () => ({
   listAccounts: (includeArchived?: boolean) => mockAccounts(includeArchived),
-  countTransactions: async () => 12,
+  listCategories: async () => [],
 }));
+// What the sheets hold beyond the account and its form isn't under test here.
+jest.mock('@/features/transactions/TransactionDetailModal', () => ({ TransactionDetailModal: () => null }));
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));
 jest.mock('@/db/loans', () => ({ listLoans: async () => [] }));
 jest.mock('@/db/people', () => ({ listPeople: async () => [] }));
@@ -68,13 +70,14 @@ jest.mock('./AddAccountModal', () => ({
     return null;
   },
 }));
-jest.mock('./AccountDetailModal', () => ({
-  AccountDetailModal: (p: { account: { id: string } | null; onClose: () => void }) => {
+jest.mock('@/features/home/AccountSummarySheet', () => ({
+  AccountSummarySheet: (p: { account: { id: string } | null; onClose: () => void }) => {
     mockSheet.account = p.account?.id ?? null;
     mockSheet.closeAccount = p.onClose;
     return null;
   },
 }));
+jest.mock('./AccountDetailModal', () => ({ AccountDetailModal: () => null }));
 
 import { YouSection } from './YouSection';
 

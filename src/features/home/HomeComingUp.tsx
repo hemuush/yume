@@ -120,7 +120,7 @@ export function HomeComingUp({
     ? `Next: ${later.title} · ${formatMoney(later.amountMinor, later.currency)} on ${dayMonth(later.sortDate)}`
     : undefined;
   return (
-    <Section compact title="Scheduled" onSeeAll={onSeeAll} actionLabel="View all">
+    <Section compact title="Scheduled" onSeeAll={onSeeAll} actionLabel="See all">
       <View style={styles.sectionContent}>
         {loadFailed && (
           <Pressable

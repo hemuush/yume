@@ -10,7 +10,7 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * What Settings opens with: how well the data is backed up, how long ago, and one button to back up. It says "safe"
+ * What Settings opens with: how well the data is backed up, how long ago, and the one button to Backup & restore. It says "safe"
  * only with a copy outside this phone too: a backup in the phone's own folder is lost with the phone. The label turns
  * amber and the button coral when a backup is due, failed or missing.
  */
@@ -74,9 +74,9 @@ export const SettingsSafety = memo(function SettingsSafety({
         )}
         <Text style={styles.sub}>{sub}</Text>
       </View>
+      {/* Says where it goes: the backup itself is made there. The one way to it from Settings. */}
       <PrimaryButton
-        title={due ? 'Back up now' : 'Back up'}
-        accessibilityLabel={due ? 'Back up now' : 'Back up'}
+        title="Backup & restore"
         variant={due ? 'primary' : 'secondary'}
         onPress={() => pushOnce('/backup')}
         style={styles.button}

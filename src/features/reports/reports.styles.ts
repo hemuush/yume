@@ -32,23 +32,6 @@ export const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginVertical: 16 },
 
-    periodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    periodPill: {
-      flex: 1,
-      minWidth: 0,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: 48,
-    },
-    periodArrow: {
-      width: 44,
-      height: 44,
-      // Half the size: a true circle, like every other round icon button.
-      borderRadius: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     periodArrowOff: { opacity: theme.opacity.limit },
     // One white pill, as tall as the header's discs; its three buttons take the rest of their touch area from `hitSlop`.
     stepper: {
@@ -72,17 +55,7 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    // Shrinks and wraps rather than clipping a long custom range ("20 Dec 2025 – 4 Jan 2026").
-    periodLabel: {
-      flexShrink: 1,
-      textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-    },
-    granChip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingLeft: 8 },
-    granChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
-    // The period type beside Export in Reports' title row: a white pill, as tall as the header's discs.
+    // The period type in a title row: a white pill, as tall as the header's discs.
     typeButton: {
       flexDirection: 'row',
       alignItems: 'center',

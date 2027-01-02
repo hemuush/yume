@@ -30,7 +30,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { Section } from '@/components/Section';
-import { PeriodRow } from '@/features/reports/PeriodRow';
+import { PeriodStepper, PeriodTypeButton } from '@/features/reports/PeriodRow';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
 import { longMonthYear } from '@/lib/dateLabels';
@@ -236,8 +236,10 @@ export default function CategoryScreen() {
             />
           ) : undefined
         }
+        // As on Reports: the period's type in the title row, the period stepped under it.
+        actions={<PeriodTypeButton cursor={cursor} onChange={setCursor} />}
       >
-        <PeriodRow cursor={cursor} onChange={setCursor} />
+        <PeriodStepper cursor={cursor} onChange={setCursor} />
       </SkyHeader>
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}

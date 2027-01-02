@@ -55,7 +55,10 @@ jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null, SheetFoote
 jest.mock('@/features/transactions/TransactionsSkeleton', () => ({
   TransactionsSkeleton: () => require('react').createElement(require('react-native').Text, null, 'SKELETON'),
 }));
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
+jest.mock('@/components/UndoToast', () => ({
+  useUndoToast: () => ({ show: jest.fn() }),
+  useUndoToastLift: () => {},
+}));
 const mockTurnKeys: string[] = [];
 jest.mock('@/features/transactions/useListTurn', () => ({
   useListTurn: (periodKey: string) => {
@@ -281,7 +284,10 @@ it('turns the list with the period: each period shown gives the page turn its ow
 });
 
 // The empty period's button opens Add the way the person chose, the form or the chat (openAdd has its own tests).
-jest.mock('@/lib/openAdd', () => ({ openAdd: jest.fn(async () => {}) }));
+jest.mock('@/lib/openAdd', () => ({
+  openAdd: jest.fn(async () => {}),
+  openAddOfType: jest.fn(async () => {}),
+}));
 import { openAdd } from '@/lib/openAdd';
 
 describe('Activity when the totals query fails', () => {
@@ -820,7 +826,7 @@ describe('Activity opened on a month from a link', () => {
     ),
   ];
 
-  it('opens a past month on its own (Home’s View all), with the filters clear', async () => {
+  it('opens a past month on its own, with the filters clear', async () => {
     const { router } = require('expo-router');
     mockComparison.fail = false;
     const past = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1);
@@ -849,6 +855,53 @@ describe('Activity opened on a month from a link', () => {
       act(() => tree.unmount());
       mounted = null;
     }
+  });
+});
+
+describe('Activity opened from Home', () => {
+  const filterChip = (tree: ReactTestRenderer) =>
+    tree.root.findAll((n) => String(n.props.accessibilityLabel).startsWith('Remove Bank'));
+
+  it('opens this week with nothing filtered, whatever was left from last time', async () => {
+    const { router } = require('expo-router');
+    mockComparison.fail = false;
+    const past = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1);
+    mockParams = {
+      account: 'bank',
+      month: `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, '0')}`,
+    };
+    const tree = await render();
+    expect(texts(tree)).toContain('Bank');
+    expect(texts(tree)).not.toContain('This week');
+
+    router.setParams.mockClear();
+    mockParams = { view: 'week' };
+    await act(async () => {
+      tree.update(<TransactionsScreen />);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(texts(tree)).toContain('This week');
+    expect(texts(tree)).not.toContain('Bank');
+    expect(filterChip(tree)).toHaveLength(0);
+    // Spent, so the next visit keeps what is picked then.
+    expect(router.setParams).toHaveBeenCalledWith({ view: undefined });
+  });
+
+  it('keeps an Add button, which steps aside while searching', async () => {
+    const { openAddOfType } = require('@/lib/openAdd');
+    const { HeaderIconButton } = require('@/components/AppHeader');
+    mockComparison.fail = false;
+    const tree = await render();
+    const add = () =>
+      tree.root.findAll(
+        (n) => n.props.accessibilityLabel === 'Add expense' && typeof n.props.onPress === 'function'
+      );
+    expect(add().length).toBeGreaterThan(0);
+    act(() => add()[0].props.onPress());
+    expect(openAddOfType).toHaveBeenCalledWith('expense');
+    const search = tree.root.findAllByType(HeaderIconButton).find((n) => n.props.label === 'Search entries')!;
+    act(() => search.props.onPress());
+    expect(add()).toHaveLength(0);
   });
 });
 

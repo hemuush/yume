@@ -71,11 +71,15 @@ it('sets everything spent today against the daily goal, with the garden a tap aw
   const onOpenGarden = jest.fn();
   const r = render({ onOpenGarden });
   expect(texts(r)).toEqual(expect.arrayContaining(['Today', '₹2,955 left today', 'of ₹5,000 daily goal']));
-  const link = r.root.find(
-    (n) => n.props.accessibilityLabel === 'Suu’s garden, Today' && typeof n.props.onPress === 'function'
+  // One way to the garden on this block: the pill on the tile, which names it.
+  const links = r.root.findAll(
+    (n) =>
+      String(n.props.accessibilityLabel).startsWith('Suu’s garden') && typeof n.props.onPress === 'function'
   );
-  act(() => link.props.onPress());
-  expect(onOpenGarden).toHaveBeenCalled();
+  expect(texts(r).join('|')).toContain('Garden');
+  expect(texts(r)).not.toContain('Suu’s garden');
+  act(() => links[0].props.onPress());
+  expect(onOpenGarden).toHaveBeenCalledTimes(1);
 });
 
 it('with no goal, sets today’s everyday spending against what the month allows', () => {

@@ -48,7 +48,7 @@ jest.mock('@/db/ledger', () => ({
         ]
       : []),
   ]),
-  countTransactions: jest.fn(async () => 284),
+  listCategories: jest.fn(async () => []),
 }));
 const mockLoans = jest.fn();
 let mockHideAmounts = false;
@@ -64,6 +64,8 @@ jest.mock('@/db/settings', () => ({
 // The account dialogs aren't under test here.
 jest.mock('./AddAccountModal', () => ({ AddAccountModal: () => null }));
 jest.mock('./AccountDetailModal', () => ({ AccountDetailModal: () => null }));
+jest.mock('@/features/home/AccountSummarySheet', () => ({ AccountSummarySheet: () => null }));
+jest.mock('@/features/transactions/TransactionDetailModal', () => ({ TransactionDetailModal: () => null }));
 
 import { YouSection } from './YouSection';
 import { router } from 'expo-router';
@@ -196,24 +198,28 @@ describe('Profile · You section', () => {
     act(() => tree.unmount());
   });
 
-  it('counts entries, loans and friends, and each tile opens its screen', async () => {
-    const tree = await render();
-    // One loan and one friend read as singular: "1 Active loan", "1 Friend", never "1 Friends".
-    expect(texts(tree)).toEqual(expect.arrayContaining(['284', 'Entries', '1', 'Active loan', 'Friend']));
-    expect(texts(tree)).not.toContain('Friends');
-    expect(texts(tree)).not.toContain('Active loans');
-    press(tree, '284 Entries');
-    expect(router.navigate).toHaveBeenCalledWith('/transactions');
-    press(tree, '1 Active loan');
-    expect(router.push).toHaveBeenCalledWith('/loans');
-    press(tree, '1 Friend');
-    expect(router.push).toHaveBeenCalledWith('/people');
+  it('leaves the screens Home opens to Home', async () => {
+    const shown = texts(await render());
+    for (const repeated of ['Entries', 'Active loan', 'Friend', 'Family sheet'])
+      expect(shown).not.toContain(repeated);
   });
 
-  it('opens the family sheet from its row', async () => {
+  it('opens an account’s summary from its tile, as Home does, and the edit form from there', async () => {
     const tree = await render();
-    press(tree, 'Family sheet');
-    expect(router.push).toHaveBeenCalledWith('/family-sheet');
+    const { AccountSummarySheet } = require('@/features/home/AccountSummarySheet');
+    const { AccountDetailModal } = require('./AccountDetailModal');
+    const tile = tree.root.find(
+      (n) =>
+        typeof n.props.onPress === 'function' &&
+        String(n.props.accessibilityLabel).startsWith('Salary account,')
+    );
+    act(() => tile.props.onPress());
+    const summary = () => tree.root.findByType(AccountSummarySheet).props;
+    expect(summary().account?.id).toBe('a1');
+    expect(tree.root.findByType(AccountDetailModal).props.account).toBeNull();
+    act(() => summary().onEdit(summary().account));
+    expect(summary().account).toBeNull();
+    expect(tree.root.findByType(AccountDetailModal).props.account?.id).toBe('a1');
     act(() => tree.unmount());
   });
 

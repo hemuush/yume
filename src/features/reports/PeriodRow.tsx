@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Pressable, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { ActionSheet } from '@/components/ActionSheet';
 import Feather from '@expo/vector-icons/Feather';
@@ -18,7 +18,6 @@ import { styles } from './reports.styles';
 import { RangeSheet } from './RangeSheet';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
-import { useStacked } from '@/hooks/useStacked';
 
 const GRANULARITIES = [
   { key: 'month', label: 'Month', menuLabel: 'Month' },
@@ -27,81 +26,16 @@ const GRANULARITIES = [
 ] as const;
 
 /**
- * The period switcher: ‹ September 2026 › (tap or swipe), plus a Month ▾ button for Month / Year / Custom.
- * Custom opens a range sheet and its arrows step by the range's length; Month and Year return to the current
- * month or year.
- */
-export function PeriodRow({
-  cursor,
-  onChange,
-}: {
-  cursor: ReportWindow;
-  onChange: (c: ReportWindow) => void;
-}) {
-  const { accent } = useAccent();
-  const stacked = useStacked();
-  const fwd = canStepWindowForward(cursor);
-  const change = (next: ReportWindow) => {
-    haptics.tap();
-    onChange(next);
-  };
-  return (
-    <View style={[styles.periodRow, stacked && { flexDirection: 'column', alignItems: 'stretch' }]}>
-      {/* A drag anywhere on the pill follows the finger and steps the period, like its chevrons. The drag
-          ticks for itself, so it changes the period directly. */}
-      <SwipeView
-        style={[styles.periodPill, stacked && { flex: 0 }]}
-        onStep={(dir) => onChange(stepWindow(cursor, dir))}
-        canStepForward={fwd}
-      >
-        <Pressable
-          onPress={() => change(stepWindow(cursor, -1))}
-          hitSlop={4}
-          style={withPressedTint(accent, [styles.periodArrow])}
-          accessibilityRole="button"
-          accessibilityLabel="Previous period"
-        >
-          <Feather name="chevron-left" size={18} color={theme.colors.textSecondary} />
-        </Pressable>
-        <Text numberOfLines={stacked ? undefined : 2} style={styles.periodLabel}>
-          {windowLabel(cursor)}
-        </Text>
-        <Pressable
-          onPress={() => change(stepWindow(cursor, 1))}
-          disabled={!fwd}
-          hitSlop={4}
-          style={withPressedTint(accent, [styles.periodArrow, !fwd && styles.periodArrowOff])}
-          accessibilityRole="button"
-          accessibilityLabel="Next period"
-          accessibilityState={{ disabled: !fwd }}
-        >
-          <Feather name="chevron-right" size={18} color={theme.colors.textSecondary} />
-        </Pressable>
-      </SwipeView>
-      <PeriodTypeButton
-        cursor={cursor}
-        onChange={onChange}
-        style={[styles.granChip, stacked && { justifyContent: 'center' }]}
-        textStyle={styles.granChipText}
-      />
-    </View>
-  );
-}
-
-/**
  * Month / Year / Custom, folded into one button ("Month ▾"): the choice is made rarely, the period stepped often. Custom
- * opens a range sheet; Month and Year return to the current month or year. In Reports' header it is a white pill.
+ * opens a range sheet; Month and Year return to the current month or year. A white pill in the title row, on Reports
+ * and on a category's page.
  */
 export function PeriodTypeButton({
   cursor,
   onChange,
-  style = styles.typeButton,
-  textStyle = styles.typeText,
 }: {
   cursor: ReportWindow;
   onChange: (c: ReportWindow) => void;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
 }) {
   const { accent } = useAccent();
   const [rangeOpen, setRangeOpen] = useState(false);
@@ -123,11 +57,11 @@ export function PeriodTypeButton({
           haptics.tap();
           setMenuOpen(true);
         }}
-        style={withPressedTint(accent, style)}
+        style={withPressedTint(accent, styles.typeButton)}
         accessibilityRole="button"
         accessibilityLabel={`Period type: ${granLabel}. Change`}
       >
-        <Text style={textStyle} numberOfLines={1}>
+        <Text style={styles.typeText} numberOfLines={1}>
           {granLabel}
         </Text>
         <Feather name="chevron-down" size={14} color={theme.colors.ink} />
@@ -156,7 +90,7 @@ export function PeriodTypeButton({
   );
 }
 
-/** ‹ Sept ›: tap an arrow or swipe to step the period. */
+/** ‹ Sept ›: tap an arrow or swipe to step the period. A custom range steps by its own length. */
 export function PeriodStepper({
   cursor,
   onChange,

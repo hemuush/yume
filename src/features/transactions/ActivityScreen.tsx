@@ -1,9 +1,18 @@
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { View, Keyboard, RefreshControl, type FlatListInstance, type TextInputInstance } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useIsFocused } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
+import { useUndoToastLift } from '@/components/UndoToast';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -20,6 +29,7 @@ import { SkyHeader } from '@/components/SkyHeader';
 import { useStacked } from '@/hooks/useStacked';
 import { privateComparison } from '@/lib/privateSummary';
 import type { SpendBar } from './spendChart';
+import { ACTIVITY_ADD_SPACE, ActivityAddButton } from './ActivityAddButton';
 import { ActivityBanners } from './ActivityBanners';
 import { ActivityDay } from './ActivityDay';
 import { ActivityDayBar, ActivityShowAll } from './ActivityDayBar';
@@ -137,8 +147,12 @@ export default function TransactionsScreen() {
     loadedPeriod.fromDate ? `${loadedPeriod.scope}:${loadedPeriod.fromDate}` : '',
     direction
   );
-  // A link can open Activity already filtered, on a month, or on one entry (see useActivityLinks).
+  // Counts the times Home asked for this week as new (see useActivityLinks).
+  const [freshOpens, setFreshOpens] = useState(0);
+  const openFresh = useCallback(() => setFreshOpens((n) => n + 1), []);
+  // A link can open Activity already filtered, on a month, on one entry or on this week (see useActivityLinks).
   useActivityLinks({
+    onFresh: openFresh,
     linkParams,
     accountsLoaded: accounts.length > 0,
     closeSearch,
@@ -332,6 +346,19 @@ export default function TransactionsScreen() {
         ? categoryName(filterCategoryIds[0])
         : `${filterCategoryIds.length} categories`;
   const comparisonUnavailable = comparisonFailed && !comparisonPending;
+  // Home's "See all" opens the week as new: no picked day, open calendar or ticked rows left from last time.
+  const startOver = useEffectEvent(() => {
+    dayPick.showAll();
+    setCalendarOpen(false);
+    selection.stop();
+    scrollRef.current?.scrollToOffset({ offset: 0, animated: false });
+  });
+  useEffect(() => {
+    if (freshOpens > 0) startOver();
+  }, [freshOpens]);
+  // The Add button steps aside while searching, ticking rows or moving one.
+  const showAdd = !searching && !selection.on && !dragging;
+  useUndoToastLift(useIsFocused() && showAdd ? ACTIVITY_ADD_SPACE : 0);
   // Dots on the open calendar for this month's bills, as on Home's ring.
   const billDays = useActivityBillDays({
     month:
@@ -616,7 +643,11 @@ export default function TransactionsScreen() {
               contentContainerStyle={{
                 // Under the header; search results have no headline above them, so keep the first day off the bar.
                 paddingTop: headerHeight + (searching ? 14 : 0),
-                paddingBottom: theme.layout.screenScrollPad + insets.bottom + (selection.on ? barSpace : 0),
+                paddingBottom:
+                  theme.layout.screenScrollPad +
+                  insets.bottom +
+                  (selection.on ? barSpace : 0) +
+                  (showAdd ? ACTIVITY_ADD_SPACE : 0),
               }}
               ListHeaderComponent={
                 searching ? (
@@ -771,6 +802,7 @@ export default function TransactionsScreen() {
       )}
 
       {dragging && <ActivityDragHint bottom={insets.bottom + 12} />}
+      {showAdd && <ActivityAddButton bottom={insets.bottom + 12} />}
 
       <ModalSheet
         visible={insightsVisible}

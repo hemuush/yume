@@ -48,7 +48,7 @@ export function HomeToday({
   // The row says what today can still take; at large text the allowance keeps its own lines.
   const todayInRow = !stacked && shownTodaySpend != null;
   return (
-    <Section compact title="Today" onSeeAll={onOpenGarden} actionLabel="Suu’s garden">
+    <Section compact title="Today">
       <View style={styles.content}>
         {/* With a goal, the row speaks for today; without one the month’s allowance stays. */}
         {goalMinor == null && !todayInRow && (perDayMinor != null || shownTodaySpend != null) && (

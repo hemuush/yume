@@ -165,14 +165,19 @@ describe('Profile · Settings section', () => {
     const tree = await render();
     // The label says it is due and the figure says when, so the line under them says only where the copies are.
     expect(texts(tree)).toEqual(
-      expect.arrayContaining(['Back up soon', '9 days ago', 'No copy outside this phone yet', 'Back up now'])
+      expect.arrayContaining([
+        'Back up soon',
+        '9 days ago',
+        'No copy outside this phone yet',
+        'Backup & restore',
+      ])
     );
     expect(texts(tree).join('|')).not.toMatch(/Last backup 9 days ago/);
     mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true });
     act(() => tree.unmount());
   });
 
-  it('shows a failed backup on the Backup & restore row', async () => {
+  it('says a backup failed, and opens Backup & restore from its button', async () => {
     mockBackupResult.mockResolvedValue({ at: daysAgo(0), ok: false, error: 'folder gone' });
     const tree = await render();
     expect(texts(tree)).toContain('Last backup failed · tap to check');
@@ -373,13 +378,15 @@ describe('Profile · Settings section', () => {
     expect(shown).not.toContain('Your data is safe');
   });
 
-  it('opens with a safety card that says the data is safe and offers a backup', async () => {
+  it('opens with a safety card that says the data is safe, with one way to Backup & restore', async () => {
     mockBackupResult.mockReturnValue({ ok: true, at: new Date().toISOString() });
     mockOffPhone = daysAgo(3);
     const tree = await render();
     expect(texts(tree)).toContain('Copy outside this phone 3 days ago');
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up']));
-    await press(tree, 'Back up');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Backup & restore']));
+    // Once: the card's button is the only way there from Settings.
+    expect(texts(tree).filter((text) => text === 'Backup & restore')).toHaveLength(1);
+    await press(tree, 'Backup & restore');
     expect(router.push).toHaveBeenLastCalledWith('/backup');
   });
 

@@ -598,16 +598,21 @@ it('explains releasing money and distinguishes held funds from new availability'
   act(() => tree.unmount());
 });
 
-it('leaves the active goals’ total out of the header while the archived ones are shown', async () => {
+it('folds archived goals at the foot of the list, under the same header and total', async () => {
+  await mockDb.runAsync('UPDATE savings_goals SET archived = 1 WHERE id = ?', [ids['New phone']]);
+  clearReadCache();
   const tree = await openGoals();
   const summary = () => {
     const header = tree.root.findAll((n) => n.props.title === 'Goals' && 'summary' in n.props)[0];
     return header.props.summary;
   };
   expect(summary()?.type).toBe(HeaderSummary);
-  const toggle = tree.root.findAll(
-    (n) => n.props.label === 'Show archived goals' && typeof n.props.onPress === 'function'
+  expect(card(tree, 'New phone')).toBeUndefined();
+  const fold = tree.root.findAll(
+    (n) => n.props.accessibilityLabel === 'Archived goals, 1. Show' && typeof n.props.onPress === 'function'
   )[0];
-  await act(async () => toggle.props.onPress());
-  expect(summary()).toBeUndefined();
+  await act(async () => fold.props.onPress());
+  expect(card(tree, 'New phone')).toBeDefined();
+  expect(card(tree, 'Goa trip')).toBeDefined();
+  expect(summary()?.type).toBe(HeaderSummary);
 });
